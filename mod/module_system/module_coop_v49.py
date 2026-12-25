@@ -597,6 +597,29 @@ _v51 = [
     (try_end),
   ]),
 
+  # Campaign server, test worlds only: gold and men of a player party. INPUT: party, battle id (0 = no battle), dead, wounded
+  ("coop_test_party_trace", [
+    (store_script_param, ":party", 1), (store_script_param, ":bid", 2), (store_script_param, ":dead", 3), (store_script_param, ":wnd", 4),
+    (try_begin),
+      (eq, "$g_coop_test_world_enabled", 1),
+      (party_is_active, ":party"),
+      (str_clear, s61),
+      (party_get_num_companion_stacks, ":n", ":party"),
+      (assign, ":total", 0), (assign, ":gold", 0),
+      (try_for_range, ":i", 0, ":n"),
+        (party_stack_get_troop_id, ":t", ":party", ":i"),
+        (party_stack_get_size, reg2, ":party", ":i"), (party_stack_get_num_wounded, reg3, ":party", ":i"),
+        (val_add, ":total", reg2),
+        (try_begin), (eq, ":i", 0), (store_troop_gold, ":gold", ":t"), (try_end), # the leader is always the first stack
+        (assign, reg1, ":t"),
+        (str_store_string, s61, "@{s61} {reg1}:{reg2}/{reg3}"),
+      (try_end),
+      (assign, reg1, ":party"), (assign, reg2, ":bid"), (assign, reg3, ":dead"), (assign, reg4, ":wnd"), (assign, reg5, ":gold"), (assign, reg6, ":total"),
+      (str_store_string, s60, "@[COOP] TEST TRUPA: parti=#{reg1} id=#{reg2} olu={reg3} yarali={reg4} altin={reg5} toplam={reg6} birlik={s61}"),
+      (call_script, "script_coop_server_log"),
+    (try_end),
+  ]),
+
   # Campaign server. Does this party stand still for a player who left a battle and still loads the map? INPUT: party. OUTPUT: reg0
   ("coop_back_awaits", [
     (store_script_param_1, ":party"),

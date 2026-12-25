@@ -1,40 +1,59 @@
 # L2: lupta de câmp și întoarcerea pe hartă
 
-Data: 2026-12-25. **Stare: neterminată.** Pasul 1 din 6 e dovedit; pașii 2–5 nu au fost încercați, iar din pasul 6 e probată doar partea de server.
-Oprit la limita de context a sesiunii, nu din cauza unui defect. `tests/e2e_battle.sh` nu există încă. `mod/` e neschimbat.
+Data: 2026-12-25. **Stare: neterminată, oprită la cererea lui El-Petriko (bateria laptopului).**
+Lanțul complet e văzut în joc, condus manual. `tests/e2e_battle.sh` e scris, dar **nu a trecut încă niciodată**: prima rulare a fost întreruptă înainte de prima luptă.
 
-## Dovedit
-- **Serverele de luptă lângă campanie:** `tools/server-test.sh battles`, după `start`. UDP 7241 și 7243 se deschid, iar în
-  `game/WSE/CoopCampaign/coop_battle_ipc.db`, tabela `slots`, ambele sunt libere și încălzite (`state=0`, `idle=1`).
-- **Salvarea și reîncărcarea, fără jucători:** `save` scrie `KAYIT: dunya kaydedildi` și `KAYIT ODA: verified`; după `stop` și `start --load-game`
-  jurnalul arată `kayit yuklendi` și aceeași oră a campaniei (6h). Personajul, trupa și aurul nu au fost verificate.
-- `stop` oprește și serverele de luptă; nu rămân procese sau porturi.
-- `start --test-world` scrie `test_world=1` și `test_uids=all` în secțiunea `[Coop]` din `server_config.ini`; un `start` simplu le șterge.
+## Pasul următor, exact
+1. `bash tests/e2e_battle.sh` (~5 minute, Steam pornit). Modulul e deja compilat cu linia `TEST TRUPA`; altă compilare nu trebuie. Se repară ce pică în test.
+2. Încă o rulare la rând cu ieșire 0, apoi `tests/run_all.sh`, în prim-plan.
+3. De verificat atunci `tests/test_launcher.py`: a picat o dată (1 din 11, „host” neoprit în 20 s) când suita rula în fundal, cu serverul de probă pornit.
+   Cauză presupusă, neverificată: în fundal bash ignoră SIGINT, iar testul oprește gazda cu SIGINT.
 
-## Cum se face lupta repetabilă (din cod, neîncercat în joc)
-Modul are deja un meniu de test, oprit implicit, deci nu trebuie o setare nouă. Cu `--test-world`, clientul ar trebui să vadă în tabără „CHEAT MENU!”:
-- „Troops and prisoners” → „Add 10 Swadian recruits”: până la 10 recruți, în limita trupei (`coop_server_test_action`, acțiunea 5);
-- „Settlements, diplomacy and battles” → „Fight looters here”: naște un grup de tâlhari și cheamă `coop_server_battle_start` (acțiunea 18).
-  Lupta trece apoi prin serverul de luptă, ca oricare alta; rezultatul nu e falsificat.
+## Dovedit în joc, cu un client real
+- **Intrarea în luptă:** tabără, „CHEAT MENU!”, recruți, „Fight looters here”. Serverul de luptă pregătește scena în 3–7 s, iar clientul se mută singur pe el.
+- **Finalul:** trupa duce lupta după F1, F3 (atac), jucătorul poate sta pe loc. O luptă ține 65–130 s. Rezultatul îl scrie serverul de luptă, nu testul.
+- **Întoarcerea:** clientul revine singur pe serverul de campanie, cu același proces. După victorie apare ecranul cu prada; „Return to the map” duce pe hartă.
+- **Rezultat aplicat o dată, trei lupte jucate:**
 
-Modul de test se fixează la crearea lumii: `--test-world` la `--load-game` are efect doar dacă lumea a fost creată tot cu el.
+| Lupta | Rezultat | Oameni (cu jucătorul) | Aur |
+|---|---|---|---|
+| 10 recruți neantrenați contra 14 tâlhari | pierdută; jucătorul e luat prizonier și revine pe hartă ca prizonier | nemăsurat | nemăsurat |
+| 10 oameni antrenați contra 4 tâlhari | câștigată, fără pierderi | 11, apoi 11 | 130, apoi 316 |
+| 10 antrenați și 10 recruți contra 10 tâlhari | câștigată, 1 mort | 21, apoi 20 | 316, apoi 514 |
 
-## Semne de căutat în jurnale (din cod, nevăzute încă)
+- **Salvare și repornire:** după `save`, `stop`, `start --load-game`, clientul reintră cu `yeni=0`: același personaj, aceeași trupă (20) și același aur (514).
+
+## Semnele din jurnale, văzute
 | Moment | Linia | Jurnal |
 |---|---|---|
-| luptă pornită | `SAVAS_BASLADI: id=#… slot=… port=…` | campanie |
-| scena gata, clientul e trimis | `SAVAS_HAZIR: id=#…` | campanie |
-| jucătorul apare în scenă | `T3 istemci_spawn: bid=#…` | serverul de luptă |
-| lupta s-a terminat | `SAVAS_SONU: id=#… kazanan=… taraf0=… taraf1=…` | serverul de luptă |
-| rezultat aplicat (de numărat: exact 1 per id) | `SAVAS_BITTI: id=#… kazanan_taraf=…` | campanie |
-| luptă anulată (eșec) | `SAVAS_IPTAL` sau `SAVAS_BASLAMADI: … neden=…` | campanie |
+| luptă pornită | `SAVAS BASLADI: id=#1 slot=1 port=7243 oyuncu=<nume> vs Looters` | campanie |
+| scena gata | `SAVAS HAZIR: id=#1 slot=1 …` | campanie |
+| lupta s-a terminat | `SAVAS SONU: id=#1 kazanan=0 taraf0=11+0 taraf1=0+0 oyuncu=1 sonucsuz=0` | `coop_battle_<slot>.log` |
+| trupa după rezultat | `TEST TRUPA: parti=#240 id=#1 olu=<morți> yarali=<răniți> altin=<aur> toplam=<oameni> birlik= <trupă>:<oameni>/<răniți> …` | campanie |
+| rezultat aplicat | `SAVAS BITTI: id=#1 slot=1 kazanan taraf=0 yenilen dusman=4` | campanie |
+| clientul revine | `KATILDI: … yeni=0`, `HELLO OK` | campanie |
 
-Jurnalul scrie uneori spațiu în loc de `_` (văzut: `KAYIT ODA`, `save no`), deci căutați cu `SAVAS.BITTI`, nu cu `_` fix.
+`kazanan=0` înseamnă că a câștigat partea jucătorului, `1` tâlharii. `id=#0` la `TEST TRUPA` e starea obișnuită, scrisă la fiecare 15 s.
 
-## Rămas
-1. Client nou pe o lume `--test-world`: personaj (pașii din `tests/e2e_map.sh`), tabără, recruți, luptă.
-2. Intrarea în scenă și finalul luptei. Clientul poate doar să stea sau să apese F1, F3 (atac); trupa poate duce lupta.
-3. Ecranele de după luptă (prizonieri, pradă), apoi harta, cu același pid de client.
-4. Dovada trupei și a aurului. Jurnalul campaniei nu scrie azi nici trupa, nici aurul. De văzut întâi fișierele de sesiune și de rezultat ale luptei
-   din `game/WSE/CoopCampaign` (`p0_s*_t`, `_dead`, `_wnd`); dacă nu ajung, o linie în telemetrie, doar când `$g_coop_test_world_enabled` e 1.
-5. Salvare, repornire, reintrare cu personajul real; apoi `tests/e2e_battle.sh` de două ori și `tests/run_all.sh`.
+Fișierele luptei sunt în `game/WSE/CoopCampaign`, cu spații în nume: `coop battle <slot>.ini` (intrarea, rămâne) și `coop battle <slot> g<generație> res.ini`
+(rezultatul: `p0 s<i> t/dead/wnd`, `winner`), pe care campania îl șterge după folosire. Testul îl copiază cât există.
+
+## Schimbarea din mod
+`coop_test_party_trace` (`module_coop_v49.py`), chemat din două locuri din `module_coop_scripts.py`: după aplicarea rezultatului și la telemetria de 15 s.
+Scrie linia `TEST TRUPA`, doar în lumea de test; nu schimbă nimic în joc. Fără ea, jurnalul nu arată trupa și aurul.
+După ea, cele 571 de teste vechi trec. `tools/build-mod.sh` compilează `mod/` în copia de probă (~2,5 minute).
+
+## Unelte
+- `tools/server-test.sh battles` pornește serverele de luptă (UDP 7241 și 7243), după `start`; `stop` le oprește pe toate.
+- `start --test-world` pornește meniul de test al modului. Se fixează la crearea lumii: la `--load-game` are efect doar dacă lumea a fost creată tot cu el.
+
+## Testul `tests/e2e_battle.sh`
+Lume nouă, personaj, 10 oameni antrenați și 10 recruți, apoi lupte (cel mult 4) până când una costă oameni. Compară fiecare grup de soldați cu fișierul de rezultat
+al serverului de luptă, verifică o singură aplicare per luptă, același proces de client, apoi salvare, repornire și aceeași trupă și același aur.
+O luptă pierdută sau un atac pe drum înseamnă ghinion, nu defect: scrie `LOST` sau `AMBUSHED` și reia pe o lume nouă, cel mult 4 lumi.
+La eșec lasă textul ecranului în `logs/e2e_battle-fail.txt`.
+
+## Nedovedit
+- Doi jucători în aceeași luptă, asedii, lupte contra lorzilor: neîncercate.
+- „Claim prisoners” și „Claim loot” din ecranul de după luptă: testul nu le folosește.
+- Eliberarea din prizonierat: neurmărită.
