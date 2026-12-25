@@ -27,9 +27,7 @@ coop_box() {
 # pids started inside box NAME (marked COOP_BOX=NAME in their environment). Looks at every thread: when the main thread
 # has ended but others live on, the process shows as defunct, its own environ is unreadable, yet it still holds its ports.
 coop_pids() {
-  local p t; for p in $(pgrep -u $UID); do for t in /proc/$p/task/*; do
-    { tr '\0' '\n' < $t/environ; } 2>/dev/null | grep -qx "COOP_BOX=$1" && { echo $p; break; }; done; done
-  return 0
+  grep -lszx -- "COOP_BOX=$1" /proc/[0-9]*/task/*/environ | cut -d/ -f3 | sort -un
 }
 
 # polite first, then hard; afterwards the box starts clean
