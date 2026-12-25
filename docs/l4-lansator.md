@@ -60,7 +60,10 @@ Dacă L3 alege alt nume, se schimbă doar `address_for_client()`. **Până atunc
 
 - Crearea prefixului cu `wineboot`, cele 4 servere împreună, memoria folosită, `tick.exe` și `wsave` pornite din lansator. Ritmul de 50 ms stă în `tick.exe`; testele îl imită.
 - Oprirea prin SIGTERM a proceselor Wine adevărate.
-- **Clientul:** `start_client()` repetă `client.sh`, inclusiv `d3dx9_43=n`, suspectat de L1. Ce găsește L1 (biblioteci pe 64 de biți, fișiere Steam în prefix) se trece aici.
+- **Clientul nu va porni încă** din copia lansatorului. După `docs/l1-client.md` (scris în timpul lucrării L4) lipsesc două lucruri:
+  1. bibliotecile DirectX pe 64 de biți: cele copiate din Steam sunt pe 32. De mutat în `prepare()` ce face `tools/client-libs.sh`; acela scoate
+     `d3dx9_43` din arhiva winetricks cu `7z` și `cabextract`, deci trebuie hotărât de unde le ia prietenul;
+  2. cheia serială în prefix: `~/Games/warband-coop/pfx` este alt prefix decât cel de probă, deci fereastra va apărea și aici.
 - Copia întreagă a jocului din Steam (testată cu un joc mic).
 
 Nu intră aici: copiile de siguranță ale salvărilor (L6), pachetul pentru prieten și firewall-ul (L7).
