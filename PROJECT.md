@@ -139,7 +139,7 @@ cheia o introduce doar El-Petriko. Orice descărcare nouă se cere separat.
 
 ## Pași rămași
 1. Prefixul lansatorului, `~/Games/warband-coop/pfx`, va cere și el cheia: `tools/enter-key.sh <prefix>`, rulat de El-Petriko, la L5.
-2. În lucru: L2 (al doilea copil). Dacă nici el nu termină lupta, principala se oprește și întreabă. Fără L3 și L5–L8 până nu trece.
+2. **În pauză** din 2026-12-25 (bateria), la cererea lui El-Petriko: L2, copilul `coop-l2b-lupta`; se reia din `docs/l2-lupta.md`. Dacă nici el nu termină lupta, principala se oprește și întreabă. Fără L3 și L5–L8 până nu trece.
 3. L3: modulul citește `server_address` din `[Coop]`, `client/rgl_config.ini` (cerut de L4).
 4. L5: o singură copie a lui `py2run.py` și `tick.cs` (acum în `tools/` și `launcher/`); lansatorul primește DirectX pe 64 de biți.
 5. L7: prietenul își ia DirectX din arhiva Microsoft; nu punem DLL-ul în pachet.
