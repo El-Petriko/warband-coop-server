@@ -29,7 +29,8 @@ Aprobat de El-Petriko pe 2026-12-25, ca test pentru TODO #73 din workspace.
 | 2026-12-25 | wt-studiu (`local_15aa9a82-26f1-473b-b27e-c93c78521d35`) | studiul WarbandTogether | gata: `docs/studiu-warbandtogether.md` | 0 |
 | 2026-12-25 | omerf-test (`local_2abbd01c-76b4-4529-a475-26920e35a82f`) | testul modului OmerF-CS | parțial: `docs/test-omerf.md`; server dovedit cu 1.1.5.8; clientul oprit de auto mode | 1 (continuare după acord) |
 | 2026-12-25 | coop-l1-harta (`local_26b28a70-35fb-4a51-9d31-539eb595f767`) | L1, clientul pe hartă | blocat la cheia serială; clientul pornește: `docs/l1-client.md` | 0 (2 întrebări) |
-| 2026-12-25 | coop-l1b-harta (`local_bf56318a-5bf2-4c27-8d6d-7124ab575849`) | restul lui L1: conectare, hartă, reintrare | în lucru | |
+| 2026-12-25 | coop-l1b-harta (`local_bf56318a-5bf2-4c27-8d6d-7124ab575849`) | restul lui L1: conectare, hartă, reintrare | gata, verificat și de principală: `docs/l1-client.md`; context la final 196k | 0 |
+| 2026-12-25 | coop-l2-lupta (`local_6ab8fd2e-2091-469f-b2ab-b95cc06e1dad`) | L2, o luptă întreagă | în lucru | |
 | 2026-12-25 | coop-l4-lansator (`local_f5d128d7-5c06-4fb6-a1fb-019d8fdcc514`) | L4, lansatorul Python | gata pe teste false, 11/11; neîncercat cu jocul: `docs/l4-lansator.md` | 0 |
 
 La evaluare se compară, din transcrieri: contextul și costul sesiunii principale, costul copiilor, de câte ori a trebuit El-Petriko să deschidă un copil.
@@ -124,19 +125,19 @@ cheia o introduce doar El-Petriko. Orice descărcare nouă se cere separat.
 6. O oră de joc normal, cu târg și recrutare: notați ce e urât, neclar sau lipsește.
 
 ## Status
-2026-12-25, după primul raport L1 și L4. `mod/` e încă neatins.
+2026-12-25, după L1 și L4. `mod/` e încă neatins.
+- **L1 gata:** clientul intră pe hartă, creează personaj, se mișcă și reintră cu același personaj. Test: `tests/e2e_map.sh` (~3,5 min).
 - **Clientul pornește.** Cauza opririi, dovedită: DLL-uri DirectX pe 32 de biți lângă un client pe 64; reparate în copia de probă (`tools/client-libs.sh`).
-- **Cheia serială:** cerută la conectare. El-Petriko a scris-o singur în `pfx1`, cu `tools/enter-key.sh`; nu se știe încă dacă jocul o acceptă.
-  Claude nu o citește și nu o copiază; `pfx1` nu se reface din `pfx`.
+- **Cheia serială** e în `pfx1`, scrisă de El-Petriko, și jocul o acceptă. Claude nu o citește și nu o copiază; `pfx1` nu se reface din `pfx`.
 - **Lansatorul** (`launcher/coop`) trece testele cu procese false; nu a rulat niciodată cu jocul.
 - WSE2 rev 1145 pornește sub Proton, cu două reparații în copia de probă (`winmm_sys.dll`, `d3dx9`): serverele de campanie și de luptă ascultă,
   clientul ajunge la meniu și vede serverul. Totul rulează automat, pe ecran virtual.
 - OmerF-CS: modulul se compilează, 571 de teste trec. Cu WSE2 1.1.5.8 (cel cerut), serverele pornesc, salvează și reîncarcă; pauzele de ~2 s au soluție (`wtick`).
-- **Nedovedit:** client conectat, hartă, luptă dusă până la capăt, reconectare, doi clienți simultan. Detalii: `docs/test-omerf.md`.
+- **Nedovedit:** luptă dusă până la capăt, starea jucătorului după repornirea serverului, doi clienți simultan. Detalii: `docs/test-omerf.md`.
 
 ## Pași rămași
 1. Prefixul lansatorului, `~/Games/warband-coop/pfx`, va cere și el cheia: `tools/enter-key.sh <prefix>`, rulat de El-Petriko, la L5.
-2. În lucru (L1b), restul lui L1: conectare, personaj, mișcare, reintrare, `tests/e2e_map.sh`. Apoi L2. Fără L3 și L5–L8 până nu trec amândouă.
+2. În lucru: L2. Fără L3 și L5–L8 până nu trece.
 3. L3: modulul citește `server_address` din `[Coop]`, `client/rgl_config.ini` (cerut de L4).
 4. L5: o singură copie a lui `py2run.py` și `tick.cs` (acum în `tools/` și `launcher/`); lansatorul primește DirectX pe 64 de biți.
 5. L7: prietenul își ia DirectX din arhiva Microsoft; nu punem DLL-ul în pachet.
