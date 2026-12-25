@@ -1,6 +1,6 @@
 #!/bin/bash
 # client-test.sh : starts, stops and controls the TEST client only (own copy of the game, hidden screen, running Steam).
-#   start [debug] | stop | status | text | shot FILE.png | click X Y | move X Y | key HEX | type TEXT | where REGEX
+#   start [debug] | stop | status | text | shot FILE.png | click X Y | move X Y | key HEX [TIMES] | type TEXT | where REGEX
 # The client number comes from COOP_CLIENT (1-9, default 1). Nothing here runs caller-supplied commands.
 . "$(dirname "$(readlink -f "$0")")/box.sh"
 N=${COOP_CLIENT:-1}; [[ $N =~ ^[1-9]$ ]] || { echo "bad COOP_CLIENT"; exit 2; }
@@ -26,7 +26,7 @@ case $1 in
   where) ocr tsv | awk -F'\t' -v r="$2" '$12 ~ r {printf "%d %d %s\n",($7+$9/2)/2,($8+$10/2)/2,$12}';;
   shot) [[ $2 == *.png ]] || die "shot FILE.png"; shot; cp "$R/tmp/shot.png" "$2";;
   click|move) num "$2"; num "$3"; input $1 $2 $3;;
-  key) [[ $2 =~ ^[0-9A-Fa-f]{1,2}$ ]] || die "key HEX"; input key $2;;
+  key) [[ $2 =~ ^[0-9A-Fa-f]{1,2}$ ]] || die "key HEX [TIMES]"; num "${3:-1}"; k=(); for ((i=0; i<${3:-1}; i++)); do k+=(key $2); done; input "${k[@]}";;
   type) [[ $2 =~ ^[A-Za-z0-9\ ]{1,32}$ ]] || die "letters, digits and spaces only"; input text "$2";;
   *) sed -n '2,4p' "$0"; exit 2;;
 esac
