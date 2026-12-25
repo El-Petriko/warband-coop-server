@@ -21,6 +21,7 @@ case $1 in
     for i in $(seq 20); do [ -s /tmp/shot.png ] && break; sleep .2; done; sleep .3;;
   server) screen _server "$2";;
   _server) save_screen; $W mb_warband_wse2_dedicated_campaign_x64_coop.exe --config-path "${S}server_config.ini" -r "${S}campaign.txt" --module CoopCampaign $2 --save-no 0; echo "EXIT $?";;
+  battle) use_screen; $W mb_warband_wse2_dedicated_x64_coop.exe --config-path "${S}battle_config_$2.ini" -r "${S}battle_$2.txt" --module CoopCampaign; echo "EXIT $?";;
   tick) use_screen; export WINEDLLOVERRIDES=; $W "$P/tmp/bin/tick.exe" "Z:$P/tmp/concmd"; echo "TICK EXIT $?";;
   *) echo "unknown step"; exit 2;;
 esac
