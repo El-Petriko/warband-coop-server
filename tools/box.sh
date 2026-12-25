@@ -1,0 +1,41 @@
+# box.sh (sourced): isolated box for the test copy of the game, and the way to stop what runs inside it.
+# coop_box NAME verb args... runs inside.sh in a bubblewrap box; boxes with the same NAME share /tmp, /run and /dev/shm,
+# so a second call can reach the display and the Wine session of the first one.
+T=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+P=${COOP_TEST_DIR:-$HOME/Games/warband-omerf-test}
+
+coop_box() {
+  local name=$1 R=$P/tmp/box-$1 S=$HOME/.local/share/Steam H=$HOME steam=() nv=() d; shift
+  mkdir -p "$R"/{tmp/.X11-unix,run,shm}; chmod 1777 "$R"/tmp/.X11-unix; chmod 700 "$R"/run
+  # displays :0-:9 are marked as taken: the box shares the host network, so it must never pick the real desktop
+  for d in 0 1 2 3 4 5 6 7 8 9; do printf '%10d\n' 1 > "$R/tmp/.X$d-lock"; done
+  for d in /dev/nvidia*; do nv+=(--dev-bind-try "$d" "$d"); done
+  # Only clients see Steam: its pipe, pid, shared memory and libraries. No config, userdata, tokens or desktop.
+  case $name in client*) steam=(--bind /dev/shm/u$UID-ValveIPCSharedObj-Steam /dev/shm/u$UID-ValveIPCSharedObj-Steam
+    --ro-bind $S/linux64 $S/linux64 --ro-bind $S/linux32 $S/linux32 --ro-bind $S/legacycompat $S/legacycompat
+    --dir $H/.steam --symlink $S $H/.steam/root --symlink $S $H/.steam/steam --symlink $S/linux64 $H/.steam/sdk64 --symlink $S/linux32 $H/.steam/sdk32
+    --bind $H/.steam/steam.pipe $H/.steam/steam.pipe --ro-bind $H/.steam/steam.pid $H/.steam/steam.pid
+    --setenv STEAM_COMPAT_CLIENT_INSTALL_PATH $S);; esac
+  exec bwrap --unshare-ipc --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 --symlink usr/bin /sbin \
+    --ro-bind /etc /etc --proc /proc --dev /dev --dev-bind /dev/dri /dev/dri "${nv[@]}" --ro-bind /sys /sys \
+    --bind "$R/tmp" /tmp --dir /run/user --bind "$R/run" /run/user/$UID --bind "$R/shm" /dev/shm --tmpfs /home \
+    --bind "$P" "$P" --ro-bind "$T" "$T" --clearenv --setenv HOME "$H" --setenv PATH /usr/bin --setenv LANG C.UTF-8 --setenv USER "$USER" \
+    --setenv XDG_RUNTIME_DIR /run/user/$UID --setenv P "$P" --setenv T "$T" --setenv COOP_BOX "$name" "${steam[@]}" \
+    --chdir "$P/game" bash "$T/inside.sh" "$@"
+}
+
+# pids started inside box NAME (marked COOP_BOX=NAME in their environment)
+coop_pids() {
+  local p; for p in $(pgrep -u $UID); do
+    { tr '\0' '\n' < /proc/$p/environ; } 2>/dev/null | grep -qx "COOP_BOX=$1" && echo $p; done
+  return 0
+}
+
+# polite first, then hard; afterwards the box starts clean
+coop_stop() {
+  local sig i l; for sig in TERM KILL; do
+    l=$(coop_pids $1); [ -z "$l" ] && break; kill -$sig $l 2>/dev/null
+    for i in 1 2 3 4 5 6 7 8 9 10; do [ -z "$(coop_pids $1)" ] && break; sleep .3; done; done
+  [ -z "$(coop_pids $1)" ] || { echo "box $1 did not stop"; return 1; }
+  rm -rf "${P:?}/tmp/box-$1"
+}
