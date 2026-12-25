@@ -1,0 +1,135 @@
+# warband-coop-server
+
+Început: 2026-12-25
+
+## Descriere
+Campanie coop pentru Mount & Blade Warband, cu o singură fereastră pe jucător și campania ținută pe un server.
+Se joacă pe Linux (Steam + Proton), cu prietenii, prin ZeroTier.
+
+## Mod de lucru: delegat (doar pentru acest proiect)
+Aprobat de El-Petriko pe 2026-12-25, ca test pentru TODO #73 din workspace.
+- El-Petriko vorbește cu **o singură sesiune principală**. Ea înțelege cererea, scrie brief-ul, verifică și răspunde scurt, pe înțeles.
+- Munca se face în **sesiuni-copil** (`start_session`, `user_asked`, `fresh`): un feature = o sesiune. Corecturile merg la același copil, cu `SendMessage`.
+- Sub ~5 apeluri, sesiunea principală rezolvă singură.
+- Cel mult doi copii deodată, niciodată pe aceleași fișiere.
+- Copilul scrie detaliile în `docs/` sau `jurnal/` și întoarce un raport de cel mult 15 rânduri. Principala nu citește codul și nici transcrierea lui;
+  verifică cu o comandă, cu `git diff --stat` sau cu o mostră.
+- Întrebările copilului ajung la El-Petriko prin sesiunea principală.
+- El-Petriko decide: descărcări, ștergeri, publicare, direcția, amploarea, ce se simte bine în joc. Restul îl decide Claude și îl spune.
+- **Contextul copiilor:** la fiecare raport, principala verifică mărimea (`get_usage`, sau transcrierea dacă e oprit). Peste ~150k, următoarea lucrare merge
+  la un copil nou, `fresh`, care pornește din fișierul din `docs/`; doar o corectură mică rămâne la cel vechi. În brief: o lucrare de cel mult ~90 de minute,
+  starea scrisă în `docs/` după fiecare pas, iar peste ~150k copilul încheie pasul, scrie ce a rămas și raportează.
+  Măsurat 2026-12-25: wse2-proba 199k, wt-studiu 207k, omerf-test 257k, apoi o compactare.
+- Starea stă aici, nu în conversație, ca sesiunea principală să poată fi schimbată oricând.
+
+### Registrul copiilor (pentru evaluarea modului)
+| Data | Sesiune | Lucrare | Rezultat | Corecturi cerute |
+|---|---|---|---|---|
+| 2026-12-25 | wse2-proba (`local_1fbbeb68-579b-4f2d-a00f-d6e2803da9f7`) | proba WSE2 sub Proton | gata: `docs/proba-wse2.md` | 1 (testare fără om) |
+| 2026-12-25 | wt-studiu (`local_15aa9a82-26f1-473b-b27e-c93c78521d35`) | studiul WarbandTogether | gata: `docs/studiu-warbandtogether.md` | 0 |
+| 2026-12-25 | omerf-test (`local_2abbd01c-76b4-4529-a475-26920e35a82f`) | testul modului OmerF-CS | parțial: `docs/test-omerf.md`; server dovedit cu 1.1.5.8; clientul oprit de auto mode | 1 (continuare după acord) |
+
+La evaluare se compară, din transcrieri: contextul și costul sesiunii principale, costul copiilor, de câte ori a trebuit El-Petriko să deschidă un copil.
+
+## Done înseamnă
+- `cmd:` `tests/run_all.sh` iese cu 0: compilare, teste de logică și testele cap-coadă L1–L7 din „Plan”.
+- `om:` El-Petriko și prietenul joacă o seară prin ZeroTier și bifează lista „Ce testează El-Petriko la final”.
+
+## Cerință
+- O singură fereastră; fără „Host a game” manual la lupte (motivul pentru care a fost închis `warband-coop-linux`).
+- Server de campanie adevărat.
+- 2 jucători, amândoi pe Linux + Proton, fiecare cu trupa lui pe aceeași hartă (El-Petriko, 2026-12-25).
+- Propus, se confirmă odată cu planul: serverul pe PC-ul lui El-Petriko; prima versiune = hartă comună, lupte împreună, salvare.
+
+## Decizii
+- Întâi proba: WSE2 merge sub Proton? Dacă nu, direcția cade.
+- **Testare fără El-Petriko (cerut 2026-12-25):** nu prea poate sta la calculator. Fiecare feature vine cu teste automate, rulate pe un ecran virtual, nu pe desktopul lui.
+  Ce cere om se adună într-o singură listă, pentru o singură sesiune de joc spre final; îl chemăm mai devreme doar dacă blochează o decizie mare.
+  El-Petriko și-a asumat riscul (2026-12-25): pot rămâne până la final defecte pe care le vede doar un om.
+- Candidat de bază: `OmerF-CS/Warband-Together`, testat întâi (aprobat 2026-12-25). Dacă pică: variantă mică proprie.
+- Licențe, verificate 2026-12-25: `zABUz` = MIT pe codul propriu (dar două ferestre); `Night1099/WarbandTogether` = intenționat fără licență, nu construim pe el;
+  `OmerF-CS/Warband-Together` = CC BY-NC-SA 4.0, se poate modifica necomercial, cu atribuire și aceeași licență. Ultimele două au nume aproape identice.
+
+## Plan
+Scris 2026-12-25. **Stare: așteaptă aprobarea lui El-Petriko.** Până atunci: niciun copil, niciun cod.
+
+**Baza:** OmerF-CS la commit `e5e7500` + WSE2 1.1.5.8 pe 64 de biți. Nu urmărim versiunile lor noi până nu e gata prima versiune.
+**Unde stă codul:** repo git local în acest folder: `mod/` (sursa OmerF, primul commit neatins, apoi schimbările noastre), `launcher/`, `tools/`, `tests/`.
+Jocul de probă rămâne în `~/Games/warband-omerf-test`; instalarea Steam și prefixul ei nu se ating.
+
+### Ce intră în prima versiune
+| Intră, cu test automat | Rămâne din mod, fără garanție | Mai târziu |
+|---|---|---|
+| hartă comună, două trupe; lupte de câmp împreună; întoarcere în aceeași fereastră; salvare și reluare; reconectare; pornire dintr-o comandă; ZeroTier | târg, recrutare, inventar, misiuni, asedii, facțiuni | corecturi la misiuni și asedii, peste 2 jucători, server separat de PC, Windows, interfață grafică la lansator, WSE2 mai nou, publicare |
+
+### Lucrările
+O lucrare = un copil `fresh`, cel mult ~90 de minute. **Un singur copil folosește jocul la un moment dat** (aceleași porturi, același Steam);
+al doilea poate merge doar pe fișiere, fără joc. Fiecare test nou intră în `tests/run_all.sh`.
+
+| # | Livrează | Fișiere | „Gata” când (`cmd:`) | Depinde de | Paralel |
+|---|---|---|---|---|---|
+| **Val 1: dovada** | | | | | |
+| L1 | Repo-ul; clientul pornit pe ecran virtual, conectat, cu personaj, mișcat pe hartă, ieșit și reintrat | `mod/` (doar import), `tools/`, `tests/e2e_map.sh` | `tests/e2e_map.sh`: jurnalul serverului arată jucătorul intrat, poziția schimbată și același personaj la reintrare | aprobări | nu |
+| L2 | O luptă de câmp întreagă și întoarcerea pe hartă, în aceeași fereastră | `tools/`, `tests/e2e_battle.sh`; `mod/` doar dacă o reparație o cere | `tests/e2e_battle.sh`: rezultat scris o singură dată, pierderile se văd în trupă, același proces de client pe hartă, starea rămâne după repornirea serverului | L1 | nu |
+| **Val 2: doi jucători** | | | | | |
+| L3 | Identitate de test (oprită implicit) și adresa serverului citită din setare, nu fixă | `mod/module_system/`, `tests/e2e_two.sh` | `tests/e2e_two.sh`: doi clienți pe hartă, trupe și identități diferite; cele 571 de teste vechi trec | L2 | cu L4 |
+| L4 | Lansator Python: `coop host`, `coop join <adresă>`, `coop stop`; pregătește modulul și WSE2, pornește serverele, trimite `wtick` | `launcher/`, `tests/test_launcher.py` | `tests/test_launcher.py`, cu procese false; proba cu jocul se face în L5 | L2 | cu L3 |
+| **Val 3: campania adevărată** | | | | | |
+| L5 | Lupta împreună, pornită prin lansator; un jucător pică în luptă și revine | `mod/module_system/`, `tests/e2e_battle_two.sh` | `tests/e2e_battle_two.sh`: amândoi în aceeași luptă, fiecare cu pierderile și prada lui, o singură dată | L3, L4 | cu L6, partea fără joc |
+| L6 | Salvare sigură: la oprire, periodic, cu ultimele 5 copii; revenire după un server căzut | `launcher/`, `tests/e2e_save.sh` | `tests/e2e_save.sh`: server oprit forțat, repornit, ambii jucători cu aur, trupă și poziție din ultima salvare | L4; partea cu jocul, după L5 | cu L5, partea fără joc |
+| **Val 4: la distanță** | | | | | |
+| L7 | Conectare la adresa ZeroTier a gazdei, cu întârziere și pierderi simulate; pachet și ghid pentru prieten | `launcher/`, `docs/ghid.md`, `tests/e2e_remote.sh` | `tests/e2e_remote.sh`: hartă, luptă și întoarcere cu 80 ms întârziere și 1% pierderi; pachetul se instalează într-un folder gol | L5, L6 | nu |
+| L8 | Sesiune lungă automată de 2 ore și repararea a ce iese | ce cere defectul, `tests/soak.sh` | `tests/soak.sh`: 2 ore, minimum 10 lupte, fără cădere, fără pauze peste 1 s în afara salvării | L7 | nu |
+
+### L1: de unde începe
+Suspect principal, din fișiere, **neîncercat**: clientul e pe 64 de biți, dar `game/d3dx9_43.dll` e pe 32, iar `client.sh` cere `d3dx9_43=n` (doar varianta din afara Wine).
+Fișierul bun, `Jun2010_d3dx9_43_x64.cab`, e deja în `~/.cache/winetricks/directx9/directx_Jun2010_redist.exe`: nu trebuie descărcat.
+De verificat la fel `d3dcompiler` și `d3d9` (`d3d9=n`, cu o copie pe 32 de biți lângă joc).
+
+### Ce facem dacă pică
+| Ce pică | Pasul următor | Când ne oprim |
+|---|---|---|
+| Clientul nu pornește (L1) | bibliotecile pe 64 de biți → pornire cu jurnal de erori → WSE2 1.1.4.5, al cărui client s-a randat deja (se verifică dacă modul îl acceptă) | după doi copii |
+| Pornește, dar nu intră pe hartă (L1) | comparăm jurnalele clientului și serverului; reparăm conectarea în `mod/` | după doi copii |
+| Lupta sau întoarcerea (L2) | izolăm pasul: intrare, final, rezultat, întoarcere; reparăm doar pasul acela | după doi copii |
+| Motorul refuză doi clienți pe același cont (L3) | testăm automat cu un client și un jucător simulat; proba cu doi oameni trece în lista finală | nu oprește planul |
+
+La oprirea în valul 1, baza OmerF cade: El-Petriko primește ce s-a aflat și un plan nou pentru varianta mică proprie pe WSE2. L3–L8 nu pornesc.
+Dacă nici un client WSE2 pe 64 sau 32 de biți nu intră pe hartă sub Proton, cade toată direcția, nu doar baza.
+După fiecare val: raport scurt către El-Petriko, cu costul măsurat. Valul următor pornește singur doar dacă testele trec.
+
+### Aprobări cerute (o singură dată)
+1. **Planul și copiii:** pornirea L1–L8, cel mult doi deodată.
+2. **Clientul cu Steam:** pornit automat, pe ecran virtual, din copia de probă, pe contul lui El-Petriko, cu Steam deschis. Cutia vede rețeaua, lista de procese
+   și legătura locală cu Steam; nu vede configurația Steam, `userdata`, tokenul sau desktopul. În timpul testelor nu se joacă altceva pe cont.
+   Verificarea automată a refuzat deja o dată pornirea, deci acordul trebuie dat și acolo: El-Petriko adaugă el o regulă de permisiune doar pentru `tools/client-test.sh`
+   sau scrie acordul în copilul care pornește clientul. Claude nu își schimbă singur permisiunile.
+3. **Identitatea de test:** doi clienți pe același cont, doar pe serverul local de probă; setarea e oprită în versiunea de joc.
+4. **Biblioteca DirectX pe 64 de biți**, scoasă din arhiva aflată deja pe disc și pusă doar în copia de probă.
+5. **Firewall, abia la L7:** o regulă ufw pentru UDP 7240–7263, doar pe interfața ZeroTier. Comanda cu `sudo` o rulează El-Petriko.
+
+**Nu cerem:** descărcări noi, Go, al doilea cont Steam, copierea cheii seriale, publicare. Dacă apare totuși fereastra cu cheia serială, copilul se oprește;
+cheia o introduce doar El-Petriko. Orice descărcare nouă se cere separat.
+
+### Ce testează El-Petriko la final (o singură sesiune, cu prietenul)
+1. Prietenul instalează după `docs/ghid.md`, fără ajutor.
+2. Amândoi intră pe hartă prin ZeroTier și se văd mișcându-se fluent.
+3. Două-trei lupte împreună: loviturile și blocajele se simt la timp, trupele ascultă, întoarcerea nu încurcă.
+4. Unul închide jocul în mijlocul luptei și revine.
+5. Opriți serverul, reluați a doua zi: aur, trupe, poziție.
+6. O oră de joc normal, cu târg și recrutare: notați ce e urât, neclar sau lipsește.
+
+## Status
+2026-12-25, după rapoartele copiilor. Niciun cod de mod scris.
+- WSE2 rev 1145 pornește sub Proton, cu două reparații în copia de probă (`winmm_sys.dll`, `d3dx9`): serverele de campanie și de luptă ascultă,
+  clientul ajunge la meniu și vede serverul. Totul rulează automat, pe ecran virtual.
+- OmerF-CS: modulul se compilează, 571 de teste trec. Cu WSE2 1.1.5.8 (cel cerut), serverele pornesc, salvează și reîncarcă; pauzele de ~2 s au soluție (`wtick`).
+- **Nedovedit:** client conectat, hartă, luptă dusă până la capăt, reconectare, doi clienți simultan. Prima pornire a clientului cu Steam s-a oprit
+  înainte de fereastră, din cauză neaflată; a doua a fost refuzată de auto mode. Detalii: `docs/test-omerf.md`.
+
+## Pași rămași
+1. El-Petriko aprobă planul și dă acordurile din „Aprobări cerute”.
+2. L1, apoi L2. Fără L3–L8 până nu trec amândouă.
+
+## Jurnal
+Încă nimic.
