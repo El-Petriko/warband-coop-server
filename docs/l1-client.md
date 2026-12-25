@@ -16,7 +16,8 @@ Data: 2026-12-25. **Stare: blocat la fereastra „Please enter your serial key�
 
 ## Unelte
 - `tools/client-test.sh`: singura cale de pornire a clientului. Folosite: `start [debug]`, `stop`, `status`, `text`, `shot`. **Neîncercate:** `click`, `move`, `key`, `type`, `where`.
-- `tools/server-test.sh`: `start` și `stop` folosite; `save` și `start --load-game` neîncercate. Refuză să pornească dacă UDP 7240 e ocupat.
+- `tools/server-test.sh`: `start` și `stop` folosite; `save` și `start --load-game` neîncercate. Refuză să pornească dacă UDP 7240 e ocupat (probat).
+- Oprirea găsește și procesele pe jumătate închise: fir principal terminat, celelalte vii, portul încă ținut. Probat cu un proces fals pe 7240.
 - Clientul are prefix propriu, `pfx1` (copie a lui `pfx`); doar cutia lui vede Steam. Serverul rulează fără Steam.
 - `text` (OCR) citește slab fontul jocului; pentru ecrane importante folosiți `shot`.
 
@@ -25,4 +26,5 @@ Data: 2026-12-25. **Stare: blocat la fereastra „Please enter your serial key�
 2. Conectare, personaj, mișcare, ieșire, reintrare.
 3. `tests/e2e_map.sh`, pe jurnalul `game/Logs/coop_campaign_server.log`: `KATILDI … yeni=1` la prima intrare, `KARAKTER … gecerli=1`, `konum=(x,y)` schimbat,
    `AYRILDI`, apoi `KATILDI … yeni=0` cu aceeași `parti=#`. Semnele sunt luate din cod, nevăzute încă în jurnal.
-4. `tests/run_all.sh`.
+4. `tests/run_all.sh` există: cele 571 de teste vechi și testul lansatorului trec, în ~40 s. Iese cu 1 până apare `tests/e2e_map.sh`, intenționat:
+   fără el nu e nimic dovedit în joc.
