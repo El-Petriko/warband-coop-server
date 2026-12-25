@@ -1,0 +1,559 @@
+#!/usr/bin/env python3
+"""Lansatorul campaniei coop: coop host | coop join <adresă> | coop stop. Explicații: docs/l4-lansator.md"""
+import argparse, configparser, hashlib, ipaddress, json, os, re, secrets, shutil, signal, struct, subprocess, sys, time, zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+MOD = HERE.parent / "mod"
+PORT = 7240          # harta; luptele folosesc PORT + 1 + 2 * slot
+BATTLE_SERVERS = 4   # doi jucători în lupte diferite + cele 2 libere cerute de battle_ipc.lua (SPARE_SLOTS)
+READY_TIMEOUT = 150
+SAVE_TIMEOUT = 30
+MARK = "COOP_SESSION"  # variabila de mediu după care recunoaștem procesele pornite de noi
+NATIVE_DIRS = ("Data", "languages", "Music", "Resource", "SceneObj", "Sounds", "Textures")
+
+
+class CoopError(Exception):
+    """O problemă pe care o arătăm utilizatorului ca mesaj, fără traceback."""
+
+
+# ---------------------------------------------------------------- căile
+
+class Paths:
+    """Găsește singur căile. Oricare se poate schimba în ~/.config/warband-coop.ini, secțiunea [paths]."""
+
+    def __init__(self):
+        config = configparser.ConfigParser(interpolation=None)
+        config.read(Path.home() / ".config/warband-coop.ini", encoding="utf-8")
+        self.custom = config["paths"] if "paths" in config else {}
+        self.work = self._custom("work") or Path.home() / "Games/warband-coop"
+        self.game = self.work / "game"
+        self.prefix = self.work / "pfx"
+        self.logs = self.work / "logs"
+        self.state = self.work / "state.json"
+        self.tick_request = self.work / "console-command"
+        self.module = self.game / "Modules/CoopCampaign"
+        self.server_log = self.game / "Logs/coop_campaign_server.log"
+        self.user = self.prefix / "drive_c/users/steamuser"
+        self.saves = self.user / "Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames"
+
+    def _custom(self, name):
+        return Path(self.custom[name]).expanduser() if name in self.custom else None
+
+    def _find(self, name, candidates, required, what):
+        custom = self._custom(name)
+        for path in [custom] if custom else candidates:
+            if (path / required).exists():
+                return path
+        raise CoopError(f"Nu găsesc {what}. Scrie calea în ~/.config/warband-coop.ini, la [paths], {name} = ...")
+
+    def _steam_common(self):
+        for root in (Path.home() / ".local/share/Steam", Path.home() / ".steam/root"):
+            listing = root / "steamapps/libraryfolders.vdf"
+            text = listing.read_text(encoding="utf-8", errors="replace") if listing.exists() else ""
+            for library in [root, *map(Path, re.findall(r'"path"\s+"([^"]+)"', text))]:
+                yield library / "steamapps/common"
+
+    def steam_game(self):
+        return self._find("game", [c / "MountBlade Warband" for c in self._steam_common()], "mb_warband.exe", "jocul Warband")
+
+    def proton(self):
+        return self._find("proton", [c / "Proton - Experimental" for c in self._steam_common()], "files/bin/wine", "Proton Experimental")
+
+    def wse2_zip(self):
+        downloads = sorted((Path.home() / "Downloads").glob("WSE2*.zip"))
+        return self._find("wse2", [*downloads, Path.home() / "Games/warband-omerf-test/dl/WSE2.zip"], "", "arhiva WSE2 1.1.5.8")
+
+
+def check_work_folder(paths):
+    work, original = paths.work.resolve(), paths.steam_game().resolve()
+    if "steamapps" in work.parts or work == original or original in work.parents or work in original.parents:
+        raise CoopError(f"Folderul de lucru {work} atinge instalarea Steam; alege altul.")
+
+
+# ---------------------------------------------------------------- pregătirea copiei de joc
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def patch_tables():
+    """Citește din files.go cele trei executabile, sumele lor și modificările: (sursă, rezultat, sha, sha, listă)."""
+    source = (MOD / "golauncher/files.go").read_text(encoding="utf-8")
+    const = dict(re.findall(r'(\w+)\s*=\s*"([^"]+)"', source))
+
+    def table(name):
+        one_line = re.search(rf"var {name} = (.*)", source).group(1)
+        whole = re.search(rf"var {name} = (.*?)\n[}})]", source, re.S)
+        body = one_line if one_line.rstrip().endswith(("}}", "})")) else whole.group(1)
+        base = re.search(r"\[\]patch\{\}, (\w+)\.\.\.", body)
+        own = re.findall(r'\{(0x[0-9A-Fa-f]+), "([0-9a-f]+)", "([0-9a-f]+)"\}', body)
+        return (table(base.group(1)) if base else []) + [(int(o, 16), bytes.fromhex(a), bytes.fromhex(b)) for o, a, b in own]
+
+    names = (("origExe", "clientExe", "origSHA", "patchedSHA", "patches"),
+             ("serverExe", "patchedServerExe", "serverOrigSHA", "serverPatchedSHA", "serverPatches"),
+             ("battleExe", "patchedBattleExe", "battleOrigSHA", "battlePatchedSHA", "battlePatches"))
+    return [(const[a], const[b], const[c], const[d], table(e)) for a, b, c, d, e in names]
+
+
+def patched(data, name, sha_before, sha_after, changes):
+    if sha256(data) != sha_before:
+        raise CoopError(f"{name} nu este din WSE2 1.1.5.8 (suma SHA-256 diferă). Nu îl modific.")
+    result = bytearray(data)
+    for offset, old, new in changes:
+        if result[offset:offset + len(old)] != old:
+            raise CoopError(f"{name}: octeți neașteptați la {offset:#x}. Nu îl modific.")
+        result[offset:offset + len(new)] = new
+    if sha256(result) != sha_after:
+        raise CoopError(f"{name}: rezultatul modificării nu are suma SHA-256 așteptată.")
+    return bytes(result)
+
+
+def prepare_wse2(paths):
+    tables = patch_tables()
+    done = [paths.game / name for _, name, _, _, _ in tables]
+    if all(path.exists() and sha256(path.read_bytes()) == row[3] for path, row in zip(done, tables)):
+        return
+    with zipfile.ZipFile(paths.wse2_zip()) as archive:
+        # Toate verificările se fac înainte de a scrie ceva.
+        try:
+            results = [patched(archive.read(name), name, *rest) for name, _, *rest in tables]
+        except KeyError as error:
+            raise CoopError(f"Arhiva WSE2 nu e completă: {error}") from None
+        copy_game(paths)
+        archive.extractall(paths.game)
+    for path, data in zip(done, results):
+        path.write_bytes(data)
+
+
+def copy_game(paths):
+    if paths.game.exists():
+        return
+    print("Copiez jocul (o singură dată)...")
+    partial = paths.work / "game.partial"
+    shutil.rmtree(partial, ignore_errors=True)
+    source = paths.steam_game()
+
+    def skip(folder, names):
+        if Path(folder) == source / "Modules":
+            return [name for name in names if name != "Native"]
+        return [name for name in names if name.lower() == "dinput8.dll"]  # încărcător de moduri pe 32 de biți
+
+    shutil.copytree(source, partial, ignore=skip)
+    partial.rename(paths.game)
+
+
+def source_fingerprint():
+    total = hashlib.sha256((HERE / "py2run.py").read_bytes())
+    for folder in ("module_system", "module_files"):
+        for path in sorted((MOD / folder).rglob("*")):
+            if path.is_file() and "__pycache__" not in path.parts:
+                total.update(str(path.relative_to(MOD)).encode() + b"\0" + path.read_bytes())
+    return total.hexdigest()
+
+
+def prepare_module(paths):
+    """Compilează modulul și îl pune în copia de joc. Nu șterge nimic de acolo."""
+    stamp, fingerprint = paths.module / ".coop-source", source_fingerprint()
+    if stamp.exists() and stamp.read_text() == fingerprint:
+        return
+    print("Compilez modulul (1-2 minute)...")
+    build, out = paths.work / "build/module_system", paths.work / "build/CoopCampaign"
+    shutil.rmtree(paths.work / "build", ignore_errors=True)
+    shutil.copytree(MOD / "module_system", build)
+    out.mkdir()
+    (build / "module_info.py").write_text(f'export_dir = "{out}/"\n', encoding="utf-8")
+    steps = re.search(r'set "STEPS=(.*?)"', (build / "build_module.bat").read_text(encoding="utf-8")).group(1).split()
+    for step in steps:
+        run = subprocess.run([sys.executable, str(HERE / "py2run.py"), str(build), step], capture_output=True, text=True, errors="replace")
+        if run.returncode:
+            raise CoopError(f"Compilarea modulului a eșuat la {step}:\n{(run.stdout + run.stderr)[-1500:]}")
+    shutil.copytree(MOD / "module_files", out, dirs_exist_ok=True)
+    native = paths.game / "Modules/Native"
+    shutil.copy2(native / "map.txt", out)
+    client_settings = paths.module / "client/rgl_config.ini"
+    if client_settings.exists():  # aici stau setările grafice ale jucătorului
+        shutil.copy2(client_settings, out / "client/rgl_config.ini")
+    shutil.copytree(out, paths.module, dirs_exist_ok=True)
+    for source in (path for name in NATIVE_DIRS for path in (native / name).rglob("*") if path.is_file()):
+        target = paths.module / source.relative_to(native)
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+    stamp.write_text(fingerprint)
+
+
+def prepare_prefix(paths):
+    ready = paths.prefix / ".coop-ready"
+    if not ready.exists():
+        print("Pregătesc prefixul Proton...")
+        (paths.work / "home").mkdir(exist_ok=True)
+        with open(paths.logs / "wineboot.log", "ab") as log:
+            env = wine_env(paths, HOME=str(paths.work / "home"))
+            code = subprocess.run([wine(paths), "wineboot", "-u"], env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, timeout=180).returncode
+        if code or not paths.prefix.exists():
+            raise CoopError(f"Prefixul Proton nu s-a putut pregăti; vezi {log.name}")
+        ready.touch()
+    language = paths.user / "AppData/Roaming/Mount&Blade Warband WSE2/language.txt"
+    if not language.exists():
+        language.parent.mkdir(parents=True, exist_ok=True)
+        language.write_text("en")
+
+
+def prepare(paths):
+    check_work_folder(paths)
+    paths.logs.mkdir(parents=True, exist_ok=True)
+    prepare_wse2(paths)
+    prepare_module(paths)
+    prepare_prefix(paths)
+
+
+# ---------------------------------------------------------------- configurațiile
+
+def set_ini(text, section, key, value):
+    text = re.sub(rf"(?m)^[ \t]*{key}[ \t]*=.*\n?", "", text)
+    if not re.search(rf"(?m)^\[{section}\]", text):
+        text = text.rstrip() + f"\n\n[{section}]\n"
+    return re.sub(rf"(?m)^\[{section}\][^\n]*\n", lambda m: f"{m[0]}{key}={value}\n", text, count=1)
+
+
+def configure_servers(paths):
+    """Scrie configurațiile din șabloanele modulului: parolă de administrator nouă și câte un port pentru fiecare luptă."""
+    templates, target = MOD / "module_files/server", paths.module / "server"
+    password = secrets.token_hex(8)
+
+    def write(source, name, changes):
+        text = (templates / source).read_text(encoding="utf-8")
+        for pattern, value in changes:
+            text = re.sub(rf"(?m)^{pattern}.*$", value, text)
+        (target / name).write_text(text, encoding="utf-8")
+
+    write("campaign.txt", "campaign.txt", [("set_pass_admin", f"set_pass_admin {password}")])
+    config = (templates / "server_config.ini").read_text(encoding="utf-8")
+    (target / "server_config.ini").write_text(set_ini(config, "Coop", "save_slot", 0), encoding="utf-8")
+    for slot in range(BATTLE_SERVERS):
+        port = PORT + 1 + 2 * slot
+        write("battle_0.txt", f"battle_{slot}.txt", [("set_pass_admin", f"set_pass_admin {password}"), ("set_port", f"set_port {port}"),
+                                                     ("set_server_name", f"set_server_name CoopBattle{slot}")])
+        write("battle_config_0.ini", f"battle_config_{slot}.ini", [("iServerPort=", f"iServerPort={port}"),
+                                                                   ("sLogPath=", f"sLogPath=Logs/coop_battle_{slot}.log")])
+
+
+def address_for_client(paths, address):
+    """Singurul loc prin care adresa gazdei ajunge la client. Întoarce argumentele de pornire.
+    server_address este propunerea pentru L3: modulul încă nu o citește (vezi docs/l4-lansator.md)."""
+    path = paths.module / "client/rgl_config.ini"
+    text = path.read_text(encoding="utf-8")
+    # Primele trei trebuie să fie la fel ca pe server, altfel pachetele nu se potrivesc.
+    for section, key, value in (("Network", "bBreakWarbandCompatibility", "true"), ("Network", "bHasMultiplayerCampaign", "true"),
+                                ("Network", "iNumPlayersLimit", 250), ("Coop", "server_address", address)):
+        text = set_ini(text, section, key, value)
+    path.write_text(text, encoding="utf-8")
+    return ["--address", address, "--campaign"]
+
+
+def valid_address(text):
+    try:
+        address = ipaddress.IPv4Address(text)
+    except ValueError:
+        raise CoopError(f"Adresă invalidă: {text!r}. Scrie IPv4-ul gazdei, de exemplu 10.147.17.5.") from None
+    if address.is_unspecified or address.is_multicast or address.is_reserved:
+        raise CoopError(f"Adresa {address} nu poate fi a unui calculator.")
+    return str(address)
+
+
+def load_or_new(paths):
+    """Spune dacă încărcăm lumea (True) sau creăm una (False). Refuză când o lume nouă ar putea acoperi una veche."""
+    save, backup = paths.saves / "sg00.sav", paths.saves / "last_savegame_backup.sav"
+    if not save.exists():
+        if backup.exists():
+            raise CoopError(f"Lipsește {save}, dar există copia {backup}. Nu creez o lume nouă peste ea.")
+        return False
+    version = int(re.search(r"(?m)^compatible_savegame_module_version\s*=\s*(\d+)", (paths.module / "module.ini").read_text(encoding="utf-8"))[1])
+    header = save.open("rb").read(12)
+    if len(header) < 12 or header[:4] != b"WRDR" or struct.unpack("<I", header[8:])[0] != version:
+        raise CoopError(f"Salvarea {save} e stricată sau făcută cu altă versiune a modulului. Nu o ating.")
+    return True
+
+
+# ---------------------------------------------------------------- procesele
+
+def wine(paths):
+    return str(paths.proton() / "files/bin/wine")
+
+
+def wine_env(paths, **extra):
+    files = paths.proton() / "files"
+    env = {**os.environ, "WINEPREFIX": str(paths.prefix), "WINEDEBUG": "-all", "WINEFSYNC": "1", "WINEDLLOVERRIDES": "mscoree,mshtml=",
+           "SteamAppId": "48700", "SteamGameId": "48700", "PATH": f"{files}/bin:{os.environ['PATH']}",
+           "LD_LIBRARY_PATH": f"{files}/lib/x86_64-linux-gnu:{files}/lib/i386-linux-gnu", **extra}
+    return env
+
+
+def session_pids(token):
+    """Procesele noastre: moștenesc toate variabila MARK cu codul sesiunii, inclusiv wineserver."""
+    wanted, found = f"{MARK}={token}".encode(), []
+    for folder in Path("/proc").glob("[0-9]*"):
+        try:
+            if wanted in (folder / "environ").read_bytes().split(b"\0"):
+                found.append(int(folder.name))
+        except OSError:
+            pass  # procesul altcuiva sau unul care tocmai s-a închis
+    return found
+
+
+def used_udp_ports():
+    lines = [line for name in ("udp", "udp6") if (p := Path("/proc/net", name)).exists() for line in p.read_text().splitlines()[1:]]
+    return {int(line.split()[1].rsplit(":", 1)[1], 16) for line in lines}
+
+
+def read_state(paths):
+    try:
+        return json.loads(paths.state.read_text())
+    except FileNotFoundError:
+        return None
+
+
+def write_state(paths, state):
+    temporary = paths.state.with_suffix(".tmp")
+    temporary.write_text(json.dumps(state))
+    temporary.replace(paths.state)
+
+
+def start(paths, state, name, command, env):
+    with open(paths.logs / f"{name}.log", "ab") as log:
+        return subprocess.Popen(command, cwd=paths.game, env={**env, MARK: state["token"]}, stdin=subprocess.DEVNULL,
+                                stdout=log, stderr=log, start_new_session=True)
+
+
+def wait_until(condition, timeout, process, what):
+    end = time.monotonic() + timeout
+    while not condition():
+        if process.poll() is not None:
+            raise CoopError(f"{what} s-a închis la pornire (cod {process.returncode}). Vezi jurnalele din folderul de lucru.")
+        if time.monotonic() > end:
+            raise CoopError(f"{what} nu a răspuns în {timeout} de secunde.")
+        time.sleep(0.1)
+
+
+def log_text(paths):
+    return paths.server_log.read_text(encoding="utf-8", errors="replace") if paths.server_log.exists() else ""
+
+
+def start_display(paths, state):
+    """Ecran invizibil pentru servere, ca ferestrele lor să nu apară pe desktop."""
+    if not shutil.which("gamescope"):
+        raise CoopError("Lipsește gamescope, necesar pentru ferestrele serverelor.")
+    path = paths.work / "display"
+    path.unlink(missing_ok=True)
+    shell = 'echo "$DISPLAY" > "$0.tmp"; mv "$0.tmp" "$0"; exec sleep infinity'
+    process = start(paths, state, "display", ["gamescope", "--backend", "headless", "-W", "1280", "-H", "720", "--", "sh", "-c", shell, str(path)], os.environ)
+    wait_until(path.exists, 20, process, "Ecranul invizibil")
+    display = path.read_text().strip()
+    if not display or display == os.environ.get("DISPLAY"):
+        raise CoopError("Ecranul invizibil nu are un DISPLAY propriu.")
+    return display
+
+
+def server_env(paths, state, **extra):
+    env = wine_env(paths, HOME=str(paths.work / "home"), DISPLAY=state["display"], **extra)
+    env.pop("WAYLAND_DISPLAY", None)
+    return env
+
+
+def start_server(paths, state, name, exe, config, commands, *extra):
+    folder = "Modules\\CoopCampaign\\server\\"
+    command = [wine(paths), exe, "--config-path", folder + config, "-r", folder + commands, "--module", "CoopCampaign", *extra]
+    return start(paths, state, name, command, server_env(paths, state))
+
+
+def start_battle(paths, state, slot):
+    return start_server(paths, state, f"battle_{slot}", patch_tables()[2][1], f"battle_config_{slot}.ini", f"battle_{slot}.txt")
+
+
+def start_tick(paths, state):
+    """tick.exe scrie „wtick” în consola serverului la 50 ms, iar în locul lui comanda din fișierul tick_request, când există."""
+    command = [wine(paths), str(HERE / "tick.exe"), f"Z:{paths.tick_request}"]
+    process = start(paths, state, "tick", command, server_env(paths, state, WINEDLLOVERRIDES=""))
+    state["tick"] = process.pid
+    write_state(paths, state)
+    return process
+
+
+def start_client(paths, state, address):
+    steam = Path.home() / ".local/share/Steam"
+    env = wine_env(paths, WINEDLLOVERRIDES="mscoree,mshtml=;d3d9=n;d3dx9_43=n;d3dcompiler_42=n", STEAM_COMPAT_CLIENT_INSTALL_PATH=str(steam))
+    command = [wine(paths), "c:\\windows\\system32\\steam.exe", str(paths.game / patch_tables()[0][1]), "--config-path",
+               "Modules\\CoopCampaign\\client\\rgl_config.ini", "--module", "CoopCampaign", "--no-intro", *address_for_client(paths, address)]
+    process = start(paths, state, "client", command, env)
+    try:
+        code = process.wait(3)
+    except subprocess.TimeoutExpired:
+        return
+    raise CoopError(f"Clientul s-a închis la pornire (cod {code}). Vezi {paths.logs / 'client.log'}")
+
+
+# ---------------------------------------------------------------- comenzile
+
+def new_session(paths):
+    old = read_state(paths)
+    if old and session_pids(old["token"]):
+        raise CoopError("O sesiune pornită de lansator rulează deja. Oprește-o cu: coop stop")
+    try:
+        os.kill(int((Path.home() / ".steam/steam.pid").read_text()), 0)
+    except (OSError, ValueError):
+        raise CoopError("Steam nu este pornit. Pornește-l și încearcă din nou.") from None
+
+
+def host(paths):
+    new_session(paths)
+    ports = {PORT, *(PORT + 1 + 2 * slot for slot in range(BATTLE_SERVERS))}
+    if busy := ports & used_udp_ports():
+        raise CoopError(f"Porturi UDP deja folosite de alt program: {sorted(busy)}")
+    prepare(paths)
+    load = load_or_new(paths)
+    configure_servers(paths)
+    if paths.server_log.exists():
+        paths.server_log.rename(paths.server_log.with_name(f"coop_campaign_server.{time.time_ns()}.log"))
+    paths.tick_request.unlink(missing_ok=True)
+    state = {"token": secrets.token_hex(16), "ready": False, "stopping": False}
+    write_state(paths, state)
+    try:
+        campaign, tick, battles = start_all(paths, state, load)
+        print("Totul e pornit. Lasă fereastra deschisă; Ctrl+C sau `coop stop` salvează și oprește.")
+        return supervise(paths, state, campaign, tick, battles)
+    except KeyboardInterrupt:
+        print()
+        return stop(paths)
+    except BaseException:
+        stop(paths)
+        raise
+
+
+def start_all(paths, state, load):
+    state["display"] = start_display(paths, state)
+    print("Pornesc serverul de campanie...", "încarc salvarea" if load else "lume nouă")
+    campaign = start_server(paths, state, "campaign", patch_tables()[1][1], "server_config.ini", "campaign.txt",
+                            *(["--load-game"] if load else []), "--save-no", "0")
+    state["campaign"] = campaign.pid
+    write_state(paths, state)
+    # La încărcare cerem mesajul de încărcare: altfel o lume nouă ar trece drept cea veche și ar fi salvată peste ea.
+    world = "[COOP] Kampanya sunucusu kayit yuklendi" if load else "[COOP] Campaign server world initialized"
+
+    def logged(text):
+        return text in log_text(paths).partition(world)[2]
+
+    wait_until(lambda: logged("[COOP] HAZIR:"), READY_TIMEOUT, campaign, "Serverul de campanie")
+    tick = start_tick(paths, state)
+    wait_until(lambda: logged("[COOP] Konsol IPC tetigi aktif."), 30, campaign, "Consola serverului")
+    state["ready"] = True
+    write_state(paths, state)
+    battles = [start_battle(paths, state, slot) for slot in range(BATTLE_SERVERS)]
+    for slot, battle in enumerate(battles):
+        wait_until(lambda: PORT + 1 + 2 * slot in used_udp_ports(), 60, battle, f"Serverul de luptă {slot}")
+    start_client(paths, state, "127.0.0.1")
+    return campaign, tick, battles
+
+
+def supervise(paths, state, campaign, tick, battles):
+    """Repornește ajutorul de consolă și serverele de luptă căzute, până la oprirea campaniei."""
+    while campaign.poll() is None:
+        time.sleep(2)
+        current = read_state(paths)
+        if not current or current["stopping"] or campaign.poll() is not None:
+            continue
+        if tick.poll() is not None:
+            tick = start_tick(paths, state)
+        for slot, battle in enumerate(battles):
+            if battle.poll() is not None:
+                print(f"Serverul de luptă {slot} a căzut; îl repornesc.")
+                battles[slot] = start_battle(paths, state, slot)
+    current = read_state(paths)
+    if not current or current["stopping"]:
+        return 0
+    raise CoopError("Serverul de campanie s-a oprit neașteptat. Se poate relua din ultima salvare cu: coop host")
+
+
+def join(paths, address):
+    address = valid_address(address)
+    new_session(paths)
+    prepare(paths)
+    state = {"token": secrets.token_hex(16), "ready": False, "stopping": False}
+    write_state(paths, state)
+    try:
+        start_client(paths, state, address)
+    except BaseException:
+        stop(paths)
+        raise
+    print(f"Clientul a pornit spre {address}.")
+    return 0
+
+
+def save_world(paths, state):
+    """Cere salvarea și așteaptă confirmarea din jurnal. La un eșec declarat mai încearcă o dată."""
+    if state["tick"] not in session_pids(state["token"]):
+        start_tick(paths, state)
+    for _ in range(2):
+        before = len(log_text(paths))
+        temporary = paths.tick_request.with_suffix(".tmp")
+        temporary.write_text("wsave")
+        temporary.replace(paths.tick_request)
+        end = time.monotonic() + SAVE_TIMEOUT
+        while time.monotonic() < end and state["campaign"] in session_pids(state["token"]):
+            results = re.findall(r"\[COOP\] KAYIT[ _]ODA: (.*)\n", log_text(paths)[before:])
+            if results:
+                break
+            time.sleep(0.1)
+        else:
+            return False
+        if results[-1].strip() == "verified slot=0":
+            return True
+    return False
+
+
+def stop(paths, force=False):
+    state = read_state(paths)
+    if not state or not session_pids(state["token"]):
+        paths.state.unlink(missing_ok=True)
+        print("Nu rulează nimic pornit de lansator.")
+        return 0
+    if state["ready"] and not force and state["campaign"] in session_pids(state["token"]):
+        print("Salvez lumea...")
+        if not save_world(paths, state):
+            print("Salvarea nu a fost confirmată, deci nu am oprit nimic. Încearcă din nou `coop stop` "
+                  "sau, dacă serverul e blocat, `coop stop --force` (se pierde ce urmează după ultima salvare).", file=sys.stderr)
+            return 1
+        print("Lumea e salvată.")
+    write_state(paths, {**state, "stopping": True})
+    end = time.monotonic() + 5
+    while pids := session_pids(state["token"]):
+        for pid in pids:
+            try:
+                os.kill(pid, signal.SIGTERM if time.monotonic() < end else signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        time.sleep(0.2)
+    paths.state.unlink(missing_ok=True)
+    print("Oprit.")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="coop", description="Campanie Warband pentru doi jucători.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("host", help="pornește serverele și jocul gazdei")
+    commands.add_parser("join", help="intră în campania gazdei").add_argument("address", help="adresa ZeroTier a gazdei")
+    commands.add_parser("stop", help="salvează și oprește").add_argument("--force", action="store_true", help="oprește fără salvare")
+    args = parser.parse_args()
+    paths = Paths()
+    try:
+        if args.command == "host":
+            return host(paths)
+        return join(paths, args.address) if args.command == "join" else stop(paths, args.force)
+    except CoopError as error:
+        print(f"Eroare: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
