@@ -8,7 +8,7 @@ PFX=${1:-$HOME/Games/warband-omerf-test/pfx1}; REG=$PFX/user.reg
 for e in /proc/[0-9]*/task/*/environ; do
   if tr '\0' '\n' < "$e" 2>/dev/null | grep -qxF "WINEPREFIX=$PFX"; then echo "Jocul de probă rulează încă. Oprește-l întâi."; exit 1; fi
 done 2>/dev/null
-if grep -qF '[Software\\MountAndBladeWarbandKeys]' "$REG"; then echo "Prefixul are deja o cheie. Nu am schimbat nimic."; exit 1; fi
+if grep -q '^"serial_key"=' "$REG"; then echo "Prefixul are deja o cheie. Nu am schimbat nimic."; exit 1; fi
 read -rsp "Cheia serială (nu se vede cât scrii): " KEY; echo
 KEY=${KEY^^}
 [[ $KEY =~ ^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$ ]] || { echo "Format greșit: aștept XXXX-XXXX-XXXX-XXXX. Nu am scris nimic."; exit 1; }
