@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Testele lansatorului, cu jocul, Wine și gamescope înlocuite de procese false, într-un folder temporar."""
+import contextlib, hashlib, json, os, re, signal, socket, subprocess, sys, tempfile, time, unittest, zipfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+sys.dont_write_bytecode = True
+EXES = {"client": ("mb_warband_wse2_x64.exe", "client_coop.exe"), "campaign": ("campaign.exe", "campaign_coop.exe"),
+        "battle": ("battle.exe", "battle_coop.exe")}
+
+# Un singur program fals care joacă rolul lui wine: se poartă după numele executabilului cerut.
+FAKE_WINE = r'''#!%(python)s
+import os, re, signal, socket, sys, time
+from pathlib import Path
+T = Path("%(root)s"); args = sys.argv[1:]; exe = Path(args[0]).name
+mode = (T / "mode").read_text(); console = T / "console"
+def event(text):
+    with open(T / "events", "a") as f: f.write(text + "\n")
+def on_term(*_): event("term " + exe); os._exit(0)
+signal.signal(signal.SIGTERM, on_term)
+def bind(config):
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind(("127.0.0.1", int(re.search(r"iServerPort=(\d+)", Path(config.replace("\\", "/")).read_text())[1]))); return s
+def log(text):
+    Path("Logs").mkdir(exist_ok=True)
+    with open("Logs/coop_campaign_server.log", "a") as f: f.write("12:00:00 - " + text + "\n")
+event("start " + " ".join([exe] + args[1:]))
+if exe == "wineboot":
+    Path(os.environ["WINEPREFIX"]).mkdir(parents=True)
+elif exe == "campaign_coop.exe":
+    if mode == "die": sys.exit(3)
+    s = bind(args[2])
+    log("[COOP] Kampanya sunucusu kayit yuklendi" if "--load-game" in args else "[COOP] Campaign server world initialized")
+    time.sleep(0.3); event("ready"); log("[COOP] HAZIR: dunya calisiyor"); seen = 0; ticks = 0
+    while True:
+        lines = console.read_text().split("\n")[:-1] if console.exists() else []
+        for line in lines[seen:]:
+            if line == "wtick":
+                ticks += 1
+                if ticks == 1: log("[COOP] Konsol IPC tetigi aktif.")
+                if ticks == 5: event("ticked")
+            if line == "wsave" and mode == "nosave": log("[COOP] KAYIT ODA: failed")
+            elif line == "wsave":
+                time.sleep(0.5)
+                saves = Path(os.environ["WINEPREFIX"], "drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames")
+                saves.mkdir(parents=True, exist_ok=True)
+                (saves / "sg00.sav").write_bytes(b"WRDR" + (1174).to_bytes(4, "little") + (1601).to_bytes(4, "little"))
+                event("saved"); log("[COOP] KAYIT ODA: verified slot=0")
+        seen = len(lines); time.sleep(0.02)
+elif exe == "tick.exe":
+    request = Path(args[1].removeprefix("Z:"))
+    while True:
+        text = "wtick"
+        if request.exists(): text = request.read_text(); request.unlink()
+        with open(console, "a") as f: f.write(text + "\n")
+        time.sleep(0.05)
+elif exe == "battle_coop.exe":
+    if mode == "battle-die": sys.exit(4)
+    s = bind(args[2]); time.sleep(600)
+else:
+    time.sleep(600)
+'''
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def write(path, content=""):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content if isinstance(content, bytes) else content.encode())
+
+
+def free_port():
+    while True:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        with contextlib.suppress(OSError), contextlib.ExitStack() as stack:
+            for offset in (0, 1, 3, 5, 7):
+                stack.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM)).bind(("127.0.0.1", port + offset))
+            return port
+
+
+class LauncherTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.home, self.work = self.root / "home", self.root / "home/Games/warband-coop"
+        self.steam = self.home / ".local/share/Steam/steamapps/common"
+        self.port, self.children = free_port(), []
+        self.addCleanup(self.kill_leftovers)
+        self.make_repo()
+        self.make_computer()
+
+    def make_repo(self):
+        """Copia lansatorului, lângă un „mod” mic; doar portul diferă, ca testul să nu depindă de un server adevărat."""
+        code = (REPO / "launcher/coop").read_text()
+        self.assertIn("\nPORT = 7240 ", code)
+        write(self.root / "launcher/coop", code.replace("\nPORT = 7240 ", f"\nPORT = {self.port} "))
+        write(self.root / "launcher/py2run.py", (REPO / "launcher/py2run.py").read_bytes())
+        mod, go = self.root / "mod", []
+        for kind, (before, after) in EXES.items():
+            old = f"{kind} AAAA".encode()
+            new = old.replace(b"AAAA", b"BBBB")
+            a, b, c, d, e = {"client": ("origExe", "clientExe", "origSHA", "patchedSHA", "patches"),
+                             "campaign": ("serverExe", "patchedServerExe", "serverOrigSHA", "serverPatchedSHA", "serverPatches"),
+                             "battle": ("battleExe", "patchedBattleExe", "battleOrigSHA", "battlePatchedSHA", "battlePatches")}[kind]
+            go.append(f'{a} = "{before}"\n{b} = "{after}"\n{c} = "{sha(old)}"\n{d} = "{sha(new)}"\n'
+                      f'var {e} = []patch{{\n\t{{{old.index(b"A"):#x}, "41414141", "42424242"}},\n}}\n')
+        write(mod / "golauncher/files.go", "\n".join(go))
+        write(mod / "module_system/build_module.bat", 'set "STEPS=process_a.py"\n')
+        write(mod / "module_system/module_info.py", 'export_dir = "C:/nu/aici/"\n')
+        write(mod / "module_system/process_a.py", 'from module_info import *\nprint "python 2"\nopen(export_dir + "scripts.txt", "w").write("compilat")\n')
+        write(mod / "module_files/module.ini", "compatible_savegame_module_version = 1601\n")
+        write(mod / "module_files/client/rgl_config.ini", "[Graphics]\nbWindowed=true\n\n[Network]\niNumPlayersLimit=16\n")
+        for name in ("server_config.ini", "campaign.txt", "battle_0.txt", "battle_config_0.ini"):
+            text = (REPO / "mod/module_files/server" / name).read_text()
+            write(mod / "module_files/server" / name, text.replace("7240", str(self.port)))
+
+    def make_computer(self):
+        game = self.steam / "MountBlade Warband"
+        for name, content in {"mb_warband.exe": "joc", "dinput8.dll": "x", "Modules/Native/map.txt": "harta",
+                              "Modules/Native/Sounds/a.ogg": "sunet", "Modules/Altul/module.ini": "x"}.items():
+            write(game / name, content)
+        self.make_zip()
+        for path, code in ((self.steam / "Proton - Experimental/files/bin/wine", FAKE_WINE % {"python": sys.executable, "root": self.root}),
+                           (self.root / "bin/gamescope", '#!/bin/sh\nwhile [ "$1" != -- ]; do shift; done; shift\nDISPLAY=:77 exec "$@"\n')):
+            write(path, code)
+            path.chmod(0o755)
+        write(self.home / ".steam/steam.pid", str(os.getpid()))
+        write(self.root / "mode", "ok")
+        self.env = {"HOME": str(self.home), "PATH": f"{self.root / 'bin'}:{os.environ['PATH']}", "DISPLAY": ":0", "TEST_ROOT": str(self.root)}
+
+    def make_zip(self, campaign=b"campaign AAAA"):
+        (self.home / "Downloads").mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(self.home / "Downloads/WSE2.zip", "w") as archive:
+            for kind, (name, _) in EXES.items():
+                archive.writestr(name, campaign if kind == "campaign" else f"{kind} AAAA")
+
+    def kill_leftovers(self):
+        mark = f"TEST_ROOT={self.root}".encode()
+        for folder in Path("/proc").glob("[0-9]*"):
+            with contextlib.suppress(OSError):
+                if mark in (folder / "environ").read_bytes().split(b"\0"):
+                    os.kill(int(folder.name), signal.SIGKILL)
+        for child in self.children:
+            child.wait()
+
+    # -------- ajutoare
+
+    def coop(self, *args):
+        return subprocess.run([sys.executable, str(self.root / "launcher/coop"), *args], env=self.env, capture_output=True, text=True, timeout=60)
+
+    def host(self):
+        with open(self.root / "host.out", "w") as out:
+            process = subprocess.Popen([sys.executable, "-u", str(self.root / "launcher/coop"), "host"], env=self.env, stdout=out, stderr=out)
+        self.children.append(process)
+        self.wait(lambda: "Totul e pornit" in self.output() or process.poll() is not None)
+        self.assertIsNone(process.poll(), self.output())
+        return process
+
+    def output(self):
+        return (self.root / "host.out").read_text()
+
+    def events(self):
+        path = self.root / "events"
+        return path.read_text().splitlines() if path.exists() else []
+
+    def position(self, start):
+        return next(i for i, line in enumerate(self.events()) if line.startswith(start))
+
+    def wait(self, condition, seconds=20):
+        end = time.monotonic() + seconds
+        while not condition():
+            self.assertLess(time.monotonic(), end, f"a durat prea mult; {self.events()}")
+            time.sleep(0.05)
+
+    def ours(self):
+        mark = f"TEST_ROOT={self.root}".encode()
+        count = 0
+        for folder in Path("/proc").glob("[0-9]*"):
+            with contextlib.suppress(OSError):
+                variables = (folder / "environ").read_bytes().split(b"\0")
+                count += mark in variables and any(v.startswith(b"COOP_SESSION=") for v in variables)
+        return count
+
+    def steam_files(self):
+        return {str(p): sha(p.read_bytes()) for p in self.steam.rglob("*") if p.is_file()}
+
+    # -------- testele
+
+    def test_prepare_copy(self):
+        before = self.steam_files()
+        self.assertEqual(self.coop("join", "10.147.17.5").returncode, 0)
+        game, module = self.work / "game", self.work / "game/Modules/CoopCampaign"
+        self.assertEqual(self.steam_files(), before, "instalarea Steam s-a schimbat")
+        self.assertEqual((game / "campaign_coop.exe").read_bytes(), b"campaign BBBB")
+        self.assertEqual((game / "campaign.exe").read_bytes(), b"campaign AAAA")
+        self.assertFalse((game / "dinput8.dll").exists() or (game / "Modules/Altul").exists())
+        self.assertEqual([(module / n).read_text() for n in ("scripts.txt", "map.txt", "Sounds/a.ogg")], ["compilat", "harta", "sunet"])
+        client = (module / "client/rgl_config.ini").read_text()
+        for line in ("bWindowed=true", "iNumPlayersLimit=250", "server_address=10.147.17.5"):
+            self.assertIn(line, client)
+        self.assertNotIn("iNumPlayersLimit=16", client)
+        self.wait(lambda: any(e.startswith("start steam.exe") for e in self.events()) or any("steam.exe" in e for e in self.events()))
+        self.assertIn("--address 10.147.17.5 --campaign", self.events()[-1])
+        self.assertFalse(any("campaign_coop" in e for e in self.events()), "invitatul nu pornește servere")
+        self.assertEqual(self.coop("stop").returncode, 0)
+        self.assertEqual(self.ours(), 0)
+
+    def test_second_preparation_keeps_player_files(self):
+        self.coop("join", "10.0.0.1"), self.coop("stop")
+        config = self.work / "game/Modules/CoopCampaign/client/rgl_config.ini"
+        config.write_text(config.read_text().replace("bWindowed=true", "bWindowed=false"))
+        write(self.work / "game/WSE/CoopCampaign/stare.db", "stare")
+        write(self.root / "mod/module_files/nou.txt", "nou")  # modul schimbat: se recompilează
+        self.assertEqual(self.coop("join", "10.0.0.2").returncode, 0)
+        text = config.read_text()
+        self.assertTrue("bWindowed=false" in text and "server_address=10.0.0.2" in text and "10.0.0.1" not in text)
+        self.assertEqual((self.work / "game/WSE/CoopCampaign/stare.db").read_text(), "stare")
+        self.assertTrue((self.work / "game/Modules/CoopCampaign/nou.txt").exists())
+
+    def test_wrong_sha_is_refused(self):
+        self.make_zip(campaign=b"campaign AAAA alta versiune")
+        result = self.coop("host")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("campaign.exe nu este din WSE2 1.1.5.8", result.stderr)
+        self.assertFalse((self.work / "game").exists())
+        self.assertEqual(self.events(), [])
+
+    def test_work_folder_inside_steam_is_refused(self):
+        write(self.home / ".config/warband-coop.ini", f"[paths]\nwork = {self.steam / 'MountBlade Warband/coop'}\n")
+        self.assertIn("atinge instalarea Steam", self.coop("host").stderr)
+
+    def test_invalid_address(self):
+        for address in ("", "gazda", "10.0.0", "10.0.0.256", "0.0.0.0", "239.1.1.1", "255.255.255.255", "10.0.0.1:7240", "10.0.0.1\nx=1", "::1"):
+            result = self.coop("join", address)
+            self.assertEqual(result.returncode, 1, address)
+            self.assertRegex(result.stderr, "Adres")
+        self.assertFalse(self.work.exists())
+
+    def test_host_order_tick_and_stop(self):
+        host = self.host()
+        self.wait(lambda: "ticked" in self.events())
+        order = [self.position(s) for s in ("start wineboot", "start campaign_coop.exe", "ready", "start tick.exe", "start battle_coop.exe")]
+        client = next(i for i, line in enumerate(self.events()) if "client_coop.exe" in line)
+        self.assertEqual(order, sorted(order))
+        self.assertGreater(client, max(i for i, line in enumerate(self.events()) if "battle_coop" in line))
+        self.assertIn("--address 127.0.0.1 --campaign", self.events()[client])
+        self.assertNotIn("--load-game", self.events()[order[1]])
+        server = self.work / "game/Modules/CoopCampaign/server"
+        self.assertIn(f"set_port {self.port + 7}", (server / "battle_3.txt").read_text())
+        passwords = {re.search(r"set_pass_admin (\S+)", p.read_text())[1] for p in (*server.glob("battle_[0-3].txt"), server / "campaign.txt")}
+        self.assertTrue(len(passwords) == 1 and "DEGISTIR" not in passwords)
+        # un proces străin care arată ca al nostru, dar are alt cod de sesiune
+        stranger = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)", "campaign_coop.exe"], env={**self.env, "COOP_SESSION": "alta"})
+        self.children.append(stranger)
+        self.assertIn("rulează deja", self.coop("host").stderr)
+        # ajutorul de consolă căzut este repornit
+        os.kill(json.loads((self.work / "state.json").read_text())["tick"], signal.SIGKILL)
+        self.wait(lambda: sum(e.startswith("start tick.exe") for e in self.events()) == 2)
+
+        result = self.coop("stop")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(self.position("saved"), min(i for i, line in enumerate(self.events()) if line.startswith("term")))
+        self.assertEqual(self.ours(), 1, "trebuia să rămână doar procesul străin")
+        self.assertIsNone(stranger.poll())
+        self.assertEqual(host.wait(10), 0, self.output())
+        # a doua pornire încarcă lumea; Ctrl+C salvează și el
+        (self.root / "console").unlink()
+        host = self.host()
+        self.assertTrue(any("campaign_coop.exe" in e and "--load-game" in e for e in self.events()))
+        host.send_signal(signal.SIGINT)
+        self.assertEqual(host.wait(20), 0, self.output())
+        self.assertEqual(self.events().count("saved"), 2)
+
+    def test_unconfirmed_save_stops_nothing(self):
+        write(self.root / "mode", "nosave")
+        self.host()
+        running = self.ours()
+        result = self.coop("stop")
+        self.assertEqual((result.returncode, self.ours()), (1, running))
+        self.assertIn("nu am oprit nimic", result.stderr)
+        self.assertEqual(self.coop("stop", "--force").returncode, 0)
+        self.assertEqual(self.ours(), 0)
+
+    def test_server_dies_at_start(self):
+        for mode, name in (("die", "Serverul de campanie"), ("battle-die", "Serverul de luptă 0")):
+            write(self.root / "mode", mode)
+            result = self.coop("host")
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(f"{name} s-a închis la pornire", result.stderr)
+            self.assertFalse(any("client_coop.exe" in e for e in self.events()))
+            self.assertEqual(self.ours(), 0)
+            self.assertFalse((self.work / "state.json").exists())
+            (self.root / "console").unlink(missing_ok=True)
+
+    def test_saves_are_never_replaced(self):
+        saves = self.work / "pfx/drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames"
+        write(self.work / "pfx/.coop-ready")
+        for name, message in (("last_savegame_backup.sav", "Nu creez o lume nouă"), ("sg00.sav", "stricată")):
+            write(saves / name, "vechi")
+            self.assertIn(message, self.coop("host").stderr)
+            self.assertEqual((saves / name).read_text(), "vechi")
+        self.assertEqual(self.events(), [])
+
+    def test_busy_port(self):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
+            other.bind(("127.0.0.1", self.port + 3))
+            self.assertIn("deja folosite", self.coop("host").stderr)
+
+    def test_real_tick_helper_source(self):
+        """Ritmul adevărat stă în tick.exe; aici se verifică doar sursa lui, fără Wine."""
+        source = (REPO / "launcher/tick.cs").read_text()
+        self.assertIn('Cmd("wtick")', source)
+        self.assertIn("Thread.Sleep(50)", source)
+
+
+if __name__ == "__main__":
+    unittest.main()
