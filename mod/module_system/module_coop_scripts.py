@@ -1505,6 +1505,7 @@ coop_scripts = [
         (try_end),
       (else_try),
         (eq, ":event_no", coop_ev_s2c_map_dlg_line),
+        (call_script, "script_coop_link_client_log", 144, 0), # L10b: 143 is the click
         (try_begin), (eq, "$g_coop_peer_pending", 0), (assign, "$g_coop_peer_token", 0), (try_end),
         (assign, "$g_coop_peer_pending", 0),
         (multiplayer_cur_message_get_int, "$g_coop_dlg_troop", coop_bits_troop),
@@ -2381,7 +2382,6 @@ coop_scripts = [
       (call_script, "script_coop_def_tick"),
       (call_script, "script_coop_world_tick"),
       (call_script, "script_coop_release_tick"),
-      (call_script, "script_coop_map_bump"),
       (call_script, "script_coop_tn_lists"),
       (call_script, "script_coop_server_enforce_party_locks"),
     (try_end),
@@ -2454,6 +2454,7 @@ coop_scripts = [
         (ge, ":pp", 0),
         (party_is_active, ":pp"),
         (party_slot_eq, ":pp", slot_party_coop_battle, 0),
+        (call_script, "script_coop_meet_watch", ":p", ":pp"), # L10b
         (try_begin),
           (party_slot_eq, ":pp", slot_party_coop_mnu_active, 0),
           (party_slot_eq, ":pp", slot_party_coop_captive, 0),
@@ -9433,6 +9434,9 @@ coop_scripts = [
       (call_script, "script_coop_server_telemetry_tick"),
       (call_script, "script_coop_server_entry_poll"),
       (call_script, "script_coop_server_enforce_party_locks"),
+      # L10b: in the poll, which comes every second time of a trigger of 200 ms, a hunter waited up to 800 ms beside his prey.
+      (try_begin), (eq, "$g_coop_native_menus", 1), (call_script, "script_coop_def_hunt_tick"), (try_end),
+      (call_script, "script_coop_map_bump"),
       (call_script, "script_coop_trace_lock_reasons"),
       (call_script, "script_coop_trace_tick_end", ":tr_t0"),
       ] + _coop_trace_exit("tick") + [
@@ -10509,7 +10513,8 @@ coop_scripts = [
       (party_set_slot, ":target", slot_party_coop_interact_ms, ":now_ms"),
       (str_store_player_username, s0, ":player_no"),
       (str_store_party_name, s1, ":target"),
-      (str_store_string, s60, "@[COOP] HARITA_ETKILESIM: {s0} <-> {s1} (sabitlendi)"),
+      (call_script, "script_coop_meet_times", ":player_no", ":target"), # reg1-reg3
+      (str_store_string, s60, "@[COOP] HARITA_ETKILESIM: {s0} <-> {s1} (sabitlendi) mesafe={reg1}cm tik={reg2}ms temas={reg3}ms"),
       (call_script, "script_coop_server_log"),
       (assign, ":started", 1),
     (try_end),

@@ -555,9 +555,94 @@ _clock = [
   ("coop_clock_recv", [
     (multiplayer_cur_message_get_int, ":hours", 20), (multiplayer_cur_message_get_int, ":rest", 17),
     (store_mul, ":time", ":hours", 100000), (val_add, ":time", ":rest"),
-    (get_campaign_time, ":mine"), (store_sub, ":off", ":time", ":mine"), (val_abs, ":off"),
-    (try_begin), (ge, ":off", coop_clock_slack), (set_campaign_time, ":time"), (try_end),
+    (get_campaign_time, ":mine"), (store_sub, ":off", ":time", ":mine"),
+    (assign, ":late", ":off"), (val_abs, ":off"),
+    (try_begin),
+      (ge, ":off", coop_clock_leap), (set_campaign_time, ":time"), (assign, "$g_coop_clock_off", 0),
+      (call_script, "script_coop_link_client_log", 141, ":late"), # L10b: every leap, below zero = back
+    (else_try),
+      (assign, "$g_coop_clock_off", 0), (ge, ":off", coop_clock_slack), (assign, "$g_coop_clock_off", ":late"),
+    (try_end),
+    # L10b: the largest difference of half a minute
+    (try_begin), (gt, ":off", "$g_coop_clock_top"), (assign, "$g_coop_clock_top", ":off"), (try_end),
+    (val_add, "$g_coop_clock_n", 1),
+    (try_begin),
+      (ge, "$g_coop_clock_n", 30),
+      (call_script, "script_coop_link_client_log", 142, "$g_coop_clock_top"),
+      (assign, "$g_coop_clock_n", 0), (assign, "$g_coop_clock_top", 0),
+    (try_end),
     (call_script, "script_coop_client_party_ask"), # v51: comes once a second, behind windows too
+  ]),
+
+  # Client, every frame of the map: a small difference is made up for bit by bit. The clock never goes back.
+  ("coop_clock_ease", [
+    (try_begin),
+      (neq, "$g_coop_clock_off", 0),
+      (assign, ":step", "$g_coop_clock_off"), (val_clamp, ":step", -coop_clock_step, coop_clock_step + 1),
+      (get_campaign_time, ":time"), (val_add, ":time", ":step"), (set_campaign_time, ":time"),
+      (val_sub, "$g_coop_clock_off", ":step"),
+    (try_end),
+  ]),
+]
+
+_meet = [
+  # Campaign server, every turn, only for the log: which party this player clicked, and why no talk opens though they touch.
+  # One line for every change. INPUT: player, his party
+  ("coop_meet_watch", [
+    (store_script_param, ":player", 1), (store_script_param, ":pp", 2),
+    (store_application_time, ":now"),
+    (get_party_ai_object, ":goal", ":pp"),
+    (try_begin),
+      (this_or_next|le, ":goal", 0), (is_between, ":goal", centers_begin, centers_end), (assign, ":goal", 0),
+    (else_try),
+      (neg|party_is_active, ":goal"), (assign, ":goal", 0),
+    (else_try),
+      (call_script, "script_coop_rides_at", ":pp", ":goal"), (eq, reg0, 0), (assign, ":goal", 0),
+    (try_end),
+    (try_begin),
+      (neg|player_slot_eq, ":player", slot_player_coop_meet_goal, ":goal"),
+      (player_set_slot, ":player", slot_player_coop_meet_goal, ":goal"), (player_set_slot, ":player", slot_player_coop_meet_ms, ":now"),
+      (player_set_slot, ":player", slot_player_coop_meet_near, 0), (player_set_slot, ":player", slot_player_coop_meet_why, 0),
+    (try_end),
+    (try_begin),
+      (gt, ":goal", 0),
+      (store_distance_to_party_from_party, ":distance", ":pp", ":goal"), (le, ":distance", 1),
+      (try_begin), (player_slot_eq, ":player", slot_player_coop_meet_near, 0), (player_set_slot, ":player", slot_player_coop_meet_near, ":now"), (try_end),
+      (neg|party_slot_eq, ":pp", slot_party_coop_interact_with, ":goal"), # they talk already
+      (assign, ":why", 0),
+      (try_begin), (party_slot_ge, ":pp", slot_party_coop_mnu_active, 1), (val_add, ":why", 1), (try_end),
+      (try_begin), (party_slot_ge, ":pp", slot_party_coop_captive, 1), (val_add, ":why", 2), (try_end),
+      (try_begin), (player_slot_ge, ":player", slot_player_coop_center, 1), (val_add, ":why", 4), (try_end),
+      (try_begin), (party_slot_ge, ":pp", slot_party_coop_interact_with, 1), (val_add, ":why", 8), (try_end),
+      (try_begin), (party_slot_ge, ":pp", slot_party_coop_in_post_btl, 1), (val_add, ":why", 16), (try_end),
+      (try_begin), (this_or_next|party_slot_ge, ":goal", slot_party_coop_interact_with, 1), (party_slot_ge, ":goal", slot_party_coop_battle, 1), (val_add, ":why", 32), (try_end),
+      (try_begin), (call_script, "script_cf_coop_may_meet", ":pp", ":goal"), (else_try), (val_add, ":why", 64), (try_end),
+      (try_begin), (party_get_battle_opponent, ":foe", ":goal"), (ge, ":foe", 0), (neq, ":foe", ":pp"), (val_add, ":why", 128), (try_end),
+      (neg|player_slot_eq, ":player", slot_player_coop_meet_why, ":why"),
+      (player_set_slot, ":player", slot_player_coop_meet_why, ":why"),
+      (gt, ":why", 0),
+      (assign, reg1, ":player"), (assign, reg2, ":goal"), (assign, reg3, ":why"),
+      (party_get_slot, reg4, ":pp", slot_party_coop_interact_cd), (val_sub, reg4, ":now"), (val_max, reg4, 0),
+      (str_store_string, s60, "@[COOP] INTALNIRE_OPRITA: oyuncu={reg1} hedef=#{reg2} sebep={reg3} (1 menu, 2 esir, 4 merkez, 8 diyalog, 16 savas sonu, 32 hedef mesgul, 64 bekleme, 128 hedef savasta) kalan={reg4}ms"),
+      (call_script, "script_coop_server_log"),
+    (try_end),
+  ]),
+
+  # INPUT: player, party he meets. OUTPUT: reg1 = distance in cm, reg2 = ms since his click reached the server, reg3 = ms since they touch.
+  # -1 = he did not click this party.
+  ("coop_meet_times", [
+    (store_script_param, ":player", 1), (store_script_param, ":target", 2),
+    (player_get_party_id, ":pp", ":player"),
+    (set_fixed_point_multiplier, 100),
+    (party_get_position, pos61, ":pp"), (party_get_position, pos62, ":target"),
+    (get_distance_between_positions, reg1, pos61, pos62),
+    (assign, reg2, -1), (assign, reg3, -1),
+    (try_begin),
+      (player_slot_eq, ":player", slot_player_coop_meet_goal, ":target"),
+      (store_application_time, ":now"),
+      (player_get_slot, ":since", ":player", slot_player_coop_meet_ms), (store_sub, reg2, ":now", ":since"),
+      (player_get_slot, ":since", ":player", slot_player_coop_meet_near), (gt, ":since", 0), (store_sub, reg3, ":now", ":since"),
+    (try_end),
   ]),
 ]
 
@@ -799,7 +884,7 @@ _l5 = [
   ]),
 ]
 
-coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _v51 + _promote + _l5
+coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5
 
 coop_v49_strings = [
   ("coop_v49_ad_talk", "{s1} stands beside you in the arena."),

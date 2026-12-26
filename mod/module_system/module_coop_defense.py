@@ -1334,7 +1334,6 @@ _hunt = [
   ("coop_def_tick", [
     (try_begin),
       (eq, "$g_coop_native_menus", 1),
-      (call_script, "script_coop_def_hunt_tick"),
       (call_script, "script_coop_def_join_tick"),
       (call_script, "script_coop_war_wound_tick"),
       (try_for_players, ":player", 1),

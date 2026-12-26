@@ -947,7 +947,7 @@ slot_party_coop_beaten_party = 470  # konusma icin dogan birlik (o birlikte: 1)
 slot_party_coop_hunt_back    = 469  # 1 = karsilasma bitince eski isine doner
 slot_party_coop_saved_village = 1871 # yagmacidan kurtarilan koy
 slot_party_coop_assault_told = 471  # merkez: hucum haberi verildi
-coop_hunt_tick_ms      = 500
+coop_hunt_tick_ms      = 100   # L10b: asked in every turn of the real time loop, no longer in the poll of 400 ms
 coop_hunt_see_dist     = 5
 coop_hunt_lose_dist    = 8
 coop_hunt_max_ms       = 120000
@@ -1508,6 +1508,11 @@ slot_player_coop_ad_with  = 7621
 slot_player_coop_ad_uid   = 7622
 slot_player_coop_ad_kit   = 7623
 slot_player_coop_ad_ms    = 7624
+# campaign server, L10b: the party this player clicked, since when, since when they touch, and what keeps the talk from opening
+slot_player_coop_meet_goal = 7625
+slot_player_coop_meet_ms   = 7626
+slot_player_coop_meet_near = 7627
+slot_player_coop_meet_why  = 7628
 # the other lords come as with coop_lord_help_friends: ninety seconds, two on each side
 
 # v49: whoever leaves a battle with Tab does not get away, he attacks again or surrenders
@@ -1517,7 +1522,9 @@ slot_party_coop_fled_ms   = 2184      # since when he is not on the map
 coop_menu_act_fled_back   = 37
 coop_menu_act_fled_yield  = 38
 
-coop_clock_slack = 5000 # v50: three minutes of the campaign, a fifth of a second here
+coop_clock_slack = 1000  # L10b: closer than this is the way of the message (40 ms here)
+coop_clock_leap  = 25000 # a second here: only then the clock of a client leaps (he joined, he was in a scene)
+coop_clock_step  = 50    # otherwise it runs so much faster or slower in every frame; a frame at 90 per second is 277
 coop_first_order_ms = 6000 # v51: so long after the start of a battle the first order is looked after
 coop_party_reply_ms = 5000 # v52: so long the client waits for the party with the number of his last request
 slot_player_coop_party_ack = 790 # v52: number of the last request for the party that was answered

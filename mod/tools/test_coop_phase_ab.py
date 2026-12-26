@@ -709,7 +709,7 @@ class PhaseABTests(unittest.TestCase):
     def autosave_machine(self):
         machine = self.trace_machine()
         for name in ("coop_server_ipc_poll_tick", "coop_server_telemetry_tick", "coop_server_entry_poll",
-                     "coop_server_enforce_party_locks", "coop_trace_lock_reasons", "coop_trace_tick_end"):
+                     "coop_server_enforce_party_locks", "coop_trace_lock_reasons", "coop_trace_tick_end", "coop_map_bump"):
             machine.handlers[name] = lambda: None
         machine.saves = []
         def save():
@@ -7922,6 +7922,58 @@ class DefenceTests(unittest.TestCase):
             self.tick("coop_def_hunt_tick", coop_hunt_tick_ms)
             self.assertEqual(seen, len(caught))
 
+    def test_a_hunter_beside_his_prey_does_not_wait(self):
+        # L10b: the trigger of the poll comes every 200 ms, the real time loop about every 26.
+        game, me, bandits = self.game, self.party(1), 966
+        for name in ("coop_server_stall_look", "coop_server_ipc_poll_tick", "coop_server_telemetry_tick", "coop_server_entry_poll",
+                     "coop_server_enforce_party_locks", "coop_trace_lock_reasons", "coop_trace_tick_end", "coop_map_bump", "coop_def_assault_news",
+                     "coop_server_party_hash", "coop_mnu_tick", "coop_life_tick", "coop_table_tick", "coop_lock_windows", "coop_clock_send",
+                     "coop_def_join_tick", "coop_war_wound_tick", "coop_def_beaten_tick", "coop_world_tick", "coop_release_tick", "coop_tn_lists"):
+            game.stubs[name] = lambda *a: None
+        caught = []
+        game.stubs["coop_def_caught"] = lambda player, hunter: caught.append((game.now, hunter))
+        game.active_parties.add(bandits)
+        game.distances[bandits, me] = game.distances[me, bandits] = 4
+        base = game.extra_op
+        def extra(code, args, get, put):
+            if code in (op.get_party_ai_current_behavior, op.get_party_ai_current_object):
+                put(args[0], (ai_bhvr_attack_party, me)[int(code == op.get_party_ai_current_object)] if get(args[1]) == bandits else 0)
+                return True
+            return base(code, args, get, put)
+        game.extra_op = extra
+        game.values.update({"$g_coop_world_activated": 1, "$g_coop_native_menus": 1})
+        def loop(ms):
+            for _ in range(ms // 25):
+                game.now += 25
+                game.run("coop_server_realtime_tick")
+                if game.now % 200 == 0: game.run("coop_server_center_poll_tick")
+        game.now += 1000 - game.now % 1000
+        loop(1000)
+        self.assertEqual([], caught)
+        for offset in range(0, 800, 125): # wherever in the old cycle he arrives
+            loop(1000 + offset)
+            del caught[:]
+            game.distances[bandits, me] = game.distances[me, bandits] = 1
+            there = game.now
+            loop(1000)
+            game.distances[bandits, me] = game.distances[me, bandits] = 4
+            self.assertEqual(bandits, caught[0][1])
+            self.assertLessEqual(caught[0][0] - there, coop_hunt_tick_ms + 25)
+
+    def test_the_log_says_why_no_talk_opens(self):
+        game, me, bandits = self.game, self.party(1), 966
+        game.active_parties.add(bandits)
+        game.behavior[me], game.aim[me] = ai_bhvr_travel_to_party, bandits
+        game.distances[bandits, me] = game.distances[me, bandits] = 1
+        game.parties[me, slot_party_coop_interact_cd] = game.now + 3000
+        lines = []
+        game.stubs["coop_server_log"] = lambda *a: lines.append(1)
+        for _ in range(3): game.run("coop_meet_watch", 1, me)
+        self.assertEqual((1, 64), (len(lines), game.player_slots[1, slot_player_coop_meet_why])) # one line, not one for every turn
+        game.now += 3000
+        game.run("coop_meet_watch", 1, me)
+        self.assertEqual((1, 0), (len(lines), game.player_slots[1, slot_player_coop_meet_why]))
+
     def test_engine_learns_about_every_player_party(self):
         game, me = self.game, self.party(1)
         told = {}
@@ -13499,13 +13551,30 @@ class ClockTests(unittest.TestCase):
         server.run("coop_clock_send"); server.run("coop_clock_send")
         sent = [p for who, event, p in server.sent if event == coop_ev_s2c_chat]
         self.assertEqual(1, len(sent)) # once a second
-        for mine, wanted in ((0, 13742000), (150 * 100000, 13742000), (13742000 - 3000, 13742000 - 3000)):
+        for mine, wanted in ((0, 13742000), (150 * 100000, 13742000), (13742000 - 900, 13742000 - 900)):
             client = self.host(mine)
             values = [v for v, _ in sent[0]]
+            client.stubs["coop_link_client_log"] = lambda *a: None
             self.assertEqual(6, values[-3])
             client.message = iter(values[-2:])
             client.run("coop_clock_recv")
             self.assertEqual(wanted, client.clock)
+
+    def test_a_small_difference_is_made_up_for_without_a_leap(self):
+        right = 137 * 100000 + 42000
+        for late in (6000, -6000): # a save stops the server for a fifth of a second
+            client = self.host(right - late)
+            client.message = iter((137, 42000))
+            client.run("coop_clock_recv")
+            seen = [client.clock]
+            for _ in range(200):
+                client.clock += 277 # what the engine adds in a frame
+                client.run("coop_clock_ease")
+                seen.append(client.clock)
+            steps = [b - a for a, b in zip(seen, seen[1:])]
+            self.assertGreater(min(steps), 0)
+            self.assertLessEqual(max(steps), 277 + coop_clock_step)
+            self.assertEqual(right + 200 * 277, client.clock)
 
 
 class V49Tests(unittest.TestCase):
