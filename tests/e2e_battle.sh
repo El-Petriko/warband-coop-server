@@ -4,7 +4,7 @@
 # Proof: server logs and the result file of the battle server, compared with the party before, after and after the restart. OCR only finds the way.
 # Needs Steam running. Refuses to start if the test server or client already runs, and stops only what it started.
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
-. tools/box.sh
+. tools/box.sh; . tools/spoils.sh
 C=tools/client-test.sh; S=tools/server-test.sh; L=$P/game/Logs/coop_campaign_server.log; NAME=Test$RANDOM; t0=$SECONDS; IPC=$P/game/WSE/CoopCampaign
 [ -z "$(coop_pids server)$(coop_pids client1)" ] || { echo "test server or client already runs"; exit 1; }
 W=$(mktemp -d); catcher=
@@ -74,7 +74,7 @@ for ((id=1; id<=4; id++)); do
   has 40 'KATILDI: .*yeni=0' $id && has 10 'HELLO OK' $((id+1)) || fail "client did not come back from battle $id"
   [ "$(game)" = "$PID" ] || fail "other client process after battle $id: $(game)"
   [[ $sonu == *kazanan=0* ]] || again "LOST battle $id"
-  at 345 643 'March|Inventor|Notes'
+  leave ${COOP_CLIENT:-1} || fail "no map after the spoils of battle $id"
   [ "$(grep -c "TEST TRUPA: .* id=#$id " "$L")" = 1 ] || fail "result of battle $id not applied exactly once"
   parse "$(grep "TEST TRUPA: .* id=#$id " "$L")"
   # every stack must be what it was, less the dead in the result file, plus its wounded; the leader is left out
