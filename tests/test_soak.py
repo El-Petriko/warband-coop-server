@@ -42,10 +42,13 @@ case $1 in
   stop) coop_stop client$N;;
   text) echo "stand-in";;
   shot) : >"$2";;
-  where) case $2 in '^Wait$') ;; awarded*) [ -e "$P/banner$N" ] || echo "1 1 awarded";;
+  where) case $2 in '^.?(Leave|'*) [ ! -e "$P/village$N" ] || echo "334 677 Leave...";; awarded*) [ -e "$P/banner$N" ] || echo "1 1 awarded";;
     '^(back-'*) echo "77 77 backpack";;
     *) tr '|' '\n' <<<"$2" | tr -dc 'A-Za-z0-9\n' | sed 's/^/10 10 /';; esac;;
-  click) [ "$3" = 280 ] && touch "$P/banner$N"; echo "$N click $2 $3" >>"$P/commands";;
+  click) # each client walks into a village once; there a click does nothing, except on "Leave..."
+    if [ -e "$P/village$N" ]; then [ "$2 $3" = "334 677" ] && rm "$P/village$N"; exit 0; fi
+    [ "$2 $3" = "60 120" ] && [ ! -e "$P/visited$N" ] && touch "$P/village$N" "$P/visited$N"
+    [ "$3" = 280 ] && touch "$P/banner$N"; echo "$N click $2 $3" >>"$P/commands";;
   type) echo "$N name $2" >>"$P/commands";;
 esac
 exit 0

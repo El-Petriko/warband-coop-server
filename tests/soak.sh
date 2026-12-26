@@ -95,16 +95,22 @@ num() { [[ $2 =~ $1=(-?[0-9]+) ]] && echo ${BASH_REMATCH[1]}; }
 # --- one round
 WAY=('60 600' '960 120' '960 600' '60 120')
 # walk CLIENT ROUND : travels until the server sees another place. Each round starts one direction further, and the next one is its opposite.
-walk() { local n=$1 i j m x y dx dy; where_is $n; x=${X[n]} y=${Y[n]}
+walk() { local n=$1 i j m x y dx dy; leave_town $n; where_is $n; x=${X[n]} y=${Y[n]}
   for ((i=0; i<4; i++)); do m=$(towns); for j in 1 2 3; do c $n click ${WAY[($2+i)%4]} >/dev/null; sleep 2
       [ "$(towns)" = "$m" ] || break; done   # in a town the next click would choose from its menu
     where_is $n; dx=$((X[n]-x)) dy=$((Y[n]-y)); [ $((dx*dx+dy*dy)) -ge 4 ] && { leave_town $n; return; }; leave_town $n; done; fail "client $n did not travel"; }
 towns() { count "MERKEZ: .*\((${NAMES[1]}|${NAMES[2]}|$PROFILE1|$PROFILE2)\) ->"; }
-leave_town() { sees $1 '^Wait$' && click $1 340 717; }
+# leave_town CLIENT : out of the town, castle or village he walked into, if any: there the next click for the road would choose from the menu.
+# "Leave" is the last line of every such menu; in a town it may be unreadable, but it is always at the same height there. A click can get lost, and
+# then the line stays highlighted and cannot be read, so its place is remembered; the mouse waits a little before it moves away.
+leave_town() { local i seen new xy=; for ((i=0; i<8; i++)); do seen=$(c $1 where '^.?(Leave|Wait|Recruit|Buy)'); [ -n "$seen" ] || return 0
+  new=$(awk '$3 ~ /Leave/' <<<"$seen" | sort -k2n | tail -1 | cut -d' ' -f1,2); [ -n "$new" ] && xy=$new
+  [ -z "$xy" ] && grep -q ' Wait$' <<<"$seen" && xy='340 717'
+  [ -n "$xy" ] && { c $1 click $xy; sleep .7; c $1 move 900 300; } >/dev/null; sleep 1; done; fail "client $1 cannot leave the place he entered"; }
 # ready CLIENT : food, healthy men, at least 20 of them; gold only when it is gone, because bandits look for the rich. Those of client 2 are trained, so that the parties cannot be mistaken for each
 # other. Few enough to lose somebody now and then. Leaves the first page of the test menu open: its way out ("Back to camp") is below the visible part
 # of the list. That does not hold him back: the server knows of no menu there, and the battle takes a client from that page (e2e_battle_two.sh).
-ready() { local n=$1 i j y xy; at $n 159 749 CHEAT; at $n 340 594 'denars|renown'
+ready() { local n=$1 i j y xy; leave_town $n; at $n 159 749 CHEAT; at $n 340 594 'denars|renown'
   sample; for i in $([ "$(num altin "${LINE[n]}")" -lt 100 ] && echo '^[+]?10000$') '^(Restore|health,?|morale)$'; do
     for ((j=0; j<4; j++)); do xy=$(c $n where "$i" | head -1 | cut -d' ' -f1,2); [ -n "$xy" ] && break; sleep .5; done
     if [ -n "$xy" ]; then click $n $xy; sleep .5; click $n $xy; sleep .5; else say "client $n: '$i' not read on the screen, so no gold or food this time"; fi; done
