@@ -22,13 +22,11 @@ Aprobat de El-Petriko pe 2026-12-25, ca test pentru TODO #73 din workspace.
   Un copil pornește deja cu ~60k ocupați, deci 150k lasă doar ~90k de lucru; pentru L2b limita e 220k (decizia principalei, 2026-12-25).
   Măsurat 2026-12-25: wse2-proba 199k, wt-studiu 207k, omerf-test 257k, apoi o compactare.
 - Starea stă aici, nu în conversație, ca sesiunea principală să poată fi schimbată oricând.
-
 - **Acord 2026-12-26 (El-Petriko, la telefon câteva ore):** orice comandă și orice descărcare utilă proiectului, fără să mai fie întrebat, și mai multe lucrări în paralel.
   Nu poate da `sudo`. Rămân oprite: publicarea și push-ul, cheia serială, configurația Steam, ștergerile din afara copiilor de probă.
 - **Acord 2026-12-26, al doilea:** „Fa tot ce e necesar sa ajungem la produsul final. Nu prea vreau sa te tot opresti sa mi ceri pareri”. Include unirea locală a ramurilor în `main` după probele în joc și oricâte sesiuni. Nu include publicarea.
 - Proba în joc e una singură o dată, în ordinea: L3, L6, L5, L7, L8. Principala anunță fiecare copil când îi vine rândul.
 - Din 2026-12-26 sesiunea principală a fost cea din `~/Games`; la reluare se deschide în `~/claude-workspace`. Lucrările paralele stau în copii git separate (`~/Projects/warband-coop-wt/<lucrare>`); principala le unește local.
-
 - **Reguli din `~/claude-workspace`, valabile și când sesiunile pornesc din alt folder:** commiturile din acest repo nu au `Co-Authored-By`, cât timp repo-ul
   nu e în `~/.claude/coauthor-repos.txt`; utilizatorul e El-Petriko; căile se scriu cu `~`.
 - **Verificări dese (cerut 2026-12-26):** cât lucrează copiii, principala se uită la fiecare ~15 minute la jurnale, commituri și procese, nu doar la rapoarte.
@@ -134,7 +132,6 @@ cheia o introduce doar El-Petriko. Orice descărcare nouă se cere separat.
 ## Pași rămași
 El-Petriko nu are deocamdată un prieten cu care să testeze (2026-12-26): se încearcă tot ce se poate **singur, ca gazdă**.
 1. **El-Petriko, singur:** `~/Games/warband-coop/coop host`, cu Steam pornit. De bifat:
-   - [x] pornește din pachet; cheia serială și numele de profil, dacă le cere; personajul se creează
    - [ ] mersul pe hartă e fluent; camera și meniurile răspund normal
    - [ ] două-trei lupte: loviturile și blocajele vin la timp, trupele ascultă, prada și întoarcerea pe hartă merg
    - [ ] sat și oraș: intrare, negoț, recrutare, ieșire
