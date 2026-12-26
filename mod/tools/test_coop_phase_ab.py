@@ -4419,7 +4419,7 @@ class BattleReturnTests(unittest.TestCase):
     def kill_enemies(self):
         self.scene.dictionaries[1]["@p1_s0_rem"] = 0
         for agent in (200, 201):
-            self.scene.agents[agent]["alive"] = False
+            if agent in self.scene.agents: self.scene.agents[agent]["alive"] = False
         self.scene.dictionaries[2].update({"@p1_s0_dead": 4, "@p1_s0_wnd": 2, "@side1_defeated": 6})
         self.scene.values["$g_coop_btl_enemy_defeated"] = 6
 
@@ -4624,6 +4624,55 @@ class BattleReturnTests(unittest.TestCase):
         self.scene.lua_calls.append(self.scene.lua_calls[-1])
         self.finish() # the same end once more
         self.assertEqual(([9], [6], gold), (men(self.mine), men(self.friend), [world.gold[ID_troops.trp_coop_player_00 + k] for k in (3, 4)]))
+
+    def fall(self, *agents):
+        scene = self.scene
+        for name in ("coop_btl_survives", "coop_btl_tell_fallen", "coop_btl_courage_death", "coop_hero_kill",
+                     "coop_btl_kill_worth", "coop_btl_count_lost", "coop_btl_own_kill", "coop_btl_reset_orders"):
+            scene.stubs[name] = lambda *args: scene.values.update({reg0: 0})
+        for agent in agents:
+            scene.agents[agent]["alive"] = False
+            scene.run("coop_btl_on_agent_killed", agent, -1, 0)
+
+    def lose_our_men(self):
+        for row in (0, 2):
+            self.scene.dictionaries[1]["@p%d_s0_rem" % row] = 0
+        for agent in (100, 101, 300, 301):
+            if agent in self.scene.agents: self.scene.agents[agent]["alive"] = False
+
+    def test_end_waits_until_the_last_player_has_been_seen_falling(self):
+        scene = self.scene
+        self.lose_our_men()
+        self.fall(5)
+        scene.run("coop_btl_check_end")
+        self.assertEqual(1, scene.values["$g_coop_btl_state"]) # the friend still fights
+        scene.now += 60000
+        self.fall(6)
+        for wait in (0, coop_fall_view_ms - 1):
+            scene.now += wait
+            scene.run("coop_btl_check_end")
+            self.assertEqual(1, scene.values["$g_coop_btl_state"])
+        scene.now += 1
+        scene.run("coop_btl_check_end")
+        self.assertEqual(1, self.finish())
+
+    def test_victory_is_not_held_back_by_a_fallen_player(self):
+        self.lose_our_men()
+        self.scene.agents[100]["alive"] = True # a man of his is left and wins it
+        self.fall(5, 6)
+        self.kill_enemies()
+        self.scene.run("coop_btl_check_end")
+        self.assertEqual(0, self.finish())
+
+    def test_who_leaves_alone_does_not_wait_for_the_fall(self):
+        scene = self.scene
+        self.tab(6)
+        self.lose_our_men()
+        self.fall(5)
+        scene.run("coop_btl_check_end")
+        self.assertEqual(1, scene.values["$g_coop_btl_state"])
+        scene.run("coop_btl_player_leaves", 5)
+        self.assertEqual(1, self.finish())
 
     def test_last_player_leaving_is_no_victory_for_anyone(self):
         scene, world = self.scene, self.world

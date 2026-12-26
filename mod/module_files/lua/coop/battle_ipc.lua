@@ -48,6 +48,9 @@ local HEARTBEAT_TTL = 25   -- saniye (harita yuklemesi 10 sn'yi gecebilir; sahte
 local WARMING = 2          -- slots.idle: 0 = in use or starting up, 1 = idle, WARMING = idle and loading a scene ahead
 local WARM_TTL = 10        -- seconds: a loading worker is silent. One silent for longer may be dead, a battle does not wait for it
 
+-- Measured (docs/l11h-lupta.md): a scene loaded ahead stands after 6-8 s, a battle started directly after ~3.8 s.
+local WARM_MS, DIRECT_MS = 8000, 3800
+
 local function now_sec()
   return os.time()
 end
@@ -465,15 +468,18 @@ function M.campaign_ack(id, slot, bid, generation)
   end) or 0
 end
 
--- A worker that has the scene, else one that is loading it (campaign_warm), else any idle one.
+-- A worker that has the scene, else one that is loading it (campaign_warm), else any idle one. One that still needs
+-- longer than a direct start goes last: it is taken only when nobody else is free.
 function M.campaign_find_free(want_scene, keep_scene)
   if not open_db() then return -1 end
+  local asked = M.warm_at and M.warm_at[want_scene]
+  local slow = asked and (now_sec() - asked) * 1000 < WARM_MS - DIRECT_MS and WARMING or -1
   local row = query(1, [[SELECT s.slot FROM slots s LEFT JOIN slotscene c ON c.slot=s.slot
     WHERE s.state=0 AND s.busy=0
       AND ((s.idle=1 AND s.heartbeat>=?) OR (s.idle=? AND c.scene=? AND s.heartbeat>=?))
-    ORDER BY CASE WHEN c.scene=? THEN s.idle-1 WHEN c.scene=? THEN 3 ELSE 2 END,
+    ORDER BY CASE WHEN s.idle=? THEN 4 WHEN c.scene=? THEN s.idle-1 WHEN c.scene=? THEN 3 ELSE 2 END,
       CASE WHEN s.slot=0 AND ?<>? THEN 1 ELSE 0 END, s.slot LIMIT 1;]],
-    now_sec() - HEARTBEAT_TTL, WARMING, want_scene, now_sec() - WARM_TTL, want_scene, keep_scene, want_scene, keep_scene)
+    now_sec() - HEARTBEAT_TTL, WARMING, want_scene, now_sec() - WARM_TTL, slow, want_scene, keep_scene, want_scene, keep_scene)
   return row and row[1] or -1
 end
 
@@ -483,7 +489,7 @@ end
 function M.campaign_warm(scene, keep_scene)
   if type(scene) ~= "number" or scene <= 0 or not open_db() then return -1 end
   local seen = now_sec() - HEARTBEAT_TTL
-  return transaction(function()
+  local slot = transaction(function()
     local there = query(1, [[SELECT 1 FROM slots s JOIN slotscene c ON c.slot=s.slot
       WHERE s.state=0 AND s.busy=0 AND s.heartbeat>=? AND c.scene=? LIMIT 1;]], seen, scene)
     if there then return -1 end -- loaded, or still loading: its scene is written down below
@@ -496,6 +502,8 @@ function M.campaign_warm(scene, keep_scene)
       or write("INSERT OR REPLACE INTO slotscene(slot,scene) VALUES (?,?);", row[1], scene) == nil then return nil end
     return push_event("battle_" .. row[1], row[1], CMD_WARM, scene, 0, 0, 0) and row[1] or nil
   end, true) or -1
+  if slot >= 0 then M.warm_at = M.warm_at or {}; M.warm_at[scene] = now_sec() end
+  return slot
 end
 
 function M.campaign_count_ready()

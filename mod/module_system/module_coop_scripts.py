@@ -6314,6 +6314,15 @@ coop_scripts = [
     (assign, "$g_coop_btl_warming", 0),
     (assign, "$g_coop_btl_idle_reported", 0),
     (store_current_scene, ":cur"),
+    (try_begin), # the scene that was loaded ahead stands
+      (gt, "$g_coop_btl_warm_ms", 0),
+      (store_application_time, reg3),
+      (store_sub, reg4, reg3, "$g_coop_btl_warm_ms"),
+      (assign, reg1, "$g_coop_btl_slot"), (assign, reg2, ":cur"),
+      (str_store_string, s59, "@[COOP-WARM] slot={reg1} scene={reg2} stands app_ms={reg3} took={reg4}"),
+      (call_script, "script_coop_metric_write"),
+      (assign, "$g_coop_btl_warm_ms", 0),
+    (try_end),
     (try_begin),
       (lua_set_top, 0),
       (lua_push_int, "$g_coop_btl_slot"),
@@ -6569,6 +6578,7 @@ coop_scripts = [
         (assign, "$g_coop_btl_spawned_once", 0),
         (store_application_time, "$g_coop_btl_start_ms"),
         (assign, "$g_coop_btl_end_ms", 0),
+        (assign, "$g_coop_btl_fall_ms", 0),
 
         (try_begin),
           (eq, ":bmode", 1),
@@ -7685,6 +7695,11 @@ coop_scripts = [
 
       (call_script, "script_coop_btl_count_lost", ":dead", ":is_wnd"),
       (call_script, "script_coop_btl_own_kill", ":dead", ":killer"), # v48
+      (try_begin), # a player's man, or the soldier he leads: coop_btl_check_end gives the fall its time
+        (neg|agent_is_non_player, ":dead"),
+        (store_application_time, "$g_coop_btl_fall_ms"),
+        (agent_get_team, "$g_coop_btl_fall_side", ":dead"),
+      (try_end),
 
       (try_begin),
         (agent_slot_eq, ":dead", slot_agent_coop_is_player, 1),
@@ -7768,9 +7783,11 @@ coop_scripts = [
         # Canli ve yedek sayilari topla
         (assign, ":a0", 0),
         (assign, ":a1", 0),
+        (assign, ":alive_players", 0),
         (try_for_agents, ":ag"),
           (agent_is_alive, ":ag"),
           (agent_is_human, ":ag"),
+          (try_begin), (neg|agent_is_non_player, ":ag"), (val_add, ":alive_players", 1), (try_end),
           (agent_get_team, ":tm", ":ag"),
           (try_begin),
             (eq, ":tm", 0),
@@ -7866,6 +7883,15 @@ coop_scripts = [
           (dict_set_int, "$g_coop_btl_res_dict", "@no_contest", 1),
         (try_end),
 
+        # The last player has just fallen and his side lost with him: the others see him go down before it is over.
+        # A victory over the last enemy is not held back, neither is the end when nobody is connected any more.
+        (try_begin),
+          (eq, ":done", 1), (gt, ":num_humans", 0), (eq, ":alive_players", 0),
+          (gt, "$g_coop_btl_fall_ms", 0), (neq, ":winner", "$g_coop_btl_fall_side"),
+          (store_sub, ":since", ":now_ms", "$g_coop_btl_fall_ms"),
+          (is_between, ":since", 0, coop_fall_view_ms),
+          (assign, ":done", 0),
+        (try_end),
         (eq, ":done", 1),
         (call_script, "script_coop_btl_end_trace", ":winner", ":a0", ":r0", ":a1", ":r1", ":num_humans"), # v51
         # Spawn edilmis ve hayatta kalan oyuncunun son HP'sini kaydet.
@@ -19896,6 +19922,13 @@ coop_package2_scripts = [
       (player_slot_eq, ":player_no", slot_player_coop_btl_retreated, 0),
       (player_get_slot, ":row", ":player_no", slot_player_coop_btl_pidx),
       (is_between, ":row", 0, "$g_coop_btl_num_p"),
+      # Who leaves alone does not wait for the sight of his own fall.
+      (assign, ":stay", 0),
+      (try_for_players, ":p", 1),
+        (neq, ":p", ":player_no"), (player_is_active, ":p"), (player_slot_eq, ":p", slot_player_coop_btl_retreated, 0),
+        (assign, ":stay", 1),
+      (try_end),
+      (try_begin), (eq, ":stay", 0), (assign, "$g_coop_btl_fall_ms", 0), (try_end),
       # A duel disconnect can remove the last agent before the exit callback.
       # Only a recorded knockout permits the pre-withdrawal victory check.
       (try_begin),

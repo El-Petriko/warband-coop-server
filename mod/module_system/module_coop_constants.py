@@ -1491,6 +1491,7 @@ coop_glide_max           = 320        # cm, farther is a new picture of the chur
 slot_player_coop_btl_fell_ms = 218    # v48, savas sunucusu: ne zaman dustu, 0 = ayakta
 slot_player_coop_btl_soldier = 219    # yonettigi kendi askeri (ajan + 1), 0 = kendi karakteri
 coop_soldier_wait_ms     = 3000
+coop_fall_view_ms        = 4000 # the last player fell and lost: the battle waits this long before it ends (docs/l11h-lupta.md)
 slot_agent_coop_walker    = 107       # townsman: his number in the town + 1
 slot_agent_coop_walk_to   = 108       # entry point he goes to
 slot_agent_coop_walk_hold = 109       # he stands and talks until then (ms)
