@@ -27,28 +27,12 @@ Aprobat de El-Petriko pe 2026-12-25, ca test pentru TODO #73 din workspace.
   Nu poate da `sudo`. Rămân oprite: publicarea și push-ul, cheia serială, configurația Steam, ștergerile din afara copiilor de probă.
 - **Acord 2026-12-26, al doilea:** „Fa tot ce e necesar sa ajungem la produsul final. Nu prea vreau sa te tot opresti sa mi ceri pareri”. Include unirea locală a ramurilor în `main` după probele în joc și oricâte sesiuni. Nu include publicarea.
 - Proba în joc e una singură o dată, în ordinea: L3, L6, L5, L7, L8. Principala anunță fiecare copil când îi vine rândul.
-- Din 2026-12-26 sesiunea principală e cea din `~/Games`. Lucrările paralele stau în copii git separate (`~/Projects/warband-coop-wt/<lucrare>`); principala le unește local.
+- Din 2026-12-26 sesiunea principală a fost cea din `~/Games`; la reluare se deschide în `~/claude-workspace`. Lucrările paralele stau în copii git separate (`~/Projects/warband-coop-wt/<lucrare>`); principala le unește local.
 
-### Registrul copiilor (pentru evaluarea modului)
-| Data | Sesiune | Lucrare | Rezultat | Corecturi cerute |
-|---|---|---|---|---|
-| 2026-12-25 | wse2-proba (`local_1fbbeb68-579b-4f2d-a00f-d6e2803da9f7`) | proba WSE2 sub Proton | gata: `docs/proba-wse2.md` | 1 (testare fără om) |
-| 2026-12-25 | wt-studiu (`local_15aa9a82-26f1-473b-b27e-c93c78521d35`) | studiul WarbandTogether | gata: `docs/studiu-warbandtogether.md` | 0 |
-| 2026-12-25 | omerf-test (`local_2abbd01c-76b4-4529-a475-26920e35a82f`) | testul modului OmerF-CS | parțial: `docs/test-omerf.md`; server dovedit cu 1.1.5.8; clientul oprit de auto mode | 1 (continuare după acord) |
-| 2026-12-25 | coop-l1-harta (`local_26b28a70-35fb-4a51-9d31-539eb595f767`) | L1, clientul pe hartă | blocat la cheia serială; clientul pornește: `docs/l1-client.md` | 0 (2 întrebări) |
-| 2026-12-25 | coop-l1b-harta (`local_bf56318a-5bf2-4c27-8d6d-7124ab575849`) | restul lui L1: conectare, hartă, reintrare | gata, verificat și de principală: `docs/l1-client.md`; context la final 196k | 0 |
-| 2026-12-25 | coop-l2-lupta (`local_6ab8fd2e-2091-469f-b2ab-b95cc06e1dad`) | L2, o luptă întreagă | parțial: serverele de luptă pornesc, nicio luptă încercată; oprit la 159k context: `docs/l2-lupta.md` | 0 |
-| 2026-12-25 | coop-l2b-lupta (`local_c46745fd-127c-47b8-8dae-a39f1984de7a`) | restul lui L2: lupta în joc (al doilea și ultimul copil prevăzut) | lupta merge condusă manual; testul automat scris, netrecut; pauză pentru baterie | 0 |
-| 2026-12-26 | coop-l2c-test | L2: testul automat al luptei | gata: `e2e_battle.sh` trecut de două ori la rând | 0 |
-| 2026-12-26 | coop-l3-identitate | L3, partea fără joc (ramura `l3-identitate`) | gata, neunit; context la final 278k | 0 |
-| 2026-12-26 | coop-l6-salvare | L6, partea fără joc, și testul lansatorului (ramura `l6-salvare`) | gata, neunit; 21 de teste, rulate și de principală; context la final 209k | 0 |
-| 2026-12-26 | coop-l3-identitate (același copil) | proba în joc pentru L3 | gata: `e2e_two.sh` trecut de două ori la rând; unit în `main` | 0 |
-| 2026-12-26 | coop-l7-distanta | L7, partea fără joc (ramura `l7-distanta`, pornită din `l6-salvare`) | în lucru | |
-| 2026-12-26 | coop-l5-doi | L5: întâi fără joc, apoi proba (ramura `l5-doi`, pornită din L3 + L6 unite) | în lucru | |
-| 2026-12-26 | coop-l8-durata | L8: `tests/soak.sh`, întâi fără joc (ramura `l8-durata`, pornită din `l5-doi`) | în lucru | |
-| 2026-12-25 | coop-l4-lansator (`local_f5d128d7-5c06-4fb6-a1fb-019d8fdcc514`) | L4, lansatorul Python | gata pe teste false, 11/11; neîncercat cu jocul: `docs/l4-lansator.md` | 0 |
-
-La evaluare se compară, din transcrieri: contextul și costul sesiunii principale, costul copiilor, de câte ori a trebuit El-Petriko să deschidă un copil.
+- **Reguli din `~/claude-workspace`, valabile și când sesiunile pornesc din alt folder:** commiturile din acest repo nu au `Co-Authored-By`, cât timp repo-ul
+  nu e în `~/.claude/coauthor-repos.txt`; utilizatorul e El-Petriko; căile se scriu cu `~`.
+- **Verificări dese (cerut 2026-12-26):** cât lucrează copiii, principala se uită la fiecare ~15 minute la jurnale, commituri și procese, nu doar la rapoarte.
+  Dacă aceeași cauză pică de două ori la rând sau 20 de minute nu aduc nimic nou, schimbă abordarea: întâi partea riscantă, pași mai mici sau alt copil.
 
 ## Done înseamnă
 - `cmd:` `tests/run_all.sh` iese cu 0: compilare, teste de logică și testele cap-coadă L1–L7 din „Plan”.
@@ -101,11 +85,6 @@ al doilea poate merge doar pe fișiere, fără joc. Fiecare test nou intră în 
 | L7 | Conectare la adresa ZeroTier a gazdei, cu întârziere și pierderi simulate; pachet și ghid pentru prieten | `launcher/`, `docs/ghid.md`, `tests/e2e_remote.sh` | `tests/e2e_remote.sh`: hartă, luptă și întoarcere cu 80 ms întârziere și 1% pierderi; pachetul se instalează într-un folder gol | L5, L6 | nu |
 | L8 | Sesiune lungă automată de 2 ore și repararea a ce iese | ce cere defectul, `tests/soak.sh` | `tests/soak.sh`: 2 ore, minimum 10 lupte, fără cădere, fără pauze peste 1 s în afara salvării | L7 | nu |
 
-### L1: de unde începe
-Suspect principal, din fișiere, **neîncercat**: clientul e pe 64 de biți, dar `game/d3dx9_43.dll` e pe 32, iar `client.sh` cere `d3dx9_43=n` (doar varianta din afara Wine).
-Fișierul bun, `Jun2010_d3dx9_43_x64.cab`, e deja în `~/.cache/winetricks/directx9/directx_Jun2010_redist.exe`: nu trebuie descărcat.
-De verificat la fel `d3dcompiler` și `d3d9` (`d3d9=n`, cu o copie pe 32 de biți lângă joc).
-
 ### Ce facem dacă pică
 | Ce pică | Pasul următor | Când ne oprim |
 |---|---|---|
@@ -140,22 +119,25 @@ cheia o introduce doar El-Petriko. Orice descărcare nouă se cere separat.
 6. O oră de joc normal, cu târg și recrutare: notați ce e urât, neclar sau lipsește.
 
 ## Status
-2026-12-25, după L1 și L4. `mod/` e încă neatins.
-- **L1 gata:** clientul intră pe hartă, creează personaj, se mișcă și reintră cu același personaj. Test: `tests/e2e_map.sh` (~3,5 min).
-- **Clientul pornește.** Cauza opririi, dovedită: DLL-uri DirectX pe 32 de biți lângă un client pe 64; reparate în copia de probă (`tools/client-libs.sh`).
-- **Cheia serială** e în `pfx1`, scrisă de El-Petriko, și jocul o acceptă. Claude nu o citește și nu o copiază; `pfx1` nu se reface din `pfx`.
-- **Lansatorul** (`launcher/coop`) trece testele cu procese false; nu a rulat niciodată cu jocul.
-- WSE2 rev 1145 pornește sub Proton, cu două reparații în copia de probă (`winmm_sys.dll`, `d3dx9`): serverele de campanie și de luptă ascultă,
-  clientul ajunge la meniu și vede serverul. Totul rulează automat, pe ecran virtual.
-- OmerF-CS: modulul se compilează, 571 de teste trec. Cu WSE2 1.1.5.8 (cel cerut), serverele pornesc, salvează și reîncarcă; pauzele de ~2 s au soluție (`wtick`).
-- **Nedovedit:** luptă dusă până la capăt, starea jucătorului după repornirea serverului, doi clienți simultan. Detalii: `docs/test-omerf.md`.
+2026-12-26. **În pauză**, la cererea lui El-Petriko: lucrul continuă din `~/claude-workspace`, nu din `~/Games`.
+- **În `main`, dovedite în joc:** L1 hartă, L2 luptă, L3 doi clienți pe același cont, L6 salvare și revenire după cădere (cu un jucător). L4, lansatorul, a rulat cu jocul în proba L6.
+- **L5, lupta în doi** (ramura `l5-doi`): dovedită în joc, inclusiv jucătorul oprit forțat în luptă care revine în ea. `e2e_battle_two.sh` a trecut întreg
+  o dată (11:18–11:29); lipsește a doua trecere la rând. Pasul exact: `docs/l5-doi.md` din ramură.
+- **L7, pachet, ghid, rețea slabă** (ramura `l7-distanta`): gata fără joc. **L8, sesiunea lungă** (ramura `l8-durata`): gata fără joc.
+- Copiile git ale lucrărilor: `~/Projects/warband-coop-wt/<l3|l5|l6|l7|l8>`. Jocul de probă: `~/Games/warband-omerf-test`.
+- Istoricul git a fost corectat pe 2026-12-26 (fără `Co-Authored-By`, titluri sub 72 de caractere). Copia dinainte: `~/Projects/warband-coop-wt/istoric-inainte-2026-12-26.bundle`.
+  Codurile de commit din conversațiile mai vechi nu mai sunt valabile.
+- Cheia serială e în `pfx1`, scrisă de El-Petriko; nu se citește și nu se copiază.
 
 ## Pași rămași
-1. Prefixul lansatorului, `~/Games/warband-coop/pfx`, va cere și el cheia: `tools/enter-key.sh <prefix>`, rulat de El-Petriko, la L5.
-2. L2 e gata. Urmează proba în joc pentru L3 și L6, apoi unirea ramurilor în `main` (cu acordul lui El-Petriko) și L5.
-3. L3: modulul citește `server_address` din `[Coop]`, `client/rgl_config.ini` (cerut de L4).
-4. L5: o singură copie a lui `py2run.py` și `tick.cs` (acum în `tools/` și `launcher/`); lansatorul primește DirectX pe 64 de biți.
-5. L7: prietenul își ia DirectX din arhiva Microsoft; nu punem DLL-ul în pachet.
+1. **L5:** `e2e_battle_two.sh` de două ori la rând, apoi `e2e_battle.sh`; unirea în `main`. L8 are nevoie apoi de codul final din `main`.
+2. **L7 în joc:** se unește codul final, se reface pachetul, `tools/build-mod.sh`, apoi `COOP_E2E_REMOTE=1 bash tests/e2e_remote.sh` (`docs/l7-distanta.md`).
+3. **`e2e_save.sh` cu doi jucători.**
+4. **L8 în joc:** proba scurtă, apoi peste 2 ore (`docs/l8-durata.md`).
+5. `tests/run_all.sh` întreg, cu toate probele, pe `main`.
+6. **El-Petriko:** cheia serială în prefixul lansatorului (`tools/enter-key.sh <prefix>`), regula ufw pentru ZeroTier, seara de joc cu prietenul.
+7. **Propus, neaprobat:** interfață grafică mică peste `coop host/join/stop`.
 
 ## Jurnal
-Încă nimic.
+- `jurnal/2026-12-25-status-vechi.md`: statusul de după L1–L4 și ipoteza de la L1.
+- `jurnal/2026-12-26-registrul-copiilor.md`: ce a făcut fiecare sesiune-copil.
