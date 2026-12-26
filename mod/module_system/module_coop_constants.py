@@ -1024,6 +1024,7 @@ slot_party_old_beaten = 1868
 coop_save_interval_ms = 60000         # iki kayit arasi en az sure
 coop_save_latest_ms = 180000          # v47: biri haritada gidiyorsa kayit en cok bu kadar bekler
 coop_stall_ms = 150                   # v47: oyun dongusunun bu kadar durmasi kayda yazilir
+coop_stall_short_ms = 40             # L10h O3: from here on a pause of the game loop is counted for IZ-OZET
 coop_stall_long_ms = 1000             # L8: a pause this long is always written, shorter ones once in 5 seconds
 # p_main_party: kayit bekleyen savas sonuclarinin dosyalari (sahne yuvasi + 1, generation). Kayda girer.
 slot_party_coop_done_begin = 1940
@@ -1546,5 +1547,7 @@ coop_clock_step  = 50    # otherwise it runs so much faster or slower in every f
 coop_first_order_ms = 6000 # v51: so long after the start of a battle the first order is looked after
 coop_party_reply_ms = 5000 # v52: so long the client waits for the party with the number of his last request
 slot_player_coop_pause = 7632      # campaign server, L11b: 0 = he does not ask for a pause, 1 = he has just asked, 2 = the others know it
-slot_player_coop_pause_told = 7633 # campaign server, L11b: what his client knows. 0 = nothing, 1 = the world goes on, 2 = it stands still
+slot_player_coop_pause_told = 7633 # campaign server, L11b: what his client knows. 0 = nothing, 1 + $g_coop_paused
+slot_player_coop_fast = 7634       # campaign server, L11f: 0 = he does not ask for speed, 1 = he has just asked, 2 = the others know it
+coop_fast_times = 3                # L11f: Ctrl+Space, the world runs so many times faster. The server gets it as stop_time 1 + this, see tools/world_pause.py
 slot_player_coop_party_ack = 790 # v52: number of the last request for the party that was answered

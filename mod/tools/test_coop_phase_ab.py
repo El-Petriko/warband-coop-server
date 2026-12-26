@@ -7265,13 +7265,10 @@ class DefenceTests(unittest.TestCase):
         self.assertEqual(2, calls) # a new world and a loaded one
 
     def test_the_save_waits_until_nobody_rides(self):
-        game, party = self.game, self.party(1)
-        way = [ai_bhvr_travel_to_point]
-        base = game.extra_op
-        def extra(code, args, get, put):
-            if code == op.get_party_ai_behavior: put(args[0], way[0]); return True
-            return base(code, args, get, put)
-        game.extra_op = extra
+        game = self.game
+        def rides(yes): # L10h O1: what coop_meet_watch saw, not the order, which never shows a click
+            for one in game.players.values(): game.parties[one[1], slot_party_coop_rides] = yes
+        rides(1)
         game.values.update({"$g_coop_autosave_due": 1, "$g_coop_save_now": 0, "$g_coop_save_last_ms": 1000})
         def may(since):
             game.now = 1000 + since
@@ -7282,9 +7279,9 @@ class DefenceTests(unittest.TestCase):
         game.values["$g_coop_save_now"] = 1
         self.assertEqual(1, may(5000))
         game.values["$g_coop_save_now"] = 0
-        way[0] = ai_bhvr_hold
+        rides(0)
         self.assertEqual([0, 1], [may(ms) for ms in (30000, 61000)])
-        way[0] = ai_bhvr_travel_to_point
+        rides(1)
         for player in list(game.players): game.player_slots[player, slot_player_coop_center] = self.town + 1 # all of them inside
         self.assertEqual(1, may(61000))
 

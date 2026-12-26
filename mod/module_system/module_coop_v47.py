@@ -180,8 +180,7 @@ coop_v47_scripts = [
       (player_get_party_id, ":pp", ":player"), (ge, ":pp", 0), (party_is_active, ":pp"),
       (party_slot_eq, ":pp", slot_party_coop_battle, 0), (party_slot_eq, ":pp", slot_party_coop_mnu_active, 0),
       (party_slot_eq, ":pp", slot_party_coop_interact_with, 0), (party_slot_eq, ":pp", slot_party_coop_in_post_btl, 0),
-      (get_party_ai_behavior, ":way", ":pp"),
-      (neq, ":way", ai_bhvr_hold),
+      (party_slot_eq, ":pp", slot_party_coop_rides, 1), # L10h O1: he moves. The order never shows a click, and a click stays after he arrived
       (assign, ":quiet", 0),
     (try_end),
     (try_for_range, ":scene", 0, coop_battle_max_slots), # the result of a battle waits for the save
@@ -198,9 +197,13 @@ coop_v47_scripts = [
     (try_begin),
       (gt, "$g_coop_loop_ms", 0),
       (store_sub, ":gap", ":now", "$g_coop_loop_ms"),
-      (ge, ":gap", coop_stall_ms),
       (assign, ":save", 0),
       (try_begin), (ge, "$g_coop_save_last_ms", "$g_coop_loop_ms"), (assign, ":save", 1), (try_end),
+      (try_begin), # L10h O3: written with IZ-OZET. A save is known already
+        (ge, ":gap", coop_stall_short_ms), (eq, ":save", 0),
+        (val_add, "$g_coop_gaps", 1), (val_max, "$g_coop_gap_max", ":gap"),
+      (try_end),
+      (ge, ":gap", coop_stall_ms),
       (val_add, "$g_coop_stalls", 1),
       (store_sub, ":since", ":now", "$g_coop_stall_told"),
       (this_or_next|ge, ":gap", coop_stall_long_ms),
