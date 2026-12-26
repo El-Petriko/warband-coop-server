@@ -7,7 +7,7 @@
 # The clients are those of the test folder, with their own prefix (pfx1); the serial key is never read or copied.
 # Needs Steam running and UDP 7240-7247 free. Stops only what it started. About 10 minutes.
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
-. tools/box.sh
+. tools/box.sh; . tools/spoils.sh
 R=$RANDOM; NAME=(x Ana$R Dan$R); t0=$SECONDS checking=   # checking: while the restored state is compared an attack on the map is no excuse
 W=${COOP_SAVE_TEST_DIR:-$HOME/Games/warband-coop-e2e-save}; WORK=$W/work; H=$W/home; COPY=$W/repo; OUT=$W/host.out
 L=$WORK/game/Logs/coop_campaign_server.log; SAVES="$WORK/pfx/drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames"
@@ -22,8 +22,8 @@ diff -rq -x 'ID_*' -x module_info.py -x __pycache__ mod/module_system "$P/build/
 say() { echo "[$((SECONDS-t0))s] $*"; }
 coop() { env HOME="$H" python3 -u "$COPY/launcher/coop" "$@"; }
 c() { COOP_CLIENT=$1 tools/client-test.sh "${@:2}"; }
-leave() { c 2 stop; c 1 stop; }   # client 2 lives in the Wine session of client 1
-clean() { leave; [ -e "$WORK/state.json" ] && coop stop --force; }
+quit_clients() { c 2 stop; c 1 stop; }   # client 2 lives in the Wine session of client 1
+clean() { quit_clients; [ -e "$WORK/state.json" ] && coop stop --force; }
 attacked() { grep -qE "LORD SALDIRDI: .*oyuncu=#|HARITA ETKILESIM: (${NAME[1]}|${NAME[2]}|${PROFILE[1]:-x}|${PROFILE[2]:-x}) <->" "$L"; }
 fail() { local n f; say "FAIL: $*"; tail -8 "$L" | cut -c1-200; echo "launcher:"; tail -5 "$OUT"
   for n in 1 2; do f=$W/fail$n; c $n text >$f.txt 2>/dev/null || continue   # nothing is kept from a screen about the serial key
@@ -56,18 +56,21 @@ troops() { local i xy; at $1 159 749 CHEAT; at $1 340 594 'denars|renown'
   # the way out of the test menu is below the visible part of the list; a client that enters again starts on the map
   c $1 stop; has 40 "AYRILDI: .*parti=#${PARTY[$1]}," || fail "server did not see client $1 leave"   # until then it refuses the same account
   c $1 start && has 40 'KATILDI: .*yeni=0' $1 && has 10 'HELLO OK' $((2*$1)) || fail "client $1 did not enter again"; }
-# state CLIENT... : waits for the next 15 s report of each; sets PARTY X Y GOLD UNITS by client number (UNITS without the wounded, who heal)
+# state CLIENT... : waits for the next 15 s report of each; sets PARTY X Y GOLD UNITS by client number (UNITS without the wounded, who heal;
+# GOLD as if no pay day had come since this server started: the launcher begins a new log at every start)
 state() { local n a b na=() nb=()
   for n in "$@"; do na[n]=$(count "-> #[0-9]+ ${PROFILE[n]} .*parti=#"); nb[n]=$(count "TEST TRUPA: parti=#${PARTY[n]:-x} id=#0 "); done
   for n in "$@"; do a="-> #[0-9]+ ${PROFILE[n]} .*parti=#([0-9]+) konum=\((-?[0-9]+),(-?[0-9]+)\)"
     has 25 "$a" $((na[n]+1)) || fail "no report of ${PROFILE[n]}"; [[ $(grep -E -- "$a" "$L" | tail -1) =~ $a ]]
     PARTY[n]=${BASH_REMATCH[1]} X[n]=${BASH_REMATCH[2]} Y[n]=${BASH_REMATCH[3]}
     b="TEST TRUPA: parti=#${PARTY[n]} id=#0 .*altin=(-?[0-9]+) toplam=[0-9]+ birlik= *(.*)"
-    has 5 "$b" $((nb[n]+1)) || fail "no report of party #${PARTY[n]}"; [[ $(grep -E "$b" "$L" | tail -1 | tr -d '\r') =~ $b ]]
+    has 5 "$b" $((nb[n]+1)) || fail "no report of party #${PARTY[n]}"; [[ $(unpaid "$L" | grep -E "$b" | tail -1 | tr -d '\r') =~ $b ]]
     GOLD[n]=${BASH_REMATCH[1]} UNITS[n]=$(sed 's#/[0-9]*##g' <<<"${BASH_REMATCH[2]}"); done; }
 near() { local dx=$(($1 - ($3))) dy=$(($2 - ($4))); [ $((dx*dx+dy*dy)) -lt 4 ]; }
 copies() { ls "$WORK/backups"/sg00-*.sav 2>/dev/null | sort | tail -1; }
 saves() { count 'KAYIT: dunya kaydedildi'; }
+# wages_saved PARTY : gold paid to that party before the save in $saved, so already in it (nothing else runs in the server while it saves)
+wages_saved() { paid <(awk -v n=$nsaved '{ print } /KAYIT: dunya kaydedildi/ && ++c == n { exit }' "$L") $1 -; }
 towns() { count "MERKEZ: .*\(${PROFILE[2]}\) ->"; }
 # walk : client 2 travels away from where the last report saw him
 walk() { local x=${X[2]} y=${Y[2]} xy m i
@@ -84,14 +87,14 @@ save_then_walk() { local try i n c0 was
     saved=$(copies) nsaved=$(saves); state 1 2
     [ "${X[*]} ${Y[*]}" = "$was" ] || { say "still on the road when saved"; continue; }
     near ${X[1]} ${Y[1]} ${X[2]} ${Y[2]} && continue
-    for n in 1 2; do SAVED[n]="party #${PARTY[n]}, gold ${GOLD[n]}, men ${UNITS[n]}" SX[n]=${X[n]} SY[n]=${Y[n]}
+    for n in 1 2; do SAVED[n]="party #${PARTY[n]}, gold $((GOLD[n]+$(wages_saved ${PARTY[n]}))), men ${UNITS[n]}" SX[n]=${X[n]} SY[n]=${Y[n]}
       say "$(basename "$saved"): ${NAME[n]}, ${SAVED[n]}, at ${SX[n]},${SY[n]}"; done
     walk; unsaved && return; say "saved again on the road, at ${X[2]},${Y[2]}"; done
   fail "no save with both parties standing still, followed by a walk, in 6 tries"; }
 unsaved() { [ "$(copies) $(saves)" = "$saved $nsaved" ]; }
 host() { : >"$OUT"; coop host >"$OUT" 2>&1 & HOST=$!
   for ((i=0; i<1200; i++)); do grep -q 'Totul e pornit' "$OUT" && return; kill -0 $HOST 2>/dev/null || break; sleep .5; done; fail "launcher did not start the world"; }
-# back WHAT : both clients come back and each must have his own state of the last save
+# back WHAT : both clients come back and each must have his own state of the last save, without the wages paid since the restart
 back() { local n; checking=1
   for n in 1 2; do c $n start || fail "client $n did not start again"
     has 40 'KATILDI: .*yeni=0' $n || fail "$1: ${NAME[n]} did not come back as known"; done
@@ -132,7 +135,7 @@ save_then_walk
 pid=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["campaign"])' "$WORK/state.json")
 tr '\0' '\n' <"/proc/$pid/environ" | grep -qx "WINEPREFIX=$WORK/pfx" || fail "process $pid is not the campaign server of this test"
 kill -KILL "$pid"; unsaved || fail "saved again just before the kill; run the test again"; say "campaign server killed, ${NAME[2]} at ${X[2]},${Y[2]}"
-leave   # before the world is back, so that no old client enters it
+quit_clients   # before the world is back, so that no old client enters it
 has 240 'Lumea merge din nou' 1 "$OUT" || fail "the launcher did not restart the world"
 back "after the crash"
 
@@ -140,12 +143,12 @@ back "after the crash"
 save_then_walk
 coop stop --force || fail "forced stop"   # before the clients: the world is saved when a player leaves
 unsaved || fail "saved again just before the stop; run the test again"; say "stopped by force, ${NAME[2]} at ${X[2]},${Y[2]}"
-leave; wait $HOST; cp "$(copies)" "$W/last-good.sav"
+quit_clients; wait $HOST; cp "$(copies)" "$W/last-good.sav"
 truncate -s 1000000 "$SAVES/sg00.sav"; host
 grep -q 'Revin la cea mai nou' "$OUT" || fail "the launcher did not say that it returned to a copy"
 back "after a damaged save"
 
-leave; coop stop || fail "normal stop"
+quit_clients; coop stop || fail "normal stop"
 wait $HOST || fail "launcher ended with an error"; trap - EXIT
 [ -z "$(coop_pids client1)$(coop_pids client2)" ] || { echo "processes left"; exit 1; }
 ss -lun | grep -qE ':724[01357] ' && { echo "UDP 7240-7247 still taken"; exit 1; }

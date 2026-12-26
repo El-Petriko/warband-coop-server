@@ -87,10 +87,15 @@ starea revenită rămâne eșec; se citește jurnalul și se rulează din nou.
 - O salvare făcută de joc chiar înainte de cădere se vede acum și din jurnal, nu doar din copii, care apar cu până la 2 secunde mai târziu.
 - La oprirea forțată cad întâi serverele, apoi clienții: jocul salvează când pleacă un jucător.
 
+- Ziua de plată (o dată la 168 de ore de joc) nu mai strică aurul comparat. Lansatorul începe un jurnal nou la fiecare pornire, deci:
+  aurul din salvare = aurul din raport fără toate plățile din jurnal (`unpaid`) + plățile scrise înaintea liniei acelei salvări (`paid`);
+  aurul revenit = aurul din raport fără plățile din jurnalul nou. Se scade exact ce scrie `MAAS`; orice altă diferență e eșec.
+
 ### Verificat fără joc (2026-12-26)
 - `bash -n`, pregătirea (`COOP_E2E_SETUP_ONLY=1`) și `tests/run_all.sh --no-e2e`, toate în foldere temporare: trec.
 - Tot testul, pe un server și clienți falși (unelte de unică folosință, necomise): trece; pică la fiecare defect pus intenționat după revenire: aur schimbat
-  între jucători, oameni schimbați, trupe schimbate, loc greșit, jucător lipsă, personaj creat din nou.
+  între jucători, oameni schimbați, trupe schimbate, loc greșit, jucător lipsă, personaj creat din nou, 40 de dinari lipsă fără linie `MAAS`.
+- Tot acolo, cu lefuri înainte de salvare, între salvare și raport, după repornire și toate la un loc: trece. Forma dinainte pica la al doilea și al treilea caz.
 
 ### Neîncercat
 - Jocul adevărat cu doi jucători. Cel mai nesigur pas: clicul pe „+10000 denars” din meniul de test, găsit după textul citit de pe ecran.
