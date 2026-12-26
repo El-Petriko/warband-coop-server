@@ -348,6 +348,24 @@ coop_mission_templates = [
         (call_script, "script_coop_btl_soldier_tick"),
       ]),
       (3, 0, 0, [], [(multiplayer_is_server), (call_script, "script_coop_btl_walkers")]), # v48
+      # Pace of a scene: the clock of the mission beside the clock of the process, and how fast (cm/s) the people walk.
+      (5, 0, 0, [], [
+        (multiplayer_is_server), (eq, "$g_coop_btl_state", 1),
+        (set_fixed_point_multiplier, 100), (assign, ":moving", 0), (assign, ":sum", 0), (assign, ":top", 0),
+        (try_for_agents, ":agent"),
+          (agent_is_active, ":agent"), (agent_is_human, ":agent"), (agent_is_alive, ":agent"), (agent_is_non_player, ":agent"),
+          (agent_get_speed, pos1, ":agent"), (position_get_x, ":x", pos1), (position_get_y, ":y", pos1),
+          (store_mul, ":speed", ":x", ":x"), (val_mul, ":y", ":y"), (val_add, ":speed", ":y"),
+          (gt, ":speed", 400), # more than 20 cm/s: he walks
+          (convert_to_fixed_point, ":speed"), (store_sqrt, ":speed", ":speed"), (convert_from_fixed_point, ":speed"),
+          (val_add, ":moving", 1), (val_add, ":sum", ":speed"), (val_max, ":top", ":speed"),
+        (try_end),
+        (try_begin), (gt, ":moving", 0), (val_div, ":sum", ":moving"), (try_end),
+        (store_mission_timer_a_msec, reg1), (store_application_time, reg2),
+        (assign, reg3, ":moving"), (assign, reg4, ":sum"), (assign, reg5, ":top"),
+        (str_store_string, s59, "@[COOP-PACE] mission_ms={reg1} app_ms={reg2} walking={reg3} mean={reg4} top={reg5}"),
+        (call_script, "script_coop_metric_write"),
+      ]),
       (2, 0, 0, [], [(neg|multiplayer_is_server), (call_script, "script_coop_client_air")]),
 
       # 8) Bot waves: looks once per second, a wave arrives within a second (module_coop_war.py)
