@@ -281,6 +281,44 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(self.coop("stop").returncode, 0)
         self.assertEqual(self.ours(), 0)
 
+    def test_directx_is_64_bit(self):
+        library = lambda machine, name: b"MZ" + b"\0" * 58 + (64).to_bytes(4, "little") + b"PE\0\0" + machine + name
+        wide, narrow = b"\x64\x86", b"\x4c\x01"
+        module, paths = self.launcher()
+        paths.steam_game = lambda: self.steam / "MountBlade Warband"
+        paths.proton = lambda: self.steam / "Proton - Experimental"
+        paths._custom = lambda name: self.root / "lipsa.exe"
+        dxvk = paths.proton() / "files/lib/wine/dxvk/x86_64-windows/d3d9.dll"
+        write(dxvk, library(wide, b"dxvk"))
+        write(paths.game / "d3dx9_43.dll", library(narrow, b"steam"))
+        dxvk.chmod(0o444), (paths.game / "d3dx9_43.dll").chmod(0o444)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            module.prepare_directx(paths)  # fără arhivă: doar un avertisment, serverele pot merge
+        self.assertIn("lipsesc bibliotecile DirectX", out.getvalue())
+        self.assertIn(b"steam", (paths.game / "d3dx9_43.dll").read_bytes())
+        write(self.root / "lipsa.exe", "altceva")
+        with self.assertRaisesRegex(module.CoopError, "SHA-256"):
+            module.prepare_directx(paths)
+        for name in module.DIRECTX:
+            write(paths.work / "directx" / name, library(wide, name.encode()))
+        for _ in range(2):
+            module.prepare_directx(paths)
+        for name in (*module.DIRECTX, "d3d9.dll"):
+            self.assertTrue(module.is_64_bit((paths.game / name).read_bytes()), name)
+        write(paths.work / "directx/d3dx9_43.dll", library(narrow, b"gresit"))
+        with self.assertRaisesRegex(module.CoopError, "64 de biți"):
+            module.prepare_directx(paths)
+
+    def test_directx_from_the_real_archive(self):
+        archive = Path.home() / ".cache/winetricks/directx9/directx_Jun2010_redist.exe"
+        if not archive.exists():
+            self.skipTest("arhiva Microsoft nu e pe disc")
+        module, _ = self.launcher()
+        module.extract_directx(archive, self.root / "directx")
+        self.assertEqual({p.name for p in (self.root / "directx").iterdir()}, set(module.DIRECTX))
+        self.assertTrue(all(module.is_64_bit(p.read_bytes()) for p in (self.root / "directx").iterdir()))
+
     def test_second_preparation_keeps_player_files(self):
         self.coop("join", "10.0.0.1"), self.coop("stop")
         config = self.work / "game/Modules/CoopCampaign/client/rgl_config.ini"

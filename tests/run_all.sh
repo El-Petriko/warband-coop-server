@@ -5,7 +5,7 @@
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 . tools/box.sh
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; bad=0
-cp -r mod "$W/mod"; cp tools/py2run.py "$W/"; ln -s /usr/lib/liblua5.1.so "$W/lua5164.dll"
+cp -r mod "$W/mod"; cp launcher/py2run.py "$W/"; ln -s /usr/lib/liblua5.1.so "$W/lua5164.dll"
 cp "$P"/build/module_system/ID_*.py "$W/mod/module_system/" || { echo "no module build in $P/build"; exit 1; }
 mkdir -p "$W/built"; cp "$P/game/Modules/CoopCampaign/scripts.txt" "$W/built/"
 box() { bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 --ro-bind /etc /etc \
