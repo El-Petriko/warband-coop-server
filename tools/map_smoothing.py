@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""The code that smooths the party icons on the campaign map (docs/l10a-mersul.md), as lines for `patches` in files.go.
+"""The code that smooths the party icons on the campaign map (docs/l10a-mersul.md) and makes the player's own party answer
+faster to a click (docs/l10e-directia.md), as lines for `patches` and `serverPatches` in files.go.
 
 The server sends positions at most 30 times a second and the client draws them raw. This moves the drawn icon a part of
-the way to the received position in every frame. Only the drawing changes. After changing T or LIMIT: run this, put the
-two lines and the new sum in mod/golauncher/files.go, then run tests/test_map_smoothing.py."""
+the way to the received position in every frame. Only the drawing changes. After changing T, T_OWN or LIMIT: run this, put
+the lines and the new sums in mod/golauncher/files.go, then run tests/test_map_smoothing.py."""
 import struct, subprocess, tempfile
 from pathlib import Path
 
 T = 0.1       # seconds: how far behind the received position the icon is drawn
+T_OWN = 0.06  # the same, for the party of the player at this computer: the server puts it in every packet
 LIMIT = 2.0   # map units: a longer jump is a teleport and is drawn at once
 
 HOOK, BACK, CAVE = 0x1401C3CCF, 0x1401C3CD6, 0x140515942   # mbParty::frameMove; free space at the end of .text
-ROOM = 190
+ROOM = 162
 OLD_HOOK = "0f1097a8000000"                                # movups xmm2, [rdi+0xa8]
-SYMBOLS = dict(back=BACK, state=0x140680C08, time_scale=0x140630920, one=0x14058D164)
+SYMBOLS = dict(back=BACK, state=0x140680C08, time_scale=0x140630920, one=0x14058D164, game=0x1406381A0)
 FILE = 0x140000C00                                         # address - FILE = offset in the file, for .text
 
 # rdi = party, rax = drawn object, xmm13 = frame time * time_scale. Result in xmm2. Uses only xmm0-xmm5 and flags.
@@ -35,7 +37,16 @@ SOURCE = """
     movss  xmm1, [rip+limit]
     comiss xmm1, xmm0
     jbe done                            # too far, or not a number
-    movss  xmm0, [rip+t]
+    push   rax
+    mov    rax, [rip+game]
+    mov    eax, [rax+0x418]             # number of the player's own party
+    cmp    eax, [rdi+0xc]
+    mov    eax, {t}
+    jne    other
+    mov    eax, {t_own}
+other:
+    movd   xmm0, eax
+    pop    rax
     mulss  xmm0, [rip+time_scale]
     movaps xmm1, xmm13
     divss  xmm1, xmm0                   # k = frame time / T
@@ -50,24 +61,81 @@ SOURCE = """
     movaps xmm2, xmm3                   # drawn + d * k
 done:
     jmp back
-t:     .float {t}
 limit: .float {limit}
 """
 
 
-def build(t=T, limit=LIMIT):
-    """(7 bytes for HOOK, bytes for CAVE)"""
+# A click waited up to 1/30 s for the next packet of the client. Now the order sets "time of the last packet" to 0, so it
+# leaves in the same frame. The place is the start of mbnetNetworkManager::fillPartyControlServerEvent, called only for
+# orders on the map; rbp is free there: it is saved, and set again right after `back`.
+CLICK_HOOK, CLICK_BACK, CLICK_CAVE = 0x14019A1A0, 0x14019A1A5, 0x140515942 + 162
+CLICK_ROOM = 0x140515A00 - CLICK_CAVE
+OLD_CLICK = "488bc45557"                                   # mov rax, rsp; push rbp; push rdi
+CLICK_SYMBOLS = dict(back=CLICK_BACK, players=0x140677378)
+CLICK = """
+.intel_syntax noprefix
+    mov  rax, rsp
+    push rbp
+    push rdi
+    mov  rbp, [rip+players]
+    and  dword ptr [rbp+0x3c4], 0       # high half of the double: what is left is as good as 0
+    jmp  back
+"""
+
+# Server, mbnetPlayer::getPartyReplicationPriority: a packet has room for ~190 positions and there are ~615 parties, so a
+# party waited for its turn. The player's own party now goes first. rbx = mbnetPlayer, edi = number of the party.
+OWN_HOOK, OWN_BACK, OWN_CAVE = 0x1400D5B05, 0x1400D5B1C, 0x1402CB380
+OWN_ROOM = 128
+OLD_OWN = "f30f1005636022" "00488b742430c783ec0300000000803f"
+OWN = """
+.intel_syntax noprefix
+    mov  eax, 0x3f800000                # 1.0
+    cmp  edi, [rbx+0x404]
+    jne  other
+    mov  eax, 0x4e6e6b28                # 1e9: above any other entry
+other:
+    movd xmm0, eax
+    mov  [rbx+0x3ec], eax
+    mov  rsi, [rsp+0x30]
+    jmp  back
+"""
+
+
+def assemble(source, address, room, symbols):
     with tempfile.TemporaryDirectory() as tmp:
         obj, out = Path(tmp, "a.o"), Path(tmp, "a.bin")
-        subprocess.run(["as", "--64", "-mx86-used-note=no", "-o", obj, "-"], input=SOURCE.format(t=t, limit=limit * limit), text=True, check=True)
-        subprocess.run(["ld", "-e", "0", f"-Ttext={CAVE:#x}", "--oformat", "binary", "-o", out, obj,
-                        *(f"--defsym={k}={v:#x}" for k, v in SYMBOLS.items())], check=True)
+        subprocess.run(["as", "--64", "-mx86-used-note=no", "-o", obj, "-"], input=source, text=True, check=True)
+        subprocess.run(["ld", "-e", "0", f"-Ttext={address:#x}", "--oformat", "binary", "-o", out, obj,
+                        *(f"--defsym={k}={v:#x}" for k, v in symbols.items())], check=True)
         code = out.read_bytes()
-    assert len(code) <= ROOM, len(code)
-    return b"\xe9" + struct.pack("<i", CAVE - HOOK - 5) + b"\x90\x90", code
+    assert len(code) <= room, (len(code), room)
+    return code
+
+
+def jump(hook, cave, size):
+    return b"\xe9" + struct.pack("<i", cave - hook - 5) + b"\x90" * (size - 5)
+
+
+def bits(number):
+    return struct.unpack("<I", struct.pack("<f", number))[0]
+
+
+def build(t=T, limit=LIMIT, t_own=T_OWN):
+    """(7 bytes for HOOK, bytes for CAVE)"""
+    return jump(HOOK, CAVE, 7), assemble(SOURCE.format(t=bits(t), limit=limit * limit, t_own=bits(t_own)), CAVE, ROOM, SYMBOLS)
+
+
+def build_click():
+    return jump(CLICK_HOOK, CLICK_CAVE, 5), assemble(CLICK, CLICK_CAVE, CLICK_ROOM, CLICK_SYMBOLS)
+
+
+def build_own():
+    return jump(OWN_HOOK, OWN_CAVE, 23), assemble(OWN, OWN_CAVE, OWN_ROOM, dict(back=OWN_BACK))
 
 
 if __name__ == "__main__":
-    hook, code = build()
-    print(f'\t{{{HOOK - FILE:#x}, "{OLD_HOOK}", "{hook.hex()}"}},')
-    print(f'\t{{{CAVE - FILE:#x}, "{"00" * len(code)}", "{code.hex()}"}},')
+    for name, hook, cave, old, (new, code) in (("patches", HOOK, CAVE, OLD_HOOK, build()),
+                                               ("patches", CLICK_HOOK, CLICK_CAVE, OLD_CLICK, build_click()),
+                                               ("serverPatches", OWN_HOOK, OWN_CAVE, OLD_OWN, build_own())):
+        print(f'{name}:\n\t{{{hook - FILE:#x}, "{old}", "{new.hex()}"}},')
+        print(f'\t{{{cave - FILE:#x}, "{"00" * len(code)}", "{code.hex()}"}},')
