@@ -592,7 +592,7 @@ func copyTree(src, dst string) {
 
 const (
 	origSHA    = "deee000a11e534acbc8d768896b3dbb8df14041759568c51b14f8317748bfeda"
-	patchedSHA = "7db89b8fdfccf8e0c627b2420bfc9d804ebb4266a4883168e2b3bbb1e667100b"
+	patchedSHA = "d3833b26ac6da612f73bd16eeb25f628d065f33e49712ca2f81196c314812e14"
 	clientExe  = "mb_warband_wse2_x64_coop5.exe"
 	origExe    = "mb_warband_wse2_x64.exe"
 	serverExe  = "mb_warband_wse2_dedicated_campaign_x64.exe"
@@ -600,7 +600,7 @@ const (
 
 	patchedServerExe = "mb_warband_wse2_dedicated_campaign_x64_coop.exe"
 	serverOrigSHA    = "fb06a2a39de838f699f30236194d62d313f3803dfc23439b319d470cec505000"
-	serverPatchedSHA = "b9d703ff14ce61e3d602b7903d91bc5cc0a84f27fad9a8309b95015fc58c1dbe"
+	serverPatchedSHA = "c190501a4ec8e35770902b500dddea9f5e321ddd3e1835c6b1e091c2ea8551a6"
 	serverSaveSHA    = "dc8fc99b3e229ed277f8b4c1d1eef828c521eaf9d238cfe823a23f84a3f14628" // serverSavePatches, v31
 	serverPaceSHA    = "64b766bd0b7ada7789384c7a8b24190f7cdd515bd20b62ccb858ac9c4a22504f" // serverPacePatches, v31
 	patchedBattleExe = "mb_warband_wse2_dedicated_x64_coop.exe"
@@ -665,8 +665,10 @@ var serverPatches = append(append([]patch{}, serverSavePatches...),
 	patch{0xd807a, "f30f108610010000f30f588710010000", "e929271f009090909090909090909090"},
 	patch{0x2ca7a8, "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "f30f108610010000f30f588710010000f7865801000000040000751a83bfe857000001750983bee8570000017408f30f590505000000e9a7d8e0ffbcbb3b3f"},
 	// stop_time ended the turn before the triggers, so nobody could ask the server to go on. Now the turn has a length of 0:
-	// the clock and the parties stand, the server still hears everybody. This line is printed by tools/world_pause.py.
-	patch{0x7f717, "833daa042f0004740f33db899f8c5e01004883c4385f5bc3", "0f57c9909090909090909090909090909090909090909090"},
+	// the clock and the parties stand, the server still hears everybody. These lines are printed by tools/world_pause.py.
+	patch{0x7f717, "833daa042f0004740f33db899f8c5e01004883c4385f5bc3", "0fb6870c040000ffc8f30f2ac0f30f59c890909090909090"},
+	// Ctrl+Space: the same number makes the world faster, so stop_time must not make 1 of it.
+	patch{0xfe60e, "4539390f95c1", "418b09909090"},
 )
 
 var patches = []patch{
@@ -705,6 +707,8 @@ var patches = []patch{
 	{0x11621d, "e8fe010000", "e86af4ffff"},
 	{0x15bdc9, "4c8d9c2458010000", "e95099fbff909090"},
 	{0x15bdf0, "48894c2408", "e90199fbff"},
+	// Space gave the own party the order to stay, and the click was gone. The server stops the world now. Printed by tools/world_pause.py.
+	{0x11d5f2, "0f85fa000000", "e9fb00000090"},
 }
 
 func sha(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }

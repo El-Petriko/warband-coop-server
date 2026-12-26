@@ -711,7 +711,7 @@ coop_scripts = [
         (try_end),
         (call_script, "script_coop_place_leave", ":party"),
         (player_set_slot, ":player_no", slot_player_coop_rest_told, 0),
-        (player_set_slot, ":player_no", slot_player_coop_pause, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
+        (player_set_slot, ":player_no", slot_player_coop_pause, 0), (player_set_slot, ":player_no", slot_player_coop_fast, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
         (player_set_party_id, ":player_no", ":party"),
         (party_leave_cur_battle, ":party"),
         (party_set_ai_behavior, ":party", ai_bhvr_hold),
@@ -817,7 +817,7 @@ coop_scripts = [
       (player_set_slot, ":player_no", slot_player_coop_battle_side, 0),
       (player_set_slot, ":player_no", slot_player_coop_wait_slot, 0),
       (player_set_slot, ":player_no", slot_player_coop_go_ms, 0),
-      (player_set_slot, ":player_no", slot_player_coop_pause, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
+      (player_set_slot, ":player_no", slot_player_coop_pause, 0), (player_set_slot, ":player_no", slot_player_coop_fast, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
       (party_set_slot, ":party", slot_party_coop_in_post_btl, 0),
       (party_set_slot, ":party", slot_party_coop_resting, 0),
       (call_script, "script_coop_mnu_drop", ":party"),
@@ -1418,6 +1418,10 @@ coop_scripts = [
           (eq, ":kind", 9), # L11b
           (multiplayer_cur_message_get_string, s55),
           (display_message, "str_coop_l11_pause_asks", 0xFFFFE680),
+        (else_try),
+          (eq, ":kind", 10), # L11f
+          (multiplayer_cur_message_get_string, s55),
+          (display_message, "str_coop_l11_fast_asks", 0xFFFFE680),
         (else_try),
           (eq, ":kind", 3),
           (call_script, "script_coop_client_talk_window"),
@@ -10958,6 +10962,9 @@ coop_scripts = [
       (eq, ":action", 10), # L11b
       (call_script, "script_coop_pause_ask", ":player"),
     (else_try),
+      (eq, ":action", 11), # L11f
+      (call_script, "script_coop_fast_ask", ":player"),
+    (else_try),
       (call_script, "script_cf_coop_player_can_manage", ":player"),
       (assign, ":actor", reg0),
       (player_get_party_id, ":party", ":player"),
@@ -19178,7 +19185,9 @@ coop_trace_scripts = [
       (assign, reg4, "$g_coop_tr_warns"),
       (assign, "$g_coop_tr_ticks", 0),
       (assign, "$g_coop_tr_max_ms", 0),
-      (str_store_string, s60, "@[COOP] IZ-OZET: tick={reg1} en_uzun={reg2}ms kayit_toplam={reg3} ic_ice_toplam={reg4}"),
+      (assign, reg5, "$g_coop_gap_max"), (assign, reg6, "$g_coop_gaps"), # L10h O3
+      (assign, "$g_coop_gap_max", 0), (assign, "$g_coop_gaps", 0),
+      (str_store_string, s60, "@[COOP] IZ-OZET: tick={reg1} en_uzun={reg2}ms kayit_toplam={reg3} ic_ice_toplam={reg4} en_uzun_ara={reg5}ms ara_40ms={reg6}"),
       (call_script, "script_coop_server_log"),
     (try_end),
     (assign, "$g_coop_tr_src", 0),
