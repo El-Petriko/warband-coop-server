@@ -126,7 +126,7 @@ cheia o introduce doar El-Petriko. Orice descărcare nouă se cere separat.
 - **Pe `main`-ul final** au rulat, tot prin decizia lui, doar testele fără joc, `e2e_battle.sh` și `e2e_battle_two.sh`: toate au trecut (16:02). `run_all.sh` nu a rulat până la capăt.
   Celelalte patru probe au trecut pe ramuri, nu și pe `main`-ul final; de atunci s-au schimbat ~15 rânduri în `mod/` (jurnalul pauzelor, drumuri liniștite, oprite implicit).
 - **Limită cunoscută:** memoria clienților crește cu ~50 MB la fiecare luptă și nu s-a oprit în 55 de minute. Cauza nu e căutată; repornirea clientului ar trebui să o elibereze.
-- **Instalat:** pachetul din `c82dec20`, în `~/Games/warband-coop`. Prima pornire adevărată (16:09) a picat: jocul și serverele aveau același prefix Wine,
+- **Instalat:** pachetul din `5b975476`, în `~/Games/warband-coop`. Prima pornire adevărată (16:09) a picat: jocul și serverele aveau același prefix Wine,
   legat de ecranul invizibil. Acum jocul are `pfx-client` (cheia, profilul), iar serverele `pfx` (lumea). Confirmat în joc la 16:19: profil, cheie, personaj, hartă, arenă, oraș.
 - Jocul de probă: `~/Games/warband-omerf-test`. Copiile git ale lucrărilor: `~/Projects/warband-coop-wt/`. Probele și jocul adevărat nu merg deodată.
 - Cheia serială din prefixul de probă e scrisă de El-Petriko; nu se citește și nu se copiază.
@@ -141,10 +141,7 @@ El-Petriko nu are deocamdată un prieten cu care să testeze (2026-12-26): se î
    - [ ] închide jocul în mijlocul luptei; `coop stop`, `coop host`: unde revine și ce s-a păstrat
    - [ ] `coop stop`, apoi iar `coop host`: aur, trupă și poziție la fel
    - [ ] o oră de joc normal: ce e urât, neclar sau lipsește; atacuri pe drum; dacă jocul se îngreunează (memoria)
-   - **L9, stare 2026-12-26:** instalat `2b3b737b`. Detalii: `docs/l9-fluiditate.md` (ultima secțiune), `l9a-harta.md`, `l9b-scene.md`. Rămas, în ordine:
-     Reparate în `main`, de încercat în joc: VSync din lansator, întâlnirile după prizonierat, încărcarea arenei (`docs/l9e-reparatii.md`).
-     Rămas: (1) netezirea iconițelor pe hartă, în executabilul clientului, cu acordul lui El-Petriko (`docs/l9a-harta.md`); VSync singur nu a ajuns.
-     (2) Cadrele greoaie, rare, din luptă: măsurătoarea e în pachet; după o luptă se citesc rândurile `COOP-HITCH` (`docs/l9f-lupta.md`).
+   - **Următoarea lucrare, L10: harta lumii** (mersul, întâlnirile, trecerea timpului), înaintea oricărui alt test. Tot ce se știe, plus ce e pus deoparte: `docs/l10-harta-lumii.md`.
 2. **Claude:** citește jurnalele din `~/Games/warband-coop/logs/` și `game/Logs/`, repară ce iese, câte un test pentru fiecare defect; pachet nou, reinstalat cu `./instaleaza` (lumea rămâne).
 3. **Când apare un prieten:** regula ufw (`docs/ghid.md`, pasul 4), pachetul trimis lui, lista „Ce testează El-Petriko la final”.
    Până atunci partea în doi e dovedită doar automat: doi clienți pe același calculator și linia proastă simulată.
