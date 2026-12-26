@@ -117,12 +117,12 @@ battle() { local id=$1 n joined slot B sonu want first=(x) result=(x) out=(x) i 
     go $n nothing '^Return|^Continue'
     if [ "${things[$n]}" -gt 0 ]; then i=$(c $n where '^backpack' | tail -1 | cut -d' ' -f1,2); [ -n "$i" ] || fail "client $n: no loot to claim"; click $n $i; sleep 2; fi
     go $n '^Return' "$MAP"; done
-  first=("${LINE[@]}"); sample
+  first=(x "${LINE[1]}" "${LINE[2]}"); sample
   for n in 1 2; do i=$(($(num esya "${LINE[$n]}") - $(num esya "${first[$n]}")))
     if [ "${things[$n]}" -gt 0 ]; then [ $i -gt 0 ] && [ $i -le ${things[$n]} ] || fail "${NAME[$n]} got $i of ${things[$n]} things"; else [ $i -le 0 ] || fail "${NAME[$n]} got $i things from nowhere"; fi
     [ "$(num altin "${LINE[$n]}")" = "$(num altin "${first[$n]}")" ] || fail "gold of ${NAME[$n]} changed after battle $id"
     say "${NAME[$n]} took $i things"; done
-  first=("${LINE[@]}"); sample
+  first=(x "${LINE[1]}" "${LINE[2]}"); sample
   for n in 1 2; do [ "$(state "${LINE[$n]}")" = "$(state "${first[$n]}")" ] || fail "battle $id counted again for ${NAME[$n]}: ${first[$n]}, then ${LINE[$n]}"; done
   [ "$(count "SAVAS.BITTI: id=#$id ")" = 1 ] || fail "battle $id ended more than once"; }
 
