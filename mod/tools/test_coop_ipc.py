@@ -394,6 +394,8 @@ class IPCTests(unittest.TestCase):
         self.assertEqual(campaign.evaluate("return ipc.campaign_warm(9,7)"), (3,))
         self.assertEqual(campaign.evaluate("return ipc.campaign_warm(9,7)"), (-1,))  # asked already
         self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(8,7)"), (1,))  # not for another scene while it loads
+        self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(9,7)"), (1,))  # it has only just begun
+        campaign.evaluate("local real = os.time; os.time = function() return real() + 5 end")
         self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(9,7)"), (3,))
         self.assertEqual(workers[3].evaluate("return ipc.battle_poll()")[:2], (15, 9))
         self.assertEqual(workers[3].evaluate("return ipc.battle_idle(9)"), (1,))

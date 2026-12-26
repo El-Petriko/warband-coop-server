@@ -25,6 +25,10 @@ class TakeOver(unittest.TestCase):
             worker.evaluate("return ipc.battle_init(%d)" % slot)
             worker.evaluate("return ipc.battle_idle(%d)" % FIELD)
         self.assertEqual(3, self.ask("campaign_warm(%d,%d)" % (WANTED, FIELD)))
+        self.later(5)  # asked long enough ago to be worth waiting for
+
+    def later(self, seconds):
+        self.campaign.evaluate("local real = os.time; os.time = function() return real() + %d end" % seconds)
 
     def ask(self, call):
         return self.campaign.evaluate("return ipc." + call)[0]
@@ -55,6 +59,13 @@ class TakeOver(unittest.TestCase):
         self.assertEqual((1, 50), self.work(3, "battle_poll()")[:2])
         self.assertEqual((1,), self.work(3, "battle_send_ready(50,%d)" % generation))
         self.assertEqual(1, self.ask("campaign_is_ready(3,50,%d)" % generation))
+
+    def test_server_that_has_only_just_begun_to_load_goes_last(self):
+        self.later(-5)  # asked just now: a direct start is quicker than waiting for it
+        self.assertIn(self.find(), (1, 2))
+        for slot in (0, 1, 2):
+            self.assertGreater(self.ask("campaign_reserve(%d,%d,1)" % (slot, 60 + slot)), 0)
+        self.assertEqual(3, self.find())  # nobody else is free
 
     def test_order_survives_when_both_commands_wait(self):
         self.start(3, 50)

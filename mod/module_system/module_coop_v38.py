@@ -454,6 +454,10 @@ _scene = [
       (neq, ":cur", ":scene"),
       (assign, "$g_coop_btl_warming", 1), # coop_btl_report_idle ends it when the scene stands
       (assign, "$g_coop_btl_mode", 0),
+      (store_application_time, "$g_coop_btl_warm_ms"), (val_max, "$g_coop_btl_warm_ms", 1),
+      (assign, reg1, "$g_coop_btl_slot"), (assign, reg2, ":scene"), (assign, reg3, "$g_coop_btl_warm_ms"),
+      (str_store_string, s59, "@[COOP-WARM] slot={reg1} scene={reg2} asked app_ms={reg3}"),
+      (call_script, "script_coop_metric_write"),
       (start_multiplayer_mission, "mt_coop_battle", ":scene", 1),
       (finish_mission, 0),
     (else_try),
