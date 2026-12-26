@@ -3,7 +3,7 @@
 usage: package.py build [FOLDER]   (default: build/, which git ignores)
        package.py check FILE.tar.gz
 The check refuses game files, DirectX or other programs, keys, saves and personal data. A failed build leaves no package behind."""
-import getpass, gzip, hashlib, io, os, re, socket, subprocess, sys, tarfile
+import functools, getpass, gzip, hashlib, io, os, re, socket, subprocess, sys, tarfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -93,14 +93,22 @@ def game_folder():
     return Path(os.environ.get("COOP_GAME_DIR", default))
 
 
+def patterns():
+    words = [(re.compile(rb"(?<![A-Za-z0-9])" + re.escape(w.encode()) + rb"(?![A-Za-z0-9])", re.I), "personal data") for w in private_words()]
+    return (*words, (re.compile(rb"/home/[a-z]|[A-Z]:[\\/]+Users[\\/]+\w", re.I), "a personal path"),
+            (re.compile(rb"(?<![A-Z0-9-])[A-Z0-9]{4}(-[A-Z0-9]{4}){3}(?![A-Z0-9-])"), "something like a serial key"),
+            (re.compile(rb"BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30}|serial_key\"?="), "a key"),
+            (re.compile(rb"[\w.+-]+@[\w-]+\.(?!png|dds)[a-z]{2,}", re.I), "an e-mail address"))
+
+
+@functools.lru_cache(None)
+def scan(data, forbidden):
+    return [f"{what} at byte {match.start()}" for pattern, what in forbidden if (match := pattern.search(data))]
+
+
 def problems(package):
     """Everything that must not be in a package, as a list of sentences. Empty means clean."""
-    found, sums = [], {}
-    words = [(re.compile(rb"(?<![A-Za-z0-9])" + re.escape(w.encode()) + rb"(?![A-Za-z0-9])", re.I), "personal data") for w in private_words()]
-    patterns = [*words, (re.compile(rb"/home/[a-z]|[A-Z]:[\\/]+Users[\\/]+\w", re.I), "a personal path"),
-                (re.compile(rb"(?<![A-Z0-9-])[A-Z0-9]{4}(-[A-Z0-9]{4}){3}(?![A-Z0-9-])"), "something like a serial key"),
-                (re.compile(rb"BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30}|serial_key\"?="), "a key"),
-                (re.compile(rb"[\w.+-]+@[\w-]+\.(?!png|dds)[a-z]{2,}", re.I), "an e-mail address")]
+    found, sums, forbidden = [], {}, patterns()
     with tarfile.open(fileobj=io.BytesIO(package), mode="r:gz") as archive:
         for member in archive:
             path = Path(member.name)
@@ -118,9 +126,7 @@ def problems(package):
                     found.append(f"{name}: this kind of file does not belong in the package")
                 elif b"\0" in data or data[:2] == b"MZ" or data[:4] == b"MSCF":
                     found.append(f"{name}: a program or another binary file with a text name")
-            for pattern, what in patterns:
-                if match := pattern.search(data):
-                    found.append(f"{name}: contains {what} at byte {match.start()}")
+            found += [f"{name}: contains {what}" for what in scan(data, forbidden)]
     names = {name for group in sums.values() for _, name in group}
     for needed in ("mod/LICENSE", "LICENTA", "CITESTE.md", "mod/THIRD_PARTY_LICENSES.md", "docs/ghid.md", "instaleaza", "launcher/coop"):
         if needed not in names:

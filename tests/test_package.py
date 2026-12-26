@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests of tools/package.py and launcher/instaleaza, without the game, Wine or the network: everything happens in temporary folders.
 The archives of WSE2 and DirectX are small false ones; `cabextract` is a false program that unpacks them."""
-import configparser, gzip, hashlib, importlib.machinery, importlib.util, io, os, shutil, subprocess, sys, tarfile, tempfile, unittest
+import configparser, functools, gzip, hashlib, importlib.machinery, importlib.util, io, os, re, shutil, subprocess, sys, tarfile, tempfile, unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -20,6 +21,14 @@ def load(path, name):
 
 
 package = load(REPO / "tools/package.py", "package")
+
+
+@functools.cache
+def built():
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run([sys.executable, REPO / "tools/package.py", "build", folder], check=True, capture_output=True)
+        [path] = Path(folder).iterdir()
+        return path.read_bytes()
 
 
 def repack(data, change):
@@ -47,11 +56,7 @@ class Temporary(unittest.TestCase):
 class PackageTest(Temporary):
     @classmethod
     def setUpClass(cls):
-        cls.folder = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.folder.cleanup)
-        subprocess.run([sys.executable, REPO / "tools/package.py", "build", cls.folder.name], check=True, capture_output=True)
-        [cls.path] = Path(cls.folder.name).iterdir()
-        cls.data = cls.path.read_bytes()
+        cls.data = built()
 
     def refused(self, change):
         old, os.environ["COOP_GAME_DIR"] = os.environ.get("COOP_GAME_DIR"), str(self.root / "game")
@@ -67,7 +72,7 @@ class PackageTest(Temporary):
     def test_clean_package_passes_and_says_whose_it_is(self):
         self.assertEqual(package.problems(self.data), [])  # also compared with the real game, where it is installed
         self.assertEqual(self.refused(lambda files: None), [])
-        with tarfile.open(self.path) as archive:
+        with tarfile.open(fileobj=io.BytesIO(self.data)) as archive:
             notice = archive.extractfile("warband-coop/CITESTE.md").read().decode()
             names = archive.getnames()
         for words in ("OmerF-CS", "https://github.com/OmerF-CS/Warband-Together", "CC BY-NC-SA 4.0", "versiune modificată", "fără scop comercial"):
@@ -119,9 +124,7 @@ class PackageTest(Temporary):
 class InstallBase(Temporary):
     def setUp(self):
         super().setUp()
-        subprocess.run([sys.executable, REPO / "tools/package.py", "build", self.root / "out"], check=True, capture_output=True)
-        [path] = (self.root / "out").iterdir()
-        with tarfile.open(path) as archive:
+        with tarfile.open(fileobj=io.BytesIO(built())) as archive:
             archive.extractall(self.root, filter="data")
         self.source, self.home, self.target = self.root / "warband-coop", self.root / "home", self.root / "home/Jocuri noi/coop"
         self.wse2, self.directx = self.root / "w.zip", self.root / "d.exe"
@@ -236,11 +239,33 @@ class LauncherWithPackageTest(InstallBase):
             coop.prepare_directx(paths)
         self.assertEqual([(self.target / "game" / n).read_text() for n in ("d3d9.dll", "d3dx9_43.dll", "D3DCompiler_43.dll")],
                          ["d3d9.dll", "holds d3dx9_43.dll\n", "holds D3DCompiler_43.dll\n"])
-        coop.prepare_module(paths)
+        # The slowest step goes through the launcher; the others need nothing from it, so they run beside it, each on its own copy.
+        batch = self.target / "program/mod/module_system/build_module.bat"
+        steps, slowest = re.search(r'set "STEPS=(.*?)"', batch.read_text())[1].split(), "process_scripts.py"
+        steps.remove(slowest)
+        batch.write_text(f'set "STEPS={slowest}"')
+
+        def compiled(step):
+            build, out = self.root / "steps" / step, self.root / "steps" / (step + ".out")
+            shutil.copytree(batch.parent, build)
+            out.mkdir()
+            (build / "module_info.py").write_text(f'export_dir = "{out}/"\n')
+            run = subprocess.run([sys.executable, self.target / "program/launcher/py2run.py", build, step], capture_output=True, text=True, errors="replace")
+            return "" if run.returncode == 0 else f"{step}: {run.stderr[-500:]}"
+
+        with ThreadPoolExecutor(3) as pool:
+            others = pool.map(compiled, steps)
+            coop.prepare_module(paths)
+            self.assertEqual([problem for problem in others if problem], [])
+        self.assertGreater(len(steps), 20)
         module = self.target / "game/Modules/CoopCampaign"
-        for name in ("scripts.txt", "menus.txt", "module.ini", "lua/main.lua", "server/campaign.txt", "client/rgl_config.ini", "map.txt"):
+        for name in ("scripts.txt", "module.ini", "lua/main.lua", "server/campaign.txt", "client/rgl_config.ini", "map.txt"):
             self.assertTrue((module / name).stat().st_size, name)
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if len(sys.argv) > 1:
+        unittest.main()
+    # the classes are independent and one compiles the whole module, so they run at the same time
+    parts = [subprocess.Popen([sys.executable, __file__, name]) for name in ("PackageTest", "InstallTest", "LauncherWithPackageTest")]
+    sys.exit(max([part.wait() for part in parts]))
