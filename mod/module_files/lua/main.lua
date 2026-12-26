@@ -339,7 +339,8 @@ function coop_metric_write(source, line)
   if type(line) ~= "string" or #line > 220 then return 0 end
   local link = "^%[COOP%-LINK%] stage=%d+ conn=%-?%d+ slot=%-?%d+ bid=%d+ gen=%d+ kind=%-?%d+ t[ _]ms=%d+ code=%-?%d+$"
   local perf = "^%[COOP%-PERF%] stage=%d+ slot=%-?%d+ bid=%d+ gen=%d+ t[ _]ms=%d+$"
-  if not line:match(link) and not line:match(perf) then return 0 end
+  local pace = "^%[COOP%-PACE%] mission[ _]ms=%d+ app[ _]ms=%d+ walking=%d+ mean=%d+ top=%d+$"
+  if not line:match(link) and not line:match(perf) and not line:match(pace) then return 0 end
   local ok, result = pcall(function()
     local path = metric_files[source]
     if not path then
