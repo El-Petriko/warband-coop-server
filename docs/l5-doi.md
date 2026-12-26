@@ -9,6 +9,13 @@ Data: 2026-12-26. Ramura `l5-doi`. **Stare: partea fără joc e gata. Nimic din 
 - Clientul pornea cu `d3dcompiler_42=n`; biblioteca cerută este `d3dcompiler_43`. Corectat.
 - `py2run.py` și `tick.cs` există doar în `launcher/`.
 
+### De ales la unirea cu `l7-distanta`
+- `prepare_directx()` există în ambele ramuri, deci va fi conflict în `launcher/coop`. **Se păstrează varianta din `l5-doi`**: ia bibliotecile din
+  `<folder de lucru>/directx`, unde le pune `launcher/instaleaza`, exact ca varianta L7; în plus, dacă lipsesc, le scoate din arhiva de pe disc.
+  `d3dcompiler_43` e la fel în ambele. Încercat: testele pachetului (`tests/test_package.py` din L7) trec cu lansatorul de aici.
+- `instaleaza` are propria copie a funcției `extract_directx`. După unire o poate folosi pe cea din lansator; nu e obligatoriu.
+- `tests/run_all.sh`: se păstrează varianta din `l5-doi`, care ia singură orice `tests/test_*.py`.
+
 ## Ce am verificat în cod
 | Întrebare | Răspuns |
 |---|---|

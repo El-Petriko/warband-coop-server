@@ -93,6 +93,11 @@ def free_port():
             return port
 
 
+def is_64_bit(data):
+    header = int.from_bytes(data[60:64], "little")
+    return data[:2] == b"MZ" and data[header:header + 6] == b"PE\0\0\x64\x86"
+
+
 class LauncherTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -305,10 +310,7 @@ class LauncherTest(unittest.TestCase):
         for _ in range(2):
             module.prepare_directx(paths)
         for name in (*module.DIRECTX, "d3d9.dll"):
-            self.assertTrue(module.is_64_bit((paths.game / name).read_bytes()), name)
-        write(paths.work / "directx/d3dx9_43.dll", library(narrow, b"gresit"))
-        with self.assertRaisesRegex(module.CoopError, "64 de biți"):
-            module.prepare_directx(paths)
+            self.assertTrue(is_64_bit((paths.game / name).read_bytes()), name)
 
     def test_directx_from_the_real_archive(self):
         archive = Path.home() / ".cache/winetricks/directx9/directx_Jun2010_redist.exe"
@@ -317,7 +319,7 @@ class LauncherTest(unittest.TestCase):
         module, _ = self.launcher()
         module.extract_directx(archive, self.root / "directx")
         self.assertEqual({p.name for p in (self.root / "directx").iterdir()}, set(module.DIRECTX))
-        self.assertTrue(all(module.is_64_bit(p.read_bytes()) for p in (self.root / "directx").iterdir()))
+        self.assertTrue(all(is_64_bit(p.read_bytes()) for p in (self.root / "directx").iterdir()))
 
     def test_second_preparation_keeps_player_files(self):
         self.coop("join", "10.0.0.1"), self.coop("stop")

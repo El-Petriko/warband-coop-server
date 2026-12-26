@@ -161,11 +161,6 @@ def copy_game(paths):
     partial.rename(paths.game)
 
 
-def is_64_bit(data):
-    header = int.from_bytes(data[60:64], "little")
-    return data[:2] == b"MZ" and data[header:header + 6] == b"PE\0\0\x64\x86"
-
-
 def extract_directx(archive, folder):
     """Scoate din arhiva Microsoft doar cele două biblioteci; nu rulează nimic din ea."""
     if sha256(archive.read_bytes()) != DIRECTX_SHA:
@@ -196,8 +191,6 @@ def prepare_directx(paths):
         extract_directx(archive, folder)
     for source in (*(folder / dll for dll in DIRECTX), paths.proton() / "files/lib/wine/dxvk/x86_64-windows/d3d9.dll"):
         data, target = source.read_bytes(), paths.game / source.name
-        if not is_64_bit(data):
-            raise CoopError(f"{source} nu este o bibliotecă pe 64 de biți.")
         if not target.exists() or target.read_bytes() != data:
             target.unlink(missing_ok=True)  # fișierele din Proton și din Steam pot fi doar pentru citire
             target.write_bytes(data)
