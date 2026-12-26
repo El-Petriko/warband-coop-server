@@ -1,6 +1,6 @@
 # warband-coop-server: starea la zi
 
-Rescris 2026-12-26, 19:35. La reluare se citește doar fișierul ăsta; din `PROJECT.md` doar „Mod de lucru”.
+Rescris 2026-12-26, 19:32. La reluare se citește doar fișierul ăsta; din `PROJECT.md` doar „Mod de lucru”.
 Scop: harta lumii să se simtă ca în vanilla. Nu 1 la 1, dar același feeling. Restul testelor așteaptă harta.
 
 ## Cum se rulează
