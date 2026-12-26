@@ -1,6 +1,6 @@
 # L7: joc la distanță, pachet și ghid
 
-Stare la 2026-12-26: partea fără joc e gata și testată. **Neîncercat cu jocul**: `tests/e2e_remote.sh` e scris, dar nerulat, iar pachetul nu a pornit niciodată jocul.
+Stare la 2026-12-26: partea fără joc e gata și testată, cu testele din `l5-doi` de după proba lor în joc. **Neîncercat cu jocul**: `tests/e2e_remote.sh` nu a rulat niciodată, iar pachetul nu a pornit niciodată jocul.
 
 ## Pachetul
 
@@ -81,12 +81,28 @@ Fără sudo și fără schimbări de rețea. Serverele de probă se mută pe 726
 6. După primul PASS: șterge blocul „NERULAT” și verificarea `COOP_E2E_REMOTE`, apoi schimbă starea de aici.
 
 Trece doar dacă trece toată proba de luptă și releul arată trafic în ambele sensuri pe hartă și pe cel puțin un port de luptă, cu pachete pierdute.
+Înainte să pornească ceva, proba cere ca modulul din folderul de probă să fie compilat din sursa acestei ramuri (`tools/build-mod.sh`); altfel refuză.
+Așteptările din `e2e_battle.sh` sunt de 3 ori mai lungi prin releu (`COOP_SLOW=3`); clickurile nu se repetă mai des. O luptă pierdută sau un atac pe drum reia
+singur pe o lume nouă, cel mult 4, fără să oprească releul.
 Lucrează pe o copie a uneltelor (`tmp/remote` în folderul de probă) și cu `server-remote/` și `client/remote1.ini` proprii; pe ultimele două le șterge la final.
 Dacă uneltele s-au schimbat și o înlocuire nu mai prinde, se oprește la pregătire. La eșec: aceleași fișiere ca la `e2e_battle.sh`, plus `tmp/remote/relay.log`.
 
 Riscuri la prima rulare:
-- serverul poate refuza un client venit prin releu (`Incorrect authorization key.`, văzut în L3 la o adresă falsă);
-- așteptările din `e2e_battle.sh` sunt gândite pentru o linie bună. Dacă pică prin timp, încearcă `COOP_DELAY=40`, ca să se vadă dacă linia e cauza.
+- **Serverul refuză clientul venit prin releu** (`Incorrect authorization key.`). În L3 a fost refuzat un client ale cărui pachete plecau de la `127.0.0.2`; același client,
+  fără schimbarea adresei, a intrat, și unul venit prin adresa din rețea la fel. Prin releu serverul vede tot `127.0.0.1`, deci adresa nu ar trebui să fie o problemă.
+  Rămâne o diferență neîncercată: clientul crede că serverul e pe 7240, iar el ascultă pe 7260. Se vede în primele 2–3 minute, iar testul scrie cauza dacă o citește de pe ecran.
+- **Pică din altă cauză:** se rulează o dată cu `COOP_DELAY=0 COOP_LOSS=0`. Dacă pică și așa, vina e a releului sau a porturilor, nu a liniei proaste. Dacă trece, urmează `COOP_DELAY=40`.
+
+### Găsit la recitire, după proba L5 (2026-12-26)
+
+| Ce ar fi picat sau putea pica | Dovada | Reparat |
+|---|---|---|
+| serverul de campanie rămânea pe 7240, portul releului | `campaign.txt` are `set_port 7240`, iar testul muta doar porturile din celelalte fișiere | se mută și el; pregătirea refuză orice port 724x rămas |
+| fișierul cu rezultatul luptei nu era prins | în L5 un fișier al luptei dispărea în sub 0,1 s | `tests/battle_catch.py`, și în `e2e_battle.sh` |
+| harta văzută înaintea ecranului cu prada trecea drept final | prada vine de la server; L5 așteaptă și el ecranul ei | așteaptă întâi textul ecranului cu prada |
+| comanda de atac dată doar cât se încarcă lupta | cinci încercări, din secunda 5 | de 3 ori mai multe prin releu |
+| așteptări de 10 s la personaj, intrare și luptă | pe linie bună intrarea a durat cel mult 2 s (92 de intrări) | de 3 ori mai lungi prin releu |
+| modul compilat din altă ramură | s-a adăugat același refuz în L5 și L6 | refuz la pornire |
 
 **Pachetul, cu jocul (după L5):** instalare într-un folder nou, apoi `coop host`. De urmărit: fereastra cu cheia (o scrie doar omul), dacă jocul cere singur un nume de
 profil la prima pornire și ce nume are profilul implicit. Ghidul presupune că jucătorul îl poate alege; nu am văzut asta.
@@ -96,9 +112,10 @@ profil la prima pornire și ce nume are profilul implicit. Ghidul presupune că 
 - `tests/test_relay.py`, 4 teste (~8 s): întârzierea pe fiecare sens, ~1% pierderi din 10.000 de pachete pe sens, ordinea, trei porturi, doi clienți, server repornit.
 - `tests/test_package.py`, 11 teste (~1 minut): conținutul și 11 feluri de fișiere interzise, modul fără `server_address`, instalare în folder gol, actualizare fără pierderi, refuzuri, descărcare
   schimbată; toți pașii de compilare a modulului merg din programul instalat.
-- `run_all.sh --no-e2e`, după unirea cu `l5-doi`, cu modulul compilat într-un folder temporar.
+- `run_all.sh --no-e2e`, după ultima unire cu `l5-doi`, cu modulul compilat într-un folder temporar.
+- Pachetul refăcut, `check`, apoi instalat de două ori într-un folder gol, cu `HOME` temporar și descărcările luate de pe disc; mesajele din ghid comparate cu cele din `instaleaza` și `launcher/coop`.
 - O instalare cu descărcările adevărate, într-un folder temporar (31 s): cele două DLL-uri sunt aceleași ca în copia de probă, unde clientul pornește.
-- `e2e_remote.sh`, doar pregătirea, pe un folder fals: cu uneltele din `l5-doi`; o unealtă schimbată e observată.
+- `e2e_remote.sh`, doar pregătirea, pe un folder fals: cu uneltele de acum, pentru `127.0.0.1` și pentru o adresă ZeroTier; o unealtă schimbată sau un port rămas pe 724x e observat.
 
 ## Nedovedit
 
