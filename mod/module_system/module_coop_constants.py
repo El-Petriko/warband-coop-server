@@ -948,6 +948,7 @@ slot_party_coop_hunt_back    = 469  # 1 = karsilasma bitince eski isine doner
 slot_party_coop_saved_village = 1871 # yagmacidan kurtarilan koy
 slot_party_coop_assault_told = 471  # merkez: hucum haberi verildi
 coop_hunt_tick_ms      = 100   # L10b: asked in every turn of the real time loop, no longer in the poll of 400 ms
+coop_hunt_catch_cm     = 40    # L10d: the engine lets two parties meet at 28-29. Looked at every ~126 ms, so 40 (80 across) holds up to 6 units a second
 coop_hunt_see_dist     = 5
 coop_hunt_lose_dist    = 8
 coop_hunt_max_ms       = 120000

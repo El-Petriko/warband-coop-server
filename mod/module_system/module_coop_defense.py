@@ -1234,7 +1234,11 @@ _hunt = [
           (try_end),
         (else_try),
           (store_distance_to_party_from_party, ":distance", ":hunter", ":pp"),
-          (le, ":distance", 1),
+          (le, ":distance", 1), # whole units, below 2
+          (set_fixed_point_multiplier, 100),
+          (party_get_position, pos61, ":hunter"), (party_get_position, pos62, ":pp"),
+          (get_distance_between_positions, ":distance", pos61, pos62),
+          (le, ":distance", coop_hunt_catch_cm),
           (call_script, "script_coop_def_caught", ":holder", ":hunter"),
         (else_try),
           (party_slot_eq, ":hunter", slot_party_type, spt_kingdom_hero_party),

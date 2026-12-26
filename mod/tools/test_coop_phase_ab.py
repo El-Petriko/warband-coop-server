@@ -11564,6 +11564,33 @@ class TouchTests(unittest.TestCase):
             self.assertGreater(world.parties[me, slot_party_coop_interact_cd], world.now)
 
 
+class MeetingTests(unittest.TestCase):
+    """L10d: where a talk opens on the map, and what a click of the player looks like to the server."""
+
+    def setUp(self):
+        TouchTests.setUp(self)
+        world, me = self.world, self.me
+        world.behavior, world.aim = {}, {} # what they do now, as the engine has it. self.way and self.goal are the orders of our scripts
+        for name in ("coop_def_assault_news", "coop_server_log", "coop_server_notice"): world.stubs[name] = lambda *a: None
+        world.parties[me, slot_party_coop_player] = 2
+
+    def test_a_hunter_meets_his_prey_where_they_nearly_touch(self):
+        world, me, caught = self.world, self.me, []
+        world.stubs["cf_coop_def_prey"] = lambda *a: None
+        world.stubs["coop_def_caught"] = lambda player, hunter: caught.append(self.at[900][0] - self.at[me][0])
+        world.behavior[900], world.aim[900] = header_parties.ai_bhvr_attack_party, me
+        self.at[me] = (5000, 5000)
+        for speed in (1, 3, 6): # units a second at which they come together, 100 cm each
+            for start in range(300, 340, 3): # wherever the look falls
+                del caught[:]
+                for turn in range(400):
+                    world.now += 26
+                    self.at[900] = (5000 + start - speed * 26 * turn // 10, 5000)
+                    world.run("coop_def_hunt_tick")
+                    if caught or self.at[900][0] < 4900: break
+                self.assertEqual(1, len(caught), (speed, start)) # nobody slips through
+                self.assertLessEqual(abs(caught[0]), coop_hunt_catch_cm)
+
 class ReliefTests(unittest.TestCase):
     """Help for the walls comes from far behind the besiegers, help for the besiegers comes to their camp."""
 
