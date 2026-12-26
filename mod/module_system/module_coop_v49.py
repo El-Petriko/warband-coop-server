@@ -646,6 +646,34 @@ _meet = [
   ]),
 ]
 
+_camera = [
+  # Client: the camera goes back to the party of the player once, when he comes to the map or his captivity begins or ends.
+  # After that it is his: he may look elsewhere.
+  ("coop_camera_bind", [
+    (try_begin),
+      (eq, "$g_coop_camera_due", 1),
+      (ge, "$g_coop_my_party", 0), (party_is_active, "$g_coop_my_party"),
+      (assign, "$g_coop_camera_due", 0),
+      (set_camera_follow_party, "$g_coop_my_party", 1),
+    (try_end),
+  ]),
+
+  # Campaign server, every turn: tell him when he was taken prisoner or is free again. INPUT: player, his party
+  ("coop_camera_watch", [
+    (store_script_param, ":player", 1), (store_script_param, ":pp", 2),
+    (party_get_slot, ":mark", ":pp", slot_party_coop_captive), (val_add, ":mark", 1),
+    (player_get_slot, ":last", ":player", slot_player_coop_camera),
+    (try_begin),
+      (neq, ":last", ":mark"),
+      (player_set_slot, ":player", slot_player_coop_camera, ":mark"),
+      (gt, ":last", 0), # the first look after he joined: his client has just bound it
+      (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+      (multiplayer_message_put_int, coop_msg_reg, 7, 4),
+      (multiplayer_send_composite_message_to_player, ":player", coop_ev_s2c_chat, coop_msg_reg),
+    (try_end),
+  ]),
+]
+
 _v51 = [
   # Battle server. The engine keeps for every player number what his men were told last, also when he said nothing in this battle:
   # some stood, some charged. Who said nothing charges, as in Native. INPUT: player
@@ -884,7 +912,7 @@ _l5 = [
   ]),
 ]
 
-coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5
+coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera
 
 coop_v49_strings = [
   ("coop_v49_ad_talk", "{s1} stands beside you in the arena."),

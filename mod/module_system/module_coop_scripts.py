@@ -1127,11 +1127,12 @@ coop_scripts = [
         (assign, "$nr_window", 0),
         (assign, "$g_coop_boot_guard_done", 1),
 
+        (assign, "$g_coop_camera_due", 1),
         (try_begin),
           (ge, ":server_party_no", 0),
           (party_is_active, ":server_party_no"),
           (enable_party, ":server_party_no"),
-          (set_camera_follow_party, ":server_party_no", 1),
+          (call_script, "script_coop_camera_bind"),
         (try_end),
 
         (assign, "$g_coop_load_close", 1),
@@ -1357,11 +1358,7 @@ coop_scripts = [
           (assign, "$g_coop_party_wait", 0),
           (start_presentation, "prsnt_coop_party"),
         (try_end),
-        (try_begin),
-          (ge, ":party", 0),
-          (party_is_active, ":party"),
-          (set_camera_follow_party, ":party", 1),
-        (try_end),
+        (call_script, "script_coop_camera_bind"), # L10d: only when it is due. This message comes all the time
         (try_begin),
           (gt, "$g_coop_in_center", 0),
           (call_script, "script_coop_client_mirror_to_native"),
@@ -1408,6 +1405,10 @@ coop_scripts = [
         (else_try),
           (eq, ":kind", 6), # v50
           (call_script, "script_coop_clock_recv"),
+        (else_try),
+          (eq, ":kind", 7), # L10d
+          (assign, "$g_coop_camera_due", 1),
+          (call_script, "script_coop_camera_bind"),
         (else_try),
           (eq, ":kind", 3),
           (call_script, "script_coop_client_talk_window"),
@@ -2455,6 +2456,7 @@ coop_scripts = [
         (party_is_active, ":pp"),
         (party_slot_eq, ":pp", slot_party_coop_battle, 0),
         (call_script, "script_coop_meet_watch", ":p", ":pp"), # L10b
+        (call_script, "script_coop_camera_watch", ":p", ":pp"),
         (try_begin),
           (party_slot_eq, ":pp", slot_party_coop_mnu_active, 0),
           (party_slot_eq, ":pp", slot_party_coop_captive, 0),

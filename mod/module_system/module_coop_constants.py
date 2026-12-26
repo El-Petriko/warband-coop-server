@@ -1513,6 +1513,7 @@ slot_player_coop_meet_goal = 7625
 slot_player_coop_meet_ms   = 7626
 slot_player_coop_meet_near = 7627
 slot_player_coop_meet_why  = 7628
+slot_player_coop_camera    = 7629      # campaign server, L10d: the captivity his camera was last bound for + 1
 # the other lords come as with coop_lord_help_friends: ninety seconds, two on each side
 
 # v49: whoever leaves a battle with Tab does not get away, he attacks again or surrenders

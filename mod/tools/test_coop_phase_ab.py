@@ -3791,6 +3791,34 @@ class NativeMarketTests(unittest.TestCase):
         client.run("nr_personal_begin", self.actor, window_party)
         return client, server, recruit, militia, frames, take
 
+    def test_the_camera_is_bound_once_and_then_left_alone(self):
+        # L10d: every party message pulled the camera back to the party, about every 1.3 s.
+        client, server, recruit, militia, frames, take = self.old_party_pair()
+        bound, base = [], client.extra_op
+        def extra(code, args, get, put):
+            if code != op.set_camera_follow_party: return base(code, args, get, put)
+            bound.append(get(args[0])); return True
+        client.extra_op = extra
+        client.values["$g_coop_my_party"] = self.party
+        client.active_parties.discard(self.party)
+        client.values["$g_coop_camera_due"] = 1 # as after the welcome
+        client.run("coop_camera_bind")
+        self.assertEqual([], bound)
+        client.active_parties.add(self.party)
+        for _ in range(5): take(0, 5, 0)
+        self.assertEqual([self.party], bound)
+        client.message = iter([0, 7])
+        client.run("coop_client_on_message", coop_ev_s2c_chat)
+        take(0, 5, 0)
+        self.assertEqual([self.party] * 2, bound)
+        # The server says so when his captivity begins, changes hands or ends, not when he joins.
+        told = lambda: len([row for row in server.sent if row[1] == coop_ev_s2c_chat])
+        server.is_server, before = True, told()
+        for captive, news in ((0, 0), (0, 0), (900, 1), (900, 1), (901, 2), (0, 3), (0, 3)):
+            server.parties[self.party, slot_party_coop_captive] = captive
+            server.run("coop_camera_watch", 1, self.party)
+            self.assertEqual(news, told() - before)
+
     def test_an_old_party_from_the_server_takes_no_promotion_back(self):
         # 24 December: 5 recruits, 3 promoted. Old parties arrive while the window is open, after it, and after a window found late.
         for way in ("open", "closed", "late"):
