@@ -393,8 +393,8 @@ class IPCTests(unittest.TestCase):
         self.assertEqual(campaign.evaluate("return ipc.campaign_warm(0,7)"), (-1,))
         self.assertEqual(campaign.evaluate("return ipc.campaign_warm(9,7)"), (3,))
         self.assertEqual(campaign.evaluate("return ipc.campaign_warm(9,7)"), (-1,))  # asked already
-        self.assertEqual(campaign.evaluate("return ipc.campaign_reserve(3,50,1)"), (0,))  # not while it loads
-        self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(9,7)"), (1,))
+        self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(8,7)"), (1,))  # not for another scene while it loads
+        self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(9,7)"), (3,))
         self.assertEqual(workers[3].evaluate("return ipc.battle_poll()")[:2], (15, 9))
         self.assertEqual(workers[3].evaluate("return ipc.battle_idle(9)"), (1,))
         self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(9,7)"), (3,))
@@ -418,8 +418,9 @@ class IPCTests(unittest.TestCase):
         self.assertEqual(campaign.evaluate("return ipc.campaign_warm(%d,7)" % arena), (2,))
         self.assertEqual(workers[2].evaluate("return ipc.battle_poll()")[:2], (15, arena))
         self.assertEqual(campaign.evaluate("return ipc.campaign_warm(%d,7)" % inn), (-1,))
-        self.assertEqual([campaign.evaluate("return ipc.campaign_reserve(%d,%d,1)" % (slot, 50 + slot))[0] > 0 for slot in range(4)],
-                         [True, True, False, False])  # both players can fight meanwhile
+        self.assertEqual([campaign.evaluate("return ipc.campaign_reserve(%d,%d,1)" % (slot, 50 + slot))[0] > 0 for slot in range(2)],
+                         [True, True])  # both players can fight meanwhile
+        self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(%d,7)" % inn), (-1,))  # the loading ones are not for it
         self.assertEqual(workers[2].evaluate("return ipc.battle_idle(%d)" % arena), (1,))
         self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(%d,7)" % arena), (2,))
 
