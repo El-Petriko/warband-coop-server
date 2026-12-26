@@ -1,6 +1,6 @@
 # L6: salvarea sigură
 
-Stare la 2026-12-26: partea fără joc e gata și testată cu procese false. **Neîncercat cu jocul**: `tests/e2e_save.sh` e scris, dar nerulat.
+Stare la 2026-12-26: gata pentru un jucător, testat cu procese false **și cu jocul adevărat**: `tests/e2e_save.sh` a trecut de două ori la rând. Cu doi jucători: neîncercat.
 
 ## Ce face lansatorul
 
@@ -56,31 +56,47 @@ doar dacă SIGINT nu e ignorat la pornire. Deci `coop host` pornit așa nu vedea
 - Șase defecte puse intenționat (fără SIGINT, 4 copii în loc de 5, salvare neconfirmată acceptată, o repornire în plus, `--force` care așteaptă, trunchiere
   neobservată) au picat fiecare testul potrivit.
 - Pe o copie a unei salvări adevărate (4,5 MB) și a jurnalului ei din folderul de probă: acceptată și copiată în ~10 ms; trunchiată, a fost înlocuită cu copia.
-- Din `e2e_save.sh`, fără joc: sintaxa, pregătirea copiei lansatorului și expresiile de citire, încercate pe jurnale adevărate.
+- Cu jocul adevărat: vezi mai jos.
 
 ## Proba cu jocul
 
-`run_all.sh` rulează orice `tests/e2e_*.sh`, deci va arăta FAIL la `e2e_save.sh` („NERULAT”) până la prima probă reușită. E intenționat.
+```bash
+bash tests/e2e_save.sh
+```
 
-1. Așteaptă să nu mai ruleze altă probă: `tools/client-test.sh status` și porturile UDP 7240–7247 libere. Steam pornit.
-2. Doar pregătirea, fără să pornească nimic:
-
-   ```bash
-   COOP_E2E_SAVE=1 COOP_E2E_SETUP_ONLY=1 bash tests/e2e_save.sh
-   ```
-
-3. Proba (estimare: ~10 minute prima dată, cu copierea jocului și compilare, apoi ~6):
-
-   ```bash
-   COOP_E2E_SAVE=1 bash tests/e2e_save.sh
-   ```
-
-4. Folderul ei e `~/Games/warband-coop-e2e-save` (se schimbă cu `COOP_SAVE_TEST_DIR`). La eșec: `host.out`, `fail.png` sau `fail.txt` de acolo și
-   `work/game/Logs/coop_campaign_server.log`.
-5. După primul PASS: șterge blocul „NERULAT” și verificarea `COOP_E2E_SAVE` din test, apoi schimbă starea de aici.
+Durează ~5 minute (prima dată ~7, cu copierea jocului și compilarea). Condiții: Steam pornit, nicio altă probă, UDP 7240–7247 libere, iar clientul de probă compilat
+din aceeași sursă a modulului ca această copie git (altfel testul refuză; se compilează cu `tools/build-mod.sh`). `COOP_E2E_SETUP_ONLY=1` face doar pregătirea.
+Clientul folosește prefixul de probă existent (`pfx1`); serverele au prefixul lor, fără cheie. Cheia serială nu se citește și nu se copiază.
 
 Ce face: serverele pornite de lansator, un client din cutia de probă, personaj cu oameni și aur, așteaptă o copie, trupa pleacă mai departe, `kill -KILL` pe
 serverul de campanie. Cere aurul, oamenii și locul **din salvare**, nu din momentul căderii. Apoi oprire forțată, salvare trunchiată și aceleași cerințe.
+La sfârșit, o oprire obișnuită, cu salvare.
 
-Riscuri la prima rulare: prefix Proton nou, creat de lansator (niciodată încercat cu jocul); aurul poate diferi dacă trece o zi de plată între salvare și citire;
-`truncate` presupune o salvare peste 1 MB (cele văzute au 4–5 MB). Proba cu **doi** jucători, cerută de plan, vine după L5: al doilea client cu `COOP_CLIENT=2`.
+Folderul ei e `~/Games/warband-coop-e2e-save` (se schimbă cu `COOP_SAVE_TEST_DIR`). La eșec: `host.out`, `fail.png` sau `fail.txt` de acolo și
+`work/game/Logs/coop_campaign_server.log`. Dacă trupa e atacată pe drum, testul ia singur o lume nouă, cel mult 4; nu și după ce a început verificarea stării.
+
+### Rezultate, 2026-12-26
+
+| Trecerea | În salvare | La cădere | După cădere | După salvarea trunchiată |
+|---|---|---|---|---|
+| 1 | aur 90, 11 oameni, la -95,25 | la -103,26 | ca în salvare | ca în salvare |
+| 2 | aur 130, 11 oameni, la -98,27 | la -105,27 | ca în salvare | ca în salvare |
+| 3 | trupa a intrat în Praven și un click a deschis arena: eșec al testului, reparat | – | – | – |
+| 4 | aur 130, 11 oameni, la -96,26 | la -103,26 | ca în salvare | ca în salvare |
+| 5 | aur 130, 11 oameni, la -97,27 | la -104,27 | ca în salvare | ca în salvare |
+
+Trecerile 4 și 5, la rând, sunt pe forma finală a testului. Înainte de tabel au fost patru rulări picate, din cauzele de mai jos și dintr-un atac pe drum.
+
+Găsite de probă:
+- **Defect în lansator:** serverul nu creează folderul `Logs` și, fără el, nu scrie jurnal și nu spune nimic. Lansatorul aștepta 150 de secunde și renunța, deci
+  la o instalare nouă lumea nu pornea niciodată. Acum lansatorul creează folderul, iar serverul fals din teste se poartă ca cel adevărat.
+- În test: clientul rămânea în meniul de test, revenea înainte ca serverul să-l vadă plecat, salvarea automată de la un minut cădea pe drum, iar un click de mers putea nimeri meniul unui oraș.
+
+De știut:
+- Un client închis brusc e văzut ca plecat abia după ~15 secunde. Dacă revine mai repede, serverul îl refuză (`sebep=4`, „Kicked from server”).
+- În trecerile 2, 4 și 5 (la prima mesajul nu s-a păstrat) salvarea trunchiată a fost respinsă pentru că jurnalul nu o confirma, nu pentru mărime. Regula mărimii e verificată doar cu procese false.
+
+### Nedovedit
+- Doi jucători: după L5, cu al doilea client (`COOP_CLIENT=2`).
+- Clientul pornit de lansator (testul îl folosește pe cel din cutia de probă), deci și repornirea lui după o cădere.
+- Căderea în timpul unei lupte; limita de 3 reporniri și salvarea la 5 minute cu serverul adevărat (în probă, jocul salva singur în fiecare minut).
