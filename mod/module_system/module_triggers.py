@@ -1600,3 +1600,9 @@ triggers.append((0, 0, 0, [
 ], [
   (call_script, "script_coop_client_stall_look"),
 ]))
+
+# L11d2: the original talk window has closed, or Ctrl+D chooses the window for the talks on the map (module_coop_v49.py).
+triggers.append((0, 0, 0, [
+  (multiplayer_is_campaign), (neg|multiplayer_is_server),
+  (this_or_next|gt, "$g_coop_od_on", 0), (this_or_next|key_is_down, key_left_control), (key_is_down, key_right_control),
+], [(call_script, "script_coop_talk_map_frame")]))

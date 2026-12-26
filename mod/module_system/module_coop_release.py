@@ -83,7 +83,11 @@ _windows = [
           (is_presentation_active, "prsnt_coop_center_menu"),
           (val_add, ":mask", 1),
         (try_end),
-        (try_begin), (is_presentation_active, "prsnt_coop_dialog"), (val_add, ":mask", 2), (try_end),
+        (try_begin),
+          (is_presentation_active, "prsnt_coop_dialog"), (val_add, ":mask", 2),
+        (else_try),
+          (gt, "$g_coop_od_on", 0), (eq, "$g_coop_od_end", 0), (val_add, ":mask", 2), # L11d2: the original window
+        (try_end),
         (try_begin), (eq, "$g_coop_pb_open", 1), (val_add, ":mask", 4), (try_end),
       (try_end),
       (store_application_time, ":now"),
