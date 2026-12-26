@@ -1,7 +1,7 @@
 #!/bin/bash
 # run_all.sh : every automatic test. The author's suites run in parallel, on a throwaway copy of mod/, without network.
 # Needs one finished build of the module in the test folder (ID_*.py and scripts.txt come from there).
-# Then tests/test_*.py, then every tests/e2e_*.sh, one at a time because they share the game. Exit 0 only if all pass.
+# With --no-e2e the game is not started. Then tests/test_*.py, then every tests/e2e_*.sh, one at a time because they share the game. Exit 0 only if all pass.
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 . tools/box.sh
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; bad=0
@@ -27,6 +27,7 @@ for i in "${!pids[@]}"; do
   echo "$r ${names[i]}: $(grep -E '^Ran |OK|PASS|passed' "$W/${names[i]}.log" | tail -2 | tr '\n' ' ' | cut -c1-120)"
   [ $r = ok ] || tail -8 "$W/${names[i]}.log"
 done
+[ "$1" = --no-e2e ] && { echo "e2e tests skipped"; exit $bad; }
 for t in tests/e2e_*.sh; do [ -e "$t" ] || { echo "MISSING e2e tests: nothing has been proven in the game"; bad=1; continue; }
   if bash "$t"; then echo "ok $t"; else echo "FAIL $t"; bad=1; fi; done
 exit $bad

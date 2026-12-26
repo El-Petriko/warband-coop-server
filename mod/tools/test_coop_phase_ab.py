@@ -53,6 +53,8 @@ from module_constants import (slot_troop_renown, slot_party_type, spt_village, s
                               slot_center_player_relation, slot_center_volunteer_troop_type,
                               slot_center_volunteer_troop_amount)
 from module_coop_constants import *
+from module_coop_identity import coop_test_identity_init, coop_test_identity_uid, with_test_identity
+from header_common import s61 as op_s61, s62 as op_s62
 from module_constants import slot_agent_is_in_scripted_mode, btactic_follow_leader, slot_agent_courage_score, spai_accompanying_army, slto_inactive, slto_kingdom_hero, slot_troop_occupation, slot_troop_prisoner_of_party
 from module_scripts import scripts
 from module_coop_menus import _OPT as MENU_ROW
@@ -13511,6 +13513,121 @@ class V49Tests(unittest.TestCase):
         self.challenge(world, 1, 2, 0); self.answer(world, 2, 0); world.second()
         world.second(coop_ad_most_ms); world.second(coop_tourn_after_ms)
         self.assertEqual(0, world.values["$g_coop_ar_state"])
+
+
+class IdentityWorld(WarHost):
+    """Runs the blocks as the compiler writes them: every player_get_unique_id followed by the test identity check."""
+
+    def __init__(self, settings, campaign=True):
+        WarHost.__init__(self, {}, campaign=campaign)
+        self.module_settings, self.ips, self.connected = settings, {}, []
+
+    def run(self, name, *params):
+        if name not in self.blocks and name in SCRIPTS:
+            self.blocks[name] = parse_block(with_test_identity(SCRIPTS[name]))[0]
+        return WarHost.run(self, name, *params)
+
+    def switch(self):
+        self.execute(parse_block(coop_test_identity_init)[0], {}, ())
+        return self.values["$g_coop_test_identity"]
+
+    def early_op(self, code, args, get, put):
+        text = lambda arg: self.strings.get(arg, "") if not isinstance(arg, str) else arg.lstrip("@")
+        if code == op.str_store_player_ip: self.strings[args[0]] = self.ips.get(get(args[1]), "")
+        elif code == op.str_equals: return text(args[0]) == text(args[1])
+        elif code == op.str_is_empty: return not text(args[0])
+        elif code == op.str_clear: self.strings[args[0]] = ""
+        elif code == op.str_store_string and isinstance(args[1], str):
+            self.strings[args[0]] = re.sub(r"\{(s|reg)(\d+)\}", lambda m: self.strings.get(int(m.group(2)), "") if m.group(1) == "s"
+                                           else str(self.values[reg0 + int(m.group(2))]), text(args[1]))
+        elif code == op.server_add_message_to_log: self.logs.append(text(args[0]))
+        elif code == op.multiplayer_connect_to_server: self.connected.append((text(args[0]), text(args[1]), args[2]))
+        else: return None
+        return True
+
+    def join(self, number, uid, ip):
+        """OUTPUT: party (-1 = refused), new, reason of the refusal"""
+        self.players[number], self.ips[number] = (uid, -1, -1), ip
+        self.run("coop_find_party_for_player", number)
+        if self.values[reg0] < 0: del self.players[number]
+        return self.values[reg0], self.values[reg1], self.values[reg2]
+
+
+class IdentityTests(unittest.TestCase):
+    """L3: two test clients on one account, and the address of the host."""
+    party = ID_parties.p_coop_player_00
+
+    def test_off_by_default_the_second_client_is_refused(self):
+        for settings in ({}, {"@test_identity": "0"}, {"@test_identity": ""}, {"@test_identity": "true"}, {"@test_identity": "11"}):
+            game = IdentityWorld(settings)
+            self.assertEqual(0, game.switch(), settings)
+            self.assertEqual([], game.logs)
+            self.assertEqual((self.party, 1), game.join(2, 500, "127.0.0.1")[:2])
+            self.assertEqual((-1, coop_kick_duplicate_uid), game.join(3, 500, "127.0.0.2")[::2])
+            self.assertEqual(500, game.parties[self.party, slot_party_coop_owner_uid])
+            self.assertEqual(0, game.parties[self.party + 1, slot_party_coop_owner_uid])
+
+    def test_on_they_are_two_players_and_each_finds_his_own_party_again(self):
+        game = IdentityWorld({"@test_identity": "1"})
+        self.assertEqual(1, game.switch())
+        self.assertIn("TEST IDENTITY IS ON", game.logs[0])
+        self.assertEqual((self.party, 1), game.join(2, 500, "127.0.0.1")[:2])
+        self.assertEqual((self.party + 1, 1), game.join(3, 500, "127.0.0.2")[:2])
+        self.assertEqual(coop_test_identity_uid, game.parties[self.party + 1, slot_party_coop_owner_uid])
+        self.assertEqual(-1, game.join(4, 500, "127.0.0.2")[0]) # nobody twice
+        game.players.clear()
+        self.assertEqual((self.party + 1, 0), game.join(2, 500, "127.0.0.2")[:2]) # the other way round
+        self.assertEqual((self.party, 0), game.join(3, 500, "127.0.0.1")[:2])
+
+    def test_on_nobody_from_another_computer_gets_it(self):
+        game = IdentityWorld({"@test_identity": "1"}); game.switch()
+        self.assertEqual((self.party, 1), game.join(2, 500, "127.0.0.2")[:2])
+        del game.players[2]
+        for number, ip in enumerate(("127.0.0.1", "10.147.17.5", "192.168.1.2", "127.0.0.20", "127.0.0.3", ""), 3):
+            self.assertEqual((self.party + number - 2, 1), game.join(number, 600 + number, ip)[:2], ip)
+            self.assertEqual(600 + number, game.parties[self.party + number - 2, slot_party_coop_owner_uid])
+        self.assertEqual((-1, coop_kick_invalid_player), game.join(20, 0, "127.0.0.2")[::2]) # no account, no test identity
+
+    def test_a_saved_game_cannot_carry_it_to_a_normal_server(self):
+        game = IdentityWorld({})
+        game.values["$g_coop_test_identity"] = 1
+        self.assertEqual(0, game.switch())
+        first = coop_test_identity_init[0]
+        self.assertEqual((op.assign, "$g_coop_test_identity", 0), first)
+        for name in ("coop_on_game_start", "coop_on_savegame_loaded", "coop_btl_init_slot"):
+            ops = SCRIPTS[name]
+            at = ops.index(first)
+            self.assertEqual(coop_test_identity_init, ops[at:at + len(coop_test_identity_init)], name)
+            self.assertFalse([o for o in ops[:at] if isinstance(o, tuple) and o[0] == op.player_get_unique_id], name)
+        writers = [name for name, ops in SCRIPTS.items() for o in ops if isinstance(o, tuple) and o[:2] == first[:2]]
+        self.assertEqual(6, len(writers), writers)
+
+    def test_battle_server_knows_the_same_identity(self):
+        game = IdentityWorld({"@test_identity": "1"}, campaign=False); game.switch()
+        game.players, game.ips = {2: (500, -1, -1), 3: (500, -1, -1)}, {2: "127.0.0.1", 3: "127.0.0.2"}
+        read = parse_block(with_test_identity([(op.player_get_unique_id, reg1, 2), (op.player_get_unique_id, reg2, 3)]))[0]
+        game.execute(read, {}, ())
+        self.assertEqual((500, coop_test_identity_uid), (game.values[reg1], game.values[reg2]))
+        self.assertTrue(game.run("cf_coop_uid_available", 3, coop_test_identity_uid))
+        self.assertFalse(game.run("cf_coop_uid_available", 3, 500))
+
+    def test_client_uses_the_address_of_the_host_both_ways(self):
+        ways = {}
+        for name, ops in SCRIPTS.items():
+            for at, o in enumerate(ops):
+                if isinstance(o, tuple) and o[0] == op.multiplayer_connect_to_server:
+                    start = max(i for i in range(at) if isinstance(ops[i], tuple) and ops[i][:3] == (op.str_store_module_setting, op_s62, "@server_address"))
+                    made = max(i for i in range(at) if isinstance(ops[i], tuple) and ops[i][:2] == (op.str_store_string, op_s61))
+                    self.assertIn((op.str_clear, op_s62), ops[made:at]) # the address must not go out as the password
+                    ways[o[3]] = ops[start:made + 1] + [(op.str_clear, op_s62), o]
+        self.assertEqual({0, 1}, set(ways)) # 0 to a battle, 1 back to the map
+        for settings, host in (({}, "127.0.0.1"), ({"@server_address": ""}, "127.0.0.1"), ({"@server_address": "10.147.17.5"}, "10.147.17.5")):
+            for campaign, port in ((0, 7243), (1, 7240)):
+                game = IdentityWorld(settings, campaign=False)
+                game.is_server, game.values[reg1] = False, 7243
+                game.strings[op_s62] = "old text"
+                game.execute(parse_block(ways[campaign])[0], {}, ())
+                self.assertEqual([("%s:%d" % (host, port), "", campaign)], game.connected)
 
 
 if __name__ == "__main__":
