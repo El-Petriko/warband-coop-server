@@ -1,6 +1,19 @@
 # L8: sesiunea lungă
 
-Stare la 2026-12-26: scriptul și raportul sunt gata, urmează ce a dovedit L5 în joc și trec testele fără joc. **`tests/soak.sh` este NERULAT cu jocul.**
+Stare la 2026-12-26: **rulată cu jocul 55 de minute fără întrerupere, 7 lupte câștigate din 7, fără niciun defect al jocului.** El-Petriko a decis că ajunge;
+pragul din plan era de 120 de minute și 10 lupte, deci `soak.sh` nu a dat niciodată `RESULT: PASS`.
+
+| Rulare | Rezultat |
+|---|---|
+| probă, 11 minute, 2 lupte | `TRIAL ONLY`, fără defect |
+| 26 de minute, 3 lupte | oprită din vina testului: trupa a intrat într-un sat, iar testul știa să iasă doar din orașe. Reparat, încercat de 3 ori în joc |
+| 55 de minute, 7 lupte | oprită din vina testului: trupa în colțul dintre mare și munte, la (-78, 64). Reparat cu patru direcții de rezervă |
+
+- În cele 55 de minute: niciun program căzut, 0 linii de eroare, 40 de salvări de cel mult 0,17 s, nicio pauză peste 1 s, toate rezultatele potrivite cu fișierele serverului.
+- **Limită cunoscută: memoria clienților crește** cu ~50 MB la fiecare luptă (RAM + swap: 1.730 MB la început, ~2.050–2.100 MB la 55 de minute) și nu s-a oprit. Cauza nu e căutată.
+  Serverul de campanie e stabil (187 MB).
+- Direcțiile de rezervă nu au fost folosite încă în joc: din același colț, testul a ieșit și pe o direcție veche. Ieșirea din castele nu e încercată.
+- Neîncercat: peste 55 de minute, atacurile pe drum pe durată lungă.
 
 ## Fișiere
 | Fișier | Ce face |
@@ -80,7 +93,6 @@ Din rădăcina copiei care conține ramura:
    ```
 5. Totul rămâne în `~/Games/warband-omerf-test/logs/soak-<data>/`: `report.txt`, `events.tsv`, `samples.tsv`, `world<N>/` (jurnale; la eșec și ecranele).
    Raportul se poate reface oricând din folder.
-6. După primul PASS: șterge blocul „NERULAT” din `soak.sh` și schimbă starea de aici.
 
 ## Drumuri liniștite
 În jurnalele de la L5, tâlharii au atacat cam o dată la 9 minute de mers cu o trupă de 11 oameni. Un atac înseamnă lume nouă și ceas de la zero, deci 120 de minute nu ar fi trecut aproape niciodată.
@@ -117,5 +129,5 @@ Diferențe față de L5: serverele pornesc cu `tools/server-test.sh`, deci două
   răspunde „da” la orice întrebare despre ecran, deci textele și locurile de click **nu** sunt dovedite.
 
 ## Nedovedit și rămas
-- Tot ce ține de joc.
+- Vezi „Stare”, sus.
 - Sesiunea folosește `tools/server-test.sh`, nu lansatorul, deci repornirea automată și copiile lansatorului nu sunt puse la încercare aici.
