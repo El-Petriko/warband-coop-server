@@ -387,6 +387,17 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(host.wait(20), 0, self.output())
         self.assertGreater(self.events().count("saved"), saved)
 
+    def test_game_and_servers_use_separate_prefixes(self):
+        """Cu un singur prefix, Wine ținea ferestrele pe ecranul invizibil al serverelor, iar jocul cădea la pornire pe ecranul gazdei."""
+        self.host()
+        found = {}
+        for folder in Path("/proc").glob("[0-9]*"):
+            with contextlib.suppress(OSError):
+                env = dict(v.split("=", 1) for v in (folder / "environ").read_text(errors="replace").split("\0") if "=" in v)
+                if env.get("TEST_ROOT") == str(self.root) and "WINEPREFIX" in env:
+                    found.setdefault(env["WINEPREFIX"], set()).add(env["DISPLAY"])
+        self.assertEqual(found, {str(self.work / "pfx"): {":77"}, str(self.work / "pfx-client"): {":0"}})
+
     def test_unconfirmed_save_stops_nothing(self):
         write(self.root / "mode", "nosave")
         self.host()
@@ -410,6 +421,7 @@ class LauncherTest(unittest.TestCase):
     def test_saves_are_never_replaced(self):
         saves = self.saves()
         write(self.work / "pfx/.coop-ready")
+        write(self.work / "pfx-client/.coop-ready")
         for name, message in (("last_savegame_backup.sav", "Nu creez o lume nouă"), ("sg00.sav", "stricată")):
             write(saves / name, "vechi")
             self.assertIn(message, self.coop("host").stderr)

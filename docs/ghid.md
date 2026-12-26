@@ -109,7 +109,7 @@ Nu deschide porturi în router: nu e nevoie.
 Warband, Gestionează, Chei CD. Scrie-o în fereastra jocului. Ea rămâne doar pe calculatorul tău.
 
 - Cheia e personală: nu îi trimite prietenului cheia ta și nu o cere pe a lui.
-- Nu trimite nimănui folderul `~/Games/warband-coop/pfx`: acolo stă cheia.
+- Nu trimite nimănui folderul `~/Games/warband-coop/pfx-client`: acolo stă cheia.
 
 **Numele de profil.** Jocul ține un profil de jucător, cu un nume. **Numele voastre trebuie să fie diferite.** Dacă sunt la fel, al doilea primește mesajul
 `Your profile name is used by another player.` și nu intră. Stabiliți dinainte cine ce nume își pune. Dacă ați ajuns la mesajul acesta, unul dintre voi

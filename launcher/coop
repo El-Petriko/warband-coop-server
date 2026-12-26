@@ -39,7 +39,8 @@ class Paths:
         self.custom = config["paths"] if "paths" in config else {}
         self.work = self._custom("work") or Path.home() / "Games/warband-coop"
         self.game = self.work / "game"
-        self.prefix = self.work / "pfx"
+        self.prefix = self.work / "pfx"  # serverele și lumea salvată
+        self.client_prefix = self.work / "pfx-client"  # jocul: cheia serială și profilul
         self.logs = self.work / "logs"
         self.state = self.work / "state.json"
         self.lock, self.lock_depth = self.work / "lock", 0
@@ -47,8 +48,7 @@ class Paths:
         self.tick_request = self.work / "console-command"
         self.module = self.game / "Modules/CoopCampaign"
         self.server_log = self.game / "Logs/coop_campaign_server.log"
-        self.user = self.prefix / "drive_c/users/steamuser"
-        self.saves = self.user / "Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames"
+        self.saves = self.prefix / "drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames"
 
     def _custom(self, name):
         return Path(self.custom[name]).expanduser() if name in self.custom else None
@@ -236,18 +236,18 @@ def prepare_module(paths):
     stamp.write_text(fingerprint)
 
 
-def prepare_prefix(paths):
-    ready = paths.prefix / ".coop-ready"
+def prepare_prefix(paths, prefix):
+    ready = prefix / ".coop-ready"
     if not ready.exists():
         print("Pregătesc prefixul Proton...")
         (paths.work / "home").mkdir(exist_ok=True)
         with open(paths.logs / "wineboot.log", "ab") as log:
-            env = wine_env(paths, HOME=str(paths.work / "home"))
+            env = wine_env(paths, HOME=str(paths.work / "home"), WINEPREFIX=str(prefix))
             code = subprocess.run([wine(paths), "wineboot", "-u"], env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, timeout=180).returncode
-        if code or not paths.prefix.exists():
+        if code or not prefix.exists():
             raise CoopError(f"Prefixul Proton nu s-a putut pregăti; vezi {log.name}")
         ready.touch()
-    language = paths.user / "AppData/Roaming/Mount&Blade Warband WSE2/language.txt"
+    language = prefix / "drive_c/users/steamuser/AppData/Roaming/Mount&Blade Warband WSE2/language.txt"
     if not language.exists():
         language.parent.mkdir(parents=True, exist_ok=True)
         language.write_text("en")
@@ -260,7 +260,8 @@ def prepare(paths):
     prepare_directx(paths)
     paths.server_log.parent.mkdir(exist_ok=True)  # serverul nu îl creează, iar fără el nu scrie jurnal
     prepare_module(paths)
-    prepare_prefix(paths)
+    for prefix in (paths.prefix, paths.client_prefix):
+        prepare_prefix(paths, prefix)
 
 
 # ---------------------------------------------------------------- configurațiile
@@ -568,8 +569,10 @@ def start_tick(paths, state):
 
 
 def start_client(paths, state, address):
+    """Jocul are prefixul lui: Wine ține toate ferestrele unui prefix pe un singur ecran, iar al serverelor e cel invizibil."""
     steam = Path.home() / ".local/share/Steam"
-    env = wine_env(paths, WINEDLLOVERRIDES="mscoree,mshtml=;d3d9=n;d3dx9_43=n;d3dcompiler_43=n", STEAM_COMPAT_CLIENT_INSTALL_PATH=str(steam))
+    env = wine_env(paths, WINEPREFIX=str(paths.client_prefix), WINEDLLOVERRIDES="mscoree,mshtml=;d3d9=n;d3dx9_43=n;d3dcompiler_43=n",
+                   STEAM_COMPAT_CLIENT_INSTALL_PATH=str(steam))
     command = [wine(paths), "c:\\windows\\system32\\steam.exe", str(paths.game / patch_tables()[0][1]), "--config-path",
                "Modules\\CoopCampaign\\client\\rgl_config.ini", "--module", "CoopCampaign", "--no-intro", *address_for_client(paths, address)]
     process = start(paths, state, "client", command, env)
