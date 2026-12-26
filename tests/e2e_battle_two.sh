@@ -1,17 +1,12 @@
 #!/bin/bash
-# ############################################################################
-# NERULAT / NEVER RUN with the game (written 2026-12-26, L5). It proves nothing until its first PASS.
-# Refuses to start without COOP_E2E_BATTLE_TWO=1. After the first PASS: delete this block and the check below.
-# ############################################################################
 # e2e_battle_two.sh : the world and the battle servers are started by the LAUNCHER; two real clients of one Steam account, two characters.
 #   1. both fight in the same battle until somebody falls: each party loses its own men, gets its own gold and its own loot, once;
 #   2. in another battle client 2 is killed with SIGKILL. He starts the game again, rides back into the same battle, and the two stays count once each.
 # Proof: server logs and the files of the battle server, compared by tests/battle_check.py. OCR only finds the way.
 # The launcher runs from a copy with three changes: test world and test identity on, no host client, own work folder ($W).
 # The clients are those of the test folder, with their own prefix (pfx1); the serial key is never read or copied.
-# Needs Steam running and UDP 7240-7247 free. Stops only what it started. First run about 15 minutes, later about 10.
+# Needs Steam running and UDP 7240-7247 free. Stops only what it started. About 10 minutes, the first run about 13.
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
-[ "${COOP_E2E_BATTLE_TWO:-}" = 1 ] || { echo "NERULAT: tests/e2e_battle_two.sh was never run with the game; start it with COOP_E2E_BATTLE_TWO=1"; exit 1; }
 . tools/box.sh
 R=$RANDOM; NAME=(x Ana$R Dan$R); t0=$SECONDS checking=   # checking: from the start of a battle until it is counted an attack on the map is no excuse
 W=${COOP_TWO_TEST_DIR:-$HOME/Games/warband-coop-e2e-two}; WORK=$W/work; H=$W/home; COPY=$W/repo; OUT=$W/host.out; FILES=$W/files
@@ -81,8 +76,7 @@ battle() { local id=$1 n j y joined slot B sonu want first=(x) result=(x) out=(x
   for n in 1 2; do sees $n "$MAP" || fail "client $n is not on the map"; done
   joined=$(count 'KATILDI: .*yeni=0')
   rm -rf "$FILES"; mkdir "$FILES"
-  # the campaign deletes these files after use, so keep a copy while they are there
-  (while sleep .1; do cp "$IPC"/coop\ battle\ *.ini "$IPC"/coop\ pb\ *.ini "$FILES/" 2>/dev/null; done) >/dev/null 2>&1 & catcher=$!
+  python3 -B tests/battle_catch.py "$IPC" "$FILES" & catcher=$!
   at 1 159 749 CHEAT; at 1 340 594 'denars|renown'; at 1 341 717 'Teleport|relation'; sample; first=(x "${LINE[1]}" "${LINE[2]}")
   click 1 341 678; has 10 "SAVAS.BASLADI: id=#$id .*oyuncu=${PROFILE[1]} vs Looters \(toplam parti=3\)" || fail "battle $id did not start with both parties"; checking=1
   has 60 "SAVAS.HAZIR: id=#$id " || fail "battle scene $id not ready"
