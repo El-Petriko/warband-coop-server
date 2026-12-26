@@ -24,12 +24,12 @@ OPS = set((op.is_presentation_active, op.start_presentation, op.key_clicked, op.
 
 
 class Client(WarHost):
-    def __init__(self, switch=1):
+    def __init__(self, off=0):
         WarHost.__init__(self, {})
         self.window, self.old, self.keys, self.held, self.said, self.sent, self.log = None, 0, set(), set(), [], [], []
-        self.asked, self.npc, self.flag, self.rows, self.text, self.free = None, 7, False, [], "", True
+        self.asked, self.npc, self.flag, self.rows, self.text, self.free = None, 7, False, [], "", False
         self.dictionaries[1] = {}
-        self.values.update({"$g_coop_od_switch": switch, "$g_coop_dlg_dict": 1, "$g_coop_boot_guard_done": 1, "$g_coop_dlg_troop": LORD})
+        self.values.update({"$g_coop_od_off": off, "$g_coop_dlg_dict": 1, "$g_coop_boot_guard_done": 1, "$g_coop_dlg_troop": LORD})
         self.stubs["coop_client_dlg_pick_any"] = lambda row: self.sent.append(row)
         self.stubs["coop_link_client_log"] = lambda stage, code: self.log.append((stage, code))
         self.stubs["coop_client_dlg_show"] = self.show_old
@@ -110,8 +110,10 @@ class Client(WarHost):
                 self.flag = False
                 self.update()
         else:
+            self.free = True # only in the frames of the map, never in a message
             for t in MAP:
                 if self.execute(parse_block(t[3])[0], {}, ()): self.execute(parse_block(t[4])[0], {}, ())
+            self.free = False
         self.keys = set()
 
     def line(self, text, *rows, **more):
@@ -222,7 +224,7 @@ class Talk(unittest.TestCase):
         c.line("Hello.", "One", "Two")
         c.open()
         c.frames(4)
-        self.assertEqual((c.window, c.old, c.values["$g_coop_od_switch"], c.sent), (None, 1, 0, []))
+        self.assertEqual((c.window, c.old, c.values["$g_coop_od_off"], c.sent), (None, 1, 1, []))
         self.assertIn((149, NO_NPC), c.log)
 
     def test_a_window_that_never_opens_brings_the_old_one(self):
@@ -231,39 +233,40 @@ class Talk(unittest.TestCase):
         c.frames(3)
         self.assertEqual(c.old, 0)
         c.frame(ms=3000)
-        self.assertEqual((c.old, c.values["$g_coop_od_on"], c.values["$g_coop_od_switch"]), (1, 0, 0))
+        self.assertEqual((c.old, c.values["$g_coop_od_on"], c.values["$g_coop_od_off"]), (1, 0, 1))
 
     def test_what_it_cannot_show_goes_to_the_old_window(self):
-        for change in ({"$g_coop_dlg_troop": 99999}, {"$g_coop_dlg_troop": -1}, {"$g_coop_peer_token": 5}, {"$g_coop_in_center": 3}, {"$g_coop_nm_active": 1}):
+        for why, change in ((1, {"$g_coop_od_off": 1}), (2, {"$g_coop_dlg_troop": 99999}), (2, {"$g_coop_dlg_troop": -1}), (4, {"$g_coop_peer_token": 5}),
+                            (5, {"$nr_window": 1}), (6, {"$g_coop_nm_active": 1}), (7, {"$g_coop_in_center": 3})):
             c = Client()
             c.values.update(change)
             c.line("Hello.", "One")
-            self.assertEqual((c.asked, c.old), (None, 1), change)
+            self.assertEqual((c.asked, c.old, c.log), (None, 1, [(151, why)]), change)
         c = Client()
         c.line("Hello.", *["r"] * 21)
+        self.assertEqual((c.asked, c.old, c.log), (None, 1, [(151, 3)]))
+        c.line("Next.", "One") # the old window is open and draws itself again
         self.assertEqual((c.asked, c.old), (None, 1))
 
-    def test_switch_is_off_at_first(self):
+    def test_original_at_first_and_ctrl_d_goes_back(self):
         c = Client()
-        del c.values["$g_coop_od_switch"]
+        del c.values["$g_coop_od_off"]
         c.line("Hello.", "One", "Two")
-        self.assertEqual((c.asked, c.old, c.log), (None, 1, []))
-        c.line("Next.", "One") # the old window is open and draws itself again
-        self.assertEqual(c.old, 1)
-        c.old = 0
-        c.frame(keys=[key_d])
-        self.assertEqual(c.values["$g_coop_od_switch"], 0)
-        c.held = {key_left_control}
-        c.frame(keys=[key_d])
-        self.assertEqual((c.values["$g_coop_od_switch"], c.said), (1, ["str_coop_l11_talk_new"]))
-        c.line("Hello.", "One", "Two")
-        self.assertEqual(c.asked, [LORD, -1, 1, talk_state()])
+        self.assertEqual((c.asked, c.old), ([LORD, -1, 1, talk_state()], 0))
         c.open()
         c.values["$g_coop_dlg_kill"] = 1
         c.frame(click=0)
         c.frames(3)
         c.frame(keys=[key_d])
-        self.assertEqual((c.window, c.values["$g_coop_od_switch"], c.said[-1]), (None, 0, "str_coop_l11_talk_old"))
+        self.assertEqual(c.values.get("$g_coop_od_off", 0), 0)
+        c.held = {key_left_control}
+        c.frame(keys=[key_d])
+        self.assertEqual((c.window, c.values["$g_coop_od_off"], c.said[-1]), (None, 1, "str_coop_l11_talk_old"))
+        c.line("Hello.", "One")
+        self.assertEqual((c.asked, c.old), (None, 1))
+        c.old = 0
+        c.frame(keys=[key_d])
+        self.assertEqual((c.values["$g_coop_od_off"], c.said[-1]), (0, "str_coop_l11_talk_new"))
 
     def test_the_server_scripts_do_not_know_the_new_rows(self):
         kept = _analyze()["dialogs"]

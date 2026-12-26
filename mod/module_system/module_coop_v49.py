@@ -1095,7 +1095,8 @@ _pause = [
 # L11d2: the talk of the campaign server in the original window (state "coop_talk", last in module_dialogs.py). Client only.
 # $g_coop_od_on 1 asked for, 2 open; _wait 1 = the pick is on its way; _end = why it closes (coop_od_*); _shown = rows on the screen
 # Log of the client, [COOP-LINK] stage=: 145 asked for (troop), 146 the other one (agent, -2 = nobody), 147 row sent, 148 closes (coop_od_*),
-# 149 window gone (the same, 0 = by itself, -1 = it never opened), 150 Ctrl+D (1 = original window)
+# 149 window gone (the same, 0 = by itself, -1 = it never opened), 150 Ctrl+D (1 = original window),
+# 151 the usual window was chosen (1 Ctrl+D or a failure, 2 troop, 3 rows, 4 another player, 5 inventory, 6 menu, 7 town, 8 loading, 9 battle)
 # With two or more rows the engine closes only at a click on a row, see docs/l11d-dialog.md.
 coop_od_server, coop_od_fight, coop_od_escape, coop_od_late, coop_od_no_npc, coop_od_read = range(1, 7)
 _talk = [
@@ -1246,15 +1247,22 @@ _talk = [
         (assign, "$g_coop_od_wait", 0),
       (try_end),
     (else_try),
-      (eq, "$g_coop_od_switch", 1),
       (multiplayer_is_campaign), (neg|multiplayer_is_server),
-      (is_between, "$g_coop_dlg_troop", 1, len(troops)),
-      (is_between, "$g_coop_dlg_n", 0, 21), # module_dialogs.py has 20 rows
-      (eq, "$g_coop_peer_token", 0), # ponytail: talks between players keep the old window, see L11e
-      (map_free), (eq, "$nr_window", 0), (eq, "$g_coop_nm_active", 0), (eq, "$g_coop_in_center", 0),
-      (neg|is_presentation_active, "prsnt_coop_dialog"),
-      (neg|is_presentation_active, "prsnt_coop_loading"),
-      (neg|is_presentation_active, "prsnt_coop_battle_join"),
+      (neg|is_presentation_active, "prsnt_coop_dialog"), # the old window is open and shows this line too
+      # No map_free here: this runs from a message, where it always fails. The engine opens the window at the next frame of the map by itself.
+      (assign, ":why", 0),
+      (try_begin), (eq, "$g_coop_od_off", 1), (assign, ":why", 1),
+      (else_try), (neg|is_between, "$g_coop_dlg_troop", 1, len(troops)), (assign, ":why", 2),
+      (else_try), (neg|is_between, "$g_coop_dlg_n", 0, 21), (assign, ":why", 3), # module_dialogs.py has 20 rows
+      (else_try), (neq, "$g_coop_peer_token", 0), (assign, ":why", 4), # ponytail: talks between players keep the old window
+      (else_try), (neq, "$nr_window", 0), (assign, ":why", 5),
+      (else_try), (neq, "$g_coop_nm_active", 0), (assign, ":why", 6),
+      (else_try), (neq, "$g_coop_in_center", 0), (assign, ":why", 7),
+      (else_try), (is_presentation_active, "prsnt_coop_loading"), (assign, ":why", 8),
+      (else_try), (is_presentation_active, "prsnt_coop_battle_join"), (assign, ":why", 9),
+      (try_end),
+      (try_begin), (gt, ":why", 0), (call_script, "script_coop_link_client_log", 151, ":why"), (try_end),
+      (eq, ":why", 0),
       (assign, "$g_coop_od_on", 1),
       (assign, "$g_coop_od_end", 0),
       (assign, "$g_coop_od_wait", 0),
@@ -1299,7 +1307,7 @@ _talk = [
     (try_end),
     (try_begin),
       (eq, ":failed", 1),
-      (assign, "$g_coop_od_switch", 0),
+      (assign, "$g_coop_od_off", 1),
       (display_message, "str_coop_l11_talk_failed", 0xFFFFE680),
       (eq, "$g_coop_dlg_kill", 0),
       (neq, "$g_coop_od_end", coop_od_fight),
@@ -1317,10 +1325,11 @@ _talk = [
       (neg|is_presentation_active, "prsnt_coop_loading"),
       (neg|is_presentation_active, "prsnt_coop_battle_join"),
       (neg|is_presentation_active, "prsnt_coop_chat"),
-      (store_sub, "$g_coop_od_switch", 1, "$g_coop_od_switch"),
-      (call_script, "script_coop_link_client_log", 150, "$g_coop_od_switch"),
+      (store_sub, "$g_coop_od_off", 1, "$g_coop_od_off"),
+      (store_sub, ":on", 1, "$g_coop_od_off"),
+      (call_script, "script_coop_link_client_log", 150, ":on"),
       (try_begin),
-        (eq, "$g_coop_od_switch", 1), (display_message, "str_coop_l11_talk_new", 0xFFFFE680),
+        (eq, ":on", 1), (display_message, "str_coop_l11_talk_new", 0xFFFFE680),
       (else_try),
         (display_message, "str_coop_l11_talk_old", 0xFFFFE680),
       (try_end),
@@ -1357,7 +1366,7 @@ coop_v49_strings = [
   ("coop_l11_pause_off", "The world goes on."),
   ("coop_l11_pause_asks", "{s55} asks for a pause. The world stops when everybody on the map has pressed Space."),
   ("coop_l11_talk_over", "This talk is over. Click any answer to close the window."),
-  ("coop_l11_talk_new", "Talks on the map: original window (test). Ctrl+D goes back."),
+  ("coop_l11_talk_new", "Talks on the map: original window. Ctrl+D goes back to the usual one."),
   ("coop_l11_talk_old", "Talks on the map: usual window."),
   ("coop_l11_talk_failed", "The original talk window did not work. The usual window is back."),
 ]
