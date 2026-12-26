@@ -1,12 +1,12 @@
 # L11d: poate fereastra originală de dialog să arate discuțiile noastre?
 
-Stare 2026-12-26: **studiul e gata, proba NU e scrisă.** Niciun rând din modul nu s-a schimbat, nimic nu a fost pornit în joc.
+Stare 2026-12-26: **proba e scrisă, compilată și testată fără joc; nu a fost pornită în joc.** Oprită implicit; Ctrl+D pe hartă o pornește.
 Adresele sunt din `mb_warband_wse2_x64.exe`, baza `0x140000000`, citite cu simbolurile din `.pdb`.
 Unealta: `l11d-dis.py`, în folderul comun de note (lângă ea trebuie `sym.txt` = `llvm-pdbutil dump --publics --symbols <pdb>`).
 
 ## Răspunsul
 Doar cu dialoguri noi, **nu**: fereastra se deschide, dar fără NPC. Motorul nu creează personajele misiunii pe un client de rețea.
-Pare posibil dacă le creăm noi din script. Pentru asta trebuie atins și `module_mission_templates.py`, care nu era printre fișierele permise la L11d.
+Le creăm noi din script, în `conversation_encounter`.
 
 ## Dovedit din cod
 - **Deschiderea.** `start_map_conversation` doar ridică un steag (`0x1401d3be3`). `mbMapWindow::frameMove` îl citește la `0x14011d702`, cheamă
@@ -30,16 +30,28 @@ Pare posibil dacă le creăm noi din script. Pentru asta trebuie atins și `modu
 - **Închiderea** vine după ce o alegere duce în `close_window` (starea 6). Din așteptare cere două actualizări: una recitește opțiunile, a doua alege.
 - **Esc** închide singur fereastra doar în modul de editare (`0x1400886d7`). Altfel trebuie tratat de noi, la fiecare cadru.
 
-## Proba propusă (nescrisă)
-1. O singură stare, `coop_talk`, la coada lui `module_dialogs.py`: o replică de NPC cu textul din `@l` și 20 de replici de jucător cu `@o0`…`@o19`,
-   valabile cât `k < $g_coop_dlg_n` și nu se așteaptă răspuns. Alegerea cheamă `script_coop_client_dlg_pick_any` și pornește așteptarea.
-   Plus o replică de final, spre `close_window`, valabilă la `$g_coop_dlg_kill`, `$g_coop_dlg_close` sau `n = 0`.
-2. `_analyze()` din `module_coop_dialogs.py` transformă toate dialogurile în scripturi de server. Replicile `coop_talk` se exclud acolo, ca indicii să rămână.
-3. În `conversation_encounter` (`module_mission_templates.py`, lista de triggere e goală): la pornire `spawn_agent` pentru `$g_coop_dlg_troop`;
-   la fiecare cadru Esc, expirarea așteptării și închiderea. Triggerele rulează doar dacă discuția e a noastră.
-   `startMapConversation` rulează trei cadre de misiune înainte să caute vorbitorul, deci NPC-ul ar putea fi găsit singur; altfel `set_conversation_speaker_agent`.
-4. În `module_coop_scripts.py`, cele două locuri cu `start_presentation, "prsnt_coop_dialog"` de pe hartă trec printr-un script care alege fereastra.
-5. Ctrl+D în `script_coop_client_rest_frame`. În modul nu am găsit altă folosire a tastei; tastele motorului nu au fost verificate.
+## Proba (cum e făcută)
+- **Starea `coop_talk`**, ultima din `module_dialogs.py`: replică de închidere, replica NPC-ului (`s54`), rândul de final și 20 de opțiuni.
+  `_analyze()` o sare, deci scripturile serverului și indicii lor nu se schimbă. Numărul stării îl calculează `talk_state()`.
+- **Scripturile `coop_talk_*`** sunt la coada lui `module_coop_v49.py`: `show` alege fereastra, `spawn` și `frame` rulează din `conversation_encounter`,
+  `check` vede închiderea serverului și expirarea (`coop_dlg_reply_ms`), `map_frame` curăță după închidere și ține Ctrl+D.
+- **O singură opțiune** nu e afișată de motor, deci textul ei apare sub replica NPC-ului (`^^- text`); clicul o alege.
+- **Rânduri vechi:** dacă vine o replică nouă cât sunt afișate opțiuni, clicul nu trimite nimic, doar o arată pe cea nouă.
+- **Fereastra veche** rămâne pentru: comutator oprit, trupă necunoscută, peste 20 de opțiuni, discuții între jucători, oraș sau meniu deschis.
+  Dacă NPC-ul nu apare sau fereastra nu se deschide în 3 s, comutatorul se oprește singur și aceeași replică apare în fereastra veche.
+- **`coop_client_alive`** anunță serverul că discuția e deschisă și în fereastra originală; altfel ar elibera-o.
+- **Jurnalul clientului**, `[COOP-LINK] stage=`, valoarea e la `code=`:
+
+| stage | Ce înseamnă |
+|---|---|
+| 145 | deschidere cerută (trupa) |
+| 146 | NPC creat (agentul) sau nu (-2) |
+| 147 | alegere trimisă (rândul) |
+| 148 | motivul închiderii: 1 server, 2 luptă, 3 Esc, 4 răspuns întârziat, 5 fără NPC, 6 citit până la capăt |
+| 149 | fereastra a dispărut (același motiv; 0 = singură, -1 = nu s-a deschis) |
+| 150 | Ctrl+D (1 = fereastra originală) |
+
+Teste: `tests/logic_talk.py`, pornit de `tests/run_all.sh`. Modelul ferestrei din test e scris după codul motorului, nu e motorul.
 
 ## Închiderea din afară (citit la L11d2)
 - **`finish_mission` nu închide fereastra.** Ridică doar un steag în misiune (`0x14014bba0`), citit într-un singur loc: `mbTacticalWindow::frameMove` (`0x140187874`).
@@ -52,10 +64,17 @@ Pare posibil dacă le creăm noi din script. Pentru asta trebuie atins și `modu
   fiindcă un rând pe care se poate apăsa există mereu. **Limita:** dacă lupta pornește cu 2+ opțiuni pe ecran, jucătorul intră în ea abia după acel clic
   (conectarea pornește din fereastra hărții).
 
-## Nerezolvat
-- Dacă triggerele misiunii rulează pe client (`mbMission::start` `0x14012e834`, `frameMove` `0x14013734e`) și dacă agentul creat local e animat.
-- Dacă misiunea locală trimite ceva serverului.
-- Altă cale pentru NPC: un petic în client peste salturile de la `0x1401321da` și `0x1401321e3`. Ține de lansator și ar atinge și luptele.
+## De aflat în joc
+- Dacă triggerele misiunii rulează pe client. Dacă nu: 145 fără 146, fără NPC; fereastra se închide totuși din clicuri.
+- Dacă agentul creat local e văzut de cameră și animat. Nu creăm și un agent al jucătorului; camera ar putea avea nevoie de el.
+- Dacă `map_free` e adevărat când sosește replica (altfel apare mereu fereastra veche, fără 145) și dacă Ctrl+D e liber în motor.
+- Dacă misiunea locală trimite ceva serverului și ce face harta cu pozițiile primite între timp.
+- O prezentare pornită de server în timpul discuției (inventar, invitație la luptă) se poate pierde la schimbarea ferestrei.
+- Rezervă pentru NPC: petic în client peste salturile de la `0x1401321da` și `0x1401321e3`. Ține de lansator și ar atinge și luptele.
+
+## L11e (toate dialogurile), dacă proba merge
+Discuțiile din orașe și meniuri (revenirea la meniu), dintre jucători, din scenele comune (altă fereastră, `coop_btl_*`), ferestrele deschise din dialog
+și o cale de închidere fără clic (petic în client sau opțiunile desenate cu `start_conversation_presentation`, neîncercat).
 
 ## Planul B: fereastra noastră cu NPC animat
 - `cur_tableau_add_troop` primește o animație, dar niciun moment din ea. Textura e cerută la crearea elementului (`0x140212c22`).
