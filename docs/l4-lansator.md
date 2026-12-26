@@ -17,7 +17,7 @@ Stare la 2026-12-25: scris și testat cu procese false. **Neîncercat cu jocul a
 
 ## Fișiere
 
-- `launcher/coop`: tot lansatorul. `py2run.py`, `tick.cs`, `tick.exe`: copiate neschimbate din `~/Games/warband-omerf-test/tools-ours/`.
+- `launcher/coop`: tot lansatorul. `py2run.py`, `tick.cs`, `tick.exe` stau doar aici; `tools/` și testele le folosesc de aici.
 - Folderul de lucru: `~/Games/warband-coop/` (`game/`, `pfx/`, `logs/`, `backups/`, `state.json`). Instalarea Steam se citește doar; prefixul 48700 nu e folosit.
 - Căile se găsesc singure și se schimbă dintr-un singur loc, `~/.config/warband-coop.ini`:
 
@@ -27,6 +27,7 @@ work = ~/Games/warband-coop
 game = /cale/MountBlade Warband
 proton = /cale/Proton - Experimental
 wse2 = /cale/WSE2.zip
+directx = /cale/directx_Jun2010_redist.exe
 ```
 
 ## Decizii
@@ -38,17 +39,11 @@ wse2 = /cale/WSE2.zip
 - La fiecare pornire a gazdei, configurațiile serverelor se rescriu din șabloane, cu o parolă de administrator nouă în locul celei publice (`DEGISTIR`).
 - Când se schimbă `mod/module_system` sau `mod/module_files`, modulul se recompilează singur (1-2 minute). Setările grafice, salvările și `WSE/` rămân.
 
-## Ce trebuie de la L3
+## Adresa gazdei
 
-Tot ce ține de adresă e în `address_for_client()`: dă clientului `--address <IP>` și scrie `server_address=<IP>` în `Modules/CoopCampaign/client/rgl_config.ini`, la `[Coop]`.
-
-Modulul încă nu citește `server_address`. L3 trebuie să înlocuiască `127.0.0.1` în două locuri din `mod/module_system/module_coop_scripts.py`:
-
-1. linia 1453, trimiterea la luptă: `@127.0.0.1:{reg1}`;
-2. linia 6120, întoarcerea pe hartă: `@127.0.0.1:7240`.
-
-Citirea se poate face cu `str_store_module_setting`, folosit deja pentru `native_orders`. Când setarea lipsește, modulul ar trebui să rămână la `127.0.0.1`.
-Dacă L3 alege alt nume, se schimbă doar `address_for_client()`. **Până atunci, invitatul poate ajunge cel mult pe hartă, nu și în luptă.**
+Tot ce ține de adresă e în `address_for_client()`: dă clientului `--address <IP>` pentru prima conectare și scrie `server_address=<IP>` în
+`Modules/CoopCampaign/client/rgl_config.ini`, la `[Coop]`. Modulul citește de acolo adresa când trimite jucătorul în luptă și când îl aduce pe hartă
+(L3, `docs/l3-doi-jucatori.md`). Dacă setarea lipsește, folosește `127.0.0.1`.
 
 ## Verificat
 
@@ -61,10 +56,8 @@ Dacă L3 alege alt nume, se schimbă doar `address_for_client()`. **Până atunc
 
 - Crearea prefixului cu `wineboot`, cele 4 servere împreună, memoria folosită, `tick.exe` și `wsave` pornite din lansator. Ritmul de 50 ms stă în `tick.exe`; testele îl imită.
 - Oprirea prin SIGTERM a proceselor Wine adevărate.
-- **Clientul nu va porni încă** din copia lansatorului. După `docs/l1-client.md` (scris în timpul lucrării L4) lipsesc două lucruri:
-  1. bibliotecile DirectX pe 64 de biți: cele copiate din Steam sunt pe 32. De mutat în `prepare()` ce face `tools/client-libs.sh`; acela scoate
-     `d3dx9_43` din arhiva winetricks cu `7z` și `cabextract`, deci trebuie hotărât de unde le ia prietenul;
-  2. cheia serială în prefix: `~/Games/warband-coop/pfx` este alt prefix decât cel de probă, deci fereastra va apărea și aici.
+- Pornirea clientului din copia lansatorului. Bibliotecile DirectX pe 64 de biți sunt puse acum de `prepare_directx()` (L5, `docs/l5-doi.md`), dar
+  **cheia serială** se cere o dată: `~/Games/warband-coop/pfx` este alt prefix decât cel de probă. O introduce doar omul.
 - Copia întreagă a jocului din Steam (testată cu un joc mic).
 
 Nu intră aici: copiile de siguranță ale salvărilor (`docs/l6-salvare.md`), pachetul pentru prieten și firewall-ul (L7).

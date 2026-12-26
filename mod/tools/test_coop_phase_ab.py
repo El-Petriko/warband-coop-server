@@ -13694,6 +13694,27 @@ class IdentityTests(unittest.TestCase):
             self.assertEqual([1, 1], [game.parties[self.party + k, slot_party_coop_battle] for k in (0, 1)])
             self.assertIn("savas sunucusuna gecti", game.logs[-1])
 
+    def test_only_with_it_the_test_battle_takes_the_other_player_along(self):
+        first = ID_parties.p_coop_player_00
+        for setting, rides in (("1", [(first + 1, first)]), ("0", [])):
+            game = IdentityWorld({"@test_identity": setting}); game.switch()
+            for number, party in ((2, first), (3, first + 1)):
+                game.players[number] = (number, party, -1); game.active_parties.add(party); game.parties[party, slot_party_coop_player] = number + 1
+            game.active_parties |= {first + 2, ID_parties.p_town_1} # the third player is away
+            moved, followed, fights = [], [], []
+            old = game.extra_op
+            def extra(code, args, get, put):
+                if code == op.set_spawn_radius: return True
+                if code == op.spawn_around_party: game.values[reg0] = 900; game.active_parties.add(900); return True
+                if code == op.party_relocate_near_party: moved.append((get(args[0]), get(args[1]))); return True
+                return old(code, args, get, put)
+            game.extra_op = extra
+            game.stubs.update({"cf_coop_player_can_manage": lambda *a: True, "cf_coop_test_allowed": lambda *a: True,
+                               "coop_follow_start": lambda *a: followed.append(a),
+                               "coop_server_battle_start": lambda who, enemy: (fights.append((who, enemy)), game.parties.__setitem__((enemy, slot_party_coop_battle), 1)) and None})
+            game.run("coop_server_test_action", 2, 18 * 1024 + ID_parties.p_town_1)
+            self.assertEqual((rides, rides, [(2, 900)]), (moved, followed, fights))
+
     def test_a_saved_game_cannot_carry_it_to_a_normal_server(self):
         game = IdentityWorld({})
         game.values["$g_coop_test_identity"] = 1

@@ -23,7 +23,7 @@ job compiled box python3 tools/run_coop_tests.py --module-dir /w/built
 launcher() { grep -oP '^    def \Ktest_\w+' tests/test_launcher.py | xargs -P 8 -I{} sh -c 'python3 tests/test_launcher.py LauncherTest.{} >"$0/py-{}" 2>&1 || { echo "FAIL {}"; tail -8 "$0/py-{}"; exit 1; }' "$W" &&
   echo "PASS $(ls "$W"/py-* | wc -l) launcher tests"; }
 job launcher launcher
-job module timeout 300 python3 tests/test_compiled.py
+for t in tests/test_*.py; do [ $t = tests/test_launcher.py ] || job "$(basename $t .py)" timeout 300 python3 -B $t; done
 for i in "${!pids[@]}"; do
   if wait ${pids[i]}; then r=ok; else r=FAIL; bad=1; fi
   echo "$r ${names[i]}: $(grep -E '^Ran |OK|PASS|passed' "$W/${names[i]}.log" | tail -2 | tr '\n' ' ' | cut -c1-120)"
