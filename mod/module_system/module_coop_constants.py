@@ -515,6 +515,14 @@ coop_btl_expected_wait_sec = 8      # listede gorunmeyen oyuncu icin bekleme (sn
 coop_load_timeout_ms       = 12000 # v18: yukleme ekrani karakter dogana kadar acik kalir (emniyet tavani 12 sn)
 coop_entry_timeout_ms      = 120000 # Server: a slow computer may need this long to load the map before HELLO.
 coop_client_entry_timeout_ms = 60000 # Client: counted after loading; WELCOME is repeated every 4 s.
+# The bar of the loading screen, in thousandths: start + room * t / (t + half), so it slows down and never reaches the next
+# part. Between the two parts lie the screens of the engine: 510-925, tools/one_screen.py.
+coop_bar_before         = 20   # from the click until the client leaves the map or the scene
+coop_bar_before_room    = 480
+coop_bar_before_half_ms = 2500 # a scene takes about 3.5 s
+coop_bar_after          = 930  # the new world is there, the player is not in it yet
+coop_bar_after_room     = 70
+coop_bar_after_half_ms  = 700
 coop_battle_init_spawn_cap = 16     # Bolum 5 Kural 3: tek karede en fazla 16 bot (150'ye 1-2 sn'de lag olmadan ulasir)
 # ---------- v19: Ortak savas taktik, paralı asker kontrat ve lordluk/dirlik sabitleri ----------
 coop_ipc_cmd_order_sync   = 11  # Savas -> Kampanya: taktik emir bildirimi (a=battle_id, b=side*16+grp, c=ord)
