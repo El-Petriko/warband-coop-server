@@ -833,6 +833,7 @@ slot_party_coop_mnu_force     = 1421
 slot_party_coop_mnu_mesh      = 1422
 slot_party_coop_mnu_rest_len  = 1423
 slot_party_coop_mnu_fight_tgt = 1424
+slot_party_coop_free_ms       = 1425 # just out of captivity: until then only a party he rides at himself can stop him
 slot_party_coop_mnu_opt_e     = 1430 # 20: secenek no
 slot_party_coop_mnu_opt_c     = 1450 # 20: istemci islemi
 slot_party_coop_mnu_opt_a     = 1470 # 20: istemci islemi bilgisi

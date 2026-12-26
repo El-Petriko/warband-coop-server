@@ -295,6 +295,7 @@ coop_scripts = [
         (call_script, "script_coop_server_map_interact_end", ":p", 0),
         (party_set_slot, ":p", slot_party_coop_interact_with, 0),
         (party_set_slot, ":p", slot_party_coop_interact_cd, 0),
+        (party_set_slot, ":p", slot_party_coop_free_ms, 0),
         (party_set_slot, ":p", slot_party_coop_collide_cd, 0),
         (party_set_slot, ":p", slot_party_coop_post_btl_ms, 0),
         (party_set_slot, ":p", slot_party_coop_player, 0),
@@ -1762,9 +1763,7 @@ coop_scripts = [
         (party_slot_eq, ":p3", slot_party_coop_battle, 0),
         (player_slot_eq, ":pid3", slot_player_coop_table, 0), # v50: he trades with a friend
         # Back from a battle or done with a talk: leave room to ride away from whatever still touches the party.
-        (store_application_time, ":met_ms"),
-        (party_get_slot, ":quiet_ms", ":p3", slot_party_coop_interact_cd),
-        (ge, ":met_ms", ":quiet_ms"),
+        (call_script, "script_cf_coop_may_meet", ":p3", ":p1"),
         (party_slot_eq, ":p3", slot_party_coop_mnu_active, 0),
         (try_begin),
           # Hedef parti zaten aktif bir COOP savasindaysa (veya ortak 3B sahnedeyse)
@@ -10500,8 +10499,7 @@ coop_scripts = [
       (party_slot_eq, ":pl_party", slot_party_coop_interact_with, 0),
       (party_slot_eq, ":target", slot_party_coop_interact_with, 0),
       (store_application_time, ":now_ms"),
-      (party_get_slot, ":cd_ms", ":pl_party", slot_party_coop_interact_cd),
-      (ge, ":now_ms", ":cd_ms"),
+      (call_script, "script_cf_coop_may_meet", ":pl_party", ":target"),
       (call_script, "script_coop_encounter_attacker", ":pl_party", ":target"),
       (call_script, "script_nr_encounter_lock", ":target"),
       (call_script, "script_nr_encounter_lock", ":pl_party"),

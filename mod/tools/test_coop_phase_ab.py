@@ -7645,6 +7645,35 @@ class DefenceTests(unittest.TestCase):
         self.pick(1, "encounter_attack")
         self.assertEqual((1, self.lord, 0), game.battles[-1])
 
+    def test_freed_captive_meets_only_whom_he_rides_at(self):
+        game, party, lord = self.game, self.party(1), self.lord
+        def meets(aim, start=False):
+            game.behavior[party], game.aim[party] = (ai_bhvr_travel_to_party, aim) if aim else (ai_bhvr_hold, -1)
+            game.behavior[lord], game.aim[lord] = ai_bhvr_attack_party, party
+            if start: # the click that is already close enough does not wait for the engine to report the contact
+                game.run("coop_server_map_interact_open", 1, lord)
+            else:
+                game.run("coop_party_encounter", lord, -1, party)
+            met = game.parties[party, slot_party_coop_interact_with] == lord
+            if met:
+                game.run("coop_mnu_close", 1)
+                game.run("coop_server_map_interact_end", party, 0)
+            return met
+        game.run("coop_server_make_hostile", party, self.enemy)
+        for start in (False, True):
+            game.now += 100000
+            game.run("coop_mnu_set_free", party)
+            game.now += 1000
+            self.assertFalse(meets(None, start)) # the lord rides at him
+            self.assertFalse(meets(self.second, start)) # he is after somebody else
+            self.assertTrue(meets(lord, start))
+            self.assertFalse(meets(lord, start)) # not again at once
+            game.now += max(coop_map_interact_cd_ms, coop_battle_escape_ms)
+            self.assertFalse(meets(None, start)) # and still protected
+            self.assertTrue(meets(lord, start))
+            game.now += coop_menu_capture_grace_ms
+            self.assertTrue(meets(None, start))
+
     def test_attacker_does_not_let_the_player_leave(self):
         game, party = self.game, self.party(1)
         self.lock(1, self.lord, True)
