@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Lansatorul campaniei coop: coop host | coop join <adresă> | coop stop. Explicații: docs/l4-lansator.md"""
-import argparse, configparser, contextlib, fcntl, hashlib, ipaddress, json, os, re, secrets, shutil, signal, struct, subprocess, sys, time, zipfile
+import argparse, configparser, contextlib, fcntl, hashlib, ipaddress, json, os, re, secrets, shutil, signal, struct, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -14,6 +14,9 @@ KEEP_SAVES = 5
 WATCH_EVERY = 2      # secunde între verificările din supervise()
 RESTART_LIMIT, RESTART_WINDOW = 3, 15 * 60  # ca în lansatorul autorului
 MARK = "COOP_SESSION"  # variabila de mediu după care recunoaștem procesele pornite de noi
+# DirectX-ul cerut de client: fișierul și arhiva .cab în care stă, în directx_Jun2010_redist.exe de la Microsoft.
+DIRECTX = {"d3dx9_43.dll": "Jun2010_d3dx9_43_x64.cab", "D3DCompiler_43.dll": "Jun2010_D3DCompiler_43_x64.cab"}
+DIRECTX_SHA = "053f76dcbb28802e23341b6a787e3b0791c0fa5c8d4d011b1044172dbf89c73b"
 NATIVE_DIRS = ("Data", "languages", "Music", "Resource", "SceneObj", "Sounds", "Textures")
 
 
@@ -73,6 +76,11 @@ class Paths:
     def wse2_zip(self):
         downloads = sorted((Path.home() / "Downloads").glob("WSE2*.zip"))
         return self._find("wse2", [*downloads, Path.home() / "Games/warband-omerf-test/dl/WSE2.zip"], "", "arhiva WSE2 1.1.5.8")
+
+    def directx_archive(self):
+        """Arhiva Microsoft aflată deja pe disc, sau None."""
+        path = self._custom("directx") or Path.home() / ".cache/winetricks/directx9/directx_Jun2010_redist.exe"
+        return path if path.is_file() else None
 
 
 def check_work_folder(paths):
@@ -153,6 +161,41 @@ def copy_game(paths):
     partial.rename(paths.game)
 
 
+def extract_directx(archive, folder):
+    """Scoate din arhiva Microsoft doar cele două biblioteci; nu rulează nimic din ea."""
+    if sha256(archive.read_bytes()) != DIRECTX_SHA:
+        raise CoopError(f"{archive} nu este arhiva DirectX așteptată (suma SHA-256 diferă). Nu o folosesc.")
+    if not shutil.which("cabextract"):
+        raise CoopError("Lipsește cabextract, necesar pentru bibliotecile DirectX.")
+    folder.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder.parent) as temporary:
+        for dll, cab in DIRECTX.items():
+            for source, wanted in ((archive, cab), (Path(temporary) / cab, dll)):
+                subprocess.run(["cabextract", "-q", "-d", temporary, "-F", wanted, str(source)], stdin=subprocess.DEVNULL, capture_output=True)
+            found = Path(temporary) / dll
+            if not found.exists():
+                raise CoopError(f"Nu am putut scoate {dll} din {archive}.")
+            found.replace(folder / dll)
+
+
+def prepare_directx(paths):
+    """Clientul e pe 64 de biți, iar bibliotecile de lângă jocul din Steam sunt pe 32. Le luăm din <folder>/directx, pus de `instaleaza`
+    sau scos aici din arhiva aflată deja pe disc, iar d3d9 (DXVK) din Proton."""
+    folder = paths.work / "directx"
+    if not all((folder / dll).exists() for dll in DIRECTX):
+        archive = paths.directx_archive()
+        if not archive:
+            print("Atenție: lipsesc bibliotecile DirectX, deci jocul nu va porni. Pune directx_Jun2010_redist.exe de la Microsoft pe disc și "
+                  "scrie calea în ~/.config/warband-coop.ini, la [paths], directx = ...")
+            return
+        extract_directx(archive, folder)
+    for source in (*(folder / dll for dll in DIRECTX), paths.proton() / "files/lib/wine/dxvk/x86_64-windows/d3d9.dll"):
+        data, target = source.read_bytes(), paths.game / source.name
+        if not target.exists() or target.read_bytes() != data:
+            target.unlink(missing_ok=True)  # fișierele din Proton și din Steam pot fi doar pentru citire
+            target.write_bytes(data)
+
+
 def source_fingerprint():
     total = hashlib.sha256((HERE / "py2run.py").read_bytes())
     for folder in ("module_system", "module_files"):
@@ -214,6 +257,7 @@ def prepare(paths):
     check_work_folder(paths)
     paths.logs.mkdir(parents=True, exist_ok=True)
     prepare_wse2(paths)
+    prepare_directx(paths)
     paths.server_log.parent.mkdir(exist_ok=True)  # serverul nu îl creează, iar fără el nu scrie jurnal
     prepare_module(paths)
     prepare_prefix(paths)
@@ -252,7 +296,7 @@ def configure_servers(paths):
 
 def address_for_client(paths, address):
     """Singurul loc prin care adresa gazdei ajunge la client. Întoarce argumentele de pornire.
-    server_address este propunerea pentru L3: modulul încă nu o citește (vezi docs/l4-lansator.md)."""
+    Prima conectare o face --address; modulul citește server_address când trimite jucătorul în luptă și când îl aduce înapoi pe hartă."""
     path = paths.module / "client/rgl_config.ini"
     text = path.read_text(encoding="utf-8")
     # Primele trei trebuie să fie la fel ca pe server, altfel pachetele nu se potrivesc.
@@ -525,7 +569,7 @@ def start_tick(paths, state):
 
 def start_client(paths, state, address):
     steam = Path.home() / ".local/share/Steam"
-    env = wine_env(paths, WINEDLLOVERRIDES="mscoree,mshtml=;d3d9=n;d3dx9_43=n;d3dcompiler_42=n", STEAM_COMPAT_CLIENT_INSTALL_PATH=str(steam))
+    env = wine_env(paths, WINEDLLOVERRIDES="mscoree,mshtml=;d3d9=n;d3dx9_43=n;d3dcompiler_43=n", STEAM_COMPAT_CLIENT_INSTALL_PATH=str(steam))
     command = [wine(paths), "c:\\windows\\system32\\steam.exe", str(paths.game / patch_tables()[0][1]), "--config-path",
                "Modules\\CoopCampaign\\client\\rgl_config.ini", "--module", "CoopCampaign", "--no-intro", *address_for_client(paths, address)]
     process = start(paths, state, "client", command, env)
