@@ -141,9 +141,9 @@ El-Petriko nu are deocamdată un prieten cu care să testeze (2026-12-26): se î
    - [ ] închide jocul în mijlocul luptei; `coop stop`, `coop host`: unde revine și ce s-a păstrat
    - [ ] `coop stop`, apoi iar `coop host`: aur, trupă și poziție la fel
    - [ ] o oră de joc normal: ce e urât, neclar sau lipsește; atacuri pe drum; dacă jocul se îngreunează (memoria)
-   - **L9, stare 2026-12-26:** harta: cauza găsită, din modul nu se poate repara sigur, rămâne varianta din executabilul clientului, neîncepută (`docs/l9a-harta.md`).
-     Scenele: vitezele setate sunt ca în original, ritmul se măsoară la următorul joc (`COOP-PACE`); orașul și arena se încarcă din meniu, neîncercat în joc;
-     meniul de servere rămâne, nu se ascunde ieftin (`docs/l9b-scene.md`).
+   - **L9, stare 2026-12-26:** instalat `2b3b737b`. Detalii: `docs/l9-fluiditate.md` (ultima secțiune), `l9a-harta.md`, `l9b-scene.md`. Rămas, în ordine:
+     (1) El-Petriko încearcă harta cu VSync pornit la gazdă; dacă ajută, setarea intră în lansator. (2) Dacă tot sare iconița: netezirea din executabil, cu acordul lui.
+     (3) Arena nu se încarcă din timp (`campaign_warm`). (4) Cadrele greoaie, rare, din luptă: întâi măsurate. NPC-urile sunt în regulă; meniul de servere rămâne.
 2. **Claude:** citește jurnalele din `~/Games/warband-coop/logs/` și `game/Logs/`, repară ce iese, câte un test pentru fiecare defect; pachet nou, reinstalat cu `./instaleaza` (lumea rămâne).
 3. **Când apare un prieten:** regula ufw (`docs/ghid.md`, pasul 4), pachetul trimis lui, lista „Ce testează El-Petriko la final”.
    Până atunci partea în doi e dovedită doar automat: doi clienți pe același calculator și linia proastă simulată.

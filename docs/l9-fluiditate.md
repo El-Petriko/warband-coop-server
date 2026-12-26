@@ -25,3 +25,20 @@ Observațiile lui El-Petriko din 2026-12-26, 16:19–16:24, singur, ca gazdă, p
 - **2b.** Serverul de luptă rulează sub 60 de tururi pe secundă sau timpul misiunii curge mai încet. De măsurat: timp de misiune față de timp real.
 - **2c.** Viteza ori animația NPC-urilor e setată greșit de modul (limită de viteză, mers în loc de alergare).
 - **3a.** Pregătirea de ~4–4,7 s are așteptări fixe care se pot scurta. **3b.** Meniul de servere se poate acoperi cu un ecran neutru.
+
+## Din videoul lui El-Petriko, 2026-12-26, 16:50–16:55 (pachetul `2b3b737b`)
+
+Videoul e la 60 Hz și pierde cam o treime din cadre; mișcarea a fost măsurată din deplasarea imaginii între cadre.
+
+- **Harta, 90 de cadre pe 60 Hz: confirmat (1a).** Pașii camerei se repetă 1, 3, 2, 3. O simulare cu 90 de cadre se abate cu 4–7% de la măsurat, una cu 60 cu 11–15%.
+  Pe ecran, camera înaintează când cu un cadru de joc, când cu două. Ecranul nu are rată variabilă.
+- **Harta, a doua cauză:** pe ultima porțiune (secundele 304–306) rămâne o eroare de 30%, cu salturi la ~19 pe secundă. Se potrivește cu poziția primită de 20–30 de ori
+  pe secundă (`l9a-harta.md`), dar nu e dovedit că ea e de vină.
+- **Schimbat, de încercat:** `bForceVSync=true` în `pfx-client/.../Mount&Blade Warband WSE2/rgl_config.ini`, copia veche lângă el (`.inainte-vsync`).
+  E doar la gazda asta, nu și în pachet. După următorul joc, `logs/client.log` ar trebui să arate `FIFO` în loc de `IMMEDIATE`.
+  Netezirea din executabil se decide abia după proba asta.
+- **NPC-urile nu sunt încetinite (2b infirmat):** 5032 ms de misiune la 5034 ms reali, în arenă și în luptă. El-Petriko: încetineala venea de la lance; cu sabia e bine.
+- **Lupta, 2–3 cadre greoaie, rar:** cât timp jucătorul lupta, videoul nu are cadre înghețate, deci desenarea nu s-a oprit. Bănuială: serverul corectează poziția jucătorului. Nemăsurat.
+- **Încărcarea arenei din timp nu a mers:** pregătirea a durat 4619 ms. `campaign_warm` (`battle_ipc.lua`) cere 4 servere libere, iar meniul orașului ocupase deja unul
+  cu străzile; cererea pentru arenă nu se reia. În plus, străzile au început să se încarce la 7 s după cerere, deci și cu 4 libere câștigul cere mai mult timp în meniu.
+  Lupta cu țăranii: 5118 ms, fără încărcare din timp.
