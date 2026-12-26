@@ -94,7 +94,7 @@ Găsite de probă:
 
 De știut:
 - Un client închis brusc e văzut ca plecat abia după ~15 secunde. Dacă revine mai repede, serverul îl refuză (`sebep=4`, „Kicked from server”).
-- În trecerea 2, singura cu mesajul păstrat, salvarea trunchiată a fost respinsă pentru că jurnalul nu o confirma, nu pentru mărime. Regula mărimii e verificată doar cu procese false.
+- În trecerile 2, 4 și 5 (la prima mesajul nu s-a păstrat) salvarea trunchiată a fost respinsă pentru că jurnalul nu o confirma, nu pentru mărime. Regula mărimii e verificată doar cu procese false.
 
 ### Nedovedit
 - Doi jucători: după L5, cu al doilea client (`COOP_CLIENT=2`).
