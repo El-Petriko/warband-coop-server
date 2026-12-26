@@ -558,6 +558,8 @@ _clock = [
     (get_campaign_time, ":mine"), (store_sub, ":off", ":time", ":mine"),
     (assign, ":late", ":off"), (val_abs, ":off"),
     (try_begin),
+      (eq, "$g_coop_paused", 1), (assign, "$g_coop_pause_time", ":time"), # L11b: coop_clock_ease holds it
+    (else_try),
       (ge, ":off", coop_clock_leap), (set_campaign_time, ":time"), (assign, "$g_coop_clock_off", 0),
       (call_script, "script_coop_link_client_log", 141, ":late"), # L10b: every leap, below zero = back
     (else_try),
@@ -577,6 +579,8 @@ _clock = [
   # Client, every frame of the map: a small difference is made up for bit by bit. The clock never goes back.
   ("coop_clock_ease", [
     (try_begin),
+      (eq, "$g_coop_paused", 1), (set_campaign_time, "$g_coop_pause_time"), # L11b: the engine of the client goes on counting
+    (else_try),
       (neq, "$g_coop_clock_off", 0),
       (assign, ":step", "$g_coop_clock_off"), (val_clamp, ":step", -coop_clock_step, coop_clock_step + 1),
       (get_campaign_time, ":time"), (val_add, ":time", ":step"), (set_campaign_time, ":time"),
@@ -1068,9 +1072,12 @@ _pause = [
     (try_begin), (eq, ":paused", 1), (call_script, "script_coop_server_center_poll_tick"), (try_end),
   ]),
 
-  # Client: the world stands still or goes on.
+  # Client: the world stands still or goes on. Both begin at the hour of the server.
   ("coop_pause_recv", [
     (multiplayer_cur_message_get_int, ":paused", 1),
+    (multiplayer_cur_message_get_int, ":hours", 20), (multiplayer_cur_message_get_int, ":rest", 17),
+    (store_mul, "$g_coop_pause_time", ":hours", 100000), (val_add, "$g_coop_pause_time", ":rest"),
+    (set_campaign_time, "$g_coop_pause_time"), (assign, "$g_coop_clock_off", 0),
     (try_begin),
       (neq, ":paused", "$g_coop_paused"),
       (assign, "$g_coop_paused", ":paused"),

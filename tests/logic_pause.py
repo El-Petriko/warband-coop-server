@@ -250,5 +250,63 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(([coop_menu_pick_wake], 0), (picks, client.values["$g_coop_resting"]))
 
 
+class ClockTests(unittest.TestCase):
+    def client(self, clock):
+        client = WarHost({})
+        client.is_server, client.clock, client.texts, client.asked = False, clock, [], 0
+        def early(code, args, get, put):
+            if code == op.get_campaign_time: put(args[0], client.clock)
+            elif code == op.set_campaign_time: client.clock = get(args[0])
+            elif code == op.display_message: client.texts.append(args[0])
+            else: return None
+            return True
+        client.early_op = early
+        client.stubs["coop_link_client_log"] = lambda *a: None
+        client.stubs["coop_client_party_ask"] = lambda: setattr(client, "asked", client.asked + 1)
+        return client
+
+    def hear(self, client, *values):
+        """What follows the kind goes to the script that coop_ev_s2c_chat picks for it."""
+        client.message = iter(values[1:])
+        client.run({6: "coop_clock_recv", 8: "coop_pause_recv"}[values[0]])
+
+    def frames(self, client, count):
+        seen = []
+        for _ in range(count):
+            client.clock += 277 # what the engine adds in a frame
+            client.run("coop_clock_ease")
+            seen.append(client.clock)
+        return seen
+
+    def test_the_clock_stands_during_the_pause_and_goes_on_without_a_leap(self):
+        stop = 137 * 100000 + 42000
+        client = self.client(stop + 900) # a little ahead
+        client.values["$g_coop_clock_off"] = 700 # a difference was just being made up for
+        self.hear(client, 8, 1, 137, 42000)
+        for second in range(5):
+            self.assertEqual({stop}, set(self.frames(client, 90)))
+            self.hear(client, 6, 137, 42000)
+        self.assertEqual(5, client.asked) # the party is still asked for once a second
+        self.hear(client, 8, 0, 137, 42000)
+        self.assertEqual([stop + 277 * n for n in range(1, 91)], self.frames(client, 90))
+        self.hear(client, 6, 137, 42000 + 90 * 277)
+        self.assertEqual(stop + 100 * 277, self.frames(client, 10)[-1])
+        self.assertEqual(["str_coop_l11_pause_on", "str_coop_l11_pause_off"], client.texts)
+
+    def test_who_comes_in_gets_the_hour_and_reads_only_that_it_stands(self):
+        for state, texts in ((0, []), (1, ["str_coop_l11_pause_on"])):
+            client = self.client(0)
+            self.hear(client, 8, state, 137, 42000)
+            self.assertEqual((13742000, texts), (client.clock, client.texts))
+
+    def test_what_the_server_sends_is_what_the_client_reads(self):
+        world = World(1)
+        world.space(1)
+        world.turn()
+        client = self.client(0)
+        self.hear(client, 8, *world.told(8)[-1][1])
+        self.assertEqual((world.clock, 1), (client.clock, client.values["$g_coop_paused"]))
+
+
 if __name__ == "__main__":
     unittest.main()
