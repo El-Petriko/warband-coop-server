@@ -7697,11 +7697,21 @@ class DefenceTests(unittest.TestCase):
             self.assertFalse(meets(self.second, start)) # he is after somebody else
             self.assertTrue(meets(lord, start))
             self.assertFalse(meets(lord, start, False)) # not again at once: he stands, the click is old
-            game.now += max(coop_map_interact_cd_ms, coop_battle_escape_ms)
+            game.now += coop_map_interact_cd_ms
             self.assertFalse(meets(None, start)) # and still protected
             self.assertTrue(meets(lord, start))
             game.now += coop_menu_capture_grace_ms
             self.assertTrue(meets(None, start))
+
+    def test_enemies_leave_a_freed_captive_alone_for_15_seconds(self):
+        game, party = self.game, self.party(1)
+        start = game.now = 100000
+        game.run("coop_mnu_set_free", party)
+        seen = []
+        for second in range(0, 61, 5):
+            game.now = start + second * 1000
+            if game.run("cf_coop_def_prey", 1): seen.append(second)
+        self.assertEqual(list(range(15, 61, 5)), seen)
 
     def test_attacker_does_not_let_the_player_leave(self):
         game, party = self.game, self.party(1)
@@ -11589,7 +11599,7 @@ class MeetingTests(unittest.TestCase):
         world.stubs["coop_def_caught"] = lambda player, hunter: caught.append(self.at[900][0] - self.at[me][0])
         world.behavior[900], world.aim[900] = header_parties.ai_bhvr_attack_party, me
         self.at[me] = (5000, 5000)
-        for speed in (1, 3, 6): # units a second at which they come together, 100 cm each
+        for speed in (1, 2, 3): # units a second at which they come together, 100 cm each
             for start in range(300, 340, 3): # wherever the look falls
                 del caught[:]
                 for turn in range(400):
@@ -11598,7 +11608,7 @@ class MeetingTests(unittest.TestCase):
                     world.run("coop_def_hunt_tick")
                     if caught or self.at[900][0] < 4900: break
                 self.assertEqual(1, len(caught), (speed, start)) # nobody slips through
-                self.assertLessEqual(abs(caught[0]), coop_hunt_catch_cm)
+                self.assertLessEqual(abs(caught[0]), 25)
 
     def meeting(self):
         """The real contact of the engine: both stop, then game_event_party_encounter."""

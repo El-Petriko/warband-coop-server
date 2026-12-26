@@ -804,7 +804,7 @@ coop_menu_pick_local = 254
 coop_menu_body = 255         # metin parcasinda secenek no yerine: menu yazisi
 coop_menu_max_opts = 20
 coop_menu_arg_offset = 1
-coop_menu_capture_grace_ms = 45000 # esaretten sonra haritada yeni karsilasma acilmaz
+coop_menu_capture_grace_ms = 15000 # after captivity nobody attacks him on the map; as after a lost battle. L10g: was 45000
 coop_menu_herd_cd_ms = 8000
 coop_menu_lost_polls = 4     # menu bu kadar yoklama boyunca gorunmezse istemci yeniden acar
 # Oyuncu partisinin (p_coop_player_NN) slotlari. Kayda girer.
@@ -948,7 +948,7 @@ slot_party_coop_hunt_back    = 469  # 1 = karsilasma bitince eski isine doner
 slot_party_coop_saved_village = 1871 # yagmacidan kurtarilan koy
 slot_party_coop_assault_told = 471  # merkez: hucum haberi verildi
 coop_hunt_tick_ms      = 100   # L10b: asked in every turn of the real time loop, no longer in the poll of 400 ms
-coop_hunt_catch_cm     = 40    # L10d: the engine lets two parties meet at 28-29. Looked at every ~126 ms, so 40 (80 across) holds up to 6 units a second
+coop_hunt_catch_cm     = 25    # L10g: just before the engine lets them meet, at 22 (tools/contact_distance.py). Looked at every ~126 ms, so 25 (50 across) holds up to 3 units a second; who is faster meets in the engine
 coop_hunt_see_dist     = 5
 coop_hunt_lose_dist    = 8
 coop_hunt_max_ms       = 120000

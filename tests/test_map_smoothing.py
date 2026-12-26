@@ -8,6 +8,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 smooth = SourceFileLoader("map_smoothing", str(ROOT / "tools/map_smoothing.py")).load_module()
+contact = SourceFileLoader("contact_distance", str(ROOT / "tools/contact_distance.py")).load_module()
 coop = SourceFileLoader("coop", str(ROOT / "launcher/coop")).load_module()
 
 # Loads every register from `regs`, jumps to the place in frameMove and writes the registers back when the code returns.
@@ -46,7 +47,7 @@ class Client:
         libc.mmap.restype = ctypes.c_void_p
         libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_long]
         for page in {a & ~0xFFF for a in (smooth.HOOK, smooth.CAVE, *smooth.SYMBOLS.values(), smooth.CLICK_HOOK, smooth.CLICK_SYMBOLS["players"],
-                                               smooth.OWN_HOOK, smooth.OWN_CAVE)}:
+                                               smooth.OWN_HOOK, smooth.OWN_CAVE, contact.HOOK)}:
             got = libc.mmap(page, 4096, mmap.PROT_READ | mmap.PROT_WRITE | mmap.PROT_EXEC,
                             mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS | 0x100000, -1, 0)  # MAP_FIXED_NOREPLACE
             assert got == page, (hex(page), ctypes.get_errno())
@@ -55,7 +56,7 @@ class Client:
         ctypes.memmove(smooth.SYMBOLS["game"], struct.pack("<Q", ctypes.addressof(self.game)), 8)
         ctypes.memmove(smooth.CLICK_SYMBOLS["players"], struct.pack("<Q", ctypes.addressof(self.player)), 8)
         back = ctypes.cast(self.lib.back, ctypes.c_void_p).value
-        for place in (smooth.BACK, smooth.CLICK_BACK, smooth.OWN_BACK):
+        for place in (smooth.BACK, smooth.CLICK_BACK, smooth.OWN_BACK, contact.BACK):
             ctypes.memmove(place, b"\xff\x25\0\0\0\0" + struct.pack("<Q", back), 14)
         ctypes.memmove(smooth.SYMBOLS["one"], struct.pack("<f", 1), 4)
         self.scale(SCALE)
@@ -209,6 +210,22 @@ class MapSmoothing(unittest.TestCase):
             client.lib.run()
             self.assertEqual(struct.unpack("<f", bytes(client.regs)[128:132])[0], want)
             self.assertEqual(struct.unpack("<f", client.player[0x3EC:0x3F0])[0], want)
+
+    def test_how_near_two_parties_meet(self):
+        self.assertEqual(SERVER.get(contact.HOOK - smooth.FILE), (bytes.fromhex(contact.OLD), contact.build()[0]))
+        self.assertEqual(SERVER.get(contact.CAVE - smooth.FILE)[1], contact.build()[1])
+        self.put(SERVER, contact.HOOK, contact.CAVE)
+        rider, goal = ctypes.create_string_buffer(0x57F0), ctypes.create_string_buffer(0x57F0)
+        # number of the player (1 = nobody), flags of the goal
+        for a, b, flags, want in ((1, 1, 0, 0.30), (0, 1, 0, 0.22), (1, 2, 0, 0.22), (2, 3, 0, 0.22), (2, 1, 0x400, 0.30), (1, 1, 0x400, 0.30)):
+            for party, number, bits in ((rider, a, 0), (goal, b, flags)):
+                party[0x110:0x114], party[0x57E8:0x57EC], party[0x158:0x15C] = struct.pack("<f", 0.15), struct.pack("<i", number), struct.pack("<I", bits)
+            regs = [0] * 48
+            regs[GPR.index("rdi")], regs[GPR.index("rsi")] = ctypes.addressof(rider), ctypes.addressof(goal)
+            client.regs[:] = struct.pack("<48Q", *regs)
+            client.lib.run()
+            self.assertAlmostEqual(struct.unpack("<f", bytes(client.regs)[128:132])[0], want, places=4)
+        self.assertGreater(contact.NEAR, 0.15 * 1.2 + 0.03)  # nearer than 0.18 the engine does not let him ride
 
     def test_two_turns_between_packets(self):
         """The constant that the server now reads for the shortest time between packets is 0.025 s, which is in the original file."""

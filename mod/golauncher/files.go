@@ -600,7 +600,7 @@ const (
 
 	patchedServerExe = "mb_warband_wse2_dedicated_campaign_x64_coop.exe"
 	serverOrigSHA    = "fb06a2a39de838f699f30236194d62d313f3803dfc23439b319d470cec505000"
-	serverPatchedSHA = "43d19e5d4465a6c5b6a5d0b16c1a7ff493cae2e63151cb85423561205df3ac6d"
+	serverPatchedSHA = "9cdcc5ebd9cdda5b0ecc5b1711cda90febafcd33cf15fc12dcd34967c505a875"
 	serverSaveSHA    = "dc8fc99b3e229ed277f8b4c1d1eef828c521eaf9d238cfe823a23f84a3f14628" // serverSavePatches, v31
 	serverPaceSHA    = "64b766bd0b7ada7789384c7a8b24190f7cdd515bd20b62ccb858ac9c4a22504f" // serverPacePatches, v31
 	patchedBattleExe = "mb_warband_wse2_dedicated_x64_coop.exe"
@@ -660,6 +660,10 @@ var serverPatches = append(append([]patch{}, serverSavePatches...),
 	// Packets were at least 1/30 s apart: exactly two turns of the server, so chance made it two or three. With 0.025 s
 	// it is always two. The limits for the size of a packet and for the connection stay.
 	patch{0xD484F, "dd652200", "d5652200"},
+	// A player and another party met when 0.30 units were between them, which looks far on the screen. Now it is 0.22.
+	// Towns, castles, villages and two AI parties keep 0.30. These two lines are printed by tools/contact_distance.py.
+	patch{0xd807a, "f30f108610010000f30f588710010000", "e929271f009090909090909090909090"},
+	patch{0x2ca7a8, "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "f30f108610010000f30f588710010000f7865801000000040000751a83bfe857000001750983bee8570000017408f30f590505000000e9a7d8e0ffbcbb3b3f"},
 )
 
 var patches = []patch{
