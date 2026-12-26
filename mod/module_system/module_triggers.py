@@ -1549,6 +1549,7 @@ triggers.append((0, 0, 0, [
   (this_or_next|eq, "$g_coop_resting", 1), # waiting in a place or a camp: a click, Esc or space ends it
   (this_or_next|eq, "$g_coop_boot_guard_done", 0),
   # Ctrl+U also needs the client frame on the ordinary map after boot.
+  (this_or_next|key_clicked, key_space), # L11b: a pause
   (this_or_next|key_clicked, key_enter), # a line to the other players
   (this_or_next|key_clicked, key_numpad_enter),
   (this_or_next|key_is_down, key_left_control),

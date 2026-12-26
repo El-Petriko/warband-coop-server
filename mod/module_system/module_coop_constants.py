@@ -1537,4 +1537,6 @@ coop_clock_leap  = 25000 # a second here: only then the clock of a client leaps 
 coop_clock_step  = 50    # otherwise it runs so much faster or slower in every frame; a frame at 90 per second is 277
 coop_first_order_ms = 6000 # v51: so long after the start of a battle the first order is looked after
 coop_party_reply_ms = 5000 # v52: so long the client waits for the party with the number of his last request
+slot_player_coop_pause = 7632      # campaign server, L11b: 0 = he does not ask for a pause, 1 = he has just asked, 2 = the others know it
+slot_player_coop_pause_told = 7633 # campaign server, L11b: what his client knows. 0 = nothing, 1 = the world goes on, 2 = it stands still
 slot_player_coop_party_ack = 790 # v52: number of the last request for the party that was answered
