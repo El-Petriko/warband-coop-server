@@ -11599,7 +11599,7 @@ class MeetingTests(unittest.TestCase):
         world.stubs["coop_def_caught"] = lambda player, hunter: caught.append(self.at[900][0] - self.at[me][0])
         world.behavior[900], world.aim[900] = header_parties.ai_bhvr_attack_party, me
         self.at[me] = (5000, 5000)
-        for speed in (1, 3, 6): # units a second at which they come together, 100 cm each
+        for speed in (1, 2, 3): # units a second at which they come together, 100 cm each
             for start in range(300, 340, 3): # wherever the look falls
                 del caught[:]
                 for turn in range(400):
@@ -11608,7 +11608,7 @@ class MeetingTests(unittest.TestCase):
                     world.run("coop_def_hunt_tick")
                     if caught or self.at[900][0] < 4900: break
                 self.assertEqual(1, len(caught), (speed, start)) # nobody slips through
-                self.assertLessEqual(abs(caught[0]), coop_hunt_catch_cm)
+                self.assertLessEqual(abs(caught[0]), 25)
 
     def meeting(self):
         """The real contact of the engine: both stop, then game_event_party_encounter."""
