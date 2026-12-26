@@ -40,8 +40,8 @@ Aprobat de El-Petriko pe 2026-12-25, ca test pentru TODO #73 din workspace.
 | 2026-12-26 | coop-l2c-test | L2: testul automat al luptei | gata: `e2e_battle.sh` trecut de două ori la rând | 0 |
 | 2026-12-26 | coop-l3-identitate | L3, partea fără joc (ramura `l3-identitate`) | gata, neunit; context la final 278k | 0 |
 | 2026-12-26 | coop-l6-salvare | L6, partea fără joc, și testul lansatorului (ramura `l6-salvare`) | gata, neunit; 21 de teste, rulate și de principală; context la final 209k | 0 |
-| 2026-12-26 | coop-proba-joc | proba în joc pentru L3, apoi L6, fiecare din copia ei | în lucru | |
-| 2026-12-26 | coop-l7-distanta | L7, partea fără joc (ramura `l7-distanta`, pornită din `l6-salvare`) | în lucru | |
+| 2026-12-26 | coop-l3-identitate (același copil) | proba în joc pentru L3 | în lucru | |
+| 2026-12-26 | coop-l7-distanta | L7, partea fără joc (ramura `l7-distanta`, pornită din `l6-salvare`) | nepornit: aplicația cere un mesaj nou de la El-Petriko | |
 | 2026-12-25 | coop-l4-lansator (`local_f5d128d7-5c06-4fb6-a1fb-019d8fdcc514`) | L4, lansatorul Python | gata pe teste false, 11/11; neîncercat cu jocul: `docs/l4-lansator.md` | 0 |
 
 La evaluare se compară, din transcrieri: contextul și costul sesiunii principale, costul copiilor, de câte ori a trebuit El-Petriko să deschidă un copil.
