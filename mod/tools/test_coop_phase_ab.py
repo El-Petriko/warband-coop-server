@@ -1232,8 +1232,13 @@ class NativeStageATests(unittest.TestCase):
             g.run("coop_party_morale_target", self.party, self.actor)
             return g.values[reg0]
         target = morale()
+        log = []
+        run = g.run
+        g.run = lambda name, *params: run(name, *params) if name != "coop_server_log" else \
+            log.append((g.strings.get(header_common.s60), g.values[header_common.reg1], g.values[header_common.reg2])) or True
         g.run("coop_server_weekly_budget_tick")
         self.assertEqual(g.gold[self.actor], 0)
+        self.assertIn((self.party, -9), [entry[1:] for entry in log if "MAAS" in str(entry[0])]) # the tests in the game subtract it
         self.assertEqual(g.parties[self.party, slot_party_coop_wage_debt], 18)
         self.assertEqual(morale(), target - 6)
         # Away: he still owes the old sum, but it does not grow.
