@@ -62,6 +62,10 @@ doar dacă SIGINT nu e ignorat la pornire. Deci `coop host` pornit așa nu vedea
 
 `run_all.sh` rulează orice `tests/e2e_*.sh`, deci va arăta FAIL la `e2e_save.sh` („NERULAT”) până la prima probă reușită. E intenționat.
 
+Se rulează din copia git din care a fost compilat clientul de probă (acum `warband-coop-wt/l5`, după unirea acestei ramuri), nu din `l6`:
+modulul de aici e mai vechi, iar testul refuză să pornească dacă sursa modulului diferă de `build/module_system` din folderul de probă.
+Clientul folosește prefixul de probă existent (`pfx1`); serverele au prefixul lor, fără cheie. Cheia serială nu se citește și nu se copiază.
+
 1. Așteaptă să nu mai ruleze altă probă: `tools/client-test.sh status` și porturile UDP 7240–7247 libere. Steam pornit.
 2. Doar pregătirea, fără să pornească nimic:
 

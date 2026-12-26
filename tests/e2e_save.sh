@@ -8,6 +8,7 @@
 #   2. everything is stopped by force and the save is cut in half: the next `coop host` must return to the good copy.
 # Both times the same player must come back with the gold, men and place of the last save, not of the moment of the crash.
 # The launcher runs from a copy with four changes: test world on, a save every 120 s, no host client, own work folder ($W).
+# The client is the one of the test folder, with its own prefix (pfx1); the serial key is never read or copied.
 # Needs Steam running and UDP 7240-7247 free. Stops only what it started. First run about 10 minutes, later about 6.
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 [ "${COOP_E2E_SAVE:-}" = 1 ] || { echo "NERULAT: tests/e2e_save.sh was never run with the game; start it with COOP_E2E_SAVE=1"; exit 1; }
@@ -16,15 +17,19 @@ C=tools/client-test.sh; NAME=Test$RANDOM; t0=$SECONDS
 W=${COOP_SAVE_TEST_DIR:-$HOME/Games/warband-coop-e2e-save}; WORK=$W/work; H=$W/home; COPY=$W/repo; OUT=$W/host.out
 L=$WORK/game/Logs/coop_campaign_server.log; SAVES="$WORK/pfx/drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames"
 if [ "${COOP_E2E_SETUP_ONLY:-}" != 1 ]; then   # setup only: prepares the launcher's copy, starts nothing
-  [ -z "$(coop_pids server)$(coop_pids client1)" ] || { echo "test server or client already runs"; exit 1; }
+  [ -z "$(coop_pids server)$(coop_pids client1)$(coop_pids client2)" ] || { echo "test server or client already runs"; exit 1; }
   ss -lun | grep -qE ':724[01357] ' && { echo "UDP 7240-7247 taken"; exit 1; }
 fi
+# The client is the one in the test folder, the servers are built from this copy: both must come from the same module source.
+diff -rq -x 'ID_*' -x module_info.py -x __pycache__ mod/module_system "$P/build/module_system" >&2 ||
+  { echo "the test client was built from another module source; run this from the copy it was built from"; exit 1; }
 [ -e "$W" ] && [ ! -e "$W/.e2e-save" ] && { echo "$W exists and is not from this test"; exit 1; }
 say() { echo "[$((SECONDS-t0))s] $*"; }
 coop() { env HOME="$H" python3 -u "$COPY/launcher/coop" "$@"; }
 clean() { $C stop; [ -e "$WORK/state.json" ] && coop stop --force; }
 fail() { say "FAIL: $*"; tail -5 "$L" | cut -c1-200; echo "launcher:"; tail -5 "$OUT"
-  if $C text >"$W/fail.txt" 2>/dev/null; then grep -qiE 'serial|key' "$W/fail.txt" || $C shot "$W/fail.png"; fi
+  if $C text >"$W/fail.txt" 2>/dev/null; then   # nothing is kept from a screen about the serial key
+    if grep -qiE 'serial|key' "$W/fail.txt"; then echo "the client shows a serial key screen" | tee "$W/fail.txt"; else $C shot "$W/fail.png"; fi; fi
   attacked && say "attacked by a party on the map: bad luck, not a fault; run the test again"
   exit 1; }
 # has SECONDS REGEX [FILE] : waits for a line, by default in the server log
