@@ -171,10 +171,10 @@ class LauncherTest(unittest.TestCase):
     def coop(self, *args):
         return subprocess.run([sys.executable, str(self.root / "launcher/coop"), *args], env=self.env, capture_output=True, text=True, timeout=60)
 
-    def host(self, sigint=signal.SIG_IGN):
-        """Implicit cu SIGINT ignorat, ca un job pornit cu & de bash: așa a picat testul când suita rula în fundal."""
+    def host(self):
+        """Mereu cu SIGINT ignorat, ca un job pornit cu & de bash: așa a picat testul când suita rula în fundal."""
         with open(self.root / "host.out", "w") as out:
-            before = signal.signal(signal.SIGINT, sigint)
+            before = signal.signal(signal.SIGINT, signal.SIG_IGN)
             try:
                 process = subprocess.Popen([sys.executable, "-u", str(self.root / "launcher/coop"), "host"], env=self.env, stdout=out, stderr=out)
             finally:
@@ -341,7 +341,7 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(host.wait(10), 0, self.output())
         # a doua pornire încarcă lumea; Ctrl+C salvează și el
         saved = self.events().count("saved")
-        host = self.host(signal.SIG_DFL)
+        host = self.host()
         self.assertTrue(any("campaign_coop.exe" in e and "--load-game" in e for e in self.events()))
         host.send_signal(signal.SIGINT)
         self.assertEqual(host.wait(20), 0, self.output())
