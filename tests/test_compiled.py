@@ -4,9 +4,10 @@ import os, re, unittest
 from pathlib import Path
 
 MODULE = Path(os.environ.get("COOP_TEST_DIR") or Path.home() / "Games/warband-omerf-test") / "game/Modules/CoopCampaign"
-# try_begin; eq, <global>, 1; gt, <uid>, 0; str_store_player_ip, 67, <player>; str_equals, 67, <text>; assign, <uid>, 2000000002; try_end
+# try_begin; eq, <global>, 1; gt, <uid>, 0; str_store_player_ip, 67, <player>; str_equals, 67, <text>;
+# str_store_player_username, 67, <player>, 1; str_equals, 67, <text>; assign, <uid>, 2000000002; try_end
 READ = re.compile(r"(?<= )441 2 (\d+) (\d+) ")
-CHECK = r"4 0 31 2 (\d+) 1 32 2 {0} 0 4230 2 67 {1} 4200 2 67 \d+ 2133 2 {0} 2000000002 3 0 "
+CHECK = r"4 0 31 2 (\d+) 1 32 2 {0} 0 4230 2 67 {1} 4200 2 67 \d+ 2350 3 67 {1} 1 4200 2 67 \d+ 2133 2 {0} 2000000002 3 0 "
 
 
 class Compiled(unittest.TestCase):

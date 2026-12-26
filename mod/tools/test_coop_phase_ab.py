@@ -13520,7 +13520,7 @@ class IdentityWorld(WarHost):
 
     def __init__(self, settings, campaign=True):
         WarHost.__init__(self, {}, campaign=campaign)
-        self.module_settings, self.ips, self.connected = settings, {}, []
+        self.module_settings, self.ips, self.names, self.connected = settings, {}, {}, []
 
     def run(self, name, *params):
         if name not in self.blocks and name in SCRIPTS:
@@ -13534,6 +13534,8 @@ class IdentityWorld(WarHost):
     def early_op(self, code, args, get, put):
         text = lambda arg: self.strings.get(arg, "") if not isinstance(arg, str) else arg.lstrip("@")
         if code == op.str_store_player_ip: self.strings[args[0]] = self.ips.get(get(args[1]), "")
+        elif code == op.str_store_player_username:
+            self.strings[args[0]] = self.names.get(get(args[1]), "") if args[2:] == (1,) else "name of the character"
         elif code == op.str_equals: return text(args[0]) == text(args[1])
         elif code == op.str_is_empty: return not text(args[0])
         elif code == op.str_clear: self.strings[args[0]] = ""
@@ -13545,9 +13547,9 @@ class IdentityWorld(WarHost):
         else: return None
         return True
 
-    def join(self, number, uid, ip):
+    def join(self, number, uid, ip, name="CoopTest2"):
         """OUTPUT: party (-1 = refused), new, reason of the refusal"""
-        self.players[number], self.ips[number] = (uid, -1, -1), ip
+        self.players[number], self.ips[number], self.names[number] = (uid, -1, -1), ip, name
         self.run("coop_find_party_for_player", number)
         if self.values[reg0] < 0: del self.players[number]
         return self.values[reg0], self.values[reg1], self.values[reg2]
@@ -13562,8 +13564,8 @@ class IdentityTests(unittest.TestCase):
             game = IdentityWorld(settings)
             self.assertEqual(0, game.switch(), settings)
             self.assertEqual([], game.logs)
-            self.assertEqual((self.party, 1), game.join(2, 500, "127.0.0.1")[:2])
-            self.assertEqual((-1, coop_kick_duplicate_uid), game.join(3, 500, "127.0.0.2")[::2])
+            self.assertEqual((self.party, 1), game.join(2, 500, "127.0.0.1", "Ana")[:2])
+            self.assertEqual((-1, coop_kick_duplicate_uid), game.join(3, 500, "127.0.0.1")[::2])
             self.assertEqual(500, game.parties[self.party, slot_party_coop_owner_uid])
             self.assertEqual(0, game.parties[self.party + 1, slot_party_coop_owner_uid])
 
@@ -13571,22 +13573,25 @@ class IdentityTests(unittest.TestCase):
         game = IdentityWorld({"@test_identity": "1"})
         self.assertEqual(1, game.switch())
         self.assertIn("TEST IDENTITY IS ON", game.logs[0])
-        self.assertEqual((self.party, 1), game.join(2, 500, "127.0.0.1")[:2])
-        self.assertEqual((self.party + 1, 1), game.join(3, 500, "127.0.0.2")[:2])
+        self.assertEqual((self.party, 1), game.join(2, 500, "127.0.0.1", "Ana")[:2])
+        self.assertEqual((self.party + 1, 1), game.join(3, 500, "127.0.0.1")[:2])
         self.assertEqual(coop_test_identity_uid, game.parties[self.party + 1, slot_party_coop_owner_uid])
-        self.assertEqual(-1, game.join(4, 500, "127.0.0.2")[0]) # nobody twice
+        self.assertEqual(-1, game.join(4, 500, "127.0.0.1")[0]) # nobody twice
         game.players.clear()
-        self.assertEqual((self.party + 1, 0), game.join(2, 500, "127.0.0.2")[:2]) # the other way round
-        self.assertEqual((self.party, 0), game.join(3, 500, "127.0.0.1")[:2])
+        self.assertEqual((self.party + 1, 0), game.join(2, 500, "127.0.0.1")[:2]) # the other way round
+        self.assertEqual((self.party, 0), game.join(3, 500, "127.0.0.1", "Ana")[:2])
 
     def test_on_nobody_from_another_computer_gets_it(self):
         game = IdentityWorld({"@test_identity": "1"}); game.switch()
-        self.assertEqual((self.party, 1), game.join(2, 500, "127.0.0.2")[:2])
+        self.assertEqual((self.party, 1), game.join(2, 500, "127.0.0.1")[:2])
         del game.players[2]
-        for number, ip in enumerate(("127.0.0.1", "10.147.17.5", "192.168.1.2", "127.0.0.20", "127.0.0.3", ""), 3):
+        for number, ip in enumerate(("127.0.0.2", "10.147.17.5", "192.168.1.2", "127.0.0.10", ""), 3):
             self.assertEqual((self.party + number - 2, 1), game.join(number, 600 + number, ip)[:2], ip)
             self.assertEqual(600 + number, game.parties[self.party + number - 2, slot_party_coop_owner_uid])
-        self.assertEqual((-1, coop_kick_invalid_player), game.join(20, 0, "127.0.0.2")[::2]) # no account, no test identity
+        for number, name in enumerate(("Ana", "CoopTest", "CoopTest22", ""), 10):
+            self.assertEqual((self.party + number - 4, 1), game.join(number, 600 + number, "127.0.0.1", name)[:2], name)
+            self.assertEqual(600 + number, game.parties[self.party + number - 4, slot_party_coop_owner_uid])
+        self.assertEqual((-1, coop_kick_invalid_player), game.join(20, 0, "127.0.0.1")[::2]) # no account, no test identity
 
     def test_a_saved_game_cannot_carry_it_to_a_normal_server(self):
         game = IdentityWorld({})
@@ -13604,7 +13609,8 @@ class IdentityTests(unittest.TestCase):
 
     def test_battle_server_knows_the_same_identity(self):
         game = IdentityWorld({"@test_identity": "1"}, campaign=False); game.switch()
-        game.players, game.ips = {2: (500, -1, -1), 3: (500, -1, -1)}, {2: "127.0.0.1", 3: "127.0.0.2"}
+        game.players, game.ips = {2: (500, -1, -1), 3: (500, -1, -1)}, {2: "127.0.0.1", 3: "127.0.0.1"}
+        game.names = {2: "Ana", 3: "CoopTest2"}
         read = parse_block(with_test_identity([(op.player_get_unique_id, reg1, 2), (op.player_get_unique_id, reg2, 3)]))[0]
         game.execute(read, {}, ())
         self.assertEqual((500, coop_test_identity_uid), (game.values[reg1], game.values[reg2]))

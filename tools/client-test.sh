@@ -2,7 +2,7 @@
 # client-test.sh : starts, stops and controls the TEST client only (own copy of the game, hidden screen, running Steam).
 #   start [debug] | stop | status | text | shot FILE.png | click X Y | move X Y | key HEX [TIMES] | type TEXT | where REGEX
 # The client number comes from COOP_CLIENT (1 or 2, default 1). Client 2 joins the Wine session of client 1, so it starts after
-# it and stops before it, and the server sees it as 127.0.0.2: it can enter only with `server-test.sh start --two`.
+# it and stops before it. Its profile is called CoopTest2: it can enter only with `server-test.sh start --two`.
 # Nothing here runs caller-supplied commands.
 . "$(dirname "$(readlink -f "$0")")/box.sh"
 N=${COOP_CLIENT:-1}; [[ $N =~ ^[12]$ ]] || { echo "bad COOP_CLIENT"; exit 2; }
@@ -19,7 +19,16 @@ case $1 in
     "$T/prepare.sh" || exit 1
     if [ $N = 1 ]; then [ -d "$P/pfx1" ] || cp -a --reflink=auto "$P/pfx" "$P/pfx1"
     else [ -n "$(coop_pids client1)" ] || die "start client 1 first"; fi
+    # The game allows one copy per Wine session (it looks for the name "WSE2 Mutex"); client 2 is a copy with another name there.
+    if [ $N = 2 ]; then E=$P/game/mb_warband_wse2_x64_coop5.exe; E2=${E%.exe}_c2.exe
+      [ "$E2" -nt "$E" ] || { LC_ALL=C sed 's/WSE2 Mutex/WSE2 Mute2/' "$E" >"$E2"; [ "$(cmp -l "$E" "$E2" | wc -l)" = 1 ] || { rm -f "$E2"; die "cannot prepare the second client"; }; }; fi
     C=$P/game/Modules/CoopCampaign/client; [ -f "$C/c$N.ini" ] || sed "s/client1_log/client${N}_log/" "$C/c1.ini" > "$C/c$N.ini"
+    # The game refuses two players with one profile name, and the test identity goes by the name. It reads the profile only when
+    # it starts, so each start first puts the profile of that client in place.
+    F="$P/pfx1/drive_c/users/steamuser/AppData/Roaming/Mount&Blade Warband WSE2/profiles.dat"; K=$P/client-profiles; mkdir -p "$K"
+    if [ -f "$F" ] || [ -f "$K/1.dat" ]; then [ -f "$K/1.dat" ] || cp "$F" "$K/1.dat"
+      [ -f "$K/2.dat" ] || python3 -c 'import sys; b=open(sys.argv[1],"rb").read(); sys.stdout.buffer.write(b[:12]+b"\x09\0\0\0CoopTest2"+b[16+b[12]:])' "$K/1.dat" >"$K/2.dat"
+      cp "$K/$N.dat" "$F"; elif [ $N = 2 ]; then die "client 1 has no profile yet"; fi
     if [ $N = 1 ]; then rm -rf "${R:?}"; else rm -f "$R"/tmp/{display,gamescope}$N "$SHOT"; fi; (coop_box $B client "$2") </dev/null >"$LOG" 2>&1 & disown
     for i in $(seq 50); do [ -s "$R/tmp/display$N" ] && break; sleep .2; done; [ -s "$R/tmp/display$N" ] || die "no hidden screen, see $LOG"
     echo "client $N started on $(cat "$R/tmp/display$N"), log $LOG";;

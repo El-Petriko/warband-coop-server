@@ -30,11 +30,11 @@ create() { local i banner= w; for w in 'Male veteran' 'veteran apprentice' 'appr
   for ((i=0; i<25; i++)); do if [ -n "$(c $1 where 'awarded|honour|carry')" ]; then banner=1; c $1 click 300 300 >/dev/null
     elif [ -n "$banner" ] && [ -n "$(c $1 where 'March|Not|Inventor|Charact|Repor')" ]; then return; fi; sleep .3; done
   fail "client $1: banner screen not seen or not closed (seen=${banner:-0})"; }
-# sample : waits for the next 15 s report of both players; sets IP, PARTY, X and Y, each by client number
-sample() { local n re name; for n in 1 2; do name=NAME$n; re="-> #[0-9]+ ${!name} \[ip=([0-9.]+)\].*parti=#([0-9]+) konum=\((-?[0-9]+),(-?[0-9]+)\)"
+# sample : waits for the next 15 s report of both players; sets PARTY, X and Y, each by client number
+sample() { local n re name; for n in 1 2; do name=NAME$n; re="-> #[0-9]+ ${!name} \[ip=127\.0\.0\.1\].*parti=#([0-9]+) konum=\((-?[0-9]+),(-?[0-9]+)\)"
     [ $n = 1 ] && { has 25 "$re" $(($(grep -cE -- "$re" "$L")+1)) || fail "no report of $NAME1"; sleep .5; }
     [[ $(grep -E -- "$re" "$L" | tail -1) =~ $re ]] || fail "no report of ${!name}"
-    IP[$n]=${BASH_REMATCH[1]} PARTY[$n]=${BASH_REMATCH[2]} X[$n]=${BASH_REMATCH[3]} Y[$n]=${BASH_REMATCH[4]}; done; }
+    PARTY[$n]=${BASH_REMATCH[1]} X[$n]=${BASH_REMATCH[2]} Y[$n]=${BASH_REMATCH[3]}; done; }
 far() { local dx=$((X[$1] - ($2))) dy=$((Y[$1] - ($3))); [ $((dx*dx+dy*dy)) -ge 4 ]; }
 
 $S start --two || exit 1
@@ -49,7 +49,6 @@ grep -q 'AYRILDI' "$L" && fail "client 1 left when client 2 came"
 
 sample; p1=${PARTY[1]} p2=${PARTY[2]} x1=${X[1]} y1=${Y[1]} x2=${X[2]} y2=${Y[2]}
 [ "$p1" != "$p2" ] || fail "both have party #$p1"
-[ "${IP[1]} ${IP[2]}" = "127.0.0.1 127.0.0.2" ] || fail "addresses ${IP[*]}"
 say "two players at once: party #$p1 at $x1,$y1 and party #$p2 at $x2,$y2"
 for xy in '60 600' '960 600' '60 120' '960 120'; do
   for i in 1 2 3 4; do c 2 click $xy >/dev/null; sleep 3; done; sample; far 2 $x2 $y2 && break

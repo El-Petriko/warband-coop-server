@@ -2,15 +2,16 @@
 # Warband Co-op Campaign - server address and test identity (L3)
 #
 # Two test clients on one Steam account have the same unique id, and the server refuses the second one.
-# With test_identity=1 in [Coop] of a SERVER ini, the client that arrives from 127.0.0.2 gets a fixed id of its own.
-# Only a program on the server's own computer can have that address, so nobody can use it from outside,
-# not even on a server that has it switched on. No client setting or message takes part in the decision.
+# With test_identity=1 in [Coop] of a SERVER ini, the client that arrives from 127.0.0.1 with the profile name CoopTest2
+# gets a fixed id of its own. Only a program on the server's own computer can have that address, so nobody can use it
+# from outside, not even on a server that has it switched on. The name alone gives nothing.
 #
 # Works with Python 2.7 (Module System) and Python 3.
 from header_common import *
 from header_operations import *
 
-coop_test_identity_ip = "@127.0.0.2"
+coop_test_identity_ip = "@127.0.0.1"
+coop_test_identity_name = "@CoopTest2"
 coop_test_identity_uid = 2000000002 # far above real ids, fits in 32 bits
 
 # Every start and every load must run this: a saved game keeps global variables, and the setting may be gone since.
@@ -42,6 +43,8 @@ def with_test_identity(block):
           (gt, uid, 0),
           (str_store_player_ip, s67, player),
           (str_equals, s67, coop_test_identity_ip),
+          (str_store_player_username, s67, player, 1), # 1 = the real one, not the name of the character
+          (str_equals, s67, coop_test_identity_name),
           (assign, uid, coop_test_identity_uid),
         (try_end),
       ]

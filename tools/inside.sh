@@ -15,8 +15,8 @@ case $1 in
   _client) save_screen; ls -t $XDG_RUNTIME_DIR | grep -E '^gamescope-[0-9]+$' | head -1 > /tmp/gamescope$N
     [ "$2" = debug ] && export WINEDEBUG=err+all,fixme-all,+loaddll,warn+module,+process
     export WINEDLLOVERRIDES="mscoree,mshtml=;d3d9=n;d3dx9_43=n;d3dcompiler_43=n"
-    desk=(); [ $N = 1 ] || { desk=(explorer "/desktop=c$N,1024x768"); export LD_PRELOAD=$P/tmp/bin/second_ip.so; }
-    $W "${desk[@]}" 'c:\windows\system32\steam.exe' "$P/game/mb_warband_wse2_x64_coop5.exe" --config-path "Modules\\CoopCampaign\\client\\c$N.ini" \
+    desk=(); exe=mb_warband_wse2_x64_coop5; [ $N = 1 ] || { exe=${exe}_c$N; desk=(explorer "/desktop=c$N,1024x768"); }
+    $W "${desk[@]}" 'c:\windows\system32\steam.exe' "$P/game/$exe.exe" --config-path "Modules\\CoopCampaign\\client\\c$N.ini" \
       --module CoopCampaign --no-intro --address 127.0.0.1 --campaign; echo "EXIT $?";;
   input) use_screen; shift; export WINEDLLOVERRIDES= COOP_DESKTOP=c$N; [ $N = 1 ] && COOP_DESKTOP=Default; $W "$P/tmp/bin/inp.exe" 'Mount&Blade Warband WSE2' "$@";;
   shot) export GAMESCOPE_WAYLAND_DISPLAY=$(cat /tmp/gamescope$N); s=/tmp/shot$N.png; rm -f $s; gamescopectl screenshot $s >/dev/null 2>&1
