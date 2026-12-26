@@ -15,9 +15,12 @@ class BattleCheck(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup); self.dir = Path(tmp.name)
         # row 0 = first player, row 1 = looters, row 2 = second player until he crashed, row 3 = the same after he rode back
-        res = {"battle id": 5, "winner": 0, "num parties": 4, "p1 id": 655, "p1 uid": 0, "p1 n": 1}
+        res = {"battle id": 5, "winner": 0, "num parties": 4, "p1 id": 655, "p1 n": 1}
+        parts = {"battle id": 5}
         for row, party, dead, wnd, wd in ((0, "240", 1, 2, 0), (2, "241", 9, 9, 2), (3, "241", 3, 0, 0)):
-            res |= {f"p{row} id": party, f"p{row} uid": UID[party], f"p{row} n": 1, f"p{row} wd": wd, f"p{row} s0 t": 7, f"p{row} s0 dead": dead, f"p{row} s0 wnd": wnd}
+            res |= {f"p{row} id": party, f"p{row} n": 1, f"p{row} wd": wd, f"p{row} s0 t": 7, f"p{row} s0 dead": dead, f"p{row} s0 wnd": wnd}
+            parts |= {f"p{row} id": party, f"p{row} uid": UID[party]}
+        self.write("coop battle 0.ini", parts)
         self.write("coop battle 0 g3 res.ini", res)
         self.write("coop battle 0 g3 w2.ini", {"battle id": 5, "p2 id": 241, "p2 n": 1, "p2 s0 t": 7, "p2 s0 dead": 2, "p2 s0 wnd": 1})
         self.write("coop pb 11.ini", {"bid": 5, "gold": 60, "pct": 70, "lt n": 4})

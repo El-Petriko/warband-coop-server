@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Checks one battle of two players against the files of the battle server.
 battle_check.py FOLDER BATTLE PARTY BEFORE AFTER FINAL WITHDRAWN : BEFORE and AFTER are lines "TEST TRUPA" of that party, FINAL is the line
-of the result of this battle or "", WITHDRAWN the line "SAVASTAN AYRILDI" or "". FOLDER has copies of "coop battle * res.ini", "* w<row>.ini" and
-"coop pb <uid>.ini". Prints "<dead> <wounded> <gold> <share> <things>"; exit 1 with the reason if something does not fit."""
+of the result of this battle or "", WITHDRAWN the line "SAVASTAN AYRILDI" or "". FOLDER has copies of "coop battle <slot>.ini" (who takes part), "coop battle * res.ini",
+"* w<row>.ini" and "coop pb <uid>.ini". Prints "<dead> <wounded> <gold> <share> <things>"; exit 1 with the reason if something does not fit."""
 import re, sys
 from pathlib import Path
 
@@ -33,11 +33,13 @@ def check(folder, battle, party, before, after, final, withdrawn):
     want = dict(before["men"])
     def lose(stacks):
         for troop, fell, _ in stacks: want[troop] = want.get(troop, 0) - fell
+    parts = next((d for d in map(read, folder.glob("coop battle ?.ini")) if d.get("battle id") == battle), {})
     rows = [i for i in range(int(result["num parties"])) if result.get(f"p{i} id") == party]
     if not rows: raise ValueError(f"party {party} is not in battle {battle}")
     left = 0
     for i in rows:
-        uid = result[f"p{i} uid"]
+        if parts.get(f"p{i} id") != party: raise ValueError(f"row {i} is another party in the list of the battle")
+        uid = parts[f"p{i} uid"]
         if result.get(f"p{i} wd", "0") == "0":
             if stayed: raise ValueError("the party counts twice in the result")
             stayed = True
