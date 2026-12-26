@@ -1,7 +1,15 @@
-# L3: doi jucători, partea fără joc
+# L3: doi jucători
 
-Data: 2026-12-26. Ramura `l3-identitate`. **Stare: codul și testele de logică sunt gata; nimic din L3 nu a rulat încă în joc.**
-`tests/e2e_two.sh` e scris și **nerulat**.
+Data: 2026-12-26. Ramura `l3-identitate`. **Stare: gata. `tests/e2e_two.sh` a trecut în joc de două ori la rând (~4,5 minute fiecare).**
+
+## Aflat în joc
+- **Motorul acceptă doi clienți pe același cont**, pe `127.0.0.1`. Refuză altceva, cu mesaj pe ecranul clientului și nimic în jurnalul serverului:
+  - `Your profile name is used by another player.`: două profiluri cu același nume. De aceea clientul 2 are profilul `CoopTest2`. **Valabil și pentru oameni: prietenul trebuie să aibă alt nume de profil.**
+  - `Incorrect authorization key.`: un client cu adresa falsă `127.0.0.2`. Prima variantă a identității de test (după adresă) a căzut aici și a fost înlocuită.
+- Un client normal, venit de la adresa de rețea a calculatorului (192.168.x.x), intră: prima conectare prin altă adresă decât `127.0.0.1` merge. De la alt calculator e neîncercat.
+- Jocul pornește o singură dată pe sesiune Wine (caută numele „WSE2 Mutex”). Clientul 2 e o copie a executabilului de probă, cu un octet schimbat în acel nume.
+- `server_add_message_to_log` nu se vede în jurnalul campaniei; `script_coop_server_log` da.
+- `sStoragePath` din WSE2 nu mută fișierul de profil.
 
 ## Ce s-a schimbat
 
@@ -12,9 +20,9 @@ Data: 2026-12-26. Ramura `l3-identitate`. **Stare: codul și testele de logică 
 
 ### Identitatea de test
 - Codul e în `mod/module_system/module_coop_identity.py`. Se pornește doar cu `test_identity=1` la `[Coop]`, în configurația **serverului** (campanie și fiecare server de luptă).
-- Când e pornită, jucătorul care vine de la `127.0.0.2` primește numărul fix `2000000002` în locul celui de cont. Toți ceilalți îl păstrează pe al lor.
-- **De ce adresa și nu numele sau o setare a clientului:** clientul nu poate cere nimic. Adresa `127.0.0.2` o poate avea doar un program de pe calculatorul serverului,
-  deci cineva din afară nu o poate folosi nici dacă setarea rămâne pornită din greșeală. În plus, serverul o știe din prima clipă, și pe hartă, și în luptă.
+- Când e pornită, jucătorul care vine de la `127.0.0.1` **și** are numele de profil `CoopTest2` primește numărul fix `2000000002` în locul celui de cont. Ceilalți îl păstrează pe al lor.
+- Adresa `127.0.0.1` o are doar un program de pe calculatorul serverului, deci cineva din afară nu o poate folosi nici dacă setarea rămâne pornită din greșeală. Numele singur nu dă nimic.
+- Cât e pornită, modulul nu mai redenumește jucătorii după personaj (`coop_player_named`): motorul ține un singur nume pe cont, deci al doilea ar apărea cu numele primului.
 - Setarea se recitește la lume nouă, la încărcarea unei salvări și la pornirea luptei, deci o salvare făcută la probă nu o duce pe un server normal.
 - Lansatorul rescrie configurațiile din șabloane, care nu conțin setarea: acolo rămâne oprită.
 - Verificarea e pusă de compilator (`process_operations.py`) după fiecare `player_get_unique_id`, ca să nu poată fi uitat vreun loc.
@@ -25,45 +33,32 @@ Data: 2026-12-26. Ramura `l3-identitate`. **Stare: codul și testele de logică 
 Nu există `pfx2`. Clientul 2 intră în **aceeași sesiune Wine și același prefix, `pfx1`**, deci cheia nu e nici copiată, nici citită de noi.
 - `COOP_CLIENT=2 tools/client-test.sh start`, după clientul 1; se oprește înaintea lui (unealta refuză altă ordine, fiindcă sesiunea Wine e a clientului 1).
 - Are ecranul lui `gamescope` și un „desktop” Wine propriu, ca fiecare click să ajungă la clientul potrivit (`COOP_DESKTOP` în `tools/inp.cs`).
-- `tools/second_ip.c`, încărcat doar în clientul 2, face ca pachetele lui UDP spre 127.x.x.x să plece de la `127.0.0.2`.
+- La fiecare pornire, unealta pune în `pfx1` fișierul de profil al clientului respectiv (`client-profiles/1.dat` și `2.dat` în folderul de probă); jocul îl citește doar la pornire.
 - `tools/server-test.sh start --two` pornește identitatea de test; o pornire simplă o șterge din toate configurațiile.
 - `coop_pids` caută acum după folderul de probă și numele cutiei (`COOP_ID`), nu doar după nume: două copii de probă nu își mai opresc una alteia procesele.
   Procesele pornite cu uneltele vechi nu sunt văzute de cele noi: opriți-le cu uneltele cu care au fost pornite.
 
+## Dovedit în joc
+- `tests/e2e_map.sh`: trece, pe lumea a doua. Pe prima au atacat tâlharii, iar reluarea automată a mers (prima ei folosire).
+- `tests/e2e_two.sh`, două treceri la rând: doi clienți deodată, două personaje, trupele #240 și #241; se mișcă doar cel comandat; al doilea iese și revine la trupa lui, primul rămâne conectat.
+- Același test, pe un server pornit normal: al doilea client e dat afară cu `sebep=4` (cont dublu). Deci identitatea de test e oprită implicit.
+
 ## Verificat fără joc
-- Modulul se compilează într-un folder temporar (`COOP_TEST_DIR`), cu `tools/build-mod.sh` neschimbat.
-- `tests/run_all.sh --no-e2e` (opțiune nouă): cele 571 de teste vechi, 6 teste noi (`IdentityTests`), 2 pe modulul compilat (`tests/test_compiled.py`) și cele 11 ale lansatorului.
-- Cinci defecte puse intenționat (fără verificarea adresei, fără setare, fără resetare, cont lipsă acceptat, fără adresa implicită) pică testele.
-- Uneltele de client, sub Proton, cu **o fereastră de înlocuire** în locul jocului: două ferestre deodată într-un prefix temporar, adresele `127.0.0.1` și `127.0.0.2`
-  văzute de un server mic, clickuri, taste și capturi separate, clientul 2 oprit și repornit fără să-l atingă pe primul.
-- `e2e_two.sh`: sintaxa și citirea liniilor din jurnal, pe linii de forma celor adevărate.
+- `tests/run_all.sh --no-e2e` iese cu 0: cele 571 de teste vechi, 7 noi (`IdentityTests`), 2 pe modulul compilat (`tests/test_compiled.py`), 11 ale lansatorului.
+- Înainte de proba în joc, cinci defecte puse intenționat în prima variantă au picat testele; pe varianta după nume nu am repetat proba.
 
-## Proba în joc, pași exacți
-Condiții: L2c a terminat, Steam e pornit, nu rulează niciun client sau server de probă. Din rădăcina copiei care conține această ramură:
-
-1. `tools/build-mod.sh` (~1–2 minute; scrie în `~/Games/warband-omerf-test`). Trebuie să apară `BUILD_OK`.
-2. `python3 tests/test_compiled.py`: confirmă că în copia de probă e modulul nou.
-3. `bash tests/e2e_map.sh`: drumul cu un singur client trebuie să meargă ca înainte (s-au schimbat `box.sh`, `inside.sh`, `inp.cs`).
-4. `bash tests/e2e_two.sh` (~5 minute, estimat). Trebuie să se termine cu `PASS`. La eșec: `logs/e2e_two-fail1.txt`, `-fail2.txt` și `logs/client2.log`.
-5. Dacă trece, încă o dată, apoi `tests/run_all.sh` întreg.
-
-### Dacă pică
-| Ce se vede | Ce înseamnă | Ce urmează |
-|---|---|---|
-| clientul 2 nu deschide fereastra | jocul sau `steam.exe` din Proton refuză a doua pornire în aceeași sesiune | `COOP_CLIENT=2 tools/client-test.sh start debug`, apoi `logs/client2.log` |
-| fereastra cu cheia serială la clientul 2 | nu ar trebui, prefixul e același | stop; e nevoie de El-Petriko |
-| clientul 2 e la meniu, fără `KATILDI` și fără `cikariliyor` | motorul refuză al doilea client cu același cont, înainte de modul | varianta din plan: un client și un jucător simulat; proba cu doi oameni la final |
-| `sebep=4` cu `--two` | serverul nu vede `127.0.0.2` | linia `[ip=…]` din jurnal; `logs/client2.log` pentru `LD_PRELOAD` |
-| se mișcă personajul greșit | jocul citește tastele altfel decât fereastra de înlocuire | de verificat `COOP_DESKTOP` |
+## Cum se rulează
+`tools/build-mod.sh`, apoi `bash tests/e2e_two.sh`, cu Steam pornit. La eșec: `logs/e2e_two-fail1.*`, `-fail2.*` și `logs/client2.log`.
 
 ## Nedovedit
-- Dacă motorul WSE2 acceptă doi clienți cu același cont, chiar dacă modulul îi acceptă.
-- Dacă jocul (și `steam.exe` din Proton) pornește de două ori în aceeași sesiune Wine și primește clickuri în al doilea desktop.
-- Dacă `str_store_player_ip` mai întoarce adresa la **ieșirea** jucătorului. Dacă nu, plecarea clientului 2 spre luptă ar fi tratată ca o ieșire obișnuită; de urmărit la L5.
-- Dacă memoria (13 GB, din care jocul ia partea lui) ajunge pentru doi clienți și trei servere.
-- `server_address` cu o adresă adevărată, alta decât 127.0.0.1: se vede abia la L7.
+- Doi jucători în aceeași luptă și identitatea de test pe serverul de luptă (L5). De urmărit: serverul mai știe numele și adresa clientului când acesta **iese** spre luptă?
+- În luptă, `coop_btl_players_named` încă leagă numele de cont, deci cu identitatea de test al doilea poate apărea cu numele primului. Doar afișare, din cod.
+- `server_address` folosit de modul la plecarea în luptă și la întoarcere, cu altă adresă decât `127.0.0.1`: doar teste de logică.
+- Conectarea de la alt calculator, cu alt cont: abia la L7.
 
 ## Pentru sesiunea principală
+- La unire: opriți întâi ce a fost pornit cu uneltele vechi; `coop_pids` caută acum după `COOP_ID`.
+- Pentru ghid (L7): cei doi jucători au nevoie de nume de profil diferite, altfel al doilea e refuzat de motor.
 - `launcher/coop:244` și `docs/l4-lansator.md` spun încă „modulul nu o citește”: de corectat la unire (nu am atins `launcher/`).
 - Porniți `tests/run_all.sh` în prim-plan, nu cu `&`: altfel bash ignoră SIGINT și pică un test al lansatorului (văzut o dată; în prim-plan trec toate).
 - `tests/run_all.sh` ia singur orice `e2e_*.sh`, deci după unire va rula și `e2e_two.sh`.
