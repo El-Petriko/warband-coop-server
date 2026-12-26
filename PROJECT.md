@@ -124,7 +124,7 @@ cheia o introduce doar El-Petriko. Orice descărcare nouă se cere separat.
 - **Pe `main`-ul final** au rulat, tot prin decizia lui, doar testele fără joc, `e2e_battle.sh` și `e2e_battle_two.sh`: toate au trecut (16:02). `run_all.sh` nu a rulat până la capăt.
   Celelalte patru probe au trecut pe ramuri, nu și pe `main`-ul final; de atunci s-au schimbat ~15 rânduri în `mod/` (jurnalul pauzelor, drumuri liniștite, oprite implicit).
 - **Limită cunoscută:** memoria clienților crește cu ~50 MB la fiecare luptă și nu s-a oprit în 55 de minute. Cauza nu e căutată; repornirea clientului ar trebui să o elibereze.
-- **Instalat (18:55):** pachetul din `c34f979a`, în `~/Games/warband-coop`. Prima pornire adevărată (16:09) a picat: jocul și serverele aveau același prefix Wine,
+- **Instalat (19:37):** pachetul din `1d903506`, în `~/Games/warband-coop`. Prima pornire adevărată (16:09) a picat: jocul și serverele aveau același prefix Wine,
   legat de ecranul invizibil. Acum jocul are `pfx-client` (cheia, profilul), iar serverele `pfx` (lumea). Confirmat în joc la 16:19: profil, cheie, personaj, hartă, arenă, oraș.
 - Jocul de probă: `~/Games/warband-omerf-test`. Copiile git ale lucrărilor: `~/Projects/warband-coop-wt/`. Probele și jocul adevărat nu merg deodată.
 - Cheia serială din prefixul de probă e scrisă de El-Petriko; nu se citește și nu se copiază.
@@ -138,7 +138,7 @@ El-Petriko nu are deocamdată un prieten cu care să testeze (2026-12-26): se î
    - [ ] închide jocul în mijlocul luptei; `coop stop`, `coop host`: unde revine și ce s-a păstrat
    - [ ] `coop stop`, apoi iar `coop host`: aur, trupă și poziție la fel
    - [ ] o oră de joc normal: ce e urât, neclar sau lipsește; atacuri pe drum; dacă jocul se îngreunează (memoria)
-   - **L10, harta lumii: încercat: mersul e lin.** Mersul lin (`docs/l10a-mersul.md`), ceasul și întâlnirile (`docs/l10b-timp-intalniri.md`). **Starea la zi și copiii în lucru: `docs/l10f-proba-3.md`.** A doua probă: `docs/l10c-proba-2.md`. Reparate în `c34f979a`, „mai bine”: camera, dialogurile (`docs/l10d-intalniri.md`), direcția (`docs/l10e-directia.md`). Ostilii care nu atacă: doar jurnal (`DUSMAN YAKIN`). De decis: celelalte locuri care citesc greșit clicul (finalul `l10d`).
+   - **L10, harta lumii: încercat: mersul e lin.** Mersul lin (`docs/l10a-mersul.md`), ceasul și întâlnirile (`docs/l10b-timp-intalniri.md`). **Starea la zi: `STATE.md`.** A doua probă: `docs/l10c-proba-2.md`. Reparate în `c34f979a`, „mai bine”: camera, dialogurile (`docs/l10d-intalniri.md`), direcția (`docs/l10e-directia.md`). Ostilii care nu atacă: doar jurnal (`DUSMAN YAKIN`). De decis: celelalte locuri care citesc greșit clicul (finalul `l10d`).
      Umbre fixe, de probă: `bMapSunMoves=false` în ambele `rgl_config.ini` ale clientului (cel din modul și cel din Documents); înapoi = `true`. Dacă nu plac: umbre refăcute mai des, din executabil, după ce se măsoară costul. Restul testelor așteaptă harta. Fapte și ce e pus deoparte: `docs/l10-harta-lumii.md`.
 2. **Claude:** citește jurnalele din `~/Games/warband-coop/logs/` și `game/Logs/`, repară ce iese, câte un test pentru fiecare defect; pachet nou, reinstalat cu `./instaleaza` (lumea rămâne).
 3. **Când apare un prieten:** regula ufw (`docs/ghid.md`, pasul 4), pachetul trimis lui, lista „Ce testează El-Petriko la final”.
