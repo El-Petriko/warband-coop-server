@@ -1,6 +1,7 @@
 # L6: salvarea sigură
 
-Stare la 2026-12-26: gata pentru un jucător, testat cu procese false **și cu jocul adevărat**: `tests/e2e_save.sh` a trecut de două ori la rând. Cu doi jucători: neîncercat.
+Stare la 2026-12-26: gata pentru un jucător, testat cu procese false **și cu jocul adevărat**: `tests/e2e_save.sh`, în forma cu un jucător, a trecut de două ori la rând.
+**Cu doi jucători: testul e scris (ramura `l6-doi`), neîncercat în joc.**
 
 ## Ce face lansatorul
 
@@ -64,18 +65,37 @@ doar dacă SIGINT nu e ignorat la pornire. Deci `coop host` pornit așa nu vedea
 bash tests/e2e_save.sh
 ```
 
-Durează ~5 minute (prima dată ~7, cu copierea jocului și compilarea). Condiții: Steam pornit, nicio altă probă, UDP 7240–7247 libere, iar clientul de probă compilat
-din aceeași sursă a modulului ca această copie git (altfel testul refuză; se compilează cu `tools/build-mod.sh`). `COOP_E2E_SETUP_ONLY=1` face doar pregătirea.
-Clientul folosește prefixul de probă existent (`pfx1`); serverele au prefixul lor, fără cheie. Cheia serială nu se citește și nu se copiază.
+Estimat ~10 minute (nemăsurat; prima dată mai mult, cu copierea jocului și compilarea). Pentru dovadă se rulează de două ori la rând.
+Condiții: Steam pornit, nicio altă probă, UDP 7240–7247 libere, iar clientul de probă compilat din aceeași sursă a modulului ca această copie git
+(altfel testul refuză; se compilează cu `tools/build-mod.sh`). `COOP_E2E_SETUP_ONLY=1` face doar pregătirea.
+Clienții folosesc prefixul de probă existent (`pfx1`); serverele au prefixul lor, fără cheie. Cheia serială nu se citește și nu se copiază.
 
-Ce face: serverele pornite de lansator, un client din cutia de probă, personaj cu oameni și aur, așteaptă o copie, trupa pleacă mai departe, `kill -KILL` pe
-serverul de campanie. Cere aurul, oamenii și locul **din salvare**, nu din momentul căderii. Apoi oprire forțată, salvare trunchiată și aceleași cerințe.
-La sfârșit, o oprire obișnuită, cu salvare.
+Ce face:
+1. Lansatorul pornește serverele, cu identitatea de test. Doi clienți fac două personaje: al doilea are oamenii antrenați și cu 10000 de dinari mai mult,
+   iar trupa lui pleacă din loc. Dacă trupele, aurul sau oamenii celor doi nu diferă, testul se oprește: o încurcătură nu s-ar vedea.
+2. Așteaptă o copie făcută cât ambele trupe stau pe loc, apoi clientul 2 pleacă mai departe. `kill -KILL` pe serverul de campanie.
+   Lansatorul repune lumea; amândoi reintră și fiecare trebuie să aibă trupa, aurul, oamenii și locul lui **din salvare**, nu din momentul căderii.
+3. Încă o copie, încă un drum, oprire forțată, salvare trunchiată și aceleași cerințe. La sfârșit, o oprire obișnuită, cu salvare.
 
-Folderul ei e `~/Games/warband-coop-e2e-save` (se schimbă cu `COOP_SAVE_TEST_DIR`). La eșec: `host.out`, `fail.png` sau `fail.txt` de acolo și
-`work/game/Logs/coop_campaign_server.log`. Dacă trupa e atacată pe drum, testul ia singur o lume nouă, cel mult 4; nu și după ce a început verificarea stării.
+Folderul ei e `~/Games/warband-coop-e2e-save` (se schimbă cu `COOP_SAVE_TEST_DIR`). La eșec: `host.out`, `fail1.*` și `fail2.*` de acolo și
+`work/game/Logs/coop_campaign_server.log`. Dacă o trupă e atacată pe drum, testul ia singur o lume nouă, cel mult 4. Un atac chiar cât se verifică
+starea revenită rămâne eșec; se citește jurnalul și se rulează din nou.
 
-### Rezultate, 2026-12-26
+### Schimbat pentru doi jucători
+- Același test, nu unul nou. Pașii de creare și de citire a ecranului sunt cei din `tests/e2e_battle_two.sh`.
+- Drum după salvare și înainte de oprirea forțată; înainte era doar la prima cădere.
+- O salvare făcută de joc chiar înainte de cădere se vede acum și din jurnal, nu doar din copii, care apar cu până la 2 secunde mai târziu.
+- La oprirea forțată cad întâi serverele, apoi clienții: jocul salvează când pleacă un jucător.
+
+### Verificat fără joc (2026-12-26)
+- `bash -n`, pregătirea (`COOP_E2E_SETUP_ONLY=1`) și `tests/run_all.sh --no-e2e`, toate în foldere temporare: trec.
+- Tot testul, pe un server și clienți falși (unelte de unică folosință, necomise): trece; pică la fiecare defect pus intenționat după revenire: aur schimbat
+  între jucători, oameni schimbați, trupe schimbate, loc greșit, jucător lipsă, personaj creat din nou.
+
+### Neîncercat
+- Jocul adevărat cu doi jucători. Cel mai nesigur pas: clicul pe „+10000 denars” din meniul de test, găsit după textul citit de pe ecran.
+
+### Rezultate cu un jucător, 2026-12-26 (forma dinainte a testului)
 
 | Trecerea | În salvare | La cădere | După cădere | După salvarea trunchiată |
 |---|---|---|---|---|
@@ -97,6 +117,6 @@ De știut:
 - În trecerile 2, 4 și 5 (la prima mesajul nu s-a păstrat) salvarea trunchiată a fost respinsă pentru că jurnalul nu o confirma, nu pentru mărime. Regula mărimii e verificată doar cu procese false.
 
 ### Nedovedit
-- Doi jucători: după L5, cu al doilea client (`COOP_CLIENT=2`).
+- Doi jucători: vezi „Neîncercat”.
 - Clientul pornit de lansator (testul îl folosește pe cel din cutia de probă), deci și repornirea lui după o cădere.
 - Căderea în timpul unei lupte; limita de 3 reporniri și salvarea la 5 minute cu serverul adevărat (în probă, jocul salva singur în fiecare minut).
