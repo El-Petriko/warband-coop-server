@@ -591,7 +591,7 @@ _meet = [
   ("coop_meet_watch", [
     (store_script_param, ":player", 1), (store_script_param, ":pp", 2),
     (store_application_time, ":now"),
-    (get_party_ai_object, ":goal", ":pp"),
+    (get_party_ai_current_object, ":goal", ":pp"), # L10d: his click, see coop_rides_at
     (try_begin),
       (this_or_next|le, ":goal", 0), (is_between, ":goal", centers_begin, centers_end), (assign, ":goal", 0),
     (else_try),
@@ -604,8 +604,21 @@ _meet = [
       (player_set_slot, ":player", slot_player_coop_meet_goal, ":goal"), (player_set_slot, ":player", slot_player_coop_meet_ms, ":now"),
       (player_set_slot, ":player", slot_player_coop_meet_near, 0), (player_set_slot, ":player", slot_player_coop_meet_why, 0),
     (try_end),
+    # The click stays when he has arrived. While he stands he goes to nobody: the time counts from when he sets out (again).
+    (set_fixed_point_multiplier, 1000),
+    (party_get_position, pos61, ":pp"), (position_get_x, ":x", pos61), (position_get_y, ":y", pos61),
+    (set_fixed_point_multiplier, 100),
+    (assign, ":rides", 1),
     (try_begin),
-      (gt, ":goal", 0),
+      (player_slot_eq, ":player", slot_player_coop_meet_x, ":x"), (player_slot_eq, ":player", slot_player_coop_meet_y, ":y"),
+      (assign, ":rides", 0),
+      (player_set_slot, ":player", slot_player_coop_meet_ms, ":now"),
+      (player_set_slot, ":player", slot_player_coop_meet_near, 0), (player_set_slot, ":player", slot_player_coop_meet_why, 0),
+    (try_end),
+    (party_set_slot, ":pp", slot_party_coop_rides, ":rides"),
+    (player_set_slot, ":player", slot_player_coop_meet_x, ":x"), (player_set_slot, ":player", slot_player_coop_meet_y, ":y"),
+    (try_begin),
+      (gt, ":goal", 0), (eq, ":rides", 1),
       (store_distance_to_party_from_party, ":distance", ":pp", ":goal"), (le, ":distance", 1),
       (try_begin), (player_slot_eq, ":player", slot_player_coop_meet_near, 0), (player_set_slot, ":player", slot_player_coop_meet_near, ":now"), (try_end),
       (neg|party_slot_eq, ":pp", slot_party_coop_interact_with, ":goal"), # they talk already
