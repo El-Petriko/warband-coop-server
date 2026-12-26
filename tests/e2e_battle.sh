@@ -81,7 +81,8 @@ for ((id=1; id<=4; id++)); do
   [ "$(grep -c "TEST TRUPA: .* id=#$id " "$L")" = 1 ] || fail "result of battle $id not applied exactly once"
   parse "$(grep "TEST TRUPA: .* id=#$id " "$L")"
   # every stack must be what it was, less the dead in the result file, plus its wounded; the leader is left out
-  python3 - "$units" "$UNITS" "$id" "$W"/*.ini <<'PY' || fail "party is not what the result says: $units, then $UNITS"
+  # only the result: the commit file next to it has the same battle and winner, but no troops
+  python3 - "$units" "$UNITS" "$id" "$W"/*" res.ini" <<'PY' || fail "party is not what the result says: $units, then $UNITS"
 import re, sys
 def party(s): return {int(t): (int(n), int(w)) for t, n, w in re.findall(r"(\d+):(\d+)/(\d+)", s.split(None, 1)[1])}
 for f in sys.argv[4:]:
