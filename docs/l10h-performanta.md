@@ -135,3 +135,21 @@ Un proces al jocului pornit fără lansator nu e găsit singur; pentru el exist�
 
 **Probat fără joc:** un proces care lucrează jumătate din timp a ieșit cu 50%, iar memoria lui, crescută cu 100 MB, de la 212 la 312 MB. A doua probă: un proces cu variabila lansatorului a fost găsit și
 numit `lupta_2`, iar măsurarea s-a oprit singură când s-a închis. **Neîncercat pe joc:** numele proceselor Wine și costul scriptului când sunt sute de fire.
+
+## Ținta: să se simtă ca vanilla
+
+Cerut de El-Petriko, 2026-12-26: nu 1 la 1, dar același feeling. Deci se compară aceiași pași în jocul original și în coop, cu MangoHud (cadru cu cadru) în ambele și
+`perf_watch.py` la coop. **Neîncercat:** MangoHud pe clientul coop.
+
+Setări citite: ambele rulează în fereastră, cu VSync, pe un ecran de 60 Hz. Limita e 60 de cadre la vanilla și 90 la coop; cu VSync, tot 60.
+De lămurit: coop desenează la 1024x787, deși `client/rgl_config.ini` cere 1600x900. Cât desenează vanilla nu se știe; MangoHud arată.
+
+| Ce se simte | Vanilla | Coop, știut până acum |
+|---|---|---|
+| Lumea stă la o salvare | de măsurat | 167 ms în medie, inclusiv în mers |
+| De la clic la mers | același cadru (presupus) | ~73 ms (simulat) |
+| Intrarea în luptă | de măsurat | ~3 s până la prima imagine; întoarcerea ~6–8 s |
+| Cadre în luptă | de măsurat | 60 pe secundă, cel mult 25 ms, în lupte mici |
+| Lovituri și blocaje | local | trec prin serverul de luptă; întârzierea nu e măsurată |
+
+Ordinea aleasă de sesiunea principală: O1 și O3 după ce intră `l10-aggro`; O2 abia dacă pauzele se mai simt; restul după comparație.
