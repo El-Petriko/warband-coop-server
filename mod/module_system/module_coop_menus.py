@@ -16,6 +16,7 @@ from header_troops import *
 from module_constants import *
 from module_coop_constants import *
 from module_coop_v46 import own_words
+from module_coop_v38 import coop_menu_msg_loading
 import module_coop_dialogs as _dlg
 import module_coop_life as _life
 
@@ -1801,6 +1802,7 @@ def _bridge_scripts(a, menus):
 
     ("coop_mnu_tick", [
       (store_script_param, ":player", 1),
+      (call_script, "script_coop_server_loading_tick", ":player"),
       (try_begin,),
         (eq, "$g_coop_native_menus", 1),
     ] + _owned_party() + [
@@ -2032,6 +2034,11 @@ coop_menu_client_scripts = [
       (else_try),
         (eq, ":kind", coop_menu_msg_rest),
         (multiplayer_cur_message_get_int, "$g_coop_resting", 4),
+      (else_try),
+        (eq, ":kind", coop_menu_msg_loading),
+        (multiplayer_cur_message_get_int, ":bid", coop_bits_battle_id),
+        (multiplayer_cur_message_get_int, ":mode", coop_bits_side),
+        (call_script, "script_coop_client_loading_show", ":bid", ":mode"),
       (try_end),
     (try_end),
   ]),

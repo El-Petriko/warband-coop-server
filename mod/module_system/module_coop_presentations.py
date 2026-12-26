@@ -16,6 +16,8 @@ from module_constants import *
 from module_coop_constants import *
 from module_coop_v46 import own_words
 
+coop_load_map_timeout_ms = 20000 # on the map: longer than coop_battle_ready_timeout_ms, so that the server gives up first
+
 def _txt(var, text, x, y, size=1000, color=0xFFFFFF):
   return [
     (create_text_overlay, var, text, tf_with_outline),
@@ -682,6 +684,16 @@ coop_presentations = [
         (call_script, "script_coop_link_client_log", 106, coop_kick_entry_timeout),
         (display_message, "@The campaign did not answer. Go back to the launcher and join again.", 0xFFFF4444),
         (assign, "$g_coop_load_close", 1),
+      (else_try),
+        (multiplayer_is_campaign),
+        (gt, "$g_coop_my_party", 0),
+        (assign, ":timeout", coop_load_map_timeout_ms),
+        (this_or_next|key_clicked, key_escape),
+        (ge, ":el", ":timeout"),
+        (assign, "$g_coop_load_skip", "$g_coop_load_bid"), # the server does not open it again for this battle
+        (ge, ":el", ":timeout"),
+        (eq, "$g_coop_load_close", 0),
+        (display_message, "@The scene did not open. You are back on the campaign map.", 0xFFFF4444),
       (try_end),
       (try_begin),
         (neg|multiplayer_is_campaign),

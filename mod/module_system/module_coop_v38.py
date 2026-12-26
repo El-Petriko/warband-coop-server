@@ -14,6 +14,8 @@ from header_triggers import *
 from module_constants import *
 from module_coop_constants import *
 
+coop_menu_msg_loading = 5 # after coop_menu_msg_rest: the server prepares the scene this player waits for
+
 _PLAYERS_END = [(store_add, ":pl_end", "p_coop_player_00", coop_max_players)]
 
 
@@ -270,6 +272,26 @@ _campaign = [
     (try_end),
   ]),
 
+  # Four times a second for each player. As long as the scene server prepares his battle, his client keeps the loading
+  # screen open: a notice of somebody else closes it, the next call opens it again. INPUT: player
+  ("coop_server_loading_tick", [
+    (store_script_param_1, ":player"),
+    (try_begin),
+      (player_get_slot, ":slot", ":player", slot_player_coop_wait_slot),
+      (val_sub, ":slot", 1),
+      (is_between, ":slot", 0, coop_battle_max_slots),
+      (store_add, ":meta", "p_coop_player_00", ":slot"),
+      (party_slot_eq, ":meta", slot_battle_meta_active, 1),
+      (party_get_slot, ":bid", ":meta", slot_battle_meta_id),
+      (party_get_slot, ":mode", ":meta", slot_battle_meta_mode),
+      (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+      (multiplayer_message_put_int, coop_msg_reg, coop_menu_msg_loading, 4),
+      (multiplayer_message_put_int, coop_msg_reg, ":bid", coop_bits_battle_id),
+      (multiplayer_message_put_int, coop_msg_reg, ":mode", coop_bits_side),
+      (multiplayer_send_composite_message_to_player, ":player", coop_ev_s2c_native_menu, coop_msg_reg),
+    (try_end),
+  ]),
+
   # The besieger waits for his ladders in the menu. INPUT: player party, the place
   ("coop_warm_siege", [
     (store_script_param, ":pp", 1),
@@ -442,6 +464,26 @@ _scene = [
 ]
 
 _client = [
+  # The server prepares his battle (mode 0) or the scene he enters (mode 1). INPUT: battle, mode
+  ("coop_client_loading_show", [
+    (store_script_param, ":bid", 1),
+    (store_script_param, ":mode", 2),
+    (try_begin),
+      (neq, "$g_coop_load_skip", ":bid"), # he closed it himself with Esc
+      (assign, "$g_coop_load_bid", ":bid"),
+      (neg|is_presentation_active, "prsnt_coop_loading"),
+      (str_clear, s64),
+      (try_begin), (eq, ":mode", 0), (str_store_string, s64, "str_coop_v38_curtain"), (try_end),
+      (assign, "$g_coop_load_close", 0),
+      (assign, "$g_coop_load_dirty", 1),
+      (try_begin), # the map must lie under the screen. If the battle fails, coop_client_nm_poll shows the menu again
+        (eq, "$g_coop_nm_active", 1),
+        (jump_to_menu, "mnu_auto_return"),
+      (try_end),
+      (start_presentation, "prsnt_coop_loading"),
+    (try_end),
+  ]),
+
   # The scene is there, the character is not yet: keep the loading screen until he stands on the field.
   ("coop_client_scene_curtain", [
     (try_begin),
