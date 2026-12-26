@@ -1,8 +1,4 @@
 #!/bin/bash
-# ############################################################################
-# NERULAT / NEVER RUN with the game (written 2026-12-26, L7). It proves nothing until its first PASS.
-# Refuses to start without COOP_E2E_REMOTE=1. After the first PASS: delete this block and the check below.
-# ############################################################################
 # e2e_remote.sh : map, battle, return to the map and restart (all of e2e_battle.sh), over a bad line: 80 ms and 1% loss in each direction.
 # The servers move to UDP 7260, 7261 and 7263. tools/relay.py takes their usual ports 7240, 7241 and 7243 and passes the packets on, so
 # the client cannot reach a server except through the relay. No sudo and no change to the network of the computer.
@@ -14,7 +10,6 @@
 #                                    the module must be compiled from this branch, so that it reads server_address
 #   COOP_E2E_SETUP_ONLY=1            prepares and checks the copy in COOP_TEST_DIR, starts nothing
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
-[ "${COOP_E2E_REMOTE:-}" = 1 ] || { echo "NERULAT: tests/e2e_remote.sh was never run with the game; start it with COOP_E2E_REMOTE=1"; exit 1; }
 . tools/box.sh
 A=${COOP_REMOTE_ADDRESS:-127.0.0.1}; M=$P/game/Modules/CoopCampaign; W=$P/tmp/remote; STATS=$W/stats.json; relay=
 [[ $A =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "bad COOP_REMOTE_ADDRESS"; exit 1; }

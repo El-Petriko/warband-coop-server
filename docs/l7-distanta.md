@@ -1,6 +1,6 @@
 # L7: joc la distanță, pachet și ghid
 
-Stare la 2026-12-26: partea fără joc e gata și testată, cu testele din `l5-doi` de după proba lor în joc. **Neîncercat cu jocul**: `tests/e2e_remote.sh` nu a rulat niciodată, iar pachetul nu a pornit niciodată jocul.
+Stare la 2026-12-26: **proba prin linia proastă a trecut cu jocul** (13:32): 80 ms pe sens, 0,94% și 1,00% pachete pierdute, hartă, luptă, întoarcere și reluare după repornire. Pachetul nu a pornit încă jocul.
 
 ## Pachetul
 
@@ -56,29 +56,28 @@ Fără sudo și fără schimbări de rețea. Serverele de probă se mută pe 726
 
 ## Proba cu jocul
 
-`run_all.sh` rulează orice `tests/e2e_*.sh`, deci va arăta FAIL la `e2e_remote.sh` („NERULAT”) până la prima probă reușită. E intenționat.
+`run_all.sh` rulează orice `tests/e2e_*.sh`, deci și proba asta.
 
 1. Întâi trebuie să treacă `tests/e2e_battle.sh` pe linie bună: proba asta îl rulează întreg, prin releu. Rândul probei vine după L6 și L5.
 2. Nicio altă probă pornită (`tools/client-test.sh status`), porturile UDP 7240–7243 și 7260–7263 libere, Steam pornit, modulul compilat (`tools/build-mod.sh`).
 3. Doar pregătirea, fără să pornească nimic:
 
    ```bash
-   COOP_E2E_REMOTE=1 COOP_E2E_SETUP_ONLY=1 bash tests/e2e_remote.sh
+   COOP_E2E_SETUP_ONLY=1 bash tests/e2e_remote.sh
    ```
 
 4. Proba (estimare: 5–10 minute):
 
    ```bash
-   COOP_E2E_REMOTE=1 bash tests/e2e_remote.sh
+   bash tests/e2e_remote.sh
    ```
 
 5. Încă o dată prin adresa ZeroTier a acestui calculator, ca să fie folosit și `server_address`:
 
    ```bash
-   COOP_E2E_REMOTE=1 COOP_REMOTE_ADDRESS=<adresa ZeroTier de aici> bash tests/e2e_remote.sh
+   COOP_REMOTE_ADDRESS=<adresa ZeroTier de aici> bash tests/e2e_remote.sh
    ```
 
-6. După primul PASS: șterge blocul „NERULAT” și verificarea `COOP_E2E_REMOTE`, apoi schimbă starea de aici.
 
 Trece doar dacă trece toată proba de luptă și releul arată trafic în ambele sensuri pe hartă și pe cel puțin un port de luptă, cu pachete pierdute.
 Înainte să pornească ceva, proba cere ca modulul din folderul de probă să fie compilat din sursa acestei ramuri (`tools/build-mod.sh`); altfel refuză.
@@ -119,5 +118,5 @@ profil la prima pornire și ce nume are profilul implicit. Ghidul presupune că 
 
 ## Nedovedit
 
-- Tot ce ține de joc: proba prin releu, clientul din pachet, conectarea prin ZeroTier, regula ufw, pașii din ghid pe alt calculator sau altă distribuție decât Arch.
+- Clientul din pachet, conectarea prin ZeroTier de pe alt calculator, regula ufw, pașii din ghid pe alt calculator sau altă distribuție decât Arch.
 - Paginile ZeroTier și meniurile Steam din ghid sunt scrise din cunoștințe generale, nu verificate pe ecran.
