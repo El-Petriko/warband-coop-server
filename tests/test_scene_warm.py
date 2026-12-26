@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""A menu of a town loads its scene ahead: the arena for the tournament, the streets otherwise, nothing outside towns."""
+import re, unittest
+from pathlib import Path
+
+SOURCE = (Path(__file__).resolve().parent.parent / "mod/module_system/module_coop_menus.py").read_text(encoding="utf-8")
+SEND = SOURCE.split('("coop_mnu_send", [', 1)[1].split('("coop_mnu_close", [', 1)[0]
+
+
+class SceneWarm(unittest.TestCase):
+    def test_town_menu_warms_the_scene_it_leads_to(self):
+        steps = [r'party_get_slot, ":center", ":pp", slot_party_coop_mnu_target', r'assign, ":scene", 0', r'is_between, ":center", towns_begin, towns_end',
+                 r'eq, ":menu", coop_tourn_menu', r'party_get_slot, ":scene", ":center", slot_town_arena', r'else_try',
+                 r'party_get_slot, ":scene", ":center", slot_town_center', r'try_end', r'try_end', r'call_script, "script_coop_warm_scene", ":scene"']
+        self.assertRegex(SEND, re.compile(".*?".join(map(re.escape, steps)), re.S))
+
+
+if __name__ == "__main__":
+    unittest.main()
