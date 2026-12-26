@@ -1094,6 +1094,8 @@ _pause = [
 
 # L11d2: the talk of the campaign server in the original window (state "coop_talk", last in module_dialogs.py). Client only.
 # $g_coop_od_on 1 asked for, 2 open; _wait 1 = the pick is on its way; _end = why it closes (coop_od_*); _shown = rows on the screen
+# Log of the client, [COOP-LINK] stage=: 145 asked for (troop), 146 the other one (agent, -2 = nobody), 147 row sent, 148 closes (coop_od_*),
+# 149 window gone (the same, 0 = by itself, -1 = it never opened), 150 Ctrl+D (1 = original window)
 # With two or more rows the engine closes only at a click on a row, see docs/l11d-dialog.md.
 coop_od_server, coop_od_fight, coop_od_escape, coop_od_late, coop_od_no_npc, coop_od_read = range(1, 7)
 _talk = [
@@ -1103,6 +1105,7 @@ _talk = [
     (try_begin),
       (eq, "$g_coop_od_end", 0),
       (assign, "$g_coop_od_end", ":why"),
+      (call_script, "script_coop_link_client_log", 148, ":why"),
       (gt, "$g_coop_od_shown", 1),
       (neq, ":why", coop_od_read),
       (display_message, "str_coop_l11_talk_over", 0xFFFFE680),
@@ -1146,6 +1149,7 @@ _talk = [
   # INPUT: row, 255 = the last line was read
   ("coop_talk_pick", [
     (store_script_param, ":row", 1),
+    (call_script, "script_coop_talk_check"),
     (try_begin),
       (eq, "$g_coop_od_end", 0),
       (eq, "$g_coop_od_wait", 0),
@@ -1160,6 +1164,7 @@ _talk = [
         (assign, "$g_coop_od_wait", 1),
         (store_application_time, "$g_coop_od_ms"),
         (call_script, "script_coop_client_dlg_pick_any", ":row"),
+        (call_script, "script_coop_link_client_log", 147, ":row"),
       (try_end),
     (try_end),
   ]),
@@ -1179,6 +1184,7 @@ _talk = [
         (assign, "$g_coop_od_npc", -2),
         (call_script, "script_coop_talk_end", coop_od_no_npc),
       (try_end),
+      (call_script, "script_coop_link_client_log", 146, "$g_coop_od_npc"),
     (try_end),
   ]),
 
@@ -1260,6 +1266,7 @@ _talk = [
       (assign, "$g_coop_dlg_kill", 0),
       (store_application_time, "$g_coop_od_ms"),
       (start_map_conversation, "$g_coop_dlg_troop", -1, 1, talk_state()),
+      (call_script, "script_coop_link_client_log", 145, "$g_coop_dlg_troop"),
     (else_try),
       (call_script, "script_coop_talk_old"),
     (try_end),
@@ -1271,6 +1278,7 @@ _talk = [
     (try_begin),
       (eq, "$g_coop_od_on", 2),
       (assign, "$g_coop_od_on", 0),
+      (call_script, "script_coop_link_client_log", 149, "$g_coop_od_end"),
       (try_begin),
         (eq, "$g_coop_od_end", coop_od_no_npc),
         (assign, ":failed", 1),
@@ -1286,6 +1294,7 @@ _talk = [
       (val_sub, ":now", "$g_coop_od_ms"),
       (neg|is_between, ":now", 0, 3000),
       (assign, "$g_coop_od_on", 0), # it did not open
+      (call_script, "script_coop_link_client_log", 149, -1),
       (assign, ":failed", 1),
     (try_end),
     (try_begin),
@@ -1309,6 +1318,7 @@ _talk = [
       (neg|is_presentation_active, "prsnt_coop_battle_join"),
       (neg|is_presentation_active, "prsnt_coop_chat"),
       (store_sub, "$g_coop_od_switch", 1, "$g_coop_od_switch"),
+      (call_script, "script_coop_link_client_log", 150, "$g_coop_od_switch"),
       (try_begin),
         (eq, "$g_coop_od_switch", 1), (display_message, "str_coop_l11_talk_new", 0xFFFFE680),
       (else_try),
