@@ -42,3 +42,12 @@ Videoul e la 60 Hz și pierde cam o treime din cadre; mișcarea a fost măsurat�
 - **Încărcarea arenei din timp nu a mers:** pregătirea a durat 4619 ms. `campaign_warm` (`battle_ipc.lua`) cere 4 servere libere, iar meniul orașului ocupase deja unul
   cu străzile; cererea pentru arenă nu se reia. În plus, străzile au început să se încarce la 7 s după cerere, deci și cu 4 libere câștigul cere mai mult timp în meniu.
   Lupta cu țăranii: 5118 ms, fără încărcare din timp.
+
+## Al doilea video, 2026-12-26, 17:02–17:04
+
+- **VSync nu a pornit:** cu `bForceVSync=true`, DXVK a prezentat tot cu `IMMEDIATE` (`logs/client.log`). Proba nu spune nimic despre 1a. Trebuie forțat din DXVK
+  (`d3d9.presentInterval`), din lansator. DXVK citește deja un `DXVK_CONFIG` cu `d3d9.customVendorId`, pus de altcineva; nu trebuie pierdut.
+- **Nu îi putea ajunge pe țărani:** nu e viteza, ci pauza de după prizonierat. Eliberat la 17:03:50, `coop_menu_capture_grace_ms = 45000` (`module_coop_constants.py:807`)
+  blochează întâlnirile până la 17:04:35. Contactul cu grupul 611 a fost anulat la 17:04:15, iar până la 17:04:29 s-au mai adunat câteva anulări (contorul: 8, apoi 13).
+  Verificarea e în `module_coop_scripts.py:1766` și `:10503`. La fiecare anulare grupurile sunt despărțite, deci țăranii pleacă mai departe.
+- Primele ~52 s din video sunt din prizonierat: iconița urmărită e a țăranilor.
