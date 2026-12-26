@@ -1,0 +1,178 @@
+# Ghid: campania coop de Warband, în doi
+
+Jucați amândoi aceeași campanie de Mount & Blade: Warband, fiecare cu personajul și trupa lui, pe aceeași hartă. Vă bateți împreună, iar lumea se salvează.
+
+Unul dintre voi este **gazda**: lumea stă și merge pe calculatorul lui. Celălalt este **prietenul**, care intră în lumea gazdei. Prietenul poate juca doar
+cât timp gazda ține jocul pornit.
+
+| Pas | Gazda | Prietenul |
+|---|---|---|
+| 1. Pregătirea calculatorului | da | da |
+| 2. Instalarea | da | da |
+| 3. ZeroTier | creează rețeaua | intră în ea |
+| 4. Firewall | da | nu |
+| 5. Prima pornire: cheia și numele | da | da |
+| 6. Jocul | `coop host` | `coop join <adresă>` |
+
+Comenzile se scriu în aplicația numită Terminal (sau Konsole). Le copiezi pe rând și apeși Enter.
+
+## 1. Pregătirea calculatorului (amândoi)
+
+Ai nevoie de:
+
+- **Linux** și **Steam** instalat normal, din sistem. Varianta Flatpak a Steam nu a fost încercată.
+- **Mount & Blade: Warband** cumpărat și instalat pe **contul tău** de Steam; fiecare joacă cu contul lui.
+- **Proton Experimental**: în Steam, la Bibliotecă, caută `Proton Experimental` și apasă Instalează.
+- Programele `python3` (3.11 sau mai nou) și `cabextract`. Gazda mai are nevoie de `gamescope`.
+- Aproximativ **5 GB** liberi: se face o copie separată a jocului. Jocul tău din Steam și salvările lui nu sunt atinse.
+
+Pe Arch, CachyOS sau Manjaro, programele se instalează așa (`gamescope` îl poate scoate prietenul din listă):
+
+```bash
+sudo pacman -S --needed python cabextract gamescope
+```
+
+Pe Ubuntu sau Debian:
+
+```bash
+sudo apt install python3 cabextract gamescope
+```
+
+## 2. Instalarea (amândoi, din același pachet)
+
+Gazda îi dă prietenului fișierul `warband-coop-<versiune>.tar.gz`. Trebuie să aveți **exact aceeași versiune**.
+
+1. Dezarhivează fișierul în Descărcări (click dreapta, Extrage aici). Apare folderul `warband-coop`.
+2. Deschide Terminalul în acel folder și scrie:
+
+   ```bash
+   ./instaleaza
+   ```
+
+Scriptul descarcă aproximativ 175 MB, de la sursele oficiale: WSE2 (motorul modificat al jocului) de pe GitHub și bibliotecile DirectX de la Microsoft.
+La final scrie ce mai lipsește, dacă lipsește ceva. Totul ajunge în folderul `Games/warband-coop` din folderul tău personal.
+
+Pentru alt loc, scrie un folder gol: `./instaleaza /cale/folder`. Atunci înlocuiește `~/Games/warband-coop` cu el în comenzile de mai jos.
+Când primești o versiune nouă a pachetului, oprești întâi jocul (`coop stop`) și faci aceiași pași: programul se schimbă, iar lumea, personajul și cheia rămân.
+
+## 3. ZeroTier: o rețea doar a voastră
+
+ZeroTier vă leagă calculatoarele ca și cum ar fi în aceeași casă, fără setări la router.
+
+**Gazda, o singură dată:**
+
+1. Instalează ZeroTier (`zerotier-one`, vezi https://www.zerotier.com/download/) și pornește-l:
+
+   ```bash
+   sudo systemctl enable --now zerotier-one
+   ```
+
+2. Fă un cont pe https://my.zerotier.com și creează o rețea. Las-o **privată** (Private). Ea are un cod de 16 caractere, Network ID.
+3. Trimite-i prietenului codul rețelei.
+
+**Amândoi**, cu codul rețelei în loc de `CODUL_REȚELEI`:
+
+```bash
+sudo zerotier-cli join CODUL_REȚELEI
+```
+
+**Gazda** aprobă apoi ambele calculatoare pe pagina rețelei (bifa Auth de la Members). Verifică la fiecare:
+
+```bash
+sudo zerotier-cli listnetworks
+```
+
+Trebuie să scrie `OK`, iar la capătul rândului apare adresa ta, de exemplu `10.147.17.5/24`. **Adresa gazdei** (fără `/24`) îi trebuie prietenului.
+Pe același rând, numele care începe cu `zt` este interfața ZeroTier; gazda are nevoie de el la pasul următor.
+
+## 4. Firewall (doar gazda)
+
+Dacă ai firewallul `ufw` pornit, el oprește prietenul la intrare. Deschide doar porturile jocului și doar pentru rețeaua ZeroTier. Rulează tu comanda, cu
+numele interfeței tale în loc de `ztXXXXXXXX`:
+
+```bash
+sudo ufw allow in on ztXXXXXXXX to any port 7240:7263 proto udp comment 'warband coop'
+```
+
+Restul internetului rămâne blocat. Când nu mai jucați, regula se scoate cu:
+
+```bash
+sudo ufw delete allow in on ztXXXXXXXX to any port 7240:7263 proto udp
+```
+
+Dacă `sudo ufw status` scrie `inactive`, nu ai nimic de făcut. Cu alt firewall, deschide UDP 7240–7263 doar pe interfața ZeroTier.
+Nu deschide porturi în router: nu e nevoie.
+
+## 5. Prima pornire: cheia și numele (fiecare pe calculatorul lui)
+
+**Cheia serială.** Copia de joc e nouă, deci te poate întreba o dată de cheia serială. Folosește **cheia ta**: în Steam, la Bibliotecă, click dreapta pe
+Warband, Gestionează, Chei CD. Scrie-o în fereastra jocului. Ea rămâne doar pe calculatorul tău.
+
+- Cheia e personală: nu îi trimite prietenului cheia ta și nu o cere pe a lui.
+- Nu trimite nimănui folderul `~/Games/warband-coop/pfx`: acolo stă cheia.
+
+**Numele de profil.** Jocul ține un profil de jucător, cu un nume. **Numele voastre trebuie să fie diferite.** Dacă sunt la fel, al doilea primește mesajul
+`Your profile name is used by another player.` și nu intră. Stabiliți dinainte cine ce nume își pune. Dacă ați ajuns la mesajul acesta, unul dintre voi
+iese în meniul principal, își face un profil cu alt nume și intră din nou.
+
+Numele profilului nu este numele personajului: pe acela îl alegi când îți creezi personajul.
+
+## 6. Jocul
+
+Porniți amândoi Steam și lăsați-l deschis.
+
+**Gazda:**
+
+```bash
+~/Games/warband-coop/coop host
+```
+
+Prima dată durează câteva minute: se copiază jocul și se pregătește modulul. Când scrie „Totul e pornit”, prietenul poate intra. Lasă fereastra Terminalului deschisă.
+
+**Prietenul**, cu adresa ZeroTier a gazdei în locul celei din exemplu:
+
+```bash
+~/Games/warband-coop/coop join 10.147.17.5
+```
+
+Și la prieten prima pornire durează câteva minute, cu aceleași pregătiri. Terminalul lui se eliberează după „Clientul a pornit”.
+
+La prima intrare fiecare își creează personajul. Data viitoare îl găsește unde l-a lăsat.
+
+- **Lupta** se deschide în aceeași fereastră, iar la final te întorci pe hartă. Nu închide jocul între ele.
+- **A căzut prietenul din joc?** Închide fereastra rămasă, scrie `~/Games/warband-coop/coop stop`, apoi intră din nou cu `coop join`.
+- **A căzut jocul gazdei?** Tot `coop stop`, apoi `coop host`. Asta salvează și oprește lumea pentru amândoi, deci și prietenul intră din nou după „Totul e pornit”.
+- **A căzut serverul?** Lansatorul gazdei îl repornește singur din ultima salvare și deschide din nou jocul gazdei. Când scrie „Lumea merge din nou”,
+  prietenul face `coop stop` și intră din nou.
+- **Prietenul termină:** iese din meniul jocului, apoi `~/Games/warband-coop/coop stop`. „Nu rulează nimic” e un răspuns bun: jocul era deja închis.
+- **Gazda termină:** tot `~/Games/warband-coop/coop stop`. Salvează lumea, apoi oprește serverele. Nu opri calculatorul înainte să scrie „Oprit.”
+
+Lumea se salvează singură cel puțin o dată la 5 minute, de obicei mai des. Ultimele 5 copii bune stau în `~/Games/warband-coop/backups`; ele pot acoperi doar
+ultimele câteva minute.
+
+## Dacă ceva nu merge
+
+| Ce vezi | Ce faci |
+|---|---|
+| `Permission denied` la `./instaleaza` | scrie `python3 instaleaza` |
+| `Lipsește cabextract` | instalează-l (pasul 1) și rulează din nou scriptul |
+| `suma SHA-256 diferă` | fișierul descărcat nu e cel așteptat; rulează din nou, iar dacă se repetă, spune-i gazdei. Nu ocoli verificarea |
+| `Nu găsesc jocul Warband` sau `Proton Experimental` | instalează-le din Steam. Dacă sunt pe alt disc, scrie calea în `~/.config/warband-coop.ini`, cum arată mesajul |
+| `Steam nu este pornit` | pornește Steam și așteaptă să se încarce |
+| `O sesiune pornită de lansator rulează deja` | `~/Games/warband-coop/coop stop`, apoi comanda din nou |
+| `Porturi UDP deja folosite` (gazda) | alt program ține porturile, de obicei o altă copie a campaniei: oprește-o pe aceea |
+| `Salvarea nu a fost confirmată` la `coop stop` | nimic nu s-a oprit; mai scrie o dată `coop stop`. Dacă se repetă: `coop stop --force`, care pierde ce s-a jucat după ultima salvare |
+| Prietenul nu se conectează | 1. gazda a văzut „Totul e pornit”? 2. `ping` spre adresa gazdei merge? 3. `listnetworks` scrie `OK` la amândoi? 4. gazda a făcut pasul 4? |
+| Intră pe hartă, dar nu și în luptă | la firewall e deschis doar 7240; trebuie tot intervalul 7240–7263 |
+| `Your profile name is used by another player.` | aveți același nume de profil: pasul 5 |
+| `Incorrect authorization key.` | serverul nu ți-a acceptat identitatea. Verifică adresa ZeroTier a gazdei și că fiecare folosește contul și cheia lui |
+| Fereastra jocului se închide imediat | rulează din nou `./instaleaza` din pachet, apoi uită-te în `~/Games/warband-coop/logs/client.log` |
+
+**Dezinstalare:** oprește jocul cu `coop stop`, apoi șterge folderul `~/Games/warband-coop` și fișierul `~/.config/warband-coop.ini`. Se pierd lumea și
+personajele, deci copiază întâi folderul `backups` dacă vrei să le păstrezi. Jocul din Steam rămâne cum era.
+
+## Ce e în pachet
+
+Modulul este o versiune modificată a **Warband Together**, de **OmerF-CS** (https://github.com/OmerF-CS/Warband-Together), sub licența CC BY-NC-SA 4.0:
+îl puteți da mai departe gratuit, cu numele autorului și sub aceeași licență. Detaliile sunt în `CITESTE.md` și `LICENTA`.
+Jocul, WSE2 și bibliotecile DirectX nu sunt în pachet; fiecare le ia din sursa lor.

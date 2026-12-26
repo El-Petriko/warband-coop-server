@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Instalează campania coop într-un folder gol: programul din pachet, WSE2 și DirectX, luate de la sursele lor oficiale.
+Nu pornește nimic, nu cere sudo și nu schimbă instalarea Steam. Rulat din nou pe același folder, actualizează programul."""
+import argparse, configparser, hashlib, shutil, subprocess, sys, tempfile, urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DOWNLOADS = {  # nume: (adresă, sumă SHA-256, mărime)
+    "WSE2.zip": ("https://github.com/Ruslan-700/WSE2-Releases/releases/download/v1.1.5.8/WSE2.zip",
+                 "3aa3290f92d128b267db3385679ae004fe66c2264e355925f98a384585db2e1d", "79 MB"),
+    "directx_Jun2010_redist.exe": ("https://download.microsoft.com/download/8/4/A/84A35BF1-DAFE-4AE8-82AF-AD2AE20B6B14/directx_Jun2010_redist.exe",
+                                   "053f76dcbb28802e23341b6a787e3b0791c0fa5c8d4d011b1044172dbf89c73b", "96 MB")}
+DLLS = {"d3dx9_43.dll": "Jun2010_d3dx9_43_x64.cab", "D3DCompiler_43.dll": "Jun2010_D3DCompiler_43_x64.cab"}
+MARK = ".coop-install"  # doar un folder cu acest fișier poate fi actualizat
+
+
+class InstallError(Exception):
+    """O problemă arătată ca mesaj, fără traceback."""
+
+
+def file_sum(path):
+    with open(path, "rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def check_target(target):
+    if "steamapps" in target.parts:
+        raise InstallError(f"{target} este în instalarea Steam; alege alt folder.")
+    if target.exists() and not target.is_dir():
+        raise InstallError(f"{target} nu este un folder.")
+    if target.exists() and any(target.iterdir()) and not (target / MARK).exists():
+        raise InstallError(f"{target} nu este gol și nu a fost făcut de acest script. Alege un folder nou.")
+    if (target / "state.json").exists():
+        raise InstallError(f"Jocul pare pornit din {target}. Oprește-l întâi cu: {target}/coop stop")
+    if HERE == target or target in HERE.parents or HERE in target.parents:
+        raise InstallError("Folderul de instalare trebuie să fie separat de cel în care ai dezarhivat pachetul.")
+
+
+def fetch(name, target, local):
+    """Aduce fișierul și îl păstrează doar dacă suma lui e cea așteptată."""
+    address, wanted, size = DOWNLOADS[name]
+    path = target / "descarcari" / name
+    if path.exists() and file_sum(path) == wanted:
+        return path
+    path.parent.mkdir(exist_ok=True)
+    partial = path.with_name(name + ".partial")
+    try:
+        if local:
+            shutil.copyfile(local, partial)
+        else:
+            print(f"Descarc {name} ({size}) de la {address.split('/')[2]}...")
+            with urllib.request.urlopen(address, timeout=60) as source, open(partial, "wb") as file:
+                shutil.copyfileobj(source, file, 1 << 20)
+    except OSError as error:
+        raise InstallError(f"Nu am putut lua {name}: {error}. Rulează din nou scriptul.") from None
+    if file_sum(partial) != wanted:
+        partial.unlink()
+        raise InstallError(f"{name} nu este fișierul așteptat (suma SHA-256 diferă). Nu l-am folosit.")
+    return partial.replace(path)
+
+
+def extract_directx(archive, target):
+    """Scoate din arhiva Microsoft doar cele două biblioteci pe 64 de biți; nu rulează nimic din ea."""
+    folder = target / "directx"
+    folder.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target) as temporary:
+        for dll, cab in DLLS.items():
+            for source, wanted in ((archive, cab), (Path(temporary) / cab, dll)):
+                subprocess.run(["cabextract", "-q", "-d", temporary, "-F", wanted, str(source)], stdin=subprocess.DEVNULL, capture_output=True)
+            found = Path(temporary) / dll
+            if not found.exists():
+                raise InstallError(f"Nu am putut scoate {dll} din arhiva DirectX.")
+            found.replace(folder / dll)
+
+
+def copy_program(target):
+    """Pune programul nou lângă cel vechi și abia apoi le schimbă între ele. Copia jocului și salvările nu sunt atinse."""
+    new, old, final = target / "program.nou", target / "program.vechi", target / "program"
+    for leftover in (new, old):
+        shutil.rmtree(leftover, ignore_errors=True)
+    shutil.copytree(HERE, new, ignore=shutil.ignore_patterns("__pycache__"))
+    if final.exists():
+        final.rename(old)
+    new.rename(final)
+    shutil.rmtree(old, ignore_errors=True)
+    command = target / "coop"
+    command.unlink(missing_ok=True)
+    command.symlink_to("program/launcher/coop")
+
+
+def write_settings(target):
+    """Lansatorul citește de aici unde este folderul. Restul setărilor din fișier rămân."""
+    path = Path.home() / ".config/warband-coop.ini"
+    config = configparser.ConfigParser(interpolation=None)
+    config.read(path, encoding="utf-8")
+    if not config.has_section("paths"):
+        config.add_section("paths")
+    before = config["paths"].get("work")
+    if before and Path(before).expanduser() != target:
+        print(f"Atenție: comanda coop folosea folderul {before}; de acum folosește {target}.")
+    config["paths"].update(work=str(target), wse2=str(target / "descarcari/WSE2.zip"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as file:
+        config.write(file)
+
+
+def missing_things(target):
+    """Ce mai trebuie pe calculator. Folosește căutarea lansatorului, ca răspunsul să fie același."""
+    import importlib.machinery, importlib.util
+    loader = importlib.machinery.SourceFileLoader("coop", str(target / "program/launcher/coop"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("coop", loader))
+    sys.dont_write_bytecode = True
+    loader.exec_module(module)
+    paths = module.Paths()
+    for find, advice in ((paths.steam_game, "Warband: instalează-l din Steam."),
+                         (paths.proton, "Proton Experimental: în Steam, Bibliotecă, caută „Proton Experimental” și instalează-l.")):
+        try:
+            find()
+        except module.CoopError:
+            yield advice
+    if not shutil.which("gamescope"):
+        yield "gamescope: necesar doar pe calculatorul gazdei."
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="instaleaza", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("folder", nargs="?", default="~/Games/warband-coop", help="folder nou sau gol (implicit %(default)s)")
+    parser.add_argument("--wse2", metavar="FIȘIER", help="WSE2.zip 1.1.5.8 deja descărcat")
+    parser.add_argument("--directx", metavar="FIȘIER", help="directx_Jun2010_redist.exe deja descărcat")
+    options = parser.parse_args()
+    target = Path(options.folder).expanduser().resolve()
+    try:
+        if not (HERE / "launcher/coop").exists():
+            raise InstallError("Rulează scriptul din pachetul dezarhivat, nu din sursa proiectului.")
+        check_target(target)
+        if not shutil.which("cabextract"):
+            raise InstallError("Lipsește cabextract. Instalează-l din magazinul sau managerul de pachete al sistemului și încearcă din nou.")
+        target.mkdir(parents=True, exist_ok=True)
+        (target / MARK).touch()
+        fetch("WSE2.zip", target, options.wse2)
+        extract_directx(fetch("directx_Jun2010_redist.exe", target, options.directx), target)
+        copy_program(target)
+        write_settings(target)
+        missing = list(missing_things(target))
+    except InstallError as error:
+        print(f"Eroare: {error}", file=sys.stderr)
+        return 1
+    except OSError as error:
+        print(f"Eroare: {error}", file=sys.stderr)
+        return 1
+    version = (HERE / "VERSIUNE").read_text().strip()
+    print(f"\nInstalat în {target}, versiunea {version}. Gazda și prietenul trebuie să aibă aceeași versiune.")
+    if missing:
+        print("Mai trebuie:\n" + "\n".join(f"  - {line}" for line in missing))
+    print(f"Gazda pornește cu:      {target}/coop host\nPrietenul intră cu:     {target}/coop join <adresa ZeroTier a gazdei>\n"
+          f"Pașii întregi sunt în:  {target}/program/docs/ghid.md")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
