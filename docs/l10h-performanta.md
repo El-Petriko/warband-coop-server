@@ -89,6 +89,9 @@ Numărul 4 nu e întâmplător: doi jucători în lupte diferite plus două libe
 
 ## Optimizările propuse, în ordine
 
+**Făcut 2026-12-26: O1 și O3**, testate fără joc. O1 citește `slot_party_coop_rides` (grupul chiar s-a mișcat), nu comportamentul curent: clicul rămâne scris și după sosire,
+deci salvarea ar fi așteptat mereu cele 180 s. O3: rândul `IZ-OZET` are `en_uzun_ara=` (cea mai lungă pauză fără salvare) și `ara_40ms=` (câte au trecut de 40 ms).
+
 | # | Problema | Dovada | Schimbarea | Câștig așteptat | Risc | Fișiere |
 |---|---|---|---|---|---|---|
 | O1 | Lumea se oprește ~167 ms în timpul mersului | Măsurat: pauza. Dedus: cauza | `coop_save_quiet` citește `get_party_ai_current_behavior`, ca la L10d; salvarea așteaptă să stai, cel mult 180 s | Estimare: cele mai multe pauze din mers cad când stai pe loc | Mic. Salvarea poate întârzia; la o cădere se pierd până la 3 minute. Limita de 180 s rămâne | `module_coop_v47.py`, un test în `test_coop_phase_ab.py` |

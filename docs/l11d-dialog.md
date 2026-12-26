@@ -1,8 +1,20 @@
 # L11d: poate fereastra originală de dialog să arate discuțiile noastre?
 
-Stare 2026-12-26: **proba e scrisă, compilată și testată fără joc; nu a fost pornită în joc.** Oprită implicit; Ctrl+D pe hartă o pornește.
+Stare 2026-12-26 (L11e): **fereastra originală e implicită pentru discuțiile de pe hartă**; Ctrl+D trece la cea veche și înapoi. Testat fără joc.
+În joc nu s-a deschis niciodată până acum, deci NPC-ul, camera și animația sunt încă nevăzute.
 Adresele sunt din `mb_warband_wse2_x64.exe`, baza `0x140000000`, citite cu simbolurile din `.pdb`.
 Unealta: `l11d-dis.py`, în folderul comun de note (lângă ea trebuie `sym.txt` = `llvm-pdbutil dump --publics --symbols <pdb>`).
+
+## De ce proba de la 21:23 nu a deschis nimic (dovedit)
+`coop_talk_show` cerea `map_free`. Operația (`0x1401ccbf0`) nu se uită la hartă: verifică două steaguri ale apelului (bitul 0 pus, bitul 16 nu), pe care le are doar un
+declanșator al hărții. Discuția vine printr-un mesaj de rețea, deci condiția pica mereu. Jurnalul se potrivește: `144` la fiecare replică, niciodată `145`.
+**Reparația:** condiția a dispărut. Nu era nevoie de ea: `start_map_conversation` doar ridică un steag, iar fereastra hărții îl citește la următorul ei cadru.
+Dacă e refuzată din alt motiv, clientul scrie `stage=151` cu motivul: 1 Ctrl+D sau un eșec anterior, 2 trupa, 3 peste 20 de opțiuni, 4 alt jucător, 5 inventar, 6 meniu, 7 oraș, 8 încărcare, 9 luptă.
+
+Citit tot acum, ca să nu fie o surpriză în joc:
+- Declanșatoarele misiunii rulează și pe client: `mbMission::frameMove` le cheamă (`0x14013734e`) fără să se uite la modul de joc.
+- Fără un agent al jucătorului, camera ferestrei sare peste el (`0x140088e57`, `0x140088c1e`); `addPlayerAgentData` iese imediat (`0x14014e711`).
+- `spawn_agent` creează agentul direct (`0x14013fc90`), fără o condiție de rețea.
 
 ## Răspunsul
 Doar cu dialoguri noi, **nu**: fereastra se deschide, dar fără NPC. Motorul nu creează personajele misiunii pe un client de rețea.
@@ -65,16 +77,16 @@ Teste: `tests/logic_talk.py`, pornit de `tests/run_all.sh`. Modelul ferestrei di
   (conectarea pornește din fereastra hărții).
 
 ## De aflat în joc
-- Dacă triggerele misiunii rulează pe client. Dacă nu: 145 fără 146, fără NPC; fereastra se închide totuși din clicuri.
 - Dacă agentul creat local e văzut de cameră și animat. Nu creăm și un agent al jucătorului; camera ar putea avea nevoie de el.
-- Dacă `map_free` e adevărat când sosește replica (altfel apare mereu fereastra veche, fără 145) și dacă Ctrl+D e liber în motor.
 - Dacă misiunea locală trimite ceva serverului și ce face harta cu pozițiile primite între timp.
 - O prezentare pornită de server în timpul discuției (inventar, invitație la luptă) se poate pierde la schimbarea ferestrei.
 - Rezervă pentru NPC: petic în client peste salturile de la `0x1401321da` și `0x1401321e3`. Ține de lansator și ar atinge și luptele.
 
-## L11e (toate dialogurile), dacă proba merge
-Discuțiile din orașe și meniuri (revenirea la meniu), dintre jucători, din scenele comune (altă fereastră, `coop_btl_*`), ferestrele deschise din dialog
-și o cale de închidere fără clic (petic în client sau opțiunile desenate cu `start_conversation_presentation`, neîncercat).
+## Rămase pe fereastra veche (nefăcut, cu motivul)
+- **Orașe și meniuri:** `start_map_conversation` deschide fereastra peste hartă și se întoarce pe hartă, nu în meniul din care a venit. Fără o probă reușită pe hartă nu e sigur.
+- **Între jucători** și **în scenele comune:** altă cale de mesaje, respectiv altă fereastră.
+- **Închiderea cu 2+ opțiuni pe ecran** (doar când serverul sau o luptă încheie discuția) cere încă un clic. Ramura cu mai multe rânduri din `frameMove` (`0x140088601`)
+  nu citește deloc steagul de închidere; ar trebui cod nou în client, neprobat, la un caz rar.
 
 ## Planul B: fereastra noastră cu NPC animat
 - `cur_tableau_add_troop` primește o animație, dar niciun moment din ea. Textura e cerută la crearea elementului (`0x140212c22`).
