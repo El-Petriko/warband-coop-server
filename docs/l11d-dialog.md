@@ -41,9 +41,18 @@ Pare posibil dacă le creăm noi din script. Pentru asta trebuie atins și `modu
 4. În `module_coop_scripts.py`, cele două locuri cu `start_presentation, "prsnt_coop_dialog"` de pe hartă trec printr-un script care alege fereastra.
 5. Ctrl+D în `script_coop_client_rest_frame`. În modul nu am găsit altă folosire a tastei; tastele motorului nu au fost verificate.
 
+## Închiderea din afară (citit la L11d2)
+- **`finish_mission` nu închide fereastra.** Ridică doar un steag în misiune (`0x14014bba0`), citit într-un singur loc: `mbTacticalWindow::frameMove` (`0x140187874`).
+- **Nici `change_screen_*`.** Pun o fereastră în coada jocului (`mbGame::enqueueWindow`, `0x1400dff80`). Fereastra de dialog o citește doar în
+  `updateChoice` (`0x140089dc5`), iar `selectChoice` o golește înainte.
+- **Cu cel mult o opțiune, închiderea din script merge:** `conversation_screen_auto_update_choice` ridică steagul `+0x2270` (`0x1401ed107`), iar
+  `frameMove` cheamă atunci `updateChoice(-2)` (`0x14008867a`). Starea 6 (`close_window`) întoarce 1, adică `setWindow` spre harta de dinainte (`0x140088a1e`).
+- **Cu 2+ opțiuni nu există cale din script:** `updateChoice` pornește doar din apăsarea unui rând (`0x140088620`). Steagul rămâne însă ridicat.
+- **Deci:** la închidere marcăm discuția ca terminată, iar **următorul clic pe orice rând** nu mai trimite nimic și închide fereastra. Blocarea nu e posibilă,
+  fiindcă un rând pe care se poate apăsa există mereu. **Limita:** dacă lupta pornește cu 2+ opțiuni pe ecran, jucătorul intră în ea abia după acel clic
+  (conectarea pornește din fereastra hărții).
+
 ## Nerezolvat
-- **Cum se închide fereastra din afară când sunt 2+ opțiuni afișate** (lupta pornește, serverul închide discuția, Esc). E riscul principal: jucătorul ar rămâne blocat.
-  De citit: `finish_mission` și `change_screen_return` chemate dintr-un trigger de misiune.
 - Dacă triggerele misiunii rulează pe client (`mbMission::start` `0x14012e834`, `frameMove` `0x14013734e`) și dacă agentul creat local e animat.
 - Dacă misiunea locală trimite ceva serverului.
 - Altă cale pentru NPC: un petic în client peste salturile de la `0x1401321da` și `0x1401321e3`. Ține de lansator și ar atinge și luptele.
