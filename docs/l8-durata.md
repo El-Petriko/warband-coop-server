@@ -1,6 +1,6 @@
 # L8: sesiunea lungă
 
-Stare la 2026-12-26: scriptul și raportul sunt gata și trec testele fără joc. **`tests/soak.sh` este NERULAT cu jocul.**
+Stare la 2026-12-26: scriptul și raportul sunt gata, urmează ce a dovedit L5 în joc și trec testele fără joc. **`tests/soak.sh` este NERULAT cu jocul.**
 
 ## Fișiere
 | Fișier | Ce face |
@@ -14,7 +14,8 @@ Stare la 2026-12-26: scriptul și raportul sunt gata și trec testele fără joc
 
 ## Ce face o sesiune
 Lume nouă, două personaje, apoi runde: amândoi merg pe hartă, își completează trupele la cel puțin 20 de oameni (ai clientului 2 sunt antrenați, ca trupele să nu se confunde),
-apoi se bat **împreună** cu tâlharii. Lupta o cheamă pe rând unul și celălalt. Fiecare își ia prada. Salvare cerută la 5 minute și la final, pe lângă cele făcute singur de joc.
+apoi se bat **împreună** cu tâlharii. Lupta o cheamă pe rând unul și celălalt. Fiecare își ia prada, cât are loc în rucsac.
+Luptele se împart egal pe durată, cam 15 în 120 de minute; între ele, cei doi merg pe hartă. Înainte se lupta în fiecare rundă, adică de vreo 30 de ori, și fiecare luptă poate fi pierdută. Salvare cerută la 5 minute și la final, pe lângă cele făcute singur de joc.
 Se termină după 120 de minute **și** 10 lupte; dacă luptele nu ajung, mai are 60 de minute.
 
 | Cod de ieșire | Înseamnă |
@@ -81,23 +82,36 @@ Din rădăcina copiei care conține ramura:
    Raportul se poate reface oricând din folder.
 6. După primul PASS: șterge blocul „NERULAT” din `soak.sh` și schimbă starea de aici.
 
-## Presupuneri despre lupta împreună
-`e2e_battle_two.sh` nu rulase în joc când a fost scrisă partea aceasta. Dacă el se schimbă, aici se schimbă doar `join()` (cum ajung amândoi în luptă) și `spoils()` (ecranele de după).
+## Drumuri liniștite
+În jurnalele de la L5, tâlharii au atacat cam o dată la 9 minute de mers cu o trupă de 11 oameni. Un atac înseamnă lume nouă și ceas de la zero, deci 120 de minute nu ar fi trecut aproape niciodată.
+De aceea `soak.sh` pornește serverul cu `tools/server-test.sh start … --quiet-roads` (`test_quiet_roads=1` în `[Coop]`): nimeni nu mai vânează jucătorii pe hartă. Merge doar împreună cu `test_identity=1`,
+e oprit implicit și nu schimbă nimic pentru `e2e_battle_two.sh` sau pentru un server obișnuit. **Prețul: sesiunea lungă nu încearcă atacurile pe drum**; raportul scrie asta.
+Dacă un jucător dă totuși peste o trupă, regula veche rămâne: `AMBUSHED`, lume nouă, cel mult 4.
 
-- „Fight looters here” îl aduce pe celălalt în aceeași luptă, oricare dintre ei o cheamă. Testul L5 încearcă doar cu clientul 1. Dacă merge doar așa, pune `a=1 b=2` în bucla de la sfârșit.
-- Amândoi sunt pe câmp când `coop_metrics_worker_*.log` are două linii `stage=132` cu numărul luptei.
-- După luptă fiecare are prada lui: „backpack” o ia pe toată, „Return” sau „Continue” duce pe hartă. Cu rucsacul plin ia mai puțin; asta nu e defect.
-- După luptă, trupa adusă îl urmează pe cel care a chemat, până la primul ordin propriu. În rundele următoare, primul drum al celui urmat o mișcă și pe a ei.
-- `test_uids=all` lasă ambii clienți să folosească meniul de test.
+## Ce vine din `e2e_battle_two.sh`, dovedit în joc
+- `join()`: lupta pornește cu numele de profil și cu `toplam parti=3` (ambele trupe); amândoi sunt pe câmp la două linii `stage=132` cu numărul luptei.
+- `spoils()`: textele ecranului de pradă, ale rândului „Claim loot” și locul fix pentru „Return to the map.”, care nu se citește (45 de puncte sub rândul prăzii, altfel y=643).
+- `tests/battle_catch.py` copiază fișierele luptei; bucla veche cu `cp` pierdea fișiere și nu lua `coop battle <slot>.ini`, cerut acum de `battle_check.py`.
+- Un atac nu scuză nimic între începutul luptei și numărarea ei. Modulul din copia de probă trebuie să fie exact cel din ramură.
+- De la L6: clicurile de drum se opresc când jucătorul intră într-un oraș.
 
-## Ce se poate strica la prima rulare
-- **Locuri de click noi**, calculate din ordinea butoanelor, neîncercate: „Heal regular troops” (341, 595). „+10000 denars” și „Restore health…” se caută prin citirea ecranului;
-  dacă nu se citesc, scriptul spune și merge mai departe, dar fără mâncare trupa poate slăbi în 2 ore.
-- Drumul: direcțiile sunt cele din `e2e_two.sh`; după multe runde trupele pot ajunge lângă un oraș, un râu sau tâlhari.
+Diferențe față de L5: serverele pornesc cu `tools/server-test.sh`, deci două servere de luptă, nu patru; clienții nu se repornesc, fiindcă sesiunea cere aceleași procese.
+Înainte de pornire se șterg din copia de probă fișierele `coop battle *.ini` și `coop pb *.ini` ale lumilor vechi: au aceleași numere de luptă.
+
+## Ce a rămas presupunere
+- **Celălalt jucător așteaptă în meniul de test, nu pe hartă.** Ieșirea din meniu nu e vizibilă, iar L5 o ocolea repornind clientul. În jurnale, serverul nu mai știe de niciun meniu la ~4 s după deschiderea paginii,
+  iar cel care cheamă lupta e luat din aceeași pagină. Că merge și pentru celălalt nu s-a văzut. Dacă pică, mesajul e „battle did not start with both parties” sau „1 of 2 players are in battle”.
+- **Clientul 2 cheamă lupta.** L5 a încercat doar cu clientul 1. Dacă nu merge, pune `a=1 b=2` în bucla de la sfârșit.
+- **Drumurile liniștite** au doar teste de logică.
+- **„Heal regular troops”** (341, 595) e loc de click calculat. „Restore health, food and morale” și „+10000 denars” se caută prin citirea ecranului; dacă nu se citesc, scriptul spune și merge mai departe,
+  dar fără mâncare trupa poate slăbi. Aurul se cere doar sub 100 de denari, fiindcă tâlharii caută bogații.
+- **Rucsacul:** prada se ia doar cât rămâne loc de mâncare (cel mult 25 de obiecte). Mărimea adevărată a rucsacului nu e măsurată.
+- **Doar prizonieri, fără pradă:** locul ieșirii se socotește de la ultimul rând „Claim”; cazul nu a apărut la L5.
+- **Drumul:** direcțiile sunt cele din `e2e_two.sh`; după multe runde trupele pot ajunge lângă un oraș sau un râu. După luptă, trupa adusă îl urmează pe cel care a chemat, până la primul ordin propriu.
 - Prizonier după o luptă pierdută: lumea se abandonează, nu se încearcă eliberarea.
 
 ## Verificat fără joc
-- Schimbarea din mod: 3 teste de logică (`StallTests`), dintre care două picau înainte; modulul se compilează într-un folder temporar.
+- Schimbările din mod: pauzele, 3 teste de logică (`StallTests`), dintre care două picau înainte; drumurile liniștite, un test nou și unul extins. Modulul se compilează într-un folder temporar.
 - Raportul, pe patru jurnale adevărate de campanie: găsește luptele (4 și 4), salvările (10 și 10) și nu inventează pauze sau rezultate duble.
 - `soak.sh`, cu programe false: sesiune întreagă, luptă pierdută urmată de lume nouă, luptă în care intră doar unul, server de luptă omorât, rezultat dublat la un singur jucător, pauze făcute intenționat. Clientul fals
   răspunde „da” la orice întrebare despre ecran, deci textele și locurile de click **nu** sunt dovedite.
