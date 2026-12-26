@@ -1,8 +1,5 @@
 #!/bin/bash
-# ############################################################################
-# NERULAT / NEVER RUN with the game (written 2026-12-26, L8). It proves nothing until its first PASS; then delete this block.
-# Not part of run_all.sh: it takes over two hours. How to run it: docs/l8-durata.md
-# ############################################################################
+# Not part of run_all.sh: it takes over two hours. How to run it, and what has been proven so far: docs/l8-durata.md
 # soak.sh [--minutes N] [--battles N] : two real clients on one server, 120 minutes and 10 battles by default.
 # Round after round both parties travel, then fight looters together, in turns called by one and by the other; a save every 5 minutes.
 # Losses, gold and loot of each are compared with the files of the battle server (battle_check.py); a mismatch is a fault, and the session goes on.
@@ -94,9 +91,10 @@ num() { [[ $2 =~ $1=(-?[0-9]+) ]] && echo ${BASH_REMATCH[1]}; }
 
 # --- one round
 WAY=('60 600' '960 120' '960 600' '60 120')
+OUT_OF_CORNER=('512 690' '300 560' '760 560' '512 400')   # nearer places, for a corner between the sea and the mountains where the far ones lead nowhere
 # walk CLIENT ROUND : travels until the server sees another place. Each round starts one direction further, and the next one is its opposite.
-walk() { local n=$1 i j m x y dx dy; leave_town $n; where_is $n; x=${X[n]} y=${Y[n]}
-  for ((i=0; i<4; i++)); do m=$(towns); for j in 1 2 3; do c $n click ${WAY[($2+i)%4]} >/dev/null; sleep 2
+walk() { local n=$1 i j m x y dx dy way; leave_town $n; where_is $n; x=${X[n]} y=${Y[n]}
+  for ((i=0; i<8; i++)); do m=$(towns); way=${WAY[($2+i)%4]}; [ $i -lt 4 ] || way=${OUT_OF_CORNER[i-4]}; for j in 1 2 3; do c $n click $way >/dev/null; sleep 2
       [ "$(towns)" = "$m" ] || break; done   # in a town the next click would choose from its menu
     where_is $n; dx=$((X[n]-x)) dy=$((Y[n]-y)); [ $((dx*dx+dy*dy)) -ge 4 ] && { leave_town $n; return; }; leave_town $n; done; fail "client $n did not travel"; }
 towns() { count "MERKEZ: .*\((${NAMES[1]}|${NAMES[2]}|$PROFILE1|$PROFILE2)\) ->"; }
