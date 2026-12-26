@@ -6,24 +6,24 @@
 # e2e_remote.sh : map, battle, return to the map and restart (all of e2e_battle.sh), over a bad line: 80 ms and 1% loss in each direction.
 # The servers move to UDP 7260, 7261 and 7263. tools/relay.py takes their usual ports 7240, 7241 and 7243 and passes the packets on, so
 # the client cannot reach a server except through the relay. No sudo and no change to the network of the computer.
-# The other tests stay as they are: this one runs a copy of tools/ and tests/ with the ports changed, and its own server/ folder and client file.
+# The other tests stay as they are: this one runs a copy of tools/, launcher/ and tests/ with the ports changed, and its own server/ folder and client file.
 #   COOP_DELAY=80 COOP_LOSS=1        the line; the delay is one way, so 80 means a ping of about 160 ms
 #   COOP_REMOTE_ADDRESS=10.147.17.5  an address of THIS computer (for example the ZeroTier one) that the client uses instead of 127.0.0.1;
-#                                    needs the module from L3, which reads server_address
+#                                    the module must be compiled from this branch, so that it reads server_address
 #   COOP_E2E_SETUP_ONLY=1            prepares and checks the copy in COOP_TEST_DIR, starts nothing
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 [ "${COOP_E2E_REMOTE:-}" = 1 ] || { echo "NERULAT: tests/e2e_remote.sh was never run with the game; start it with COOP_E2E_REMOTE=1"; exit 1; }
 . tools/box.sh
 A=${COOP_REMOTE_ADDRESS:-127.0.0.1}; M=$P/game/Modules/CoopCampaign; W=$P/tmp/remote; STATS=$W/stats.json; relay=
 [[ $A =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "bad COOP_REMOTE_ADDRESS"; exit 1; }
-[ "$A" = 127.0.0.1 ] || grep -q server_address mod/module_system/module_coop_scripts.py || { echo "this module does not read server_address (L3 is not merged)"; exit 1; }
+[ "$A" = 127.0.0.1 ] || grep -q server_address "$M/quick_strings.txt" || { echo "the compiled module does not read server_address; run tools/build-mod.sh"; exit 1; }
 if [ "${COOP_E2E_SETUP_ONLY:-}" != 1 ]; then
   [ -z "$(coop_pids server)$(coop_pids client1)" ] || { echo "test server or client already runs"; exit 1; }
   ss -lun | grep -qE ':72[46][013] ' && { echo "UDP 7240, 7241, 7243, 7260, 7261 or 7263 taken"; exit 1; }
 fi
 
 # --- the copy, with its own ports, server folder and client file
-rm -rf "$W" "$M/server-remote"; mkdir -p "$W/tests" && cp -rp tools "$W/" && cp -p tests/e2e_battle.sh "$W/tests/" && cp -r "$M/server" "$M/server-remote" || exit 1
+rm -rf "$W" "$M/server-remote"; mkdir -p "$W/tests" && cp -rp tools launcher "$W/" && cp -p tests/e2e_battle.sh "$W/tests/" && cp -r "$M/server" "$M/server-remote" || exit 1
 sed -i 's/724/726/g' "$W/tools/server-test.sh" "$W/tests/e2e_battle.sh"
 sed -i 's#/server/server_config.ini#/server-remote/server_config.ini#' "$W/tools/server-test.sh"
 sed -i -e 's#CoopCampaign\\server\\#CoopCampaign\\server-remote\\#' -e 's#client\\\\c\$N\.ini#client\\\\remote$N.ini#' -e "s/--address 127\.0\.0\.1/--address $A/" "$W/tools/inside.sh"
@@ -37,7 +37,7 @@ want 0 '724' "$W/tools/server-test.sh" "$W/tests/e2e_battle.sh"; want 1 '/server
 want 1 "^S='Modules.CoopCampaign.server-remote" "$W/tools/inside.sh"; want 1 'client..remote\$N\.ini' "$W/tools/inside.sh"; want 1 "address $A " "$W/tools/inside.sh"
 want 3 '^iServerPort=726[013]' "$M"/server-remote/{server_config,battle_config_0,battle_config_1}.ini; want 2 '^set_port 726[13]' "$M"/server-remote/battle_[01].txt
 want 1 "^server_address=$A\$" "$M/client/remote1.ini"
-bash -n "$W/tools/server-test.sh" && bash -n "$W/tools/inside.sh" && bash -n "$W/tests/e2e_battle.sh" || exit 1
+bash -n "$W/tools/server-test.sh" && bash -n "$W/tools/inside.sh" && bash -n "$W/tests/e2e_battle.sh" && bash "$W/tools/prepare.sh" || exit 1
 [ "${COOP_E2E_SETUP_ONLY:-}" = 1 ] && { echo "setup ok"; exit 0; }
 
 clean() { [ -n "$relay" ] && kill $relay 2>/dev/null; relay=; rm -rf "$M/server-remote" "$M/client/remote1.ini"; }

@@ -108,7 +108,7 @@ def scan(data, forbidden):
 
 def problems(package):
     """Everything that must not be in a package, as a list of sentences. Empty means clean."""
-    found, sums, forbidden = [], {}, patterns()
+    found, sums, forbidden, module = [], {}, patterns(), b""
     with tarfile.open(fileobj=io.BytesIO(package), mode="r:gz") as archive:
         for member in archive:
             path = Path(member.name)
@@ -126,11 +126,16 @@ def problems(package):
                     found.append(f"{name}: this kind of file does not belong in the package")
                 elif b"\0" in data or data[:2] == b"MZ" or data[:4] == b"MSCF":
                     found.append(f"{name}: a program or another binary file with a text name")
+            if name.startswith("mod/module_system/") and path.suffix == ".py":
+                module += data
             found += [f"{name}: contains {what}" for what in scan(data, forbidden)]
     names = {name for group in sums.values() for _, name in group}
     for needed in ("mod/LICENSE", "LICENTA", "CITESTE.md", "mod/THIRD_PARTY_LICENSES.md", "docs/ghid.md", "instaleaza", "launcher/coop"):
         if needed not in names:
             found.append(f"{needed}: missing")
+    # without this the friend reaches the map, but the battle sends him to his own computer
+    if not re.search(rb"(?m)^[^#\n]*str_store_module_setting[^\n]*@server_address", module) or re.search(rb"(?m)^[^#\n]*@127\.0\.0\.1:", module):
+        found.append("mod/module_system: the module does not read server_address, or it uses a fixed address")
     # the same bytes as a file of the installed game, under any name
     game = game_folder()
     if not game.is_dir():

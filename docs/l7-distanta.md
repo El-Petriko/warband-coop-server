@@ -11,7 +11,8 @@ python3 tools/package.py build
 - Rezultatul: `build/warband-coop-<data>-<commit>.tar.gz` (~3 MB). Git ignoră `build/`. Nu e publicat și nu e trimis nicăieri.
 - Conține doar fișiere din ultimul commit și doar din lista `PATHS`. Același commit dă același fișier, octet cu octet.
 - `python3 tools/package.py check <fișier>` verifică orice pachet; `build` face aceeași verificare și nu scrie nimic dacă găsește o problemă.
-- **După unirea ramurilor pachetul se reface**: cel de acum are modulul vechi, fără `server_address` (L3), deci prietenul nu ar ajunge în luptă.
+- Ramura are `l5-doi` (cu L3), deci modulul din pachet citește `server_address`. Verificarea refuză un modul care nu o citește sau are adresa fixă.
+- Pachetul se reface după orice schimbare în `mod/` sau `launcher/`; gazda și prietenul folosesc aceeași versiune.
 
 Verificarea refuză: alte tipuri de fișiere decât cele știute, programe ascunse sub alt nume, fișiere identice cu cele ale jocului instalat, chei, ceva în
 forma unei chei seriale, adrese de e-mail, căi personale, numele utilizatorului și al calculatorului, proprietarul fișierelor, lipsa licenței.
@@ -39,12 +40,10 @@ Fișierul din `~/.config` este singurul scris în afara folderului ales.
 - `mod/module_system` și `game_variables.txt` pornesc de la fișierele TaleWorlds pentru modderi, deja publicate de autorul modulului și schimbate de el.
   Niciun fișier din pachet nu e identic cu unul din joc (comparat cu instalarea de aici).
 
-## Schimbat în `launcher/coop`
+## Lansatorul
 
-1. `prepare_directx()`, chemată în `prepare()`: copiază lângă joc bibliotecile din `<folder>/directx` și `d3d9.dll` (DXVK) din Proton. Fără folder, doar avertizează.
-2. `WINEDLLOVERRIDES` al clientului: `d3dcompiler_42` a devenit `d3dcompiler_43`, ca în `tools/inside.sh`, singura variantă cu care clientul a pornit.
-
-Nimic altceva. La unire, `address_for_client()` mai spune că modulul nu citește `server_address`; după L3 nu mai e adevărat.
+`launcher/coop` este cel din `l5-doi`, neschimbat. `prepare_directx()` de acolo folosește bibliotecile puse de `instaleaza` în `<folder>/directx`.
+`instaleaza` are propria funcție de extragere, fiindcă rulează înainte ca lansatorul să fie instalat.
 
 ## Linia proastă
 
@@ -59,7 +58,7 @@ Fără sudo și fără schimbări de rețea. Serverele de probă se mută pe 726
 
 `run_all.sh` rulează orice `tests/e2e_*.sh`, deci va arăta FAIL la `e2e_remote.sh` („NERULAT”) până la prima probă reușită. E intenționat.
 
-1. Întâi trebuie să treacă `tests/e2e_battle.sh` pe linie bună: proba asta îl rulează întreg, prin releu. E bine să fie unite și L2, și L3.
+1. Întâi trebuie să treacă `tests/e2e_battle.sh` pe linie bună: proba asta îl rulează întreg, prin releu. Rândul probei vine după L6 și L5.
 2. Nicio altă probă pornită (`tools/client-test.sh status`), porturile UDP 7240–7243 și 7260–7263 libere, Steam pornit, modulul compilat (`tools/build-mod.sh`).
 3. Doar pregătirea, fără să pornească nimic:
 
@@ -73,7 +72,7 @@ Fără sudo și fără schimbări de rețea. Serverele de probă se mută pe 726
    COOP_E2E_REMOTE=1 bash tests/e2e_remote.sh
    ```
 
-5. După L3, încă o dată prin adresa ZeroTier a acestui calculator, ca să fie folosit și `server_address`:
+5. Încă o dată prin adresa ZeroTier a acestui calculator, ca să fie folosit și `server_address`:
 
    ```bash
    COOP_E2E_REMOTE=1 COOP_REMOTE_ADDRESS=<adresa ZeroTier de aici> bash tests/e2e_remote.sh
@@ -95,11 +94,11 @@ profil la prima pornire și ce nume are profilul implicit. Ghidul presupune că 
 ## Verificat
 
 - `tests/test_relay.py`, 4 teste (~8 s): întârzierea pe fiecare sens, ~1% pierderi din 10.000 de pachete pe sens, ordinea, trei porturi, doi clienți, server repornit.
-- `tests/test_package.py`, 10 teste (~1 minut): conținutul și 11 feluri de fișiere interzise, instalare în folder gol, actualizare fără pierderi, refuzuri, descărcare
+- `tests/test_package.py`, 11 teste (~1 minut): conținutul și 11 feluri de fișiere interzise, modul fără `server_address`, instalare în folder gol, actualizare fără pierderi, refuzuri, descărcare
   schimbată; toți pașii de compilare a modulului merg din programul instalat.
-- `tests/test_launcher.py`: 21 de teste, trecute după schimbările din lansator.
+- `run_all.sh --no-e2e`, după unirea cu `l5-doi`, cu modulul compilat într-un folder temporar.
 - O instalare cu descărcările adevărate, într-un folder temporar (31 s): cele două DLL-uri sunt aceleași ca în copia de probă, unde clientul pornește.
-- `e2e_remote.sh`, doar pregătirea, pe un folder fals: cu uneltele de aici și cu cele din L3; o unealtă schimbată e observată.
+- `e2e_remote.sh`, doar pregătirea, pe un folder fals: cu uneltele din `l5-doi`; o unealtă schimbată e observată.
 
 ## Nedovedit
 

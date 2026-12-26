@@ -106,6 +106,19 @@ class PackageTest(Temporary):
                 found = self.refused(change)
                 self.assertTrue(any(expected.get(what, what) in line for line in found), found)
 
+    def test_refuses_a_module_that_cannot_find_the_host(self):
+        def edit(name, old, new):
+            def change(files):
+                member, content = files["mod/module_system/" + name]
+                self.assertIn(old, content)
+                files["mod/module_system/" + name] = (member, content.replace(old, new))
+            return change
+
+        for change in (edit("module_coop_identity.py", b"(str_store_module_setting,", b"#(str_store_module_setting,"),
+                       edit("module_coop_identity.py", b"@server_address", b"@other"),
+                       edit("module_coop_scripts.py", b"@{s62}:", b"@127.0.0.1:")):
+            self.assertIn("server_address", str(self.refused(change)))
+
     def test_refuses_owner_and_strange_paths(self):
         def owner(files):
             files["LICENTA"][0].uname = "ana"
@@ -261,6 +274,9 @@ class LauncherWithPackageTest(InstallBase):
         module = self.target / "game/Modules/CoopCampaign"
         for name in ("scripts.txt", "module.ini", "lua/main.lua", "server/campaign.txt", "client/rgl_config.ini", "map.txt"):
             self.assertTrue((module / name).stat().st_size, name)
+        strings = (module / "quick_strings.txt").read_text(encoding="latin-1")
+        self.assertIn("server_address", strings)
+        self.assertNotRegex(strings, r"127\.0\.0\.1:")
 
 
 if __name__ == "__main__":
