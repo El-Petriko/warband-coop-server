@@ -295,7 +295,38 @@ coop_mission_templates = [
       # 6) Fast Lua IPC poll every frame (25ms internal throttle)
       (0, 0, 0, [], [
         (multiplayer_is_server),
+        (store_application_time, ":before"),
         (call_script, "script_coop_btl_ipc_poll"),
+        # Long ticks of a battle (docs/l9f-lupta.md)
+        (eq, "$g_coop_btl_state", 1), (eq, "$g_coop_btl_mode", 0),
+        (store_application_time, ":after"),
+        (lua_get_top, ":lua"), (eq, ":lua", 0),
+        (lua_push_int, ":before"), (lua_push_int, ":after"),
+        (lua_call, "@coop_hitch_tick", 2), (lua_set_top, 0),
+      ]),
+
+      # Client: long frames of a battle and my own man pulled to another place (docs/l9f-lupta.md)
+      (0, 0, 0, [], [
+        (neg|multiplayer_is_server), (eq, "$g_coop_cur_battle_mode", 0),
+        (assign, ":agent", -1), (assign, ":x", 0), (assign, ":y", 0), (assign, ":vx", 0), (assign, ":vy", 0),
+        (multiplayer_get_my_player, ":me"),
+        (try_begin),
+          (ge, ":me", 0), (player_is_active, ":me"),
+          (player_get_agent_id, ":mine", ":me"), (ge, ":mine", 0), (agent_is_active, ":mine"), (agent_is_alive, ":mine"),
+          (assign, ":agent", ":mine"),
+          (agent_get_horse, ":horse", ":mine"),
+          (try_begin), (ge, ":horse", 0), (assign, ":agent", ":horse"), (try_end),
+          (assign, ":multiplier", 1), (convert_to_fixed_point, ":multiplier"), # given back below: this runs every frame
+          (set_fixed_point_multiplier, 100),
+          (agent_get_position, pos50, ":agent"), (position_get_x, ":x", pos50), (position_get_y, ":y", pos50),
+          (agent_get_speed, pos51, ":agent"), (position_get_x, ":vx", pos51), (position_get_y, ":vy", pos51),
+          (set_fixed_point_multiplier, ":multiplier"),
+        (try_end),
+        (store_application_time, ":now"),
+        (lua_get_top, ":lua"), (eq, ":lua", 0),
+        (lua_push_int, ":now"), (lua_push_int, ":agent"), (lua_push_int, ":x"), (lua_push_int, ":y"),
+        (lua_push_int, ":vx"), (lua_push_int, ":vy"),
+        (lua_call, "@coop_hitch_frame", 6), (lua_set_top, 0),
       ]),
 
       # Bounded server-side presence for captive owners during scene transitions.

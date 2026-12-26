@@ -331,6 +331,80 @@ function coop_save_size(slot)
   return -1
 end
 
+-- Combat stutter (docs/l9f-lupta.md). Events wait in memory and go to the file together with the next ordinary line,
+-- so the measurement opens no file of its own during a fight: client = leaving the battle, battle server = the 5 s pace line.
+local HITCH_MS, SHIFT_CM, SHIFT_WINDOW_MS, HITCH_ROWS = 40, 15, 100, 200
+local hitch = {rows = {}, n = 0, max = 0, poll = 0, shift = 0, lost = 0}
+
+-- os.time() has whole seconds. The smallest difference seen belongs to a call right after a second began.
+local function hitch_seen(now)
+  local offset = now - os.time() * 1000
+  if not hitch.offset or offset < hitch.offset then hitch.offset = offset end
+end
+
+local function hitch_row(now, text)
+  if #hitch.rows >= HITCH_ROWS then hitch.lost = hitch.lost + 1; return end
+  local wall = now - hitch.offset
+  hitch.rows[#hitch.rows + 1] = string.format("[%s.%03d] [COOP-HITCH] app_ms=%d %s\n",
+    os.date("%Y-%m-%d %H:%M:%S", math.floor(wall / 1000)), wall % 1000, now, text)
+end
+
+-- The time since the last call, or nil for the first one.
+local function hitch_step(now)
+  hitch_seen(now)
+  local last = hitch.last
+  hitch.last = now
+  if not last or now < last then return nil end
+  hitch.n = hitch.n + 1
+  hitch.max = math.max(hitch.max, now - last)
+  return now - last
+end
+
+-- Battle server, every tick: the clock before and after the queue was read. The row says how long the tick that just ended took.
+function coop_hitch_tick(before, after)
+  local ms, poll = hitch_step(before), hitch.last_poll or 0
+  if ms and ms >= HITCH_MS then hitch_row(before, "kind=tick ms=" .. ms .. " poll=" .. poll) end
+  hitch.last_poll = after - before
+  hitch.poll = math.max(hitch.poll, after - before)
+  return 0
+end
+
+-- Client, every frame: my agent (or his horse, -1 = none), where he is drawn (cm) and his speed (cm/s).
+-- The engine spreads a correction from the server over many frames, so the way he went in 100 ms is held against his speed.
+function coop_hitch_frame(now, agent, x, y, vx, vy)
+  local ms, speed, from = hitch_step(now), math.sqrt(vx * vx + vy * vy), hitch.from
+  if ms and ms >= HITCH_MS then hitch_row(now, "kind=frame ms=" .. ms) end
+  if not ms or not from or from.agent ~= agent then
+    hitch.from = agent >= 0 and {agent = agent, t = now, x = x, y = y, way = 0, speed = speed} or nil
+    return 0
+  end
+  from.way = from.way + (from.speed + speed) / 2 * ms / 1000
+  from.speed = speed
+  if now - from.t < SHIFT_WINDOW_MS then return 0 end
+  local off = math.sqrt((x - from.x) ^ 2 + (y - from.y) ^ 2) - from.way
+  off = off < 0 and math.ceil(off) or math.floor(off)
+  if math.abs(off) > math.abs(hitch.shift) then hitch.shift = off end
+  if math.abs(off) >= SHIFT_CM then
+    hitch_row(now, "kind=shift cm=" .. off .. " speed=" .. math.floor(speed) .. " window=" .. (now - from.t))
+  end
+  from.t, from.x, from.y, from.way = now, x, y, 0
+  return 0
+end
+
+-- What waits, and one summary row: without it, no event would look the same as no measurement.
+local function hitch_take(line)
+  local text = table.concat(hitch.rows)
+  if hitch.n > 0 then
+    hitch.rows = {}
+    hitch_row(hitch.last, string.format("kind=sum n=%d max=%d poll=%d shift=%d lost=%d", hitch.n, hitch.max, hitch.poll, hitch.shift, hitch.lost))
+    text = text .. hitch.rows[1]
+  end
+  hitch.rows, hitch.n, hitch.max, hitch.poll, hitch.shift, hitch.lost = {}, 0, 0, 0, 0, 0
+  -- Every line but the pace one marks a change (joining, leaving, the end): the time across it is no tick and no frame.
+  if not line:find("^%[COOP%-PACE%]") then hitch.last, hitch.last_poll, hitch.from = nil, nil, nil end
+  return text
+end
+
 -- Dedicated servers do not consistently forward Module System display/log operations.
 -- Use one file per server process under WSE's own module storage. Only numeric markers pass.
 local metric_files = {}
@@ -360,7 +434,7 @@ function coop_metric_write(source, line)
     end
     local file = io.open(path, "ab")
     if not file then return 0 end
-    local written = file:write("[" .. os.date("%Y-%m-%d %H:%M:%S") .. "] " .. line:gsub("t ms=", "t_ms=") .. "\n")
+    local written = file:write("[" .. os.date("%Y-%m-%d %H:%M:%S") .. "] " .. line:gsub("t ms=", "t_ms=") .. "\n" .. hitch_take(line))
     file:close()
     return written and 1 or 0
   end)
