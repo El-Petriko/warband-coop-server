@@ -23,11 +23,11 @@ has() { local i; for ((i=0; i<$1*2; i++)); do [ "$(grep -cE -- "$2" "$L")" -ge "
 # go CLIENT WORD NEXT : clicks WORD until the screen with NEXT appears; the mouse moves away because OCR cannot read a highlighted line
 go() { local i seen xy; for ((i=0; i<15; i++)); do seen=$(c $1 where "$2|$3"); grep -qE " ($3)" <<<"$seen" && return
   xy=$(grep -m1 -E " ($2)" <<<"$seen" | cut -d' ' -f1,2); [ -n "$xy" ] && { c $1 click $xy; c $1 move 900 300; } >/dev/null; sleep .3; done; fail "client $1: no '$3' after '$2'"; }
-# create CLIENT NAME : the character, then the banner every new character must pick
-create() { local i banner= w; for w in 'Male veteran' 'veteran apprentice' 'apprentice university' 'university Wanderlust' 'Wanderlust destiny' 'destiny Praven|Swadia' 'Praven|Swadia visible'; do go $1 $w; done
+# create CLIENT NAME : the character, then the banner every new character must pick; one already taken by somebody is refused
+create() { local i banner= w tries=0 at=(300 562 764 865); for w in 'Male veteran' 'veteran apprentice' 'apprentice university' 'university Wanderlust' 'Wanderlust destiny' 'destiny Praven|Swadia' 'Praven|Swadia visible'; do go $1 $w; done
   { c $1 click 460 350; c $1 key 23; c $1 key 08 30; c $1 type $2; c $1 click 512 455; } >/dev/null
   has 10 "KARAKTER: .* ad=$2 gecerli=1" || fail "client $1: character not created"
-  for ((i=0; i<25; i++)); do if [ -n "$(c $1 where 'awarded|honour|carry')" ]; then banner=1; c $1 click 300 300 >/dev/null
+  for ((i=0; i<25; i++)); do if [ -n "$(c $1 where 'awarded|honour|carry')" ]; then banner=1; c $1 click ${at[(tries++ + $1 - 1) % 4]} 280 >/dev/null; sleep .5
     elif [ -n "$banner" ] && [ -n "$(c $1 where 'March|Not|Inventor|Charact|Repor')" ]; then return; fi; sleep .3; done
   fail "client $1: banner screen not seen or not closed (seen=${banner:-0})"; }
 # sample : waits for the next 15 s report of both players, who go by their profile names while the test identity is on; sets PARTY, X and Y, each by client number
