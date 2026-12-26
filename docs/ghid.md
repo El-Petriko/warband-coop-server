@@ -53,7 +53,7 @@ Scriptul descarcă aproximativ 175 MB, de la sursele oficiale: WSE2 (motorul mod
 La final scrie ce mai lipsește, dacă lipsește ceva. Totul ajunge în folderul `Games/warband-coop` din folderul tău personal.
 
 Pentru alt loc, scrie un folder gol: `./instaleaza /cale/folder`. Atunci înlocuiește `~/Games/warband-coop` cu el în comenzile de mai jos.
-Când primești o versiune nouă a pachetului, faci aceiași pași: programul se schimbă, iar lumea, personajul și cheia rămân.
+Când primești o versiune nouă a pachetului, oprești întâi jocul (`coop stop`) și faci aceiași pași: programul se schimbă, iar lumea, personajul și cheia rămân.
 
 ## 3. ZeroTier: o rețea doar a voastră
 
@@ -135,14 +135,20 @@ Prima dată durează câteva minute: se copiază jocul și se pregătește modul
 ~/Games/warband-coop/coop join 10.147.17.5
 ```
 
+Și la prieten prima pornire durează câteva minute, cu aceleași pregătiri. Terminalul lui se eliberează după „Clientul a pornit”.
+
 La prima intrare fiecare își creează personajul. Data viitoare îl găsește unde l-a lăsat.
 
 - **Lupta** se deschide în aceeași fereastră, iar la final te întorci pe hartă. Nu închide jocul între ele.
-- **Ai căzut din joc?** Închide fereastra rămasă, scrie `~/Games/warband-coop/coop stop`, apoi intră din nou cu aceeași comandă.
-- **Prietenul termină:** iese din meniul jocului, apoi `~/Games/warband-coop/coop stop`.
+- **A căzut prietenul din joc?** Închide fereastra rămasă, scrie `~/Games/warband-coop/coop stop`, apoi intră din nou cu `coop join`.
+- **A căzut jocul gazdei?** Tot `coop stop`, apoi `coop host`. Asta salvează și oprește lumea pentru amândoi, deci și prietenul intră din nou după „Totul e pornit”.
+- **A căzut serverul?** Lansatorul gazdei îl repornește singur din ultima salvare și deschide din nou jocul gazdei. Când scrie „Lumea merge din nou”,
+  prietenul face `coop stop` și intră din nou.
+- **Prietenul termină:** iese din meniul jocului, apoi `~/Games/warband-coop/coop stop`. „Nu rulează nimic” e un răspuns bun: jocul era deja închis.
 - **Gazda termină:** tot `~/Games/warband-coop/coop stop`. Salvează lumea, apoi oprește serverele. Nu opri calculatorul înainte să scrie „Oprit.”
 
-Lumea se salvează singură la aproximativ 5 minute, iar ultimele 5 copii bune se păstrează în `~/Games/warband-coop/backups`.
+Lumea se salvează singură cel puțin o dată la 5 minute, de obicei mai des. Ultimele 5 copii bune stau în `~/Games/warband-coop/backups`; ele pot acoperi doar
+ultimele câteva minute.
 
 ## Dacă ceva nu merge
 
@@ -153,7 +159,9 @@ Lumea se salvează singură la aproximativ 5 minute, iar ultimele 5 copii bune s
 | `suma SHA-256 diferă` | fișierul descărcat nu e cel așteptat; rulează din nou, iar dacă se repetă, spune-i gazdei. Nu ocoli verificarea |
 | `Nu găsesc jocul Warband` sau `Proton Experimental` | instalează-le din Steam. Dacă sunt pe alt disc, scrie calea în `~/.config/warband-coop.ini`, cum arată mesajul |
 | `Steam nu este pornit` | pornește Steam și așteaptă să se încarce |
-| `Porturi UDP deja folosite` (gazda) | mai rulează o sesiune: `~/Games/warband-coop/coop stop` |
+| `O sesiune pornită de lansator rulează deja` | `~/Games/warband-coop/coop stop`, apoi comanda din nou |
+| `Porturi UDP deja folosite` (gazda) | alt program ține porturile, de obicei o altă copie a campaniei: oprește-o pe aceea |
+| `Salvarea nu a fost confirmată` la `coop stop` | nimic nu s-a oprit; mai scrie o dată `coop stop`. Dacă se repetă: `coop stop --force`, care pierde ce s-a jucat după ultima salvare |
 | Prietenul nu se conectează | 1. gazda a văzut „Totul e pornit”? 2. `ping` spre adresa gazdei merge? 3. `listnetworks` scrie `OK` la amândoi? 4. gazda a făcut pasul 4? |
 | Intră pe hartă, dar nu și în luptă | la firewall e deschis doar 7240; trebuie tot intervalul 7240–7263 |
 | `Your profile name is used by another player.` | aveți același nume de profil: pasul 5 |
