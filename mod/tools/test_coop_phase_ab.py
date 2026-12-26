@@ -3791,6 +3791,34 @@ class NativeMarketTests(unittest.TestCase):
         client.run("nr_personal_begin", self.actor, window_party)
         return client, server, recruit, militia, frames, take
 
+    def test_the_camera_is_bound_once_and_then_left_alone(self):
+        # L10d: every party message pulled the camera back to the party, about every 1.3 s.
+        client, server, recruit, militia, frames, take = self.old_party_pair()
+        bound, base = [], client.extra_op
+        def extra(code, args, get, put):
+            if code != op.set_camera_follow_party: return base(code, args, get, put)
+            bound.append(get(args[0])); return True
+        client.extra_op = extra
+        client.values["$g_coop_my_party"] = self.party
+        client.active_parties.discard(self.party)
+        client.values["$g_coop_camera_due"] = 1 # as after the welcome
+        client.run("coop_camera_bind")
+        self.assertEqual([], bound)
+        client.active_parties.add(self.party)
+        for _ in range(5): take(0, 5, 0)
+        self.assertEqual([self.party], bound)
+        client.message = iter([0, 7])
+        client.run("coop_client_on_message", coop_ev_s2c_chat)
+        take(0, 5, 0)
+        self.assertEqual([self.party] * 2, bound)
+        # The server says so when his captivity begins, changes hands or ends, not when he joins.
+        told = lambda: len([row for row in server.sent if row[1] == coop_ev_s2c_chat])
+        server.is_server, before = True, told()
+        for captive, news in ((0, 0), (0, 0), (900, 1), (900, 1), (901, 2), (0, 3), (0, 3)):
+            server.parties[self.party, slot_party_coop_captive] = captive
+            server.run("coop_camera_watch", 1, self.party)
+            self.assertEqual(news, told() - before)
+
     def test_an_old_party_from_the_server_takes_no_promotion_back(self):
         # 24 December: 5 recruits, 3 promoted. Old parties arrive while the window is open, after it, and after a window found late.
         for way in ("open", "closed", "late"):
@@ -7647,9 +7675,10 @@ class DefenceTests(unittest.TestCase):
 
     def test_freed_captive_meets_only_whom_he_rides_at(self):
         game, party, lord = self.game, self.party(1), self.lord
-        def meets(aim, start=False):
+        def meets(aim, start=False, rides=True):
             game.behavior[party], game.aim[party] = (ai_bhvr_travel_to_party, aim) if aim else (ai_bhvr_hold, -1)
             game.behavior[lord], game.aim[lord] = ai_bhvr_attack_party, party
+            game.parties[party, slot_party_coop_rides] = int(rides)
             if start: # the click that is already close enough does not wait for the engine to report the contact
                 game.run("coop_server_map_interact_open", 1, lord)
             else:
@@ -7667,7 +7696,7 @@ class DefenceTests(unittest.TestCase):
             self.assertFalse(meets(None, start)) # the lord rides at him
             self.assertFalse(meets(self.second, start)) # he is after somebody else
             self.assertTrue(meets(lord, start))
-            self.assertFalse(meets(lord, start)) # not again at once
+            self.assertFalse(meets(lord, start, False)) # not again at once: he stands, the click is old
             game.now += max(coop_map_interact_cd_ms, coop_battle_escape_ms)
             self.assertFalse(meets(None, start)) # and still protected
             self.assertTrue(meets(lord, start))
@@ -7964,13 +7993,21 @@ class DefenceTests(unittest.TestCase):
         game, me, bandits = self.game, self.party(1), 966
         game.active_parties.add(bandits)
         game.behavior[me], game.aim[me] = ai_bhvr_travel_to_party, bandits
+        game.behavior[bandits], game.aim[bandits] = ai_bhvr_attack_party, me # caught a moment ago
+        game.parties[me, slot_party_coop_caught] = bandits + 1
         game.distances[bandits, me] = game.distances[me, bandits] = 1
         game.parties[me, slot_party_coop_interact_cd] = game.now + 3000
         lines = []
         game.stubs["coop_server_log"] = lambda *a: lines.append(1)
-        for _ in range(3): game.run("coop_meet_watch", 1, me)
+        place, base = [0], game.extra_op
+        def extra(code, args, get, put):
+            if code == op.party_get_position: return True
+            if code in (op.position_get_x, op.position_get_y): put(args[0], place[0]); return True
+            return base(code, args, get, put)
+        game.extra_op = extra
+        for _ in range(3): place[0] += 30; game.run("coop_meet_watch", 1, me)
         self.assertEqual((1, 64), (len(lines), game.player_slots[1, slot_player_coop_meet_why])) # one line, not one for every turn
-        game.now += 3000
+        game.now += 3000; place[0] += 30
         game.run("coop_meet_watch", 1, me)
         self.assertEqual((1, 0), (len(lines), game.player_slots[1, slot_player_coop_meet_why]))
 
@@ -9587,15 +9624,15 @@ class MapSightTests(unittest.TestCase):
         world.run("coop_encounter_attacker", me, bandit)
         self.assertEqual(me, world.parties[bandit, slot_party_coop_attacker])
         # A click on the hunter is no way out of the ambush.
-        default[me] = (ai_bhvr_travel_to_party, bandit)
+        world.behavior[me], world.aim[me] = ai_bhvr_attack_party, bandit
         world.run("coop_encounter_attacker", me, bandit)
         self.assertEqual(me, world.parties[bandit, slot_party_coop_attacker])
         # An old order alone does not make him the attacker of a player who came by himself.
-        world.behavior, world.aim = {}, {}
+        world.behavior, world.aim = {me: ai_bhvr_attack_party}, {me: bandit}
         default[bandit] = (ai_bhvr_attack_party, me)
         world.run("coop_encounter_attacker", me, bandit)
         self.assertEqual(0, world.parties[bandit, slot_party_coop_attacker])
-        default.clear()
+        default.clear(); world.behavior.clear()
         world.run("coop_encounter_attacker", me, bandit)
         self.assertEqual(0, world.parties[bandit, slot_party_coop_attacker])
 
@@ -11535,6 +11572,115 @@ class TouchTests(unittest.TestCase):
             self.assertTrue(coop_gate_near < away <= coop_gate_out + 2, (start, x, y))
             self.assertGreater(world.parties[me, slot_party_coop_interact_cd], world.now)
 
+
+class MeetingTests(unittest.TestCase):
+    """L10d: where a talk opens on the map, and what a click of the player looks like to the server."""
+
+    def setUp(self):
+        TouchTests.setUp(self)
+        world, me = self.world, self.me
+        world.behavior, world.aim = {}, {} # what they do now, as the engine has it. self.way and self.goal are the orders of our scripts
+        for name in ("coop_def_assault_news", "coop_server_log", "coop_server_notice"): world.stubs[name] = lambda *a: None
+        world.parties[me, slot_party_coop_player] = 2
+
+    def test_a_hunter_meets_his_prey_where_they_nearly_touch(self):
+        world, me, caught = self.world, self.me, []
+        world.stubs["cf_coop_def_prey"] = lambda *a: None
+        world.stubs["coop_def_caught"] = lambda player, hunter: caught.append(self.at[900][0] - self.at[me][0])
+        world.behavior[900], world.aim[900] = header_parties.ai_bhvr_attack_party, me
+        self.at[me] = (5000, 5000)
+        for speed in (1, 3, 6): # units a second at which they come together, 100 cm each
+            for start in range(300, 340, 3): # wherever the look falls
+                del caught[:]
+                for turn in range(400):
+                    world.now += 26
+                    self.at[900] = (5000 + start - speed * 26 * turn // 10, 5000)
+                    world.run("coop_def_hunt_tick")
+                    if caught or self.at[900][0] < 4900: break
+                self.assertEqual(1, len(caught), (speed, start)) # nobody slips through
+                self.assertLessEqual(abs(caught[0]), coop_hunt_catch_cm)
+
+    def meeting(self):
+        """The real contact of the engine: both stop, then game_event_party_encounter."""
+        world, me, opened = self.world, self.me, []
+        del world.stubs["coop_party_encounter"]
+        base = world.extra_op
+        def extra(code, args, get, put):
+            if code == op.party_get_player_id: put(args[0], 1 if get(args[1]) == me else -1); return True
+            if code == op.party_get_battle_opponent: put(args[0], -1); return True
+            if code == op.party_leave_cur_battle: return True
+            return base(code, args, get, put)
+        world.extra_op = extra
+        world.stubs["coop_server_map_interact_open"] = lambda player, other: opened.append(other)
+        def touch():
+            del opened[:]
+            world.run("coop_party_encounter", 900, -1, me)
+            return opened == [900]
+        self.at[me], self.at[900] = (5000, 5000), (5028, 5000)
+        return touch
+
+    def test_a_second_click_meets_at_once_and_an_old_one_never(self):
+        world, me, attack = self.world, self.me, header_parties.ai_bhvr_attack_party
+        touch = self.meeting()
+        world.parties[me, slot_party_coop_interact_cd] = world.now + coop_map_interact_cd_ms # they have just talked
+        self.assertFalse(touch()) # the other one came by himself
+        world.behavior[me], world.aim[me] = attack, 900 # he clicked it again, right beside it
+        self.assertTrue(touch())
+        world.aim[me] = 901
+        self.assertFalse(touch())
+        # An enemy who comes back while the player stands with his old click: the pause holds. Riding at him, he means it.
+        world.behavior[900], world.aim[900], world.aim[me] = attack, me, 900
+        self.assertFalse(touch())
+        world.parties[me, slot_party_coop_rides] = 1
+        self.assertTrue(touch())
+        # Caught before he arrived: when the talk is over his party rolls on and touches the hunter. That one is no click, the next is.
+        del world.behavior[900]
+        world.parties[me, slot_party_coop_caught] = 901
+        self.assertFalse(touch())
+        self.assertTrue(touch())
+        world.behavior.clear()
+        world.now += coop_map_interact_cd_ms
+        self.assertTrue(touch())
+
+    def test_the_log_says_why_an_enemy_does_not_come(self):
+        world, me, lines, ignores = self.world, self.me, [], [0]
+        world.distances[me, 900] = 3
+        base = world.extra_op
+        def extra(code, args, get, put):
+            if code == op.party_get_ai_initiative: put(args[0], 100); return True
+            if code in (op.party_get_battle_opponent, op.party_get_attached_to): put(args[0], -1); return True
+            return base(code, args, get, put)
+        world.extra_op = extra
+        world.stubs["cf_coop_party_hostile_to"] = world.stubs["cf_coop_def_prey"] = lambda *a: None
+        world.stubs["coop_ignores"] = lambda *a: world.values.__setitem__(reg0, ignores[0])
+        world.stubs["party_calculate_strength"] = lambda party, _: world.values.__setitem__(reg0, 50 if party == me else 20)
+        world.stubs["coop_server_log"] = lambda *a: lines.append(tuple(world.values[r] for r in (header_common.reg4, header_common.reg5, header_common.reg9)))
+        def look(n=5):
+            for _ in range(n): world.now += coop_foe_ms; world.run("coop_foe_watch")
+        look()
+        self.assertEqual([(20, 50, 0)], lines) # once, not at every look
+        ignores[0] = 99
+        look()
+        self.assertEqual(8, lines[-1][2])
+        ignores[0] = 0
+        world.behavior[900], world.aim[900] = header_parties.ai_bhvr_attack_party, me
+        look()
+        self.assertEqual((3, 1), (len(lines), lines[-1][2]))
+        world.distances[me, 900] = 40; look(); world.distances[me, 900] = 3; look()
+        self.assertEqual(4, len(lines)) # he went away and came again
+
+    def test_the_log_sees_the_click(self):
+        # 26 December: seven meetings, all with "tik=-1". The order of the party says nothing about a click.
+        world, me = self.world, self.me
+        world.behavior[me], world.aim[me] = header_parties.ai_bhvr_attack_party, 900
+        self.at[me] = (4600, 5000)
+        for _ in range(10): # he waits: the clock starts when he sets out
+            world.now += 26; world.run("coop_meet_watch", 1, me)
+        for _ in range(12):
+            world.now += 26; self.at[me] = (self.at[me][0] + 30, 5000); world.run("coop_meet_watch", 1, me)
+        world.run("coop_meet_times", 1, 900)
+        self.assertEqual((40, 12 * 26), (world.values[reg1], world.values[reg2]))
+        self.assertTrue(0 < world.values[reg3] < world.values[reg2])
 
 class ReliefTests(unittest.TestCase):
     """Help for the walls comes from far behind the besiegers, help for the besiegers comes to their camp."""

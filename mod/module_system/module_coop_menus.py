@@ -1094,20 +1094,34 @@ def _bridge_scripts(a, menus):
       (call_script, "script_coop_server_log"),
     ]),
 
-    # May this meeting on the map open now? After captivity only the party he rides at. The pause after a talk or a battle
-    # overwrites the cooldown and holds for everybody, so the same meeting does not open again and again.
+    # May this meeting on the map open now? The pause after a talk, a battle or captivity is for those who come to the player.
+    # L10d: whom he clicked himself he meets at once. The engine stops him where they touch and does not try again, so a refusal
+    # there left him standing. It also means one touch for every click: the same meeting does not open again and again.
     # INPUT: player party, other party. Fails if not.
     ("cf_coop_may_meet", [
       (store_script_param, ":pp", 1),
       (store_script_param, ":other", 2),
+      (call_script, "script_coop_rides_at", ":pp", ":other"), (assign, ":wants", reg0),
+      (try_begin), # he clicked it once, but it is the other one who comes now
+        (eq, ":wants", 1), (party_is_non_player, ":other"),
+        (assign, ":hunted", 0),
+        (try_begin),
+          (get_party_ai_current_behavior, ":behavior", ":other"), (eq, ":behavior", ai_bhvr_attack_party),
+          (get_party_ai_current_object, ":prey", ":other"), (eq, ":prey", ":pp"),
+          (party_slot_eq, ":pp", slot_party_coop_rides, 0), # he stands: an old click. Who rides at his hunter means it
+          (assign, ":hunted", 1),
+        (else_try), # caught before he touched it: his party still rolls on to it when the talk is over
+          (store_add, ":mark", ":other", 1), (party_slot_eq, ":pp", slot_party_coop_caught, ":mark"),
+          (assign, ":hunted", 1),
+        (try_end),
+        (eq, ":hunted", 1), (assign, ":wants", 0),
+      (try_end),
       (store_application_time, ":now"),
       (party_get_slot, ":quiet", ":pp", slot_party_coop_interact_cd),
       (party_get_slot, ":free", ":pp", slot_party_coop_free_ms),
-      (this_or_next|ge, ":now", ":quiet"),
-      (eq, ":quiet", ":free"),
-      (call_script, "script_coop_rides_at", ":pp", ":other"),
-      (this_or_next|ge, ":now", ":free"),
-      (eq, reg0, 1),
+      (val_max, ":quiet", ":free"),
+      (this_or_next|eq, ":wants", 1),
+      (ge, ":now", ":quiet"),
     ]),
 
     # The engine does not move a party that has no member or is attached to another one.

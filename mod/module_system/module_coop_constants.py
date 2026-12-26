@@ -948,6 +948,7 @@ slot_party_coop_hunt_back    = 469  # 1 = karsilasma bitince eski isine doner
 slot_party_coop_saved_village = 1871 # yagmacidan kurtarilan koy
 slot_party_coop_assault_told = 471  # merkez: hucum haberi verildi
 coop_hunt_tick_ms      = 100   # L10b: asked in every turn of the real time loop, no longer in the poll of 400 ms
+coop_hunt_catch_cm     = 40    # L10d: the engine lets two parties meet at 28-29. Looked at every ~126 ms, so 40 (80 across) holds up to 6 units a second
 coop_hunt_see_dist     = 5
 coop_hunt_lose_dist    = 8
 coop_hunt_max_ms       = 120000
@@ -1513,9 +1514,18 @@ slot_player_coop_meet_goal = 7625
 slot_player_coop_meet_ms   = 7626
 slot_player_coop_meet_near = 7627
 slot_player_coop_meet_why  = 7628
+slot_player_coop_meet_x    = 7630      # L10d: where he was in the last turn, times 1000
+slot_player_coop_meet_y    = 7631
+slot_player_coop_camera    = 7629      # campaign server, L10d: the captivity his camera was last bound for + 1
 # the other lords come as with coop_lord_help_friends: ninety seconds, two on each side
 
 # v49: whoever leaves a battle with Tab does not get away, he attacks again or surrenders
+slot_party_coop_caught    = 2185      # L10d: the hunter who last caught this player + 1, until the engine lets him touch somebody
+slot_party_coop_rides     = 2186      # L10d: 1 = this player moved since the last turn
+slot_party_coop_foe_told  = 2187      # L10d: what the log last said about this enemy near a player: player * 1000 + reasons + 1
+coop_foe_ms               = 1000      # so often the enemies near a player are looked at, one line for each look at most
+coop_foe_near             = 4         # units
+coop_foe_far              = 8
 slot_party_coop_fled      = 2182      # the enemy he ran from + 1, while his friends still fight that battle
 slot_party_coop_fled_hard = 2183      # 1 = the encounter menu that waits for him offers no way out
 slot_party_coop_fled_ms   = 2184      # since when he is not on the map

@@ -591,7 +591,7 @@ _meet = [
   ("coop_meet_watch", [
     (store_script_param, ":player", 1), (store_script_param, ":pp", 2),
     (store_application_time, ":now"),
-    (get_party_ai_object, ":goal", ":pp"),
+    (get_party_ai_current_object, ":goal", ":pp"), # L10d: his click, see coop_rides_at
     (try_begin),
       (this_or_next|le, ":goal", 0), (is_between, ":goal", centers_begin, centers_end), (assign, ":goal", 0),
     (else_try),
@@ -604,8 +604,21 @@ _meet = [
       (player_set_slot, ":player", slot_player_coop_meet_goal, ":goal"), (player_set_slot, ":player", slot_player_coop_meet_ms, ":now"),
       (player_set_slot, ":player", slot_player_coop_meet_near, 0), (player_set_slot, ":player", slot_player_coop_meet_why, 0),
     (try_end),
+    # The click stays when he has arrived. While he stands he goes to nobody: the time counts from when he sets out (again).
+    (set_fixed_point_multiplier, 1000),
+    (party_get_position, pos61, ":pp"), (position_get_x, ":x", pos61), (position_get_y, ":y", pos61),
+    (set_fixed_point_multiplier, 100),
+    (assign, ":rides", 1),
     (try_begin),
-      (gt, ":goal", 0),
+      (player_slot_eq, ":player", slot_player_coop_meet_x, ":x"), (player_slot_eq, ":player", slot_player_coop_meet_y, ":y"),
+      (assign, ":rides", 0),
+      (player_set_slot, ":player", slot_player_coop_meet_ms, ":now"),
+      (player_set_slot, ":player", slot_player_coop_meet_near, 0), (player_set_slot, ":player", slot_player_coop_meet_why, 0),
+    (try_end),
+    (party_set_slot, ":pp", slot_party_coop_rides, ":rides"),
+    (player_set_slot, ":player", slot_player_coop_meet_x, ":x"), (player_set_slot, ":player", slot_player_coop_meet_y, ":y"),
+    (try_begin),
+      (gt, ":goal", 0), (eq, ":rides", 1),
       (store_distance_to_party_from_party, ":distance", ":pp", ":goal"), (le, ":distance", 1),
       (try_begin), (player_slot_eq, ":player", slot_player_coop_meet_near, 0), (player_set_slot, ":player", slot_player_coop_meet_near, ":now"), (try_end),
       (neg|party_slot_eq, ":pp", slot_party_coop_interact_with, ":goal"), # they talk already
@@ -642,6 +655,88 @@ _meet = [
       (store_application_time, ":now"),
       (player_get_slot, ":since", ":player", slot_player_coop_meet_ms), (store_sub, reg2, ":now", ":since"),
       (player_get_slot, ":since", ":player", slot_player_coop_meet_near), (gt, ":since", 0), (store_sub, reg3, ":now", ":since"),
+    (try_end),
+  ]),
+]
+
+_foes = [
+  # Campaign server, only for the log: an enemy is near a player. Does he come for him, and if not, what speaks against it?
+  # One line when he comes near and one for every change. Reason 0 = nothing of ours, the engine does not want to.
+  ("coop_foe_watch", [
+    (store_application_time, ":now"), (store_sub, ":since", ":now", "$g_coop_foe_ms"),
+    (try_begin),
+      (this_or_next|lt, ":since", 0), (ge, ":since", coop_foe_ms),
+      (assign, "$g_coop_foe_ms", ":now"),
+      (store_add, ":pl_end", "p_coop_player_00", coop_max_players),
+      (try_for_players, ":player", 1),
+        (player_is_active, ":player"), (player_slot_ge, ":player", slot_player_coop_state, coop_state_hello_ok),
+        (player_get_party_id, ":pp", ":player"), (gt, ":pp", 0), (party_is_active, ":pp"),
+        (party_slot_eq, ":pp", slot_party_coop_battle, 0), (party_slot_eq, ":pp", slot_party_coop_captive, 0),
+        (party_slot_eq, ":pp", slot_party_coop_inside, 0),
+        (assign, ":told", 0),
+        (try_for_parties, ":foe"),
+          (eq, ":told", 0),
+          (ge, ":foe", ":pl_end"), (party_is_active, ":foe"),
+          (neg|party_slot_eq, ":foe", slot_party_type, spt_bandit_lair),
+          (store_distance_to_party_from_party, ":distance", ":pp", ":foe"),
+          (party_get_slot, ":last", ":foe", slot_party_coop_foe_told), (store_div, ":by", ":last", 1000),
+          (this_or_next|eq, ":last", 0), (eq, ":by", ":player"),
+          (try_begin),
+            (gt, ":last", 0), (gt, ":distance", coop_foe_far), (party_set_slot, ":foe", slot_party_coop_foe_told, 0),
+          (try_end),
+          (le, ":distance", coop_foe_near),
+          (call_script, "script_cf_coop_party_hostile_to", ":foe", ":pp"),
+          (get_party_ai_current_behavior, ":does", ":foe"), (get_party_ai_current_object, ":whom", ":foe"),
+          (assign, ":why", 0),
+          (try_begin), (eq, ":does", ai_bhvr_attack_party), (eq, ":whom", ":pp"), (val_add, ":why", 1), (try_end),
+          (try_begin), (eq, ":does", ai_bhvr_avoid_party), (eq, ":whom", ":pp"), (val_add, ":why", 2), (try_end),
+          (try_begin), (call_script, "script_cf_coop_def_prey", ":player"), (else_try), (val_add, ":why", 4), (try_end),
+          (try_begin), (call_script, "script_coop_ignores", ":foe", ":pp"), (gt, reg0, 0), (val_add, ":why", 8), (try_end),
+          (party_get_ai_initiative, ":initiative", ":foe"),
+          (try_begin), (le, ":initiative", 0), (val_add, ":why", 16), (try_end),
+          (party_get_battle_opponent, ":other", ":foe"), (party_get_attached_to, ":host", ":foe"),
+          (try_begin), (this_or_next|ge, ":other", 0), (ge, ":host", 0), (val_add, ":why", 32), (try_end),
+          (store_mul, ":code", ":player", 1000), (val_add, ":code", ":why"), (val_add, ":code", 1),
+          (neq, ":code", ":last"),
+          (party_set_slot, ":foe", slot_party_coop_foe_told, ":code"),
+          (assign, ":told", 1),
+          (call_script, "script_party_calculate_strength", ":pp", 0), (assign, ":mine", reg0),
+          (call_script, "script_party_calculate_strength", ":foe", 0), (assign, ":his", reg0),
+          (assign, reg1, ":player"), (assign, reg2, ":foe"), (assign, reg3, ":distance"), (assign, reg4, ":his"), (assign, reg5, ":mine"),
+          (assign, reg6, ":does"), (assign, reg7, ":whom"), (assign, reg8, ":initiative"), (assign, reg9, ":why"),
+          (str_store_party_name, s55, ":foe"),
+          (str_store_string, s60, "@[COOP] DUSMAN YAKIN: oyuncu={reg1} #{reg2} {s55} mesafe={reg3} guc={reg4}/{reg5} su_an={reg6}/{reg7} girisim={reg8} sebep={reg9} (1 geliyor, 2 kaciyor, 4 oyuncu korunuyor, 8 odendi, 16 girisim yok, 32 mesgul, 0 motor istemiyor)"),
+          (call_script, "script_coop_server_log"),
+        (try_end),
+      (try_end),
+    (try_end),
+  ]),
+]
+
+_camera = [
+  # Client: the camera goes back to the party of the player once, when he comes to the map or his captivity begins or ends.
+  # After that it is his: he may look elsewhere.
+  ("coop_camera_bind", [
+    (try_begin),
+      (eq, "$g_coop_camera_due", 1),
+      (ge, "$g_coop_my_party", 0), (party_is_active, "$g_coop_my_party"),
+      (assign, "$g_coop_camera_due", 0),
+      (set_camera_follow_party, "$g_coop_my_party", 1),
+    (try_end),
+  ]),
+
+  # Campaign server, every turn: tell him when he was taken prisoner or is free again. INPUT: player, his party
+  ("coop_camera_watch", [
+    (store_script_param, ":player", 1), (store_script_param, ":pp", 2),
+    (party_get_slot, ":mark", ":pp", slot_party_coop_captive), (val_add, ":mark", 1),
+    (player_get_slot, ":last", ":player", slot_player_coop_camera),
+    (try_begin),
+      (neq, ":last", ":mark"),
+      (player_set_slot, ":player", slot_player_coop_camera, ":mark"),
+      (gt, ":last", 0), # the first look after he joined: his client has just bound it
+      (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+      (multiplayer_message_put_int, coop_msg_reg, 7, 4),
+      (multiplayer_send_composite_message_to_player, ":player", coop_ev_s2c_chat, coop_msg_reg),
     (try_end),
   ]),
 ]
@@ -884,7 +979,7 @@ _l5 = [
   ]),
 ]
 
-coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5
+coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera + _foes
 
 coop_v49_strings = [
   ("coop_v49_ad_talk", "{s1} stands beside you in the arena."),

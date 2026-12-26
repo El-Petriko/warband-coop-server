@@ -1127,11 +1127,12 @@ coop_scripts = [
         (assign, "$nr_window", 0),
         (assign, "$g_coop_boot_guard_done", 1),
 
+        (assign, "$g_coop_camera_due", 1),
         (try_begin),
           (ge, ":server_party_no", 0),
           (party_is_active, ":server_party_no"),
           (enable_party, ":server_party_no"),
-          (set_camera_follow_party, ":server_party_no", 1),
+          (call_script, "script_coop_camera_bind"),
         (try_end),
 
         (assign, "$g_coop_load_close", 1),
@@ -1357,11 +1358,7 @@ coop_scripts = [
           (assign, "$g_coop_party_wait", 0),
           (start_presentation, "prsnt_coop_party"),
         (try_end),
-        (try_begin),
-          (ge, ":party", 0),
-          (party_is_active, ":party"),
-          (set_camera_follow_party, ":party", 1),
-        (try_end),
+        (call_script, "script_coop_camera_bind"), # L10d: only when it is due. This message comes all the time
         (try_begin),
           (gt, "$g_coop_in_center", 0),
           (call_script, "script_coop_client_mirror_to_native"),
@@ -1408,6 +1405,10 @@ coop_scripts = [
         (else_try),
           (eq, ":kind", 6), # v50
           (call_script, "script_coop_clock_recv"),
+        (else_try),
+          (eq, ":kind", 7), # L10d
+          (assign, "$g_coop_camera_due", 1),
+          (call_script, "script_coop_camera_bind"),
         (else_try),
           (eq, ":kind", 3),
           (call_script, "script_coop_client_talk_window"),
@@ -1905,6 +1906,8 @@ coop_scripts = [
       (try_end),
 
       (val_add, "$g_coop_enc_total", 1),
+      # The engine has stopped both of them here. Whoever he touches from now on, he clicked anew.
+      (try_begin), (ge, ":p3", 0), (party_is_active, ":p3"), (party_set_slot, ":p3", slot_party_coop_caught, 0), (try_end),
 
       (store_application_time, ":now_ms"),
       (store_sub, ":elapsed_ms", ":now_ms", "$g_coop_enc_log_last_ms"),
@@ -2455,29 +2458,8 @@ coop_scripts = [
         (party_is_active, ":pp"),
         (party_slot_eq, ":pp", slot_party_coop_battle, 0),
         (call_script, "script_coop_meet_watch", ":p", ":pp"), # L10b
-        (try_begin),
-          (party_slot_eq, ":pp", slot_party_coop_mnu_active, 0),
-          (party_slot_eq, ":pp", slot_party_coop_captive, 0),
-          (player_slot_eq, ":p", slot_player_coop_center, 0),
-          (party_slot_eq, ":pp", slot_party_coop_interact_with, 0),
-          (party_slot_eq, ":pp", slot_party_coop_in_post_btl, 0),
-          (get_party_ai_behavior, ":travel", ":pp"),
-          (this_or_next|eq, ":travel", ai_bhvr_travel_to_party),
-          (this_or_next|eq, ":travel", ai_bhvr_attack_party),
-          (eq, ":travel", ai_bhvr_negotiate_party),
-          (get_party_ai_object, ":selected", ":pp"),
-          (gt, ":selected", 0), (party_is_active, ":selected"),
-          (store_add, ":peer_end", "p_coop_player_00", coop_max_players),
-          (this_or_next|party_is_non_player, ":selected"),
-          (is_between, ":selected", "p_coop_player_00", ":peer_end"),
-          (neg|is_between, ":selected", centers_begin, centers_end),
-          (this_or_next|is_between, ":selected", "p_coop_player_00", ":peer_end"),
-          (party_slot_eq, ":selected", slot_party_coop_interact_with, 0),
-          (store_distance_to_party_from_party, ":distance", ":pp", ":selected"),
-          (le, ":distance", 1),
-          (call_script, "script_coop_server_map_interact_open", ":p", ":selected"),
-          (set_fixed_point_multiplier, 100),
-        (try_end),
+        (call_script, "script_coop_camera_watch", ":p", ":pp"),
+        # L10d: a click on a party opens the talk where the engine lets them touch (coop_party_encounter). Here it was never seen.
         (assign, ":locked", 0),
         (try_begin),
           (player_slot_ge, ":p", slot_player_coop_center, 1),
@@ -9437,6 +9419,7 @@ coop_scripts = [
       # L10b: in the poll, which comes every second time of a trigger of 200 ms, a hunter waited up to 800 ms beside his prey.
       (try_begin), (eq, "$g_coop_native_menus", 1), (call_script, "script_coop_def_hunt_tick"), (try_end),
       (call_script, "script_coop_map_bump"),
+      (call_script, "script_coop_foe_watch"),
       (call_script, "script_coop_trace_lock_reasons"),
       (call_script, "script_coop_trace_tick_end", ":tr_t0"),
       ] + _coop_trace_exit("tick") + [

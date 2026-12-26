@@ -510,14 +510,17 @@ _meeting = [
     (party_set_slot, ":target", slot_party_coop_attacker, ":attacker"),
   ]),
 
-  # OUTPUT: reg0 = 1 when this player clicked on that party
+  # OUTPUT: reg0 = 1 when this player clicked on that party.
+  # L10d: a click goes into what the party does NOW (the engine writes it in mbnetNetworkServer::receiveEvent). Its order, which
+  # get_party_ai_behavior reads, is only changed by our scripts, so for a player that never showed a click.
+  # The engine keeps it after he arrived, and no operation clears it: 1 means his last click, not that he still rides.
   ("coop_rides_at", [
     (store_script_param, ":pp", 1),
     (store_script_param, ":target", 2),
     (assign, ":yes", 0),
     (try_begin),
-      (get_party_ai_behavior, ":behavior", ":pp"),
-      (get_party_ai_object, ":object", ":pp"),
+      (get_party_ai_current_behavior, ":behavior", ":pp"),
+      (get_party_ai_current_object, ":object", ":pp"),
       (eq, ":object", ":target"),
       (this_or_next|eq, ":behavior", ai_bhvr_travel_to_party),
       (this_or_next|eq, ":behavior", ai_bhvr_attack_party),
