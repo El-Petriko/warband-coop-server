@@ -37,9 +37,11 @@ Aprobat de El-Petriko pe 2026-12-25, ca test pentru TODO #73 din workspace.
 | 2026-12-25 | coop-l1b-harta (`local_bf56318a-5bf2-4c27-8d6d-7124ab575849`) | restul lui L1: conectare, hartă, reintrare | gata, verificat și de principală: `docs/l1-client.md`; context la final 196k | 0 |
 | 2026-12-25 | coop-l2-lupta (`local_6ab8fd2e-2091-469f-b2ab-b95cc06e1dad`) | L2, o luptă întreagă | parțial: serverele de luptă pornesc, nicio luptă încercată; oprit la 159k context: `docs/l2-lupta.md` | 0 |
 | 2026-12-25 | coop-l2b-lupta (`local_c46745fd-127c-47b8-8dae-a39f1984de7a`) | restul lui L2: lupta în joc (al doilea și ultimul copil prevăzut) | lupta merge condusă manual; testul automat scris, netrecut; pauză pentru baterie | 0 |
-| 2026-12-26 | coop-l2c-test | L2: testul automat al luptei; singurul care folosește jocul | în lucru | |
-| 2026-12-26 | coop-l3-identitate | L3, partea fără joc (ramura `l3-identitate`) | în lucru | |
-| 2026-12-26 | coop-l6-salvare | L6, partea fără joc, și testul lansatorului (ramura `l6-salvare`) | în lucru | |
+| 2026-12-26 | coop-l2c-test | L2: testul automat al luptei | gata: `e2e_battle.sh` trecut de două ori la rând | 0 |
+| 2026-12-26 | coop-l3-identitate | L3, partea fără joc (ramura `l3-identitate`) | gata, neunit; context la final 278k | 0 |
+| 2026-12-26 | coop-l6-salvare | L6, partea fără joc, și testul lansatorului (ramura `l6-salvare`) | gata, neunit; 21 de teste, rulate și de principală; context la final 209k | 0 |
+| 2026-12-26 | coop-proba-joc | proba în joc pentru L3, apoi L6, fiecare din copia ei | în lucru | |
+| 2026-12-26 | coop-l7-distanta | L7, partea fără joc (ramura `l7-distanta`, pornită din `l6-salvare`) | în lucru | |
 | 2026-12-25 | coop-l4-lansator (`local_f5d128d7-5c06-4fb6-a1fb-019d8fdcc514`) | L4, lansatorul Python | gata pe teste false, 11/11; neîncercat cu jocul: `docs/l4-lansator.md` | 0 |
 
 La evaluare se compară, din transcrieri: contextul și costul sesiunii principale, costul copiilor, de câte ori a trebuit El-Petriko să deschidă un copil.
@@ -146,7 +148,7 @@ cheia o introduce doar El-Petriko. Orice descărcare nouă se cere separat.
 
 ## Pași rămași
 1. Prefixul lansatorului, `~/Games/warband-coop/pfx`, va cere și el cheia: `tools/enter-key.sh <prefix>`, rulat de El-Petriko, la L5.
-2. L2 reluat pe 2026-12-26 cu `coop-l2c-test`, din `docs/l2-lupta.md`. La cererea lui El-Petriko merg în paralel părțile fără joc din L3 și L6; proba lor în joc așteaptă L2.
+2. L2 e gata. Urmează proba în joc pentru L3 și L6, apoi unirea ramurilor în `main` (cu acordul lui El-Petriko) și L5.
 3. L3: modulul citește `server_address` din `[Coop]`, `client/rgl_config.ini` (cerut de L4).
 4. L5: o singură copie a lui `py2run.py` și `tick.cs` (acum în `tools/` și `launcher/`); lansatorul primește DirectX pe 64 de biți.
 5. L7: prietenul își ia DirectX din arhiva Microsoft; nu punem DLL-ul în pachet.
