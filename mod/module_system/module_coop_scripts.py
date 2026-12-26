@@ -375,8 +375,7 @@ coop_scripts = [
     (store_script_param, ":player_no", 1),
     (store_script_param, ":reason_code", 2),
     (try_begin),
-      (multiplayer_is_server),
-      (multiplayer_is_campaign),
+      (multiplayer_is_server), # L5: the battle server refuses players as well
       (player_is_active, ":player_no"),
       # DOGRULANACAK: S2C_KICK gonderildikten hemen sonra kick_player cagrilinca
       # birlesik mesaj istemciye ulasmadan baglanti kesiliyor mu?
@@ -7972,6 +7971,14 @@ coop_scripts = [
         (eq, ":a", "$g_coop_btl_id"),
         (eq, ":generation", "$g_coop_btl_generation"),
         (call_script, "script_coop_btl_party_leaves", ":b"),
+        # L5: he is on the campaign map, so his connection here is dead. The engine may count it for a long time and would
+        # refuse him when he rides back: the same account and the same name are still in the scene.
+        (try_for_players, ":ghost", 1),
+          (player_is_active, ":ghost"),
+          (player_slot_eq, ":ghost", slot_player_coop_btl_pidx, ":b"),
+          (player_slot_eq, ":ghost", slot_player_coop_btl_retreated, 1),
+          (kick_player, ":ghost"),
+        (try_end),
       (else_try),
         (eq, ":cmd", coop_ipc_cmd_warm),
         (call_script, "script_coop_btl_warm", ":a"),
@@ -19987,7 +19994,7 @@ coop_package2_scripts = [
       (dict_set_int, "$g_coop_btl_res_dict", s51, 2),
       (str_store_string, s51, "@p{reg20}_uid"),
       (dict_get_int, ":uid", "$g_coop_btl_dict", s51, 0),
-      (try_begin), (gt, ":uid", 0), (call_script, "script_coop_practice_sent", ":uid"), (try_end),
+      (try_begin), (gt, ":uid", 0), (call_script, "script_coop_practice_sent", ":uid"), (call_script, "script_coop_heroes_sent", ":row"), (try_end),
       (assign, reg1, "$g_coop_btl_id"), (assign, reg2, ":row"),
       (str_store_string, s60, "@[COOP-BTL] Parti savastan ayrildi: id=#{reg1} sira={reg2}"),
       (server_add_message_to_log, s60),

@@ -10,6 +10,7 @@ from module_constants import *
 from module_coop_constants import *
 from header_mission_templates import *
 from module_coop_tournament import _send
+from module_coop_war import _hk
 
 _text = lambda name: "str_coop_v49_" + name
 def _tell(player, name):
@@ -763,7 +764,31 @@ _promote = [
   ]),
 ]
 
-coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _v51 + _promote
+_l5 = [
+  # Battle server: a party left early and its result is on its way. If it comes back, its companions start from nothing,
+  # otherwise the end of the battle gives them the same experience and practice once more. INPUT: party row
+  ("coop_heroes_sent", [
+    (store_script_param_1, ":row"),
+    (assign, ":kind", 0),
+    (assign, reg20, ":row"),
+    (str_store_string, s51, "@p{reg20}_n"),
+    (dict_get_int, ":stacks", "$g_coop_btl_dict", s51, 0),
+    (try_for_range, ":j", 0, ":stacks"),
+      (assign, reg20, ":row"), (assign, reg21, ":j"),
+      (str_store_string, s51, "@p{reg20}_s{reg21}_t"),
+      (dict_get_int, ":id", "$g_coop_btl_dict", s51, -1),
+      (gt, ":id", 0),
+      (troop_is_hero, ":id"),
+  ] + _hk("kills") + [(dict_set_int, "$g_coop_btl_res_dict", s51, 0)] + _hk("kxp") + [(dict_set_int, "$g_coop_btl_res_dict", s51, 0),
+      (try_for_range, ":k", 0, 6),
+  ] + _hk("use", ":k") + [
+        (dict_set_int, "$g_coop_btl_res_dict", s51, 0),
+      (try_end),
+    (try_end),
+  ]),
+]
+
+coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _v51 + _promote + _l5
 
 coop_v49_strings = [
   ("coop_v49_ad_talk", "{s1} stands beside you in the arena."),
