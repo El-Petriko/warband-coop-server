@@ -216,6 +216,7 @@ coop_v47_scripts = [
   # Client, every frame of the map: a picture that stood still, into his own connection log.
   ("coop_client_stall_look", [
     (store_application_time, ":now"),
+    (try_begin), (key_clicked, key_left_mouse_button), (map_free), (call_script, "script_coop_link_client_log", 143, 0), (try_end), # L10b: the click
     (try_begin),
       (gt, "$g_coop_loop_ms", 0),
       (store_sub, ":gap", ":now", "$g_coop_loop_ms"),

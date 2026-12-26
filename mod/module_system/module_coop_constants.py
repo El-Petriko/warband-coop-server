@@ -1508,6 +1508,11 @@ slot_player_coop_ad_with  = 7621
 slot_player_coop_ad_uid   = 7622
 slot_player_coop_ad_kit   = 7623
 slot_player_coop_ad_ms    = 7624
+# campaign server, L10b: the party this player clicked, since when, since when they touch, and what keeps the talk from opening
+slot_player_coop_meet_goal = 7625
+slot_player_coop_meet_ms   = 7626
+slot_player_coop_meet_near = 7627
+slot_player_coop_meet_why  = 7628
 # the other lords come as with coop_lord_help_friends: ninety seconds, two on each side
 
 # v49: whoever leaves a battle with Tab does not get away, he attacks again or surrenders
