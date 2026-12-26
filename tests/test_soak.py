@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Runs soak.sh for a minute against stand-ins for the servers and the clients: no game, no network, no Steam.
+
+It proves the order of the steps, the reading of the server log, the watching of processes and the verdicts. It does not
+prove that the screen texts and the places to click are right: the stand-in client answers every question about them with yes.
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MARK = "Z:\\game\\"
+EXES = {"campaign": "mb_warband_wse2_dedicated_campaign_x64_coop.exe", "battle": "mb_warband_wse2_dedicated_x64_coop.exe",
+        "tick": "tick.exe", "client1": "mb_warband_wse2_x64_coop5.exe", "client2": "mb_warband_wse2_x64_coop5_c2.exe"}
+
+BOX = r'''P=$SOAK_FAKE
+coop_pids() { local b p; while read -r b p; do [ "$b" = "$1" ] && kill -0 "$p" 2>/dev/null && echo "$p"; done <"$P/pids"; return 0; }
+coop_stop() { local l; l=$(coop_pids $1); [ -z "$l" ] || kill -KILL $l; for i in 1 2 3 4 5; do [ -z "$(coop_pids $1)" ] && return; sleep 1; done; }
+program() { local box=$1 exe=$2; shift 2; (exec -a "Z:\\game\\$exe" "$@") </dev/null >/dev/null 2>&1 & echo "$box $!" >>"$P/pids"; }
+'''
+SERVER = r'''#!/bin/bash
+. "$(dirname "$0")/box.sh"
+L=$P/game/Logs/coop_campaign_server.log
+case $1 in
+  start) rm -f "$L"; : >"$P/commands"; program server @campaign@ python3 "$P/campaign.py"
+    for i in $(seq 100); do grep -q HAZIR "$L" 2>/dev/null && break; sleep 1; done; program server @tick@ tail -f /dev/null;;
+  battles) for n in 0 1; do program server @battle@ tail -f /dev/null battle_config_$n.ini; done;;
+  save) n=$(grep -c 'dunya kaydedildi' "$L"); echo "0 save" >>"$P/commands"
+    for i in $(seq 100); do [ $(grep -c 'dunya kaydedildi' "$L") -gt $n ] && exit 0; sleep 1; done; exit 1;;
+  stop) coop_stop server;;
+esac
+'''
+CLIENT = r'''#!/bin/bash
+. "$(dirname "$0")/box.sh"
+N=$COOP_CLIENT
+case $1 in
+  start) rm -f "$P/banner$N"; program client$N $([ $N = 1 ] && echo @client1@ || echo @client2@) tail -f /dev/null; echo "$N enter" >>"$P/commands";;
+  stop) coop_stop client$N;;
+  text) echo "stand-in";;
+  shot) : >"$2";;
+  where) case $2 in '^Wait$') ;; awarded*) [ -e "$P/banner$N" ] || echo "1 1 awarded";;
+    *) tr '|' '\n' <<<"$2" | tr -dc 'A-Za-z0-9\n' | sed 's/^/10 10 /';; esac;;
+  click) [ "$3" = 280 ] && touch "$P/banner$N"; echo "$N click $2 $3" >>"$P/commands";;
+  type) echo "$N name $2" >>"$P/commands";;
+esac
+exit 0
+'''
+CAMPAIGN = r'''
+import os, sys, time
+P = os.environ["SOAK_FAKE"]; fault = os.environ.get("SOAK_FAKE_FAULT", ""); once = os.path.join(P, "lost-once")
+log = open(P + "/game/Logs/coop_campaign_server.log", "w", buffering=1)
+def say(s): log.write(time.strftime("%H:%M:%S - [COOP] ") + s + "\n")
+say("TEST IDENTITY IS ON"); say("HAZIR: dunya calisiyor")
+who = {1: "Ana", 2: "CoopTest2"}; on = {}; men = {1: 1, 2: 1}; x = {1: 0, 2: 0}; battles = 0; busy = None; stalls = 0
+commands = open(P + "/commands"); report = last = time.time()
+def party(n, battle=0): say(f"TEST TRUPA: parti=#{239 + n} id=#{battle} olu=0 yarali=0 altin=500 toplam={men[n]} birlik= 1072:1/0 36:{men[n] - 1}/0")
+while True:
+    time.sleep(0.01); now = time.time()
+    if now - last > 0.5:
+        stalls += 1; say(f"DURAKLAMA: sure={int((now - last) * 1000)}ms kayit=0 kampanya saati=6 toplam={stalls}")
+    last = now
+    if busy and now > busy[1]:
+        n, _, b = busy; busy = None; lost = fault == "lost" and not os.path.exists(once)
+        if lost: open(once, "w").close()
+        for _ in range(2 if fault == "twice" and b == 2 else 1): party(n, b)
+        say(f"SAVAS BITTI: id=#{b} slot=1 kazanan taraf={int(lost)} yenilen dusman=15")
+        say(f"KATILDI: player no={n}, wse2=1158, ping=0ms, yeni=0"); say("HELLO OK: player no=2"); on[n] = 1
+    if now - report > 0.3 and on:
+        report = now; say("TELEMETRI: calisma=1sn")
+        for n in on:
+            say(f"  -> #{n} {who[n]} [ip=127.0.0.1]: ping=1ms, durum=2, parti=#{239 + n} konum=({x[n]},5), sure=1sn"); party(n)
+    for line in commands:
+        n, what, *rest = line.split(); n = int(n)
+        if what == "save": say("KAYIT: dunya kaydedildi (kampanya saati=1h, sure=90ms, boyut=-1 bayt)")
+        if what == "enter": on[n] = 1; say(f"KATILDI: player no={n}, wse2=1158, ping=0ms, yeni=1"); say("HELLO OK: player no=2")
+        if what == "name": say(f"KARAKTER: player no={n} ({who[n]}) ad={rest[0]} gecerli=1")
+        if what == "click" and n in on:
+            if rest == ["341", "472"]: men[n] += 10
+            if rest[0] in ("60", "960"): x[n] += 1 if rest[0] == "60" else -1
+            if rest == ["341", "678"]:
+                battles += 1; busy = (n, now + 2, battles); del on[n]
+                say(f"SAVAS BASLADI: id=#{battles} slot=1 port=7243 oyuncu={who[n]} vs Looters"); say(f"SAVAS HAZIR: id=#{battles} slot=1")
+                say(f"AYRILDI: player no={n}, parti=#{239 + n}, oturum suresi=1sn (savas sunucusuna gecti)")
+'''
+
+
+class SoakTest(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="soak-test-")
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        self.addCleanup(self.stop_all)
+        for d in ("repo/tests", "repo/tools", "bin", "fake/game/Logs", "fake/logs", "fake/client-profiles"):
+            os.makedirs(os.path.join(self.root, d))
+        for name in ("soak.sh", "soak_report.py"):
+            shutil.copy(os.path.join(HERE, name), os.path.join(self.root, "repo/tests"))
+        for name, text in (("tools/box.sh", BOX), ("tools/server-test.sh", SERVER), ("tools/client-test.sh", CLIENT)):
+            for key, exe in EXES.items():
+                text = text.replace(f"@{key}@", exe)
+            self.put("repo/" + name, text)
+        self.put("fake/campaign.py", CAMPAIGN)
+        self.put("fake/client-profiles/1.dat", "Ana\n")
+        self.put("fake/pids", "")
+        # Waiting is 20 times shorter, except the pause made on purpose.
+        self.put("bin/sleep", '#!/bin/bash\n[ "$1" = 1.5 ] && exec /usr/bin/sleep 1.5\nexec /usr/bin/sleep $(awk "BEGIN{print $1/20}")\n')
+
+    def put(self, name, text):
+        path = os.path.join(self.root, name)
+        with open(path, "w") as f:
+            f.write(text)
+        os.chmod(path, 0o755)
+
+    def pids(self):
+        with open(os.path.join(self.root, "fake/pids")) as f:
+            return [line.split() for line in f]
+
+    def stop_all(self):
+        for _, pid in self.pids():
+            try:
+                with open(f"/proc/{pid}/cmdline", "rb") as f:
+                    if f.read().startswith(MARK.encode()):
+                        os.kill(int(pid), 9)
+            except (FileNotFoundError, ProcessLookupError):
+                pass
+
+    def start(self, fault="", minutes=1):
+        env = dict(os.environ, SOAK_FAKE=os.path.join(self.root, "fake"), SOAK_FAKE_FAULT=fault, PATH=self.root + "/bin:" + os.environ["PATH"])
+        return subprocess.Popen(["bash", os.path.join(self.root, "repo/tests/soak.sh"), "--minutes", str(minutes), "--battles", "2"],
+                                env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    def finish(self, run):
+        out = run.communicate(timeout=250)[0]
+        self.assertEqual([], [p for _, p in self.pids() if os.path.exists(f"/proc/{p}")], out)
+        return run.returncode, out
+
+    def test_lost_battle_starts_a_new_world_and_the_trial_ends_there(self):
+        code, out = self.finish(self.start("lost"))
+        self.assertEqual(3, code, out)
+        self.assertIn("RESULT: TRIAL ONLY", out)
+        self.assertRegex(out, r"World 1 given up after 0 min, 1 battles: LOST battle 1")
+
+    def test_fallen_battle_server_and_doubled_result_are_faults(self):
+        run = self.start("twice")
+        folder = os.path.join(self.root, "fake")
+        for _ in range(1200):
+            if subprocess.run(f"grep -qs PAUSE_TEST {folder}/logs/soak-*/events.tsv", shell=True).returncode == 0:
+                break
+            time.sleep(0.1)
+        time.sleep(20)
+        subprocess.run(["bash", "-c", f"SOAK_FAKE={folder}; . {self.root}/repo/tools/box.sh; kill -KILL $(coop_pids server | tail -1)"], check=True)
+        code, out = self.finish(run)
+        self.assertEqual(1, code, out)
+        self.assertRegex(out, r"FAULT: battle1 fell")
+        self.assertRegex(out, r"FAULT: result of battle 2 of world 1 applied 2 times")
+
+    def test_refuses_nonsense(self):
+        self.assertEqual(2, self.finish(self.start(minutes="1; ls"))[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

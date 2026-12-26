@@ -229,8 +229,8 @@ class SoakReportTest(unittest.TestCase):
 
     def test_bad_luck_starts_the_clock_again_but_hides_no_fault(self):
         s = Session()
-        # world 1 is given up at 3000; what follows belongs to world 2, which is not long enough
-        s.events += [(3000, "LUCK", "AMBUSHED"), (3060, "WORLD", "2"), (3100, "PLAY", "")]
+        # world 1 is given up at 3060, the second in which world 2 starts; what follows belongs to world 2, which is not long enough
+        s.events += [(3060, "LUCK", "AMBUSHED"), (3060, "WORLD", "2"), (3100, "PLAY", "")]
         with tempfile.TemporaryDirectory() as folder:
             log = s.log
             s.log = [x for x in log if x[0] < 3000]

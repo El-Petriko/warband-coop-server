@@ -60,7 +60,7 @@ class World:
         self.folder = os.path.join(folder, f"world{number}")
         self.play = next((t for t, kind, _ in events if kind == "PLAY"), None)
         self.end = next((t for t, kind, _ in events if kind in ("END", "LUCK", "FAIL")), None) or max(
-            [t for t, *_ in events] + [t for t, *_ in samples])
+            [start] + [t for t, *_ in events] + [t for t, *_ in samples])
         self.minutes = (self.end - self.play) / 60 if self.play else 0
         path = os.path.join(self.folder, "campaign.log")
         self.log = log_lines(path, start) if os.path.exists(path) else []
@@ -180,7 +180,7 @@ class World:
         if not self.play:
             return
         for name in PROCESSES:
-            mine = [x for x in self.samples if x[1] == name and self.play - 15 <= x[0] <= self.end + 1]
+            mine = [x for x in self.samples if x[1] == name and self.play <= x[0] <= self.end + 1]
             fell = next((x for x in mine if x[2] == "-" or x[2] != mine[0][2]), None)
             if fell:
                 self.fault(f"{name} fell at {clock(fell[0])}")
@@ -204,7 +204,9 @@ def main(folder):
     starts = [(t, int(text)) for t, kind, text in events if kind == "WORLD"]
     worlds = []
     for (t, number), nxt in zip(starts, [t for t, _ in starts[1:]] + [float("inf")]):
-        worlds.append(World(folder, number, t, [e for e in events if t <= e[0] < nxt], [s for s in samples if t <= s[0] < nxt], trial))
+        mine = events[events.index((t, "WORLD", str(number))) + 1:]   # by order: one world can end in the second the next one starts
+        mine = mine[:next((i for i, e in enumerate(mine) if e[1] == "WORLD"), None)]
+        worlds.append(World(folder, number, t, mine, [s for s in samples if t <= s[0] <= nxt], trial))
     if not worlds:
         sys.exit("no world was started")
     # Bad luck gives up a world. Its faults count, its time does not: the proof is one session without interruption.
