@@ -2,6 +2,7 @@
 """Testele lansatorului, cu jocul, Wine și gamescope înlocuite de procese false, într-un folder temporar."""
 import contextlib, hashlib, importlib.machinery, importlib.util, io, json, os, re, signal, socket, subprocess, sys, tempfile, time, unittest, zipfile
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True
@@ -285,6 +286,32 @@ class LauncherTest(unittest.TestCase):
         self.assertFalse(any("campaign_coop" in e for e in self.events()), "invitatul nu pornește servere")
         self.assertEqual(self.coop("stop").returncode, 0)
         self.assertEqual(self.ours(), 0)
+
+    def test_only_the_client_waits_for_the_screen(self):
+        module, paths = self.launcher()
+        started = {}
+        def start(paths, state, name, command, env):
+            started[name] = env
+            return mock.Mock(wait=mock.Mock(side_effect=subprocess.TimeoutExpired("joc", 3)))
+        def dxvk(paths, **before):
+            with mock.patch.dict(os.environ, before), mock.patch.multiple(module, start=start, address_for_client=lambda *a: [], wine=lambda p: "wine",
+                                 server_env=lambda p, s, **extra: module.wine_env(p, **extra)):
+                if not before:
+                    os.environ.pop("DXVK_CONFIG", None)
+                module.start_client(paths, {}, "127.0.0.1")
+                module.start_battle(paths, {}, 0)
+            return started["client"].get("DXVK_CONFIG"), started["battle_0"].get("DXVK_CONFIG")
+        paths.proton = lambda: self.steam / "Proton - Experimental"
+        paths.vsync = True
+        self.assertEqual(dxvk(paths), ("d3d9.presentInterval = 1", None))
+        self.assertEqual(dxvk(paths, DXVK_CONFIG="a = 1"), ("a = 1; d3d9.presentInterval = 1", "a = 1"))
+        own = "d3d9.presentInterval = 0"
+        self.assertEqual(dxvk(paths, DXVK_CONFIG=own), (own, own))
+        write(self.home / ".config/warband-coop.ini", "[client]\nvsync = nu\n")
+        with mock.patch.dict(os.environ, HOME=str(self.home)):
+            off = module.Paths()
+        off.proton = paths.proton
+        self.assertEqual(dxvk(off), (None, None))
 
     def test_directx_is_64_bit(self):
         library = lambda machine, name: b"MZ" + b"\0" * 58 + (64).to_bytes(4, "little") + b"PE\0\0" + machine + name
