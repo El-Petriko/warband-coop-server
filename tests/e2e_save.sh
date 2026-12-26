@@ -1,31 +1,33 @@
 #!/bin/bash
-# ############################################################################
-# NERULAT / NEVER RUN with the game (written 2026-12-26, L6). It proves nothing until its first PASS.
-# Refuses to start without COOP_E2E_SAVE=1. After the first PASS: delete this block and the check below.
-# ############################################################################
 # e2e_save.sh : the world is started by the LAUNCHER; one real client gets gold, men and a place on the map; then
 #   1. the campaign server is killed with SIGKILL: the launcher must bring the world back from the last save, by itself;
 #   2. everything is stopped by force and the save is cut in half: the next `coop host` must return to the good copy.
 # Both times the same player must come back with the gold, men and place of the last save, not of the moment of the crash.
 # The launcher runs from a copy with four changes: test world on, a save every 120 s, no host client, own work folder ($W).
-# Needs Steam running and UDP 7240-7247 free. Stops only what it started. First run about 10 minutes, later about 6.
+# The client is the one of the test folder, with its own prefix (pfx1); the serial key is never read or copied.
+# Needs Steam running and UDP 7240-7247 free. Stops only what it started. First run about 7 minutes, later about 5.
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
-[ "${COOP_E2E_SAVE:-}" = 1 ] || { echo "NERULAT: tests/e2e_save.sh was never run with the game; start it with COOP_E2E_SAVE=1"; exit 1; }
 . tools/box.sh
-C=tools/client-test.sh; NAME=Test$RANDOM; t0=$SECONDS
+C=tools/client-test.sh; NAME=Test$RANDOM; t0=$SECONDS checking=
 W=${COOP_SAVE_TEST_DIR:-$HOME/Games/warband-coop-e2e-save}; WORK=$W/work; H=$W/home; COPY=$W/repo; OUT=$W/host.out
 L=$WORK/game/Logs/coop_campaign_server.log; SAVES="$WORK/pfx/drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames"
 if [ "${COOP_E2E_SETUP_ONLY:-}" != 1 ]; then   # setup only: prepares the launcher's copy, starts nothing
-  [ -z "$(coop_pids server)$(coop_pids client1)" ] || { echo "test server or client already runs"; exit 1; }
+  [ -z "$(coop_pids server)$(coop_pids client1)$(coop_pids client2)" ] || { echo "test server or client already runs"; exit 1; }
   ss -lun | grep -qE ':724[01357] ' && { echo "UDP 7240-7247 taken"; exit 1; }
 fi
+# The client is the one in the test folder, the servers are built from this copy: both must come from the same module source.
+diff -rq -x 'ID_*' -x module_info.py -x __pycache__ mod/module_system "$P/build/module_system" >&2 ||
+  { echo "the test client was built from another module source; run this from the copy it was built from"; exit 1; }
 [ -e "$W" ] && [ ! -e "$W/.e2e-save" ] && { echo "$W exists and is not from this test"; exit 1; }
 say() { echo "[$((SECONDS-t0))s] $*"; }
 coop() { env HOME="$H" python3 -u "$COPY/launcher/coop" "$@"; }
 clean() { $C stop; [ -e "$WORK/state.json" ] && coop stop --force; }
 fail() { say "FAIL: $*"; tail -5 "$L" | cut -c1-200; echo "launcher:"; tail -5 "$OUT"
-  if $C text >"$W/fail.txt" 2>/dev/null; then grep -qiE 'serial|key' "$W/fail.txt" || $C shot "$W/fail.png"; fi
-  attacked && say "attacked by a party on the map: bad luck, not a fault; run the test again"
+  if $C text >"$W/fail.txt" 2>/dev/null; then   # nothing is kept from a screen about the serial key
+    if grep -qiE 'serial|key' "$W/fail.txt"; then echo "the client shows a serial key screen" | tee "$W/fail.txt"; else $C shot "$W/fail.png"; fi; fi
+  # bandits on the road are the game working, not a fault: new world, 4 at most. Never an excuse once the saved state is being checked.
+  if [ -z "$checking" ] && attacked && [ "${WORLD:-1}" -lt 4 ]; then
+    say "AMBUSHED on world ${WORLD:-1}; starting over"; trap - EXIT; clean; WORLD=$((${WORLD:-1}+1)) exec bash tests/e2e_save.sh; fi
   exit 1; }
 # has SECONDS REGEX [FILE] : waits for a line, by default in the server log
 has() { local i; for ((i=0; i<$1*2; i++)); do grep -qE -- "$2" "${3:-$L}" 2>/dev/null && return; sleep .5; done; return 1; }
@@ -43,11 +45,12 @@ state() { local a="-> #[0-9]+ $NAME .*parti=#([0-9]+) konum=\((-?[0-9]+),(-?[0-9
   [[ $(grep -E "$b" "$L" | tail -1 | tr -d '\r') =~ $b ]]; [ "${BASH_REMATCH[1]}" = "$PARTY" ] || fail "sample of another party: ${BASH_REMATCH[1]}, not $PARTY"
   GOLD=${BASH_REMATCH[2]} UNITS=$(sed 's#/[0-9]*##g' <<<"${BASH_REMATCH[3]}"); }
 near() { local dx=$((X - x1)) dy=$((Y - y1)); [ $((dx*dx+dy*dy)) -lt 4 ]; }
+towns() { grep -c "MERKEZ: .*($NAME) ->" "$L"; }
 copies() { ls "$WORK/backups"/sg00-*.sav 2>/dev/null | sort | tail -1; }
 host() { : >"$OUT"; coop host >"$OUT" 2>&1 & HOST=$!
   for ((i=0; i<1200; i++)); do grep -q 'Totul e pornit' "$OUT" && return; kill -0 $HOST 2>/dev/null || break; sleep .5; done; fail "launcher did not start the world"; }
 # back WHAT : the client comes back and must have the state of the last save
-back() { $C stop; $C start || fail "client did not start again"
+back() { checking=1; $C stop; $C start || fail "client did not start again"
   has 40 'KATILDI: .*yeni=0' || fail "$1: player did not come back as known"
   state; [ "$PARTY $GOLD $UNITS" = "$party $gold $units" ] || fail "$1: saved #$party gold $gold, $units; now #$PARTY gold $GOLD, $UNITS"
   near || fail "$1: saved at $x1,$y1, now at $X,$Y"
@@ -79,23 +82,30 @@ banner=; for ((i=0; i<25; i++)); do if sees 'awarded|honour|carry'; then banner=
   elif [ -n "$banner" ] && sees 'March|Not|Inventor|Charact|Repor'; then break; fi; sleep .3; done
 [ $i -lt 25 ] || fail "banner screen not seen or not closed (seen=${banner:-0})"
 at 159 749 CHEAT; at 340 594 'denars|renown'; at 193 685 'Upgrade|Wound|Heal'
-for y in 472 513; do click 341 $y; sleep .7; done; click 341 717; sleep .8
+for y in 472 513; do click 341 $y; sleep .7; done
 state; [ "$(wc -w <<<"$UNITS")" -gt 1 ] || fail "no recruits: $UNITS"
 say "character $NAME: party #$PARTY, gold $GOLD, men $UNITS, at $X,$Y"
+# the way out of the test menu is below the visible part of the list; a client that enters again starts on the map
+$C stop; has 40 "AYRILDI: .*parti=#$PARTY," || fail "server did not see the player leave"   # until then it refuses the same account
+$C start && has 40 'KATILDI: .*yeni=0' || fail "client did not enter again"
 
-# --- the last save: the next copy the launcher makes while the party stands still
-c0=$(copies); for ((i=0; i<300; i++)); do [ "$(copies)" != "$c0" ] && break; sleep .5; done; [ $i -lt 300 ] || fail "no new copy in 150 s"
-saved=$(copies); state; party=$PARTY gold=$GOLD units=$UNITS x1=$X y1=$Y; say "saved in $(basename "$saved"): gold $gold, at $x1,$y1"
-# then the party walks away, so the state of the crash differs from the save
-for xy in '60 600' '960 600' '60 120' '960 120'; do for i in 1 2 3; do $C click $xy >/dev/null; sleep 3; done; state; near || break
-  sees '^Wait$' && click 340 717; done
-near && fail "party did not travel after the save"
-[ "$(copies)" = "$saved" ] || fail "the world was saved again on the road; run the test again"
+# --- the last save: a copy made while the party stands still; then the party walks away, so the state of the crash differs from
+# the save. The mod saves by itself every minute, so a save may fall on the walk: then the same again with the next copy.
+for ((try=1; try<=4; try++)); do
+  c0=$(copies); for ((i=0; i<300; i++)); do [ "$(copies)" != "$c0" ] && break; sleep .5; done; [ $i -lt 300 ] || fail "no new copy in 150 s"
+  saved=$(copies); state; party=$PARTY gold=$GOLD units=$UNITS x1=$X y1=$Y; say "saved in $(basename "$saved"): gold $gold, at $x1,$y1"
+  for xy in '60 600' '960 600' '60 120' '960 120'; do m=$(towns); for i in 1 2 3; do $C click $xy >/dev/null; sleep 3
+      [ "$(towns)" = "$m" ] || break; done; state; near || break   # in a town the next click would choose from its menu
+    sees '^Wait$' && click 340 717; done
+  near && fail "party did not travel after the save"
+  [ "$(copies)" = "$saved" ] && break; say "saved again on the road, at $X,$Y"
+done
+[ $try -le 4 ] || fail "the world was saved on the road 4 times"
 
 # --- 1. the server dies
 pid=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["campaign"])' "$WORK/state.json")
 tr '\0' '\n' <"/proc/$pid/environ" | grep -qx "WINEPREFIX=$WORK/pfx" || fail "process $pid is not the campaign server of this test"
-kill -KILL "$pid"; say "campaign server killed at $X,$Y"
+kill -KILL "$pid"; [ "$(copies)" = "$saved" ] || fail "saved again just before the kill; run the test again"; say "campaign server killed at $X,$Y"
 has 240 'Lumea merge din nou' "$OUT" || fail "the launcher did not restart the world"
 back "after the crash"
 
@@ -110,4 +120,4 @@ $C stop; coop stop || fail "normal stop"
 wait $HOST || fail "launcher ended with an error"; trap - EXIT
 [ -z "$(coop_pids client1)" ] || { echo "processes left"; exit 1; }
 ss -lun | grep -qE ':724[01357] ' && { echo "UDP 7240-7247 still taken"; exit 1; }
-say "PASS"
+say "PASS on world ${WORLD:-1}"
