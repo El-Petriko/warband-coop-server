@@ -558,8 +558,10 @@ _clock = [
     (get_campaign_time, ":mine"), (store_sub, ":off", ":time", ":mine"),
     (assign, ":late", ":off"), (val_abs, ":off"),
     (try_begin),
-      (ge, ":off", coop_clock_slack), (set_campaign_time, ":time"),
+      (ge, ":off", coop_clock_leap), (set_campaign_time, ":time"), (assign, "$g_coop_clock_off", 0),
       (call_script, "script_coop_link_client_log", 141, ":late"), # L10b: every leap, below zero = back
+    (else_try),
+      (assign, "$g_coop_clock_off", 0), (ge, ":off", coop_clock_slack), (assign, "$g_coop_clock_off", ":late"),
     (try_end),
     # L10b: the largest difference of half a minute
     (try_begin), (gt, ":off", "$g_coop_clock_top"), (assign, "$g_coop_clock_top", ":off"), (try_end),
@@ -570,6 +572,16 @@ _clock = [
       (assign, "$g_coop_clock_n", 0), (assign, "$g_coop_clock_top", 0),
     (try_end),
     (call_script, "script_coop_client_party_ask"), # v51: comes once a second, behind windows too
+  ]),
+
+  # Client, every frame of the map: a small difference is made up for bit by bit. The clock never goes back.
+  ("coop_clock_ease", [
+    (try_begin),
+      (neq, "$g_coop_clock_off", 0),
+      (assign, ":step", "$g_coop_clock_off"), (val_clamp, ":step", -coop_clock_step, coop_clock_step + 1),
+      (get_campaign_time, ":time"), (val_add, ":time", ":step"), (set_campaign_time, ":time"),
+      (val_sub, "$g_coop_clock_off", ":step"),
+    (try_end),
   ]),
 ]
 
