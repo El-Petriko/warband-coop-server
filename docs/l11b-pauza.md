@@ -1,7 +1,7 @@
 # L11b: Space oprește toată lumea
 
-Stare 2026-12-26: **pasul 1 (peticul serverului) e scris și comis. Pașii 2–5 nu sunt începuți**: a doua sesiune a atins și ea limita de context,
-dar i-a proiectat până la nume, sloturi și locuri în cod (mai jos). Fără pasul 2 peticul nu schimbă nimic: modulul nu cheamă încă `stop_time`.
+Stare 2026-12-26: **scris, compilat și testat în memorie; neîncercat în joc.** Peticul serverului (pasul 1), serverul, tasta, ceasul și testele sunt comise pe `l11b-pauza`.
+Lumea stă când toți cei aflați pe hartă au cerut pauză. Al doilea Space sau un clic de mers retrage cererea; cine e în luptă, oraș, meniu ori scenă nu se numără.
 Adresele: serverul `mb_warband_wse2_dedicated_campaign_x64_coop.exe` (suma `9cdcc5eb…`), clientul `mb_warband_wse2_x64_coop5.exe`.
 
 ## Mecanismul ales: varianta A (octetul de pauză și pasul 0)
@@ -36,36 +36,28 @@ Lista `want` din `files_test.go` era deja în urmă cu cinci rânduri față de 
 - **Salvarea: nu cere nimic.** Odată cerută, o fac `wtick` din consolă și `coop_server_realtime_tick`, în timp real. Cererea periodică (24 de ore de campanie) stă, corect: lumea nu se schimbă.
 - **Odihna, mâncarea, cititul, plățile:** sunt pe ore de campanie, deci stau odată cu lumea.
 
-## Ce rămâne: proiect gata de scris (citit în cod, neîncercat)
+## Ce s-a schimbat
 
-**Constante** (`module_coop_constants.py`): `slot_player_coop_pause = 7632` (0 nu cere, 1 a cerut acum, 2 cerere anunțată), `slot_player_coop_pause_told = 7633`
-(0 nu știe, 1 merge, 2 stă). 7632–7639 nu apar altundeva. Scripturile și textele noi se adaugă **la coada** listelor din `module_coop_v49.py` (ordinea nu se schimbă).
+**Serverul** (`module_coop_v49.py`, lista `_pause`)
+- `coop_on_map`: jucătorul e pe hartă, fără luptă, captivitate, odihnă, masă de schimb, meniu, discuție sau pradă deschise.
+- `coop_pause_ask`: acțiunea **10** din `coop_server_camp_action`. Prima cerere îl oprește și îi anulează urmărirea unui prieten; a doua o retrage.
+- `coop_pause_tick`, la fiecare tur din `coop_server_realtime_tick`: scoate cererile celor care nu mai stau sau nu mai sunt pe hartă, numără, cheamă `stop_time`, ține `$g_coop_paused`.
+  În pauză cheamă și `coop_server_center_poll_tick`, ca meniul celui din oraș să meargă.
+- `coop_def_hunt_tick` nu mai e chemat în pauză: un urmăritor lipit de jucător nu deschide lupta cât lumea stă.
+- Sloturi: `slot_player_coop_pause` 7632 (0 nu cere, 1 a cerut acum, 2 cerere anunțată), `slot_player_coop_pause_told` 7633 (0 nu știe, 1 merge, 2 stă). Se pun pe 0 la intrare și la plecare.
 
-**Pasul 2, serverul**
-- `coop_on_map` (jucător → `reg0`): activ, `slot_player_coop_state` ≥ `coop_state_hello_ok`, grup activ, `slot_party_coop_char_created` 1, `slot_party_coop_battle` 0,
-  `slot_party_coop_captive` 0, `slot_party_coop_mnu_rest_on` 0, `slot_player_coop_table` 0, `coop_lock_windows` întoarce 0.
-- `coop_pause_ask` (jucător): `cf_coop_player_owns_party` și `coop_on_map`; slot > 0 → 0; altfel 1, `ai_bhvr_hold` și `slot_party_coop_follow` 0.
-  Chemat din `coop_server_camp_action` (`module_coop_scripts.py`): acțiunea **10** (1–9 și 13–15 sunt luate), ca `else_try` **înaintea** celui care începe cu `cf_coop_player_can_manage`.
-- `coop_pause_tick`, din `coop_server_realtime_tick`, după `coop_foe_watch`: nu e pe hartă sau ordinul nu e `ai_bhvr_hold` → slot 0; apoi numără pe hartă și cereri;
-  `stop_time` la fiecare tur, `$g_coop_paused` ținut la zi. Slot 1 → 2; dacă lumea nu stă, pleacă „X vrea pauză”. În pauză cheamă `coop_server_center_poll_tick` (are limita ei de 250 ms).
-- Starea pleacă la fiecare jucător al cărui `slot_player_coop_pause_told` diferă, deci o află și cine intră mai târziu sau revine din luptă, chiar dacă lumea merge.
-- Ambele sloturi se pun pe 0 lângă `slot_player_coop_rest_told` (la intrare, ~713) și în `coop_server_player_left` (~818).
+**Mesajele** (`coop_ev_s2c_chat`): tip **8** = stare(1), ore(20), rest(17), trimis fiecărui jucător care nu știe starea de acum; tip **9** = numele celui care cere, când lumea încă merge.
 
-**Mesajele** (`coop_ev_s2c_chat`, ramurile din `module_coop_scripts.py` ~1392): tip **8** = stare(1), ore(20), rest(17); tip **9** = numele (str), „X vrea pauză”.
+**Clientul:** Space fără Ctrl, pe harta liberă, în `coop_client_rest_frame` (`module_coop_release.py`), înaintea blocului de odihnă: Space care încheie odihna nu cere și pauză.
+Declanșatorul din `module_triggers.py` pornește acum și la Space.
 
-**Pasul 3, clientul:** în `coop_client_rest_frame`, un bloc pus **înaintea** celui de odihnă și cu `$g_coop_resting` 0, ca Space care încheie odihna să nu ceară și pauză.
-Condițiile: cele din `coop_client_chat_key` (`module_coop_v39.py`), `key_space`, fără Ctrl. Trimite acțiunea 10, ca blocul Ctrl+U.
-În `module_triggers.py`, declanșatorul lui are nevoie de `(this_or_next|key_clicked, key_space),`.
+**Ceasul:** la tipul 8 clientul trece la ora serverului; `coop_clock_ease` o ține la fiecare cadru al hărții, `coop_clock_recv` doar o înnoiește. La repornire pleacă de la aceeași oră.
 
-**Pasul 4, ceasul** (`module_coop_v49.py`): la tipul 8, `$g_coop_paused`, `$g_coop_pause_time` = ora primită, `set_campaign_time`, `$g_coop_clock_off` 0.
-`coop_clock_ease`: în pauză scrie ora ținută. `coop_clock_recv`: în pauză doar înnoiește ora ținută, dar cheamă mai departe `coop_client_party_ask`.
-Textul apare doar când `$g_coop_paused` se schimbă, deci intrarea într-o lume care merge e tăcută.
+**Testele:** `tests/logic_pause.py`, rulat de `run_all.sh` ca `pause`. Nu se cheamă `test_*.py`, pentru că are nevoie de cutia și de ID-urile de acolo.
+În `test_coop_phase_ab.py`, trei teste vechi înlocuiesc acum și `coop_pause_tick`, ca pe celelalte scripturi din același tur.
 
-**Pasul 5, testele:** clasă în fișier nou, cu `WarHost` și `ClockTests.host` din `test_coop_phase_ab.py` ca model; `run_all.sh` ia clasele doar din fișierul acela, deci trebuie un `job` în plus.
-Compilarea și ID-urile stau în `~/Games/warband-omerf-test`, comun cu L11a: se folosește `COOP_TEST_DIR` cu un folder propriu. Textele noi apar în engleză până la traduceri (`module_files/languages`).
-
-**De ținut minte:** protecția de 15 s după captivitate și `coop_def_hunt_tick` merg pe timp real, deci și în pauză: un urmăritor aflat lipit poate deschide lupta cât lumea stă.
-Cine are deschisă fereastra C, P sau I se numără pe hartă: serverul nu o vede.
+**De ținut minte:** protecția de 15 s după captivitate merge pe timp real, deci și în pauză.
+Cine are deschisă fereastra C, P sau I se numără pe hartă: serverul nu o vede. Textele noi apar în engleză până la traduceri (`module_files/languages`).
 
 ## Pentru L11f (Ctrl+Space), neimplementat
 
@@ -73,7 +65,7 @@ Aceiași 24 de octeți ajung și pentru viteză: `movzx eax, byte [rdi+0x40c]; d
 Mai trebuie ca `stop_time` să scrie numărul primit: la `0xff20e`, `cmp`+`setne` (6 octeți) devin `mov ecx, [r9]` și 3 × `90`. Neîncercat.
 Clientul are nevoie de același factor pentru ceasul lui.
 
-## De încercat în joc (după scriere)
+## De încercat în joc
 
 Singur: Space oprește tot, Space sau un clic de mers pornește, ora nu sare. În doi: o singură cerere nu oprește lumea; cine e în oraș își poate folosi meniul cât lumea stă.
 
