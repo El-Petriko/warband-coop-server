@@ -1,6 +1,7 @@
 # L11b: Space oprește toată lumea
 
-Stare 2026-12-26: **pasul 1 (dovada mecanismului) e încheiat. Nu e scris niciun cod**: sesiunea a atins limita de context. Restul e la „Ce rămâne”, cu valorile exacte.
+Stare 2026-12-26: **pasul 1 (peticul serverului) e scris și comis. Pașii 2–5 nu sunt începuți**: a doua sesiune a atins și ea limita de context,
+dar i-a proiectat până la nume, sloturi și locuri în cod (mai jos). Fără pasul 2 peticul nu schimbă nimic: modulul nu cheamă încă `stop_time`.
 Adresele: serverul `mb_warband_wse2_dedicated_campaign_x64_coop.exe` (suma `9cdcc5eb…`), clientul `mb_warband_wse2_x64_coop5.exe`.
 
 ## Mecanismul ales: varianta A (octetul de pauză și pasul 0)
@@ -8,12 +9,9 @@ Adresele: serverul `mb_warband_wse2_dedicated_campaign_x64_coop.exe` (suma `9cdc
 **De ce nu B (factorul de la `0x14035ec40`).** E setarea `fTimeMultiplier`, secțiunea `Campaign`, implicit 0,25: citită din configurare la `0x13927c` și scrisă înapoi la `0x14bf16`.
 Un 0 pus din mers ar putea rămâne în fișier și serverul ar porni data viitoare cu lumea oprită. Nici nu am găsit altă scriere în cod decât citirea configurării, deci ar cere un petic în plus.
 
-**Peticul (un rând în `serverPatches`, `mod/golauncher/files.go`), încercat pe o copie:**
-
-    patch{0x7f717, "833daa042f0004740f33db899f8c5e01004883c4385f5bc3", "0f57c9" + 21 × "90"}
-
-- Suma nouă a serverului: `b9d703ff14ce61e3d602b7903d91bc5cc0a84f27fad9a8309b95015fc58c1dbe`. Octeții vechi apar o singură dată în fișier.
-- Lista din `files_test.go` (`want`, pe la linia 310) trebuie completată și ea.
+**Peticul:** `tools/world_pause.py` tipărește rândul din `serverPatches`; suma nouă a serverului e `b9d703ff…`. `tests/test_pause.py` pornește de la executabilul original
+(doar citit), aplică toată lista prin `launcher/coop` și verifică suma. **Testele Go nu au rulat: pe calculator nu există Go** (`docs/test-omerf.md`, linia 148).
+Lista `want` din `files_test.go` era deja în urmă cu cinci rânduri față de `files.go`; acum e completă, dar neîncercată.
 
 ## Dovedit din codul executabilelor
 
@@ -38,24 +36,36 @@ Un 0 pus din mers ar putea rămâne în fișier și serverul ar porni data viito
 - **Salvarea: nu cere nimic.** Odată cerută, o fac `wtick` din consolă și `coop_server_realtime_tick`, în timp real. Cererea periodică (24 de ore de campanie) stă, corect: lumea nu se schimbă.
 - **Odihna, mâncarea, cititul, plățile:** sunt pe ore de campanie, deci stau odată cu lumea.
 
-## Ce rămâne, în ordine
+## Ce rămâne: proiect gata de scris (citit în cod, neîncercat)
 
-1. **Peticul:** rândul de mai sus, generat dintr-un fișier mic în `tools/` (model: `contact_distance.py`), `serverPatchedSHA`, `files_test.go`.
-2. **Serverul** (`module_coop_scripts.py`, `module_coop_release.py`, `module_coop_constants.py`):
-   - Slot nou pe jucător, „cere pauză”, și o valoare nouă pentru `coop_server_menu_pick`. Acela e în `module_coop_menus.py`, fișierul lui L11a, deci cererea merge pe alt drum:
-     `coop_ev_c2s_camp_action` (folosit de Ctrl+U în `coop_client_rest_frame`) sau un patch dat sesiunii principale.
-   - La cerere: comută slotul, pune grupul pe `ai_bhvr_hold` (mesajul poate ajunge înaintea ordinului de stat) și șterge `slot_party_coop_follow`, altfel `coop_follow_tick` pornește iar grupul și anulează cererea.
-   - `coop_pause_tick`, din `coop_server_realtime_tick`: un jucător e „pe hartă” dacă e activ, are grup activ, `slot_party_coop_battle` 0, `slot_party_coop_captive` 0,
-     `slot_party_coop_mnu_rest_on` 0, `slot_player_coop_table` 0 și `coop_lock_windows` întoarce 0. Cine nu e pe hartă își pierde cererea, ca lumea să nu înghețe când iese din oraș.
-     Cerere + ordin diferit de `ai_bhvr_hold` = clic de mers, deci cererea se anulează. Cel puțin unul pe hartă și toți cer → `stop_time 1`, altfel `stop_time 0`.
-   - `coop_server_player_left` șterge slotul. Mesajele pleacă doar la schimbare.
-3. **Clientul:** Space în `coop_client_rest_frame`, cu aceleași verificări de ferestre plus `map_free`; Space care încheie odihna nu cere și pauză. Declanșatorul din `module_triggers.py`
-   (chemarea lui `coop_client_rest_frame`) **nu lasă Space să treacă** pe harta obișnuită, iar fișierul nu e pe lista permisă. Alternativa fără el: `coop_client_stall_look`
-   (`module_coop_v47.py`) rulează deja la fiecare cadru al hărții; la fel `coop_clock_ease` (`module_coop_v49.py`), care e permis.
-4. **Ceasul:** la anunțul de pauză clientul ține ora serverului și o scrie în `coop_clock_ease` la fiecare cadru; `coop_clock_recv` pune ora ținută și nu corectează. La repornire
-   pleacă de la ora serverului, cu `$g_coop_clock_off` pus pe 0. Anunțul poate folosi un tip nou din `coop_ev_s2c_chat` (4 biți; 8–15 sunt libere în `module_coop_scripts.py`).
-5. **Testele** (fișier nou): singur; doi, o cerere; amândoi cer; unul iese; unul intră în luptă; anularea prin clic; al doilea Space; ceasul fără salt; octeții peticului.
-   Apoi compilarea, `tests/run_all.sh --no-e2e` și commiturile.
+**Constante** (`module_coop_constants.py`): `slot_player_coop_pause = 7632` (0 nu cere, 1 a cerut acum, 2 cerere anunțată), `slot_player_coop_pause_told = 7633`
+(0 nu știe, 1 merge, 2 stă). 7632–7639 nu apar altundeva. Scripturile și textele noi se adaugă **la coada** listelor din `module_coop_v49.py` (ordinea nu se schimbă).
+
+**Pasul 2, serverul**
+- `coop_on_map` (jucător → `reg0`): activ, `slot_player_coop_state` ≥ `coop_state_hello_ok`, grup activ, `slot_party_coop_char_created` 1, `slot_party_coop_battle` 0,
+  `slot_party_coop_captive` 0, `slot_party_coop_mnu_rest_on` 0, `slot_player_coop_table` 0, `coop_lock_windows` întoarce 0.
+- `coop_pause_ask` (jucător): `cf_coop_player_owns_party` și `coop_on_map`; slot > 0 → 0; altfel 1, `ai_bhvr_hold` și `slot_party_coop_follow` 0.
+  Chemat din `coop_server_camp_action` (`module_coop_scripts.py`): acțiunea **7**, ca `else_try` **înaintea** celui care începe cu `cf_coop_player_can_manage`. De verificat că 7 e liberă.
+- `coop_pause_tick`, din `coop_server_realtime_tick`, după `coop_foe_watch`: nu e pe hartă sau ordinul nu e `ai_bhvr_hold` → slot 0; apoi numără pe hartă și cereri;
+  `stop_time` la fiecare tur, `$g_coop_paused` ținut la zi. Slot 1 → 2; dacă lumea nu stă, pleacă „X vrea pauză”. În pauză cheamă `coop_server_center_poll_tick` (are limita ei de 250 ms).
+- Starea pleacă la fiecare jucător al cărui `slot_player_coop_pause_told` diferă, deci o află și cine intră mai târziu sau revine din luptă, chiar dacă lumea merge.
+- Ambele sloturi se pun pe 0 lângă `slot_player_coop_rest_told` (la intrare, ~713) și în `coop_server_player_left` (~818).
+
+**Mesajele** (`coop_ev_s2c_chat`, ramurile din `module_coop_scripts.py` ~1392): tip **8** = stare(1), ore(20), rest(17); tip **9** = numele (str), „X vrea pauză”.
+
+**Pasul 3, clientul:** în `coop_client_rest_frame`, un bloc pus **înaintea** celui de odihnă și cu `$g_coop_resting` 0, ca Space care încheie odihna să nu ceară și pauză.
+Condițiile: cele din `coop_client_chat_key` (`module_coop_v39.py`), `key_space`, fără Ctrl. Trimite acțiunea 7, ca blocul Ctrl+U.
+În `module_triggers.py`, declanșatorul lui are nevoie de `(this_or_next|key_clicked, key_space),`.
+
+**Pasul 4, ceasul** (`module_coop_v49.py`): la tipul 8, `$g_coop_paused`, `$g_coop_pause_time` = ora primită, `set_campaign_time`, `$g_coop_clock_off` 0.
+`coop_clock_ease`: în pauză scrie ora ținută. `coop_clock_recv`: în pauză doar înnoiește ora ținută, dar cheamă mai departe `coop_client_party_ask`.
+Textul apare doar când `$g_coop_paused` se schimbă, deci intrarea într-o lume care merge e tăcută.
+
+**Pasul 5, testele:** clasă în fișier nou, cu `WarHost` și `ClockTests.host` din `test_coop_phase_ab.py` ca model; `run_all.sh` ia clasele doar din fișierul acela, deci trebuie un `job` în plus.
+Compilarea și ID-urile stau în `~/Games/warband-omerf-test`, comun cu L11a: se folosește `COOP_TEST_DIR` cu un folder propriu. Textele noi apar în engleză până la traduceri (`module_files/languages`).
+
+**De ținut minte:** protecția de 15 s după captivitate și `coop_def_hunt_tick` merg pe timp real, deci și în pauză: un urmăritor aflat lipit poate deschide lupta cât lumea stă.
+Cine are deschisă fereastra C, P sau I se numără pe hartă: serverul nu o vede.
 
 ## Pentru L11f (Ctrl+Space), neimplementat
 
@@ -69,4 +79,4 @@ Singur: Space oprește tot, Space sau un clic de mers pornește, ora nu sare. Î
 
 ## Cum se dă înapoi
 
-Acum nu e nimic de dat înapoi. După scriere: `git revert`; lansatorul reface executabilul după sumă.
+`git revert`; lansatorul reface executabilul după sumă.
