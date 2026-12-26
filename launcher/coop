@@ -153,6 +153,18 @@ def copy_game(paths):
     partial.rename(paths.game)
 
 
+def prepare_directx(paths):
+    """Clientul e pe 64 de biți: are nevoie de DirectX pus de `instaleaza` în <folder>/directx și de d3d9 (DXVK) din Proton."""
+    if not (paths.work / "directx").is_dir():
+        print("Atenție: lipsesc bibliotecile DirectX, deci jocul nu va porni. Le pune scriptul `instaleaza` din pachet (docs/ghid.md).")
+        return
+    for source in (*(paths.work / "directx").glob("*.dll"), paths.proton() / "files/lib/wine/dxvk/x86_64-windows/d3d9.dll"):
+        target = paths.game / source.name
+        if not target.exists() or target.read_bytes() != source.read_bytes():
+            target.unlink(missing_ok=True)  # fișierele din Proton sunt doar pentru citire
+            shutil.copyfile(source, target)
+
+
 def source_fingerprint():
     total = hashlib.sha256((HERE / "py2run.py").read_bytes())
     for folder in ("module_system", "module_files"):
@@ -214,6 +226,7 @@ def prepare(paths):
     check_work_folder(paths)
     paths.logs.mkdir(parents=True, exist_ok=True)
     prepare_wse2(paths)
+    prepare_directx(paths)
     prepare_module(paths)
     prepare_prefix(paths)
 
@@ -524,7 +537,7 @@ def start_tick(paths, state):
 
 def start_client(paths, state, address):
     steam = Path.home() / ".local/share/Steam"
-    env = wine_env(paths, WINEDLLOVERRIDES="mscoree,mshtml=;d3d9=n;d3dx9_43=n;d3dcompiler_42=n", STEAM_COMPAT_CLIENT_INSTALL_PATH=str(steam))
+    env = wine_env(paths, WINEDLLOVERRIDES="mscoree,mshtml=;d3d9=n;d3dx9_43=n;d3dcompiler_43=n", STEAM_COMPAT_CLIENT_INSTALL_PATH=str(steam))
     command = [wine(paths), "c:\\windows\\system32\\steam.exe", str(paths.game / patch_tables()[0][1]), "--config-path",
                "Modules\\CoopCampaign\\client\\rgl_config.ini", "--module", "CoopCampaign", "--no-intro", *address_for_client(paths, address)]
     process = start(paths, state, "client", command, env)
