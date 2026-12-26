@@ -32,7 +32,27 @@ Așteptarea de 3 s vine după `start_multiplayer_mission` + `finish_mission 0` (
 meniul unui oraș pregătește străzile, pagina turnirului pregătește arena. Dacă jucătorul stă în meniu peste ~3 s, așteptarea ar trebui să scadă cu ~3,1 s
 (de la 4,1–4,7 s la ~1–1,6 s). Dacă intră mai repede, alt server liber face încărcarea ca până acum. Se pregătește doar cât sunt cel puțin 4 servere libere.
 
-**Meniul de servere:** nerezolvat. Clientul trece prin ecranul motorului între `multiplayer_connect_to_server` și `finish_mission`; o acoperire mică nu a fost căutată până la capăt.
+## Meniul de servere: nu se poate acoperi ieftin din mod
+
+Citit din codul clientului (`mb_warband_wse2_x64_coop5.exe`, cu simbolurile din `mb_warband_wse2_x64.pdb`); nimic pornit, nimic schimbat.
+
+- **Ce e:** meniul nu e un rest de ecran, ci fereastra motorului prin care se face conectarea (`mbMultiplayerClientWindow`).
+  `multiplayer_connect_to_server` (`module_coop_scripts.py:1473` la intrare, `:6126` la întoarcere) doar notează adresa și ridică un steag (`0x1401f0b94`).
+  Fereastra citește steagul în `frameMove` (`0x14015cae4`), caută serverul, apoi cheamă `connectToServer` (`0x14015dd0c`). Fără ea nu există conectare.
+- **De ce nu ține un ecran al nostru:** la schimbarea ferestrei, `mbGameScreen::setWindow` șterge toate prezentările (`0x1400f515a`), deci și `prsnt_coop_loading`
+  (`module_coop_presentations.py:619`). Cât e deschisă, `frameMove` al ferestrei nu cheamă codul de prezentări.
+- **De ce nu o putem înlocui:** `script_wse_window_opened` (`module_scripts.py`) poate pune o prezentare în locul unei ferestre, dar motorul îl cheamă
+  doar pentru inventar, grup și personaj (`0x1400f51f8`–`0x1400f5211`).
+
+Ce ar merge, cu costul fiecăreia:
+
+1. **Doar date, sub 30 de rânduri, neîncercat:** `mod/module_files/game_variables.txt:1105-1188` așază lista, butoanele și textele ferestrei. Se pot muta în afara ecranului,
+   păstrând ieșirea și textul de stare. Fundalul `mp_ui_bg` rămâne. Dar poziția e fixă, nu doar la trecere: lista de servere dispare și pentru cine vrea să intre de mână,
+   iar după o conectare picată jucătorul rămâne, după mesajul de eroare, cu un ecran aproape gol. De aceea nu a fost făcută.
+2. **În executabil:** fereastra să nu-și deseneze conținutul cât timp se conectează singură. Steagul se stinge chiar la conectare (`0x14015dd36`), deci trebuie
+   urmărită și starea de după, iar la eroare conținutul trebuie să reapară. Înseamnă o versiune nouă de client și o probă în joc, inclusiv cu o conectare picată.
+
+Recomandare: rămâne așa. El-Petriko a spus că e acceptabil.
 
 ## Rămas
 
