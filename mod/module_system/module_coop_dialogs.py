@@ -507,10 +507,19 @@ def _tree(keys, var, leaf):
 # ---------------------------------------------------------------------------
 _cache = {}
 
+def talk_state():
+  # L11d2: the number of the state "coop_talk", counted as process_dialogs.py does it (15 states are fixed)
+  from module_dialogs import dialogs
+  fixed = ("start", "party_encounter", "prisoner_liberated", "enemy_defeated", "party_relieved", "event_triggered", "close_window", "trade",
+           "exchange_members", "trade_prisoners", "buy_mercenaries", "view_char", "training", "member_chat", "prisoner_chat")
+  return len(fixed) + len(set(d[4] for d in dialogs) - set(fixed)) - 1
+
+
 def _analyze():
   if "a" in _cache:
     return _cache["a"]
   from module_dialogs import dialogs
+  dialogs = [d for d in dialogs if d[1] != "coop_talk"] # L11d2: only shown on the client, last in the list, so every index stays
   texts = [d[3] for d in dialogs]
   used_s, used_r = _text_regs(texts)
   name_sreg = None

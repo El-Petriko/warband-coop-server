@@ -26364,3 +26364,16 @@ I suppose there are plenty of bounty hunters around to get the job done . . .", 
   [anyone|plyr,"free", [[neg|in_meta_mission]], " [Leave]", "close_window",[]],
 #  [anyone,"free", [], "NO MATCHING SENTENCE!", "close_window",[]],
 ]
+
+# L11d2: a talk of the campaign server in the original window. One state, only on the client, always last (the server scripts skip it, see _analyze).
+# The scripts are in module_coop_v49.py.
+dialogs += [
+  [anyone,"coop_talk", [(call_script, "script_coop_talk_check"), (gt, "$g_coop_od_end", 0)], "{!}...", "close_window",[]],
+  [anyone,"coop_talk", [(call_script, "script_coop_talk_line")], "{!}{s54}", "coop_talk",[]],
+  [anyone|plyr,"coop_talk", [(eq, "$g_coop_od_wait", 0), (eq, "$g_coop_od_end", 0),
+    (this_or_next|eq, "$g_coop_dlg_close", 1), (eq, "$g_coop_dlg_n", 0)], "{!}...", "close_window",[(call_script, "script_coop_talk_pick", 255)]],
+] + [
+  [anyone|plyr,"coop_talk", [(eq, "$g_coop_od_wait", 0), (eq, "$g_coop_od_end", 0), (eq, "$g_coop_dlg_close", 0), (gt, "$g_coop_dlg_n", k),
+    (assign, reg20, k), (str_store_string, s53, "@o{reg20}"), (dict_get_str, s55, "$g_coop_dlg_dict", s53, "@...")],
+   "{!}{s55}", "coop_talk",[(call_script, "script_coop_talk_pick", k)]] for k in range(20)
+]

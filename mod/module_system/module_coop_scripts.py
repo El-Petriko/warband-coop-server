@@ -1484,6 +1484,9 @@ coop_scripts = [
         (multiplayer_connect_to_server, s61, s62, 0),
         (try_begin), (is_presentation_active, "prsnt_coop_dialog"), (assign, "$g_coop_dlg_kill", 1), (try_end),
         (try_begin),
+          (gt, "$g_coop_od_on", 0), # L11d2: the map is right behind the original talk window, no menu to leave
+          (call_script, "script_coop_talk_end", 2), # coop_od_fight
+        (else_try),
           # The server sends this again while the player is still on the map: a window under the menu holds the map back.
           (eq, "$g_coop_go_bid", ":bid"),
           (neg|map_free),
@@ -1531,10 +1534,7 @@ coop_scripts = [
         (assign, "$g_coop_np_role", coop_npc_role_none),
         (try_begin),
           (eq, "$g_coop_dlg_n", 0),
-          (call_script, "script_coop_client_dlg_show"),
-          (eq, reg0, 0),
-          (assign, "$g_coop_dlg_kill", 1),
-          (start_presentation, "prsnt_coop_dialog"),
+          (call_script, "script_coop_talk_show"),
         (try_end),
       (else_try),
         (eq, ":event_no", coop_ev_s2c_map_dlg_opt),
@@ -1547,10 +1547,7 @@ coop_scripts = [
           (dict_set_str, "$g_coop_dlg_dict", s53, s54),
           (store_sub, ":last", "$g_coop_dlg_n", 1),
           (eq, ":ok", ":last"),
-          (call_script, "script_coop_client_dlg_show"),
-          (eq, reg0, 0),
-          (assign, "$g_coop_dlg_kill", 1),
-          (start_presentation, "prsnt_coop_dialog"),
+          (call_script, "script_coop_talk_show"),
         (try_end),
       (else_try),
         (eq, ":event_no", coop_ev_s2c_map_dlg_close),

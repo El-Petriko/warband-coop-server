@@ -11,6 +11,8 @@ from module_coop_constants import *
 from header_mission_templates import *
 from module_coop_tournament import _send
 from module_coop_war import _hk
+from module_coop_dialogs import talk_state
+from module_troops import troops
 
 _text = lambda name: "str_coop_v49_" + name
 def _tell(player, name):
@@ -1090,7 +1092,243 @@ _pause = [
   ]),
 ]
 
-coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera + _foes + _pause
+# L11d2: the talk of the campaign server in the original window (state "coop_talk", last in module_dialogs.py). Client only.
+# $g_coop_od_on 1 asked for, 2 open; _wait 1 = the pick is on its way; _end = why it closes (coop_od_*); _shown = rows on the screen
+# Log of the client, [COOP-LINK] stage=: 145 asked for (troop), 146 the other one (agent, -2 = nobody), 147 row sent, 148 closes (coop_od_*),
+# 149 window gone (the same, 0 = by itself, -1 = it never opened), 150 Ctrl+D (1 = original window)
+# With two or more rows the engine closes only at a click on a row, see docs/l11d-dialog.md.
+coop_od_server, coop_od_fight, coop_od_escape, coop_od_late, coop_od_no_npc, coop_od_read = range(1, 7)
+_talk = [
+  # It has to close. INPUT: why
+  ("coop_talk_end", [
+    (store_script_param, ":why", 1),
+    (try_begin),
+      (eq, "$g_coop_od_end", 0),
+      (assign, "$g_coop_od_end", ":why"),
+      (call_script, "script_coop_link_client_log", 148, ":why"),
+      (gt, "$g_coop_od_shown", 1),
+      (neq, ":why", coop_od_read),
+      (display_message, "str_coop_l11_talk_over", 0xFFFFE680),
+    (try_end),
+  ]),
+
+  # Did the server end it, or is its answer late?
+  ("coop_talk_check", [
+    (try_begin),
+      (eq, "$g_coop_dlg_kill", 1),
+      (assign, "$g_coop_dlg_kill", 0),
+      (call_script, "script_coop_talk_end", coop_od_server),
+    (else_try),
+      (eq, "$g_coop_od_wait", 1),
+      (store_application_time, ":now"),
+      (val_sub, ":now", "$g_coop_od_ms"),
+      (neg|is_between, ":now", 0, coop_dlg_reply_ms),
+      (call_script, "script_coop_talk_end", coop_od_late),
+    (try_end),
+  ]),
+
+  # What the other one says. OUTPUT: s54
+  ("coop_talk_line", [
+    (assign, "$g_coop_od_on", 2),
+    (dict_get_str, s54, "$g_coop_dlg_dict", "@l", "@..."),
+    (try_begin),
+      (eq, "$g_coop_od_wait", 1),
+      (assign, "$g_coop_od_shown", 0),
+    (else_try),
+      (assign, "$g_coop_od_fresh", 0),
+      (assign, "$g_coop_od_shown", 2),
+      (eq, "$g_coop_dlg_n", 1),
+      (eq, "$g_coop_dlg_close", 0),
+      # The engine does not show a single row, only "click to continue"
+      (assign, "$g_coop_od_shown", 1),
+      (dict_get_str, s55, "$g_coop_dlg_dict", "@o0", "@..."),
+      (str_store_string, s54, "@{s54}^^- {s55}"),
+    (try_end),
+  ]),
+
+  # INPUT: row, 255 = the last line was read
+  ("coop_talk_pick", [
+    (store_script_param, ":row", 1),
+    (call_script, "script_coop_talk_check"),
+    (try_begin),
+      (eq, "$g_coop_od_end", 0),
+      (eq, "$g_coop_od_wait", 0),
+      (try_begin),
+        (eq, "$g_coop_od_fresh", 1), # these rows are old, the new ones come now
+        (try_begin), (eq, ":row", 255), (assign, "$g_coop_od_again", 1), (call_script, "script_coop_talk_end", coop_od_read), (try_end),
+      (else_try),
+        (eq, ":row", 255),
+        (try_begin), (eq, "$g_coop_dlg_close", 0), (call_script, "script_coop_client_dlg_pick_any", 255), (try_end),
+        (call_script, "script_coop_talk_end", coop_od_read),
+      (else_try),
+        (assign, "$g_coop_od_wait", 1),
+        (store_application_time, "$g_coop_od_ms"),
+        (call_script, "script_coop_client_dlg_pick_any", ":row"),
+        (call_script, "script_coop_link_client_log", 147, ":row"),
+      (try_end),
+    (try_end),
+  ]),
+
+  # The engine creates nobody in this mission on a client, so the other one is created here
+  ("coop_talk_spawn", [
+    (try_begin),
+      (eq, "$g_coop_od_npc", -1),
+      (entry_point_get_position, pos1, 17), # where Native puts the other party
+      (set_spawn_position, pos1),
+      (assign, reg0, -1),
+      (spawn_agent, "$g_coop_dlg_troop"),
+      (assign, "$g_coop_od_npc", reg0),
+      (try_begin),
+        (this_or_next|lt, "$g_coop_od_npc", 0),
+        (neg|agent_is_active, "$g_coop_od_npc"),
+        (assign, "$g_coop_od_npc", -2),
+        (call_script, "script_coop_talk_end", coop_od_no_npc),
+      (try_end),
+      (call_script, "script_coop_link_client_log", 146, "$g_coop_od_npc"),
+    (try_end),
+  ]),
+
+  # Every frame of the window
+  ("coop_talk_frame", [
+    (assign, "$g_coop_od_on", 2),
+    (call_script, "script_coop_talk_spawn"),
+    (call_script, "script_coop_talk_check"),
+    (try_begin),
+      (eq, "$g_coop_od_end", 0),
+      (eq, "$g_coop_od_wait", 0),
+      (key_clicked, key_escape),
+      (try_begin), (eq, "$g_coop_dlg_close", 0), (call_script, "script_coop_client_dlg_pick_any", 255), (try_end),
+      (call_script, "script_coop_talk_end", coop_od_escape),
+    (try_end),
+    (try_begin),
+      (conversation_screen_is_active),
+      (try_begin),
+        (ge, "$g_coop_od_npc", 0),
+        (eq, "$g_coop_od_speaker", 0),
+        (assign, "$g_coop_od_speaker", 1),
+        (set_conversation_speaker_agent, "$g_coop_od_npc"),
+      (try_end),
+      # The same as a click while no row is on the screen. With two or more rows the engine keeps it until a row is clicked.
+      (assign, ":go", 0),
+      (try_begin),
+        (gt, "$g_coop_od_end", 0),
+        (assign, ":go", 1),
+      (else_try),
+        (eq, "$g_coop_od_fresh", 1),
+        (le, "$g_coop_od_shown", 1),
+        (assign, ":go", 1),
+      (try_end),
+      (eq, ":go", 1),
+      (conversation_screen_auto_update_choice),
+    (try_end),
+  ]),
+
+  # The window of before L11d2
+  ("coop_talk_old", [
+    (call_script, "script_coop_client_dlg_show"),
+    (try_begin),
+      (eq, reg0, 0),
+      (assign, "$g_coop_dlg_kill", 1),
+      (start_presentation, "prsnt_coop_dialog"),
+    (try_end),
+  ]),
+
+  # A whole line of the server is here: in which window?
+  ("coop_talk_show", [
+    (try_begin), (gt, "$g_coop_od_on", 0), (call_script, "script_coop_talk_check"), (try_end),
+    (try_begin),
+      (gt, "$g_coop_od_on", 0),
+      (try_begin),
+        (gt, "$g_coop_od_end", 0),
+        (assign, "$g_coop_od_again", 1), # the window is closing, this line opens it again from the map
+      (else_try),
+        (assign, "$g_coop_od_fresh", 1),
+        (assign, "$g_coop_od_wait", 0),
+      (try_end),
+    (else_try),
+      (eq, "$g_coop_od_switch", 1),
+      (multiplayer_is_campaign), (neg|multiplayer_is_server),
+      (is_between, "$g_coop_dlg_troop", 1, len(troops)),
+      (is_between, "$g_coop_dlg_n", 0, 21), # module_dialogs.py has 20 rows
+      (eq, "$g_coop_peer_token", 0), # ponytail: talks between players keep the old window, see L11e
+      (map_free), (eq, "$nr_window", 0), (eq, "$g_coop_nm_active", 0), (eq, "$g_coop_in_center", 0),
+      (neg|is_presentation_active, "prsnt_coop_dialog"),
+      (neg|is_presentation_active, "prsnt_coop_loading"),
+      (neg|is_presentation_active, "prsnt_coop_battle_join"),
+      (assign, "$g_coop_od_on", 1),
+      (assign, "$g_coop_od_end", 0),
+      (assign, "$g_coop_od_wait", 0),
+      (assign, "$g_coop_od_fresh", 0),
+      (assign, "$g_coop_od_again", 0),
+      (assign, "$g_coop_od_shown", 2),
+      (assign, "$g_coop_od_npc", -1),
+      (assign, "$g_coop_od_speaker", 0),
+      (assign, "$g_coop_dlg_kill", 0),
+      (store_application_time, "$g_coop_od_ms"),
+      (start_map_conversation, "$g_coop_dlg_troop", -1, 1, talk_state()),
+      (call_script, "script_coop_link_client_log", 145, "$g_coop_dlg_troop"),
+    (else_try),
+      (call_script, "script_coop_talk_old"),
+    (try_end),
+  ]),
+
+  # Every frame of the map while such a talk is on, and with Ctrl held. The map stands still behind the window, so here the window is gone.
+  ("coop_talk_map_frame", [
+    (assign, ":failed", 0),
+    (try_begin),
+      (eq, "$g_coop_od_on", 2),
+      (assign, "$g_coop_od_on", 0),
+      (call_script, "script_coop_link_client_log", 149, "$g_coop_od_end"),
+      (try_begin),
+        (eq, "$g_coop_od_end", coop_od_no_npc),
+        (assign, ":failed", 1),
+      (else_try),
+        (eq, "$g_coop_od_again", 1),
+        (assign, "$g_coop_od_again", 0),
+        (assign, "$g_coop_dlg_kill", 0),
+        (call_script, "script_coop_talk_show"),
+      (try_end),
+    (else_try),
+      (eq, "$g_coop_od_on", 1),
+      (store_application_time, ":now"),
+      (val_sub, ":now", "$g_coop_od_ms"),
+      (neg|is_between, ":now", 0, 3000),
+      (assign, "$g_coop_od_on", 0), # it did not open
+      (call_script, "script_coop_link_client_log", 149, -1),
+      (assign, ":failed", 1),
+    (try_end),
+    (try_begin),
+      (eq, ":failed", 1),
+      (assign, "$g_coop_od_switch", 0),
+      (display_message, "str_coop_l11_talk_failed", 0xFFFFE680),
+      (eq, "$g_coop_dlg_kill", 0),
+      (neq, "$g_coop_od_end", coop_od_fight),
+      (call_script, "script_coop_talk_old"),
+    (try_end),
+    (try_begin), (eq, "$g_coop_od_on", 0), (assign, "$g_coop_od_end", 0), (try_end),
+    (try_begin),
+      (this_or_next|key_is_down, key_left_control), (key_is_down, key_right_control),
+      (key_clicked, key_d),
+      (map_free),
+      (eq, "$g_coop_od_on", 0),
+      (eq, "$g_coop_boot_guard_done", 1),
+      (eq, "$g_coop_nm_active", 0), (eq, "$nr_window", 0), (eq, "$g_coop_in_center", 0),
+      (neg|is_presentation_active, "prsnt_coop_dialog"),
+      (neg|is_presentation_active, "prsnt_coop_loading"),
+      (neg|is_presentation_active, "prsnt_coop_battle_join"),
+      (neg|is_presentation_active, "prsnt_coop_chat"),
+      (store_sub, "$g_coop_od_switch", 1, "$g_coop_od_switch"),
+      (call_script, "script_coop_link_client_log", 150, "$g_coop_od_switch"),
+      (try_begin),
+        (eq, "$g_coop_od_switch", 1), (display_message, "str_coop_l11_talk_new", 0xFFFFE680),
+      (else_try),
+        (display_message, "str_coop_l11_talk_old", 0xFFFFE680),
+      (try_end),
+    (try_end),
+  ]),
+]
+
+coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera + _foes + _pause + _talk
 
 coop_v49_strings = [
   ("coop_v49_ad_talk", "{s1} stands beside you in the arena."),
@@ -1118,4 +1356,8 @@ coop_v49_strings = [
   ("coop_l11_pause_on", "The world stands still. Press Space or click on the map to go on."),
   ("coop_l11_pause_off", "The world goes on."),
   ("coop_l11_pause_asks", "{s55} asks for a pause. The world stops when everybody on the map has pressed Space."),
+  ("coop_l11_talk_over", "This talk is over. Click any answer to close the window."),
+  ("coop_l11_talk_new", "Talks on the map: original window (test). Ctrl+D goes back."),
+  ("coop_l11_talk_old", "Talks on the map: usual window."),
+  ("coop_l11_talk_failed", "The original talk window did not work. The usual window is back."),
 ]
