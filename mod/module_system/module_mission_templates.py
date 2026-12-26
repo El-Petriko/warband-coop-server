@@ -1542,7 +1542,10 @@ mission_templates = [
      (22,mtef_visitor_source,af_override_fullhelm,0,1,[]),(23,mtef_visitor_source,af_override_fullhelm,0,1,[]),(24,mtef_visitor_source,af_override_fullhelm,0,1,[]),(25,mtef_visitor_source,af_override_fullhelm,0,1,[]),(26,mtef_visitor_source,af_override_fullhelm,0,1,[]),
      (27,mtef_visitor_source,af_override_fullhelm,0,1,[]),(28,mtef_visitor_source,af_override_fullhelm,0,1,[]),(29,mtef_visitor_source,af_override_fullhelm,0,1,[]),(30,mtef_visitor_source,af_override_fullhelm,0,1,[]),(31,mtef_visitor_source,af_override_fullhelm,0,1,[]),
      ],
-    [],
+    [ # L11d2: only for a talk of the campaign server (module_coop_v49.py)
+      (ti_after_mission_start, 0, 0, [(gt, "$g_coop_od_on", 0)], [(call_script, "script_coop_talk_spawn")]),
+      (0, 0, 0, [(gt, "$g_coop_od_on", 0)], [(call_script, "script_coop_talk_frame")]),
+    ],
   ),
   
 #----------------------------------------------------------------

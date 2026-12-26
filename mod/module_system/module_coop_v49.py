@@ -1161,6 +1161,59 @@ _talk = [
       (try_end),
     (try_end),
   ]),
+
+  # The engine creates nobody in this mission on a client, so the other one is created here
+  ("coop_talk_spawn", [
+    (try_begin),
+      (eq, "$g_coop_od_npc", -1),
+      (entry_point_get_position, pos1, 17), # where Native puts the other party
+      (set_spawn_position, pos1),
+      (assign, reg0, -1),
+      (spawn_agent, "$g_coop_dlg_troop"),
+      (assign, "$g_coop_od_npc", reg0),
+      (try_begin),
+        (this_or_next|lt, "$g_coop_od_npc", 0),
+        (neg|agent_is_active, "$g_coop_od_npc"),
+        (assign, "$g_coop_od_npc", -2),
+        (call_script, "script_coop_talk_end", coop_od_no_npc),
+      (try_end),
+    (try_end),
+  ]),
+
+  # Every frame of the window
+  ("coop_talk_frame", [
+    (assign, "$g_coop_od_on", 2),
+    (call_script, "script_coop_talk_spawn"),
+    (call_script, "script_coop_talk_check"),
+    (try_begin),
+      (eq, "$g_coop_od_end", 0),
+      (eq, "$g_coop_od_wait", 0),
+      (key_clicked, key_escape),
+      (try_begin), (eq, "$g_coop_dlg_close", 0), (call_script, "script_coop_client_dlg_pick_any", 255), (try_end),
+      (call_script, "script_coop_talk_end", coop_od_escape),
+    (try_end),
+    (try_begin),
+      (conversation_screen_is_active),
+      (try_begin),
+        (ge, "$g_coop_od_npc", 0),
+        (eq, "$g_coop_od_speaker", 0),
+        (assign, "$g_coop_od_speaker", 1),
+        (set_conversation_speaker_agent, "$g_coop_od_npc"),
+      (try_end),
+      # The same as a click while no row is on the screen. With two or more rows the engine keeps it until a row is clicked.
+      (assign, ":go", 0),
+      (try_begin),
+        (gt, "$g_coop_od_end", 0),
+        (assign, ":go", 1),
+      (else_try),
+        (eq, "$g_coop_od_fresh", 1),
+        (le, "$g_coop_od_shown", 1),
+        (assign, ":go", 1),
+      (try_end),
+      (eq, ":go", 1),
+      (conversation_screen_auto_update_choice),
+    (try_end),
+  ]),
 ]
 
 coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera + _foes + _pause + _talk
