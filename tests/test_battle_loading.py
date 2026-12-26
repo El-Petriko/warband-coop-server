@@ -147,13 +147,21 @@ class Screen(unittest.TestCase):
                 return args[0] in self.keys
             elif code == op.jump_to_menu:
                 self.menus.append(args[0])
-            elif code in (op.overlay_set_text, op.set_fixed_point_multiplier):
+            elif code == op.overlay_set_size:
+                self.bar.append(self.width)
+            elif code in (op.overlay_set_text, op.set_fixed_point_multiplier, op.position_set_x, op.position_set_y):
                 pass
             else:
                 return base(code, args, get, put)
             return True
         world.extra_op = extra
-        world.early_op = lambda code, args, get, put: self.told.append(args[0]) if code == op.display_message else None
+        self.bar, self.width = [], None
+        def early(code, args, get, put):
+            if code == op.display_message:
+                self.told.append(args[0])
+            elif code == op.position_set_x:
+                self.width = get(args[1])
+        world.early_op = early
         entry = [p for p in pres.coop_presentations if p[0] == "coop_loading"][0]
         SCRIPTS["test_loading_run"] = [t[1] for t in entry[3] if t[0] == header_triggers.ti_on_presentation_run][0]
         self.addCleanup(SCRIPTS.pop, "test_loading_run")
@@ -240,6 +248,29 @@ class Screen(unittest.TestCase):
         self.tick()
         self.assertEqual(LOADING, self.world.presentation)
 
+    def fill(self, last_ms):
+        """The width of the bar from the first moment to the last one, in thousandths of the full bar"""
+        del self.bar[:]
+        times = range(0, last_ms + 1, 100)
+        for ms in times:
+            self.frame(1000 + ms)
+        self.assertEqual(len(times), len(self.bar))
+        self.assertEqual(sorted(self.bar), self.bar)
+        return self.bar[0] * 1000.0 / 40400, self.bar[-1] * 1000.0 / 40400
+
+    def test_bar_before_the_trip(self):
+        self.wait(); self.tick()
+        self.world.values["$g_coop_load_arriving"] = 0
+        first, last = self.fill(19900)
+        self.assertAlmostEqual(coop_bar_before, first, delta=1)
+        self.assertTrue(400 < last <= coop_bar_before + coop_bar_before_room, last)
+
+    def test_bar_after_the_trip(self):
+        self.world.values.update({"$g_coop_load_arriving": 1, "$g_coop_my_party": 0})  # back on the map, not welcomed yet
+        first, last = self.fill(59900)
+        self.assertAlmostEqual(coop_bar_after, first, delta=1)
+        self.assertTrue(990 < last <= 1000, last)
+
 
 unittest.main()
 '''
@@ -259,7 +290,7 @@ class LoadingScreen(unittest.TestCase):
             run = subprocess.run([sys.executable, "-B", str(ROOT / "launcher/py2run.py"), str(mod / "module_system"), str(logic)],
                                  capture_output=True, text=True, timeout=200)
             self.assertEqual(0, run.returncode, run.stderr[-6000:])
-            self.assertIn("Ran 6 tests", run.stderr)
+            self.assertIn("Ran 8 tests", run.stderr)
 
 
 if __name__ == "__main__":
