@@ -592,7 +592,7 @@ func copyTree(src, dst string) {
 
 const (
 	origSHA    = "deee000a11e534acbc8d768896b3dbb8df14041759568c51b14f8317748bfeda"
-	patchedSHA = "132b4b01d30c637eef51cbfeaab5eca963ef48e0063611a3501ceb73a4c50245"
+	patchedSHA = "acf9eed3a40d84cae10fa7ce8c18787dc7fc1f5238feb86fda3a7f737d30d489"
 	clientExe  = "mb_warband_wse2_x64_coop5.exe"
 	origExe    = "mb_warband_wse2_x64.exe"
 	serverExe  = "mb_warband_wse2_dedicated_campaign_x64.exe"
@@ -600,7 +600,7 @@ const (
 
 	patchedServerExe = "mb_warband_wse2_dedicated_campaign_x64_coop.exe"
 	serverOrigSHA    = "fb06a2a39de838f699f30236194d62d313f3803dfc23439b319d470cec505000"
-	serverPatchedSHA = "6501e03567a6f83a6c88aa8edff4ceb2af4b11f31eed1f3da8ae5f28b60951b3"
+	serverPatchedSHA = "43d19e5d4465a6c5b6a5d0b16c1a7ff493cae2e63151cb85423561205df3ac6d"
 	serverSaveSHA    = "dc8fc99b3e229ed277f8b4c1d1eef828c521eaf9d238cfe823a23f84a3f14628" // serverSavePatches, v31
 	serverPaceSHA    = "64b766bd0b7ada7789384c7a8b24190f7cdd515bd20b62ccb858ac9c4a22504f" // serverPacePatches, v31
 	patchedBattleExe = "mb_warband_wse2_dedicated_x64_coop.exe"
@@ -653,6 +653,13 @@ var serverSavePatches = append(append([]patch{}, serverPacePatches...),
 var serverPatches = append(append([]patch{}, serverSavePatches...),
 	patch{0xDD543, "e8284ff9ff", "e818d21e00"},
 	patch{0x2CA760, "0000000000000000000000000000000000000000000000000000000000000000", "83791001750d8b570c395148740d39514c74088b570ce9558adaffe9f07cdaff"},
+	// A packet has room for about 190 positions, and every party on the map waited for its turn, the player's own as well.
+	// Now the party of the player who gets the packet goes first. These two lines are printed by tools/map_smoothing.py.
+	patch{0xd4f05, "f30f100563602200488b742430c783ec0300000000803f", "e976581f00909090909090909090909090909090909090"},
+	patch{0x2ca780, "0000000000000000000000000000000000000000000000000000000000000000000000000000", "b80000803f3bbb040400007505b8286b6e4e660f6ec08983ec030000488b742430e976a7e0ff"},
+	// Packets were at least 1/30 s apart: exactly two turns of the server, so chance made it two or three. With 0.025 s
+	// it is always two. The limits for the size of a packet and for the connection stay.
+	patch{0xD484F, "dd652200", "d5652200"},
 )
 
 var patches = []patch{
@@ -676,10 +683,13 @@ var patches = []patch{
 	// (22.12.2026, three times). The row now starts from the clock of the processor.
 	{0x180d78, "ba71150000", "0f31929090"},
 	// The party icons on the campaign map jumped: positions come at most 30 times a second and were drawn raw. The drawn
-	// icon now follows the received position in 0.1 s; a jump over 2 units is drawn at once. The position itself is not
-	// changed. Both lines are printed by tools/map_smoothing.py.
+	// icon now follows the received position in 0.1 s (0.06 s for the player's own party); a jump over 2 units is drawn
+	// at once. The position itself is not changed. These four lines are printed by tools/map_smoothing.py.
 	{0x1c30cf, "0f1097a8000000", "e96e1c35009090"},
-	{0x514d42, "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "0f1097a8000000833db8b2160004756b0f1098900000000f28e20f5ce30f28c40f59c00f12c80f28e80fc6ed55f30f58c5f30f58c1f30f100d470000000f2fc87639f30f100536000000f30f59058caf1100410f28cdf30f5ec8f30f1005c07707000f2fc176140f57c0f30f5fc80fc6c9000f59e10f58dc0f28d3e914e3caffcdcccc3d00008040"},
+	{0x514d42, "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "0f1097a8000000833db8b21600040f85850000000f1098900000000f28e20f5ce30f28c40f59c00f12c80f28e80fc6ed55f30f58c5f30f58c1f30f100d5d0000000f2fc8765350488b05102812008b80180400003b470cb8cdcccc3d7505b88fc2753d660f6ec058f30f59056eaf1100410f28cdf30f5ec8f30f1005a27707000f2fc176140f57c0f30f5fc80fc6c9000f59e10f58dc0f28d3e9f6e2caff00008040"},
+	// An order on the map waited up to 1/30 s for the next packet of the client. Now it leaves in the same frame.
+	{0x1995a0, "488bc45557", "e93fb83700"},
+	{0x514de4, "000000000000000000000000000000000000000000000000", "4889e05557488b2d8819160083a5c403000000e9a947c8ff"},
 }
 
 func sha(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
