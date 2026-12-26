@@ -42,7 +42,7 @@ Aprobat de El-Petriko pe 2026-12-25, ca test pentru TODO #73 din workspace.
 | 2026-12-26 | coop-l2c-test | L2: testul automat al luptei | gata: `e2e_battle.sh` trecut de două ori la rând | 0 |
 | 2026-12-26 | coop-l3-identitate | L3, partea fără joc (ramura `l3-identitate`) | gata, neunit; context la final 278k | 0 |
 | 2026-12-26 | coop-l6-salvare | L6, partea fără joc, și testul lansatorului (ramura `l6-salvare`) | gata, neunit; 21 de teste, rulate și de principală; context la final 209k | 0 |
-| 2026-12-26 | coop-l3-identitate (același copil) | proba în joc pentru L3 | în lucru | |
+| 2026-12-26 | coop-l3-identitate (același copil) | proba în joc pentru L3 | gata: `e2e_two.sh` trecut de două ori la rând; unit în `main` | 0 |
 | 2026-12-26 | coop-l7-distanta | L7, partea fără joc (ramura `l7-distanta`, pornită din `l6-salvare`) | în lucru | |
 | 2026-12-26 | coop-l5-doi | L5: întâi fără joc, apoi proba (ramura `l5-doi`, pornită din L3 + L6 unite) | în lucru | |
 | 2026-12-26 | coop-l8-durata | L8: `tests/soak.sh`, întâi fără joc (ramura `l8-durata`, pornită din `l5-doi`) | în lucru | |
