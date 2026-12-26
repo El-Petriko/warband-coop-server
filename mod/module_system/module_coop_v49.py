@@ -659,6 +659,60 @@ _meet = [
   ]),
 ]
 
+_foes = [
+  # Campaign server, only for the log: an enemy is near a player. Does he come for him, and if not, what speaks against it?
+  # One line when he comes near and one for every change. Reason 0 = nothing of ours, the engine does not want to.
+  ("coop_foe_watch", [
+    (store_application_time, ":now"), (store_sub, ":since", ":now", "$g_coop_foe_ms"),
+    (try_begin),
+      (this_or_next|lt, ":since", 0), (ge, ":since", coop_foe_ms),
+      (assign, "$g_coop_foe_ms", ":now"),
+      (store_add, ":pl_end", "p_coop_player_00", coop_max_players),
+      (try_for_players, ":player", 1),
+        (player_is_active, ":player"), (player_slot_ge, ":player", slot_player_coop_state, coop_state_hello_ok),
+        (player_get_party_id, ":pp", ":player"), (gt, ":pp", 0), (party_is_active, ":pp"),
+        (party_slot_eq, ":pp", slot_party_coop_battle, 0), (party_slot_eq, ":pp", slot_party_coop_captive, 0),
+        (party_slot_eq, ":pp", slot_party_coop_inside, 0),
+        (assign, ":told", 0),
+        (try_for_parties, ":foe"),
+          (eq, ":told", 0),
+          (ge, ":foe", ":pl_end"), (party_is_active, ":foe"),
+          (neg|party_slot_eq, ":foe", slot_party_type, spt_bandit_lair),
+          (store_distance_to_party_from_party, ":distance", ":pp", ":foe"),
+          (party_get_slot, ":last", ":foe", slot_party_coop_foe_told), (store_div, ":by", ":last", 1000),
+          (this_or_next|eq, ":last", 0), (eq, ":by", ":player"),
+          (try_begin),
+            (gt, ":last", 0), (gt, ":distance", coop_foe_far), (party_set_slot, ":foe", slot_party_coop_foe_told, 0),
+          (try_end),
+          (le, ":distance", coop_foe_near),
+          (call_script, "script_cf_coop_party_hostile_to", ":foe", ":pp"),
+          (get_party_ai_current_behavior, ":does", ":foe"), (get_party_ai_current_object, ":whom", ":foe"),
+          (assign, ":why", 0),
+          (try_begin), (eq, ":does", ai_bhvr_attack_party), (eq, ":whom", ":pp"), (val_add, ":why", 1), (try_end),
+          (try_begin), (eq, ":does", ai_bhvr_avoid_party), (eq, ":whom", ":pp"), (val_add, ":why", 2), (try_end),
+          (try_begin), (call_script, "script_cf_coop_def_prey", ":player"), (else_try), (val_add, ":why", 4), (try_end),
+          (try_begin), (call_script, "script_coop_ignores", ":foe", ":pp"), (gt, reg0, 0), (val_add, ":why", 8), (try_end),
+          (party_get_ai_initiative, ":initiative", ":foe"),
+          (try_begin), (le, ":initiative", 0), (val_add, ":why", 16), (try_end),
+          (party_get_battle_opponent, ":other", ":foe"), (party_get_attached_to, ":host", ":foe"),
+          (try_begin), (this_or_next|ge, ":other", 0), (ge, ":host", 0), (val_add, ":why", 32), (try_end),
+          (store_mul, ":code", ":player", 1000), (val_add, ":code", ":why"), (val_add, ":code", 1),
+          (neq, ":code", ":last"),
+          (party_set_slot, ":foe", slot_party_coop_foe_told, ":code"),
+          (assign, ":told", 1),
+          (call_script, "script_party_calculate_strength", ":pp", 0), (assign, ":mine", reg0),
+          (call_script, "script_party_calculate_strength", ":foe", 0), (assign, ":his", reg0),
+          (assign, reg1, ":player"), (assign, reg2, ":foe"), (assign, reg3, ":distance"), (assign, reg4, ":his"), (assign, reg5, ":mine"),
+          (assign, reg6, ":does"), (assign, reg7, ":whom"), (assign, reg8, ":initiative"), (assign, reg9, ":why"),
+          (str_store_party_name, s55, ":foe"),
+          (str_store_string, s60, "@[COOP] DUSMAN YAKIN: oyuncu={reg1} #{reg2} {s55} mesafe={reg3} guc={reg4}/{reg5} su_an={reg6}/{reg7} girisim={reg8} sebep={reg9} (1 geliyor, 2 kaciyor, 4 oyuncu korunuyor, 8 odendi, 16 girisim yok, 32 mesgul, 0 motor istemiyor)"),
+          (call_script, "script_coop_server_log"),
+        (try_end),
+      (try_end),
+    (try_end),
+  ]),
+]
+
 _camera = [
   # Client: the camera goes back to the party of the player once, when he comes to the map or his captivity begins or ends.
   # After that it is his: he may look elsewhere.
@@ -925,7 +979,7 @@ _l5 = [
   ]),
 ]
 
-coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera
+coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera + _foes
 
 coop_v49_strings = [
   ("coop_v49_ad_talk", "{s1} stands beside you in the arena."),

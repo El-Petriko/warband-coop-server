@@ -11642,6 +11642,33 @@ class MeetingTests(unittest.TestCase):
         world.now += coop_map_interact_cd_ms
         self.assertTrue(touch())
 
+    def test_the_log_says_why_an_enemy_does_not_come(self):
+        world, me, lines, ignores = self.world, self.me, [], [0]
+        world.distances[me, 900] = 3
+        base = world.extra_op
+        def extra(code, args, get, put):
+            if code == op.party_get_ai_initiative: put(args[0], 100); return True
+            if code in (op.party_get_battle_opponent, op.party_get_attached_to): put(args[0], -1); return True
+            return base(code, args, get, put)
+        world.extra_op = extra
+        world.stubs["cf_coop_party_hostile_to"] = world.stubs["cf_coop_def_prey"] = lambda *a: None
+        world.stubs["coop_ignores"] = lambda *a: world.values.__setitem__(reg0, ignores[0])
+        world.stubs["party_calculate_strength"] = lambda party, _: world.values.__setitem__(reg0, 50 if party == me else 20)
+        world.stubs["coop_server_log"] = lambda *a: lines.append(tuple(world.values[r] for r in (header_common.reg4, header_common.reg5, header_common.reg9)))
+        def look(n=5):
+            for _ in range(n): world.now += coop_foe_ms; world.run("coop_foe_watch")
+        look()
+        self.assertEqual([(20, 50, 0)], lines) # once, not at every look
+        ignores[0] = 99
+        look()
+        self.assertEqual(8, lines[-1][2])
+        ignores[0] = 0
+        world.behavior[900], world.aim[900] = header_parties.ai_bhvr_attack_party, me
+        look()
+        self.assertEqual((3, 1), (len(lines), lines[-1][2]))
+        world.distances[me, 900] = 40; look(); world.distances[me, 900] = 3; look()
+        self.assertEqual(4, len(lines)) # he went away and came again
+
     def test_the_log_sees_the_click(self):
         # 26 December: seven meetings, all with "tik=-1". The order of the party says nothing about a click.
         world, me = self.world, self.me

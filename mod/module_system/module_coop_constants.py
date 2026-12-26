@@ -1522,6 +1522,10 @@ slot_player_coop_camera    = 7629      # campaign server, L10d: the captivity hi
 # v49: whoever leaves a battle with Tab does not get away, he attacks again or surrenders
 slot_party_coop_caught    = 2185      # L10d: the hunter who last caught this player + 1, until the engine lets him touch somebody
 slot_party_coop_rides     = 2186      # L10d: 1 = this player moved since the last turn
+slot_party_coop_foe_told  = 2187      # L10d: what the log last said about this enemy near a player: player * 1000 + reasons + 1
+coop_foe_ms               = 1000      # so often the enemies near a player are looked at, one line for each look at most
+coop_foe_near             = 4         # units
+coop_foe_far              = 8
 slot_party_coop_fled      = 2182      # the enemy he ran from + 1, while his friends still fight that battle
 slot_party_coop_fled_hard = 2183      # 1 = the encounter menu that waits for him offers no way out
 slot_party_coop_fled_ms   = 2184      # since when he is not on the map

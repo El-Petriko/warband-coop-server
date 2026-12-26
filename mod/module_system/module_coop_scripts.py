@@ -9419,6 +9419,7 @@ coop_scripts = [
       # L10b: in the poll, which comes every second time of a trigger of 200 ms, a hunter waited up to 800 ms beside his prey.
       (try_begin), (eq, "$g_coop_native_menus", 1), (call_script, "script_coop_def_hunt_tick"), (try_end),
       (call_script, "script_coop_map_bump"),
+      (call_script, "script_coop_foe_watch"),
       (call_script, "script_coop_trace_lock_reasons"),
       (call_script, "script_coop_trace_tick_end", ":tr_t0"),
       ] + _coop_trace_exit("tick") + [
