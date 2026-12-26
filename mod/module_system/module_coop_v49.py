@@ -979,7 +979,111 @@ _l5 = [
   ]),
 ]
 
-coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera + _foes
+_pause = [
+  # L11b, campaign server. Is this player on the map, with nothing else open? INPUT: player. OUTPUT: reg0
+  ("coop_on_map", [
+    (store_script_param_1, ":player"),
+    (assign, ":here", 0),
+    (try_begin),
+      (player_is_active, ":player"), (player_slot_ge, ":player", slot_player_coop_state, coop_state_hello_ok),
+      (player_slot_eq, ":player", slot_player_coop_table, 0),
+      (player_get_party_id, ":pp", ":player"), (ge, ":pp", 0), (party_is_active, ":pp"),
+      (party_slot_eq, ":pp", slot_party_coop_char_created, 1),
+      (party_slot_eq, ":pp", slot_party_coop_battle, 0), (party_slot_eq, ":pp", slot_party_coop_captive, 0),
+      (party_slot_eq, ":pp", slot_party_coop_mnu_rest_on, 0),
+      (call_script, "script_coop_lock_windows", ":player"), (eq, reg0, 0),
+      (assign, ":here", 1),
+    (try_end),
+    (assign, reg0, ":here"),
+  ]),
+
+  # Campaign server: he pressed Space. He stops, and asks for a pause or takes it back. INPUT: player
+  ("coop_pause_ask", [
+    (store_script_param_1, ":player"),
+    (try_begin),
+      (call_script, "script_cf_coop_player_owns_party", ":player"),
+      (call_script, "script_coop_on_map", ":player"), (eq, reg0, 1),
+      (try_begin),
+        (player_slot_ge, ":player", slot_player_coop_pause, 1),
+        (player_set_slot, ":player", slot_player_coop_pause, 0),
+      (else_try),
+        (player_set_slot, ":player", slot_player_coop_pause, 1),
+        (player_get_party_id, ":pp", ":player"),
+        (party_set_ai_behavior, ":pp", ai_bhvr_hold), (party_set_slot, ":pp", slot_party_coop_follow, 0),
+      (try_end),
+    (try_end),
+  ]),
+
+  # Campaign server, every turn: the world stands still while everybody who is on the map asks for it.
+  ("coop_pause_tick", [
+    (assign, ":on_map", 0), (assign, ":asks", 0),
+    (try_for_players, ":player", 1),
+      (call_script, "script_coop_on_map", ":player"), (assign, ":here", reg0),
+      (try_begin),
+        (player_slot_ge, ":player", slot_player_coop_pause, 1),
+        (assign, ":keep", 0),
+        (try_begin),
+          (eq, ":here", 1),
+          (player_get_party_id, ":pp", ":player"), (get_party_ai_behavior, ":behavior", ":pp"),
+          (eq, ":behavior", ai_bhvr_hold), # a click of his gives another order
+          (assign, ":keep", 1),
+        (try_end),
+        (eq, ":keep", 0),
+        (player_set_slot, ":player", slot_player_coop_pause, 0),
+      (try_end),
+      (eq, ":here", 1),
+      (val_add, ":on_map", 1),
+      (player_slot_ge, ":player", slot_player_coop_pause, 1),
+      (val_add, ":asks", 1),
+    (try_end),
+    (assign, ":paused", 0),
+    (try_begin), (gt, ":on_map", 0), (eq, ":asks", ":on_map"), (assign, ":paused", 1), (try_end),
+    (stop_time, ":paused"),
+    (assign, "$g_coop_paused", ":paused"),
+    (store_add, ":told", ":paused", 1),
+    (get_campaign_time, ":time"), (val_max, ":time", 0),
+    (store_div, ":hours", ":time", 100000), (store_mod, ":rest", ":time", 100000),
+    (try_for_players, ":player", 1),
+      (player_is_active, ":player"), (player_slot_ge, ":player", slot_player_coop_state, coop_state_hello_ok),
+      (try_begin),
+        (neg|player_slot_eq, ":player", slot_player_coop_pause_told, ":told"),
+        (player_set_slot, ":player", slot_player_coop_pause_told, ":told"),
+        (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+        (multiplayer_message_put_int, coop_msg_reg, 8, 4), (multiplayer_message_put_int, coop_msg_reg, ":paused", 1),
+        (multiplayer_message_put_int, coop_msg_reg, ":hours", 20), (multiplayer_message_put_int, coop_msg_reg, ":rest", 17),
+        (multiplayer_send_composite_message_to_player, ":player", coop_ev_s2c_chat, coop_msg_reg),
+      (try_end),
+      (player_slot_eq, ":player", slot_player_coop_pause, 1),
+      (player_set_slot, ":player", slot_player_coop_pause, 2),
+      (eq, ":paused", 0), # the others are still on their way: tell everybody that he waits
+      (player_get_party_id, ":pp", ":player"), (str_store_party_name, s55, ":pp"),
+      (try_for_players, ":other", 1),
+        (player_is_active, ":other"), (player_slot_ge, ":other", slot_player_coop_state, coop_state_hello_ok),
+        (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+        (multiplayer_message_put_int, coop_msg_reg, 9, 4), (multiplayer_message_put_string, coop_msg_reg, s55),
+        (multiplayer_send_composite_message_to_player, ":other", coop_ev_s2c_chat, coop_msg_reg),
+      (try_end),
+    (try_end),
+    # The poll hangs on the hours of the campaign, and whoever is in a town needs his menu now too. It has its own limit of 250 ms.
+    (try_begin), (eq, ":paused", 1), (call_script, "script_coop_server_center_poll_tick"), (try_end),
+  ]),
+
+  # Client: the world stands still or goes on.
+  ("coop_pause_recv", [
+    (multiplayer_cur_message_get_int, ":paused", 1),
+    (try_begin),
+      (neq, ":paused", "$g_coop_paused"),
+      (assign, "$g_coop_paused", ":paused"),
+      (try_begin),
+        (eq, ":paused", 1), (display_message, "str_coop_l11_pause_on", 0xFFFFE680),
+      (else_try),
+        (display_message, "str_coop_l11_pause_off", 0xFFFFE680),
+      (try_end),
+    (try_end),
+  ]),
+]
+
+coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera + _foes + _pause
 
 coop_v49_strings = [
   ("coop_v49_ad_talk", "{s1} stands beside you in the arena."),
@@ -1004,4 +1108,7 @@ coop_v49_strings = [
   ("coop_v49_gate_shut", "The place is besieged and its gates are shut, nobody gets in now. When the assault begins you can join the fight from outside."),
   ("coop_v49_arena_keys", "Walk up to another player and press F to challenge him to a duel. The tournament master arranges the other bouts."),
   ("coop_v50_worn", "{s1} (worn)"),
+  ("coop_l11_pause_on", "The world stands still. Press Space or click on the map to go on."),
+  ("coop_l11_pause_off", "The world goes on."),
+  ("coop_l11_pause_asks", "{s55} asks for a pause. The world stops when everybody on the map has pressed Space."),
 ]

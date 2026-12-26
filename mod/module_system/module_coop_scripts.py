@@ -711,6 +711,7 @@ coop_scripts = [
         (try_end),
         (call_script, "script_coop_place_leave", ":party"),
         (player_set_slot, ":player_no", slot_player_coop_rest_told, 0),
+        (player_set_slot, ":player_no", slot_player_coop_pause, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
         (player_set_party_id, ":player_no", ":party"),
         (party_leave_cur_battle, ":party"),
         (party_set_ai_behavior, ":party", ai_bhvr_hold),
@@ -816,6 +817,7 @@ coop_scripts = [
       (player_set_slot, ":player_no", slot_player_coop_battle_side, 0),
       (player_set_slot, ":player_no", slot_player_coop_wait_slot, 0),
       (player_set_slot, ":player_no", slot_player_coop_go_ms, 0),
+      (player_set_slot, ":player_no", slot_player_coop_pause, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
       (party_set_slot, ":party", slot_party_coop_in_post_btl, 0),
       (party_set_slot, ":party", slot_party_coop_resting, 0),
       (call_script, "script_coop_mnu_drop", ":party"),
@@ -1409,6 +1411,13 @@ coop_scripts = [
           (eq, ":kind", 7), # L10d
           (assign, "$g_coop_camera_due", 1),
           (call_script, "script_coop_camera_bind"),
+        (else_try),
+          (eq, ":kind", 8), # L11b
+          (call_script, "script_coop_pause_recv"),
+        (else_try),
+          (eq, ":kind", 9), # L11b
+          (multiplayer_cur_message_get_string, s55),
+          (display_message, "str_coop_l11_pause_asks", 0xFFFFE680),
         (else_try),
           (eq, ":kind", 3),
           (call_script, "script_coop_client_talk_window"),
@@ -9417,9 +9426,10 @@ coop_scripts = [
       (call_script, "script_coop_server_entry_poll"),
       (call_script, "script_coop_server_enforce_party_locks"),
       # L10b: in the poll, which comes every second time of a trigger of 200 ms, a hunter waited up to 800 ms beside his prey.
-      (try_begin), (eq, "$g_coop_native_menus", 1), (call_script, "script_coop_def_hunt_tick"), (try_end),
+      (try_begin), (eq, "$g_coop_native_menus", 1), (neq, "$g_coop_paused", 1), (call_script, "script_coop_def_hunt_tick"), (try_end),
       (call_script, "script_coop_map_bump"),
       (call_script, "script_coop_foe_watch"),
+      (call_script, "script_coop_pause_tick"), # L11b
       (call_script, "script_coop_trace_lock_reasons"),
       (call_script, "script_coop_trace_tick_end", ":tr_t0"),
       ] + _coop_trace_exit("tick") + [
@@ -10947,6 +10957,9 @@ coop_scripts = [
         (str_store_string, s61, "@Map recovery is unavailable during battles, captivity, visits or active interactions."),
       (try_end),
       (call_script, "script_coop_server_notice", ":player"),
+    (else_try),
+      (eq, ":action", 10), # L11b
+      (call_script, "script_coop_pause_ask", ":player"),
     (else_try),
       (call_script, "script_cf_coop_player_can_manage", ":player"),
       (assign, ":actor", reg0),

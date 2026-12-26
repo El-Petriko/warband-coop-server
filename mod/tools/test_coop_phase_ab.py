@@ -663,7 +663,7 @@ class PhaseABTests(unittest.TestCase):
                 return Campaign.run(self, name, *params)
         machine = Traced()
         machine.logs = []
-        machine.handlers = {"coop_server_log": lambda: machine.logs.append(machine.strings[header_common.s60])}
+        machine.handlers = {"coop_pause_tick": lambda: None, "coop_server_log": lambda: machine.logs.append(machine.strings[header_common.s60])}
         return machine
 
     def test_trace_scripts_keep_previous_script_order(self):
@@ -7965,7 +7965,7 @@ class DefenceTests(unittest.TestCase):
         # L10b: the trigger of the poll comes every 200 ms, the real time loop about every 26.
         game, me, bandits = self.game, self.party(1), 966
         for name in ("coop_server_stall_look", "coop_server_ipc_poll_tick", "coop_server_telemetry_tick", "coop_server_entry_poll",
-                     "coop_server_enforce_party_locks", "coop_trace_lock_reasons", "coop_trace_tick_end", "coop_map_bump", "coop_def_assault_news",
+                     "coop_server_enforce_party_locks", "coop_trace_lock_reasons", "coop_trace_tick_end", "coop_map_bump", "coop_pause_tick", "coop_def_assault_news",
                      "coop_server_party_hash", "coop_mnu_tick", "coop_life_tick", "coop_table_tick", "coop_lock_windows", "coop_clock_send",
                      "coop_def_join_tick", "coop_war_wound_tick", "coop_def_beaten_tick", "coop_world_tick", "coop_release_tick", "coop_tn_lists"):
             game.stubs[name] = lambda *a: None
