@@ -473,22 +473,21 @@ function M.campaign_find_free(want_scene, keep_scene)
 end
 
 -- A battle is likely: let an idle worker load the scene now. While it loads it is not idle, so no battle can be sent to
--- it. battle_idle makes it available again. Three workers always stay free. Returns the slot, -1 = nothing to do.
+-- it. battle_idle makes it available again. SPARE_SLOTS workers always stay free. Returns the slot, -1 = nothing to do.
 function M.campaign_warm(scene, keep_scene)
   if type(scene) ~= "number" or scene <= 0 or not open_db() then return -1 end
   local seen = now_sec() - HEARTBEAT_TTL
   return transaction(function()
     local there = query(1, [[SELECT 1 FROM slots s JOIN slotscene c ON c.slot=s.slot
-      WHERE s.state=0 AND s.idle=1 AND s.busy=0 AND s.heartbeat>=? AND c.scene=? LIMIT 1;]], seen, scene)
-    if there then return -1 end
-    local waiting = query(1, "SELECT 1 FROM events WHERE cmd=? AND a=? LIMIT 1;", CMD_WARM, scene)
-    if waiting then return -1 end
+      WHERE s.state=0 AND s.busy=0 AND s.heartbeat>=? AND c.scene=? LIMIT 1;]], seen, scene)
+    if there then return -1 end -- loaded, or still loading: its scene is written down below
     local free = query(1, "SELECT COUNT(*) FROM slots WHERE state=0 AND idle=1 AND busy=0 AND heartbeat>=?;", seen)
-    if not free or free[1] < 4 then return -1 end
+    if not free or free[1] <= SPARE_SLOTS then return -1 end
     local row = query(1, [[SELECT s.slot FROM slots s LEFT JOIN slotscene c ON c.slot=s.slot
       WHERE s.state=0 AND s.idle=1 AND s.busy=0 AND s.heartbeat>=?
       ORDER BY CASE WHEN c.scene=? THEN 0 ELSE 1 END, s.slot DESC LIMIT 1;]], seen, keep_scene)
-    if not row or write("UPDATE slots SET idle=0 WHERE slot=? AND state=0 AND idle=1 AND busy=0;", row[1]) ~= 1 then return nil end
+    if not row or write("UPDATE slots SET idle=0 WHERE slot=? AND state=0 AND idle=1 AND busy=0;", row[1]) ~= 1
+      or write("INSERT OR REPLACE INTO slotscene(slot,scene) VALUES (?,?);", row[1], scene) == nil then return nil end
     return push_event("battle_" .. row[1], row[1], CMD_WARM, scene, 0, 0, 0) and row[1] or nil
   end, true) or -1
 end

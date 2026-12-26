@@ -385,12 +385,11 @@ class IPCTests(unittest.TestCase):
         campaign = self.runtime()
         campaign.evaluate("return ipc.campaign_init()")
         workers = [self.runtime() for _ in range(4)]
-        for slot, worker in enumerate(workers[:3]):
+        for slot, worker in enumerate(workers):
+            if slot == 2:
+                self.assertEqual(campaign.evaluate("return ipc.campaign_warm(9,7)"), (-1,))  # two stay free
             worker.evaluate("return ipc.battle_init(%d)" % slot)
             worker.evaluate("return ipc.battle_idle(7)")
-        self.assertEqual(campaign.evaluate("return ipc.campaign_warm(9,7)"), (-1,))  # three stay free
-        workers[3].evaluate("return ipc.battle_init(3)")
-        workers[3].evaluate("return ipc.battle_idle(7)")
         self.assertEqual(campaign.evaluate("return ipc.campaign_warm(0,7)"), (-1,))
         self.assertEqual(campaign.evaluate("return ipc.campaign_warm(9,7)"), (3,))
         self.assertEqual(campaign.evaluate("return ipc.campaign_warm(9,7)"), (-1,))  # asked already
@@ -404,6 +403,25 @@ class IPCTests(unittest.TestCase):
         self.assertGreater(generation, 0)
         self.assertEqual(campaign.evaluate("return ipc.campaign_send_start(3,50,%d)" % generation), (1,))
         self.assertEqual(workers[3].evaluate("return ipc.battle_poll()")[:2], (1, 50))
+
+    def test_arena_loads_while_the_streets_still_do(self):
+        campaign = self.runtime()
+        campaign.evaluate("return ipc.campaign_init()")
+        workers = [self.runtime() for _ in range(4)]
+        for slot, worker in enumerate(workers):
+            worker.evaluate("return ipc.battle_init(%d)" % slot)
+            worker.evaluate("return ipc.battle_idle(7)")
+        streets, arena, inn = 59, 60, 61
+        self.assertEqual(campaign.evaluate("return ipc.campaign_warm(%d,7)" % streets), (3,))
+        self.assertEqual(workers[3].evaluate("return ipc.battle_poll()")[:2], (15, streets))
+        self.assertEqual(campaign.evaluate("return ipc.campaign_warm(%d,7)" % streets), (-1,))  # the menu again: 3 loads them
+        self.assertEqual(campaign.evaluate("return ipc.campaign_warm(%d,7)" % arena), (2,))
+        self.assertEqual(workers[2].evaluate("return ipc.battle_poll()")[:2], (15, arena))
+        self.assertEqual(campaign.evaluate("return ipc.campaign_warm(%d,7)" % inn), (-1,))
+        self.assertEqual([campaign.evaluate("return ipc.campaign_reserve(%d,%d,1)" % (slot, 50 + slot))[0] > 0 for slot in range(4)],
+                         [True, True, False, False])  # both players can fight meanwhile
+        self.assertEqual(workers[2].evaluate("return ipc.battle_idle(%d)" % arena), (1,))
+        self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(%d,7)" % arena), (2,))
 
     def test_scene_poll_retries_heartbeat_and_dialogue_after_writer_unlocks(self):
         campaign, scene = self.server_pair()

@@ -167,6 +167,7 @@ ultimele câteva minute.
 | `Salvarea nu a fost confirmată` la `coop stop` | nimic nu s-a oprit; mai scrie o dată `coop stop`. Dacă se repetă: `coop stop --force`, care pierde ce s-a jucat după ultima salvare |
 | Prietenul nu se conectează | 1. gazda a văzut „Totul e pornit”? 2. `ping` spre adresa gazdei merge? 3. `listnetworks` scrie `OK` la amândoi? 4. gazda a făcut pasul 4? |
 | Intră pe hartă, dar nu și în luptă | la firewall e deschis doar 7240; trebuie tot intervalul 7240–7263 |
+| Jocul desenează doar 60 de cadre pe secundă și vrei mai multe | așteaptă ecranul ca mișcarea să fie uniformă; în `~/.config/warband-coop.ini` scrie `vsync = nu` sub un rând `[client]` |
 | `Your profile name is used by another player.` | aveți același nume de profil: pasul 5 |
 | `Incorrect authorization key.` | serverul nu ți-a acceptat identitatea. Verifică adresa ZeroTier a gazdei și că fiecare folosește contul și cheia lui |
 | Fereastra jocului se închide imediat | rulează din nou `./instaleaza` din pachet, apoi uită-te în `~/Games/warband-coop/logs/client.log` |

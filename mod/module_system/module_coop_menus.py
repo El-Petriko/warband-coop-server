@@ -1088,9 +1088,26 @@ def _bridge_scripts(a, menus):
       (store_application_time, ":ms"),
       (val_add, ":ms", coop_menu_capture_grace_ms),
       (party_set_slot, ":pp", slot_party_coop_interact_cd, ":ms"),
+      (party_set_slot, ":pp", slot_party_coop_free_ms, ":ms"),
       (assign, reg1, ":pp"),
       (str_store_string, s60, "@[COOP] ESARET bitti: parti=#{reg1} serbest"),
       (call_script, "script_coop_server_log"),
+    ]),
+
+    # May this meeting on the map open now? After captivity only the party he rides at. The pause after a talk or a battle
+    # overwrites the cooldown and holds for everybody, so the same meeting does not open again and again.
+    # INPUT: player party, other party. Fails if not.
+    ("cf_coop_may_meet", [
+      (store_script_param, ":pp", 1),
+      (store_script_param, ":other", 2),
+      (store_application_time, ":now"),
+      (party_get_slot, ":quiet", ":pp", slot_party_coop_interact_cd),
+      (party_get_slot, ":free", ":pp", slot_party_coop_free_ms),
+      (this_or_next|ge, ":now", ":quiet"),
+      (eq, ":quiet", ":free"),
+      (call_script, "script_coop_rides_at", ":pp", ":other"),
+      (this_or_next|ge, ":now", ":free"),
+      (eq, reg0, 1),
     ]),
 
     # The engine does not move a party that has no member or is attached to another one.

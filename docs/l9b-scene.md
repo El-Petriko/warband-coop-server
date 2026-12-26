@@ -30,7 +30,7 @@ Așteptarea de 3 s vine după `start_multiplayer_mission` + `finish_mission 0` (
 
 **Schimbat:** modul știa deja să încarce o scenă din timp (`script_coop_warm_scene`), dar doar pentru lupte pe câmp și asedii. Acum o face și `coop_mnu_send`:
 meniul unui oraș pregătește străzile, pagina turnirului pregătește arena. Dacă jucătorul stă în meniu peste ~3 s, așteptarea ar trebui să scadă cu ~3,1 s
-(de la 4,1–4,7 s la ~1–1,6 s). Dacă intră mai repede, alt server liber face încărcarea ca până acum. Se pregătește doar cât sunt cel puțin 4 servere libere.
+(de la 4,1–4,7 s la ~1–1,6 s). Dacă intră mai repede, alt server liber face încărcarea ca până acum. Se pregătește doar cât rămân 2 servere libere.
 
 ## Meniul de servere: nu se poate acoperi ieftin din mod
 

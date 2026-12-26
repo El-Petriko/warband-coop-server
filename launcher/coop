@@ -31,12 +31,14 @@ class SessionEnded(Exception):
 # ---------------------------------------------------------------- căile
 
 class Paths:
-    """Găsește singur căile. Oricare se poate schimba în ~/.config/warband-coop.ini, secțiunea [paths]."""
+    """Găsește singur căile. Oricare se poate schimba în ~/.config/warband-coop.ini, secțiunea [paths].
+    Tot acolo, [client] vsync = nu lasă jocul să deseneze mai multe cadre decât are ecranul."""
 
     def __init__(self):
         config = configparser.ConfigParser(interpolation=None)
         config.read(Path.home() / ".config/warband-coop.ini", encoding="utf-8")
         self.custom = config["paths"] if "paths" in config else {}
+        self.vsync = config.get("client", "vsync", fallback="da").strip().lower() not in ("nu", "no", "0", "false", "off")
         self.work = self._custom("work") or Path.home() / "Games/warband-coop"
         self.game = self.work / "game"
         self.prefix = self.work / "pfx"  # serverele și lumea salvată
@@ -573,6 +575,9 @@ def start_client(paths, state, address):
     steam = Path.home() / ".local/share/Steam"
     env = wine_env(paths, WINEPREFIX=str(paths.client_prefix), WINEDLLOVERRIDES="mscoree,mshtml=;d3d9=n;d3dx9_43=n;d3dcompiler_43=n",
                    STEAM_COMPAT_CLIENT_INSTALL_PATH=str(steam))
+    # Executabilul WSE2 își adaugă singur opțiunile (customVendorId) la capătul lui DXVK_CONFIG, nu îl înlocuiește.
+    if paths.vsync and "presentInterval" not in env.get("DXVK_CONFIG", ""):
+        env["DXVK_CONFIG"] = "; ".join(filter(None, (env.get("DXVK_CONFIG"), "d3d9.presentInterval = 1")))
     command = [wine(paths), "c:\\windows\\system32\\steam.exe", str(paths.game / patch_tables()[0][1]), "--config-path",
                "Modules\\CoopCampaign\\client\\rgl_config.ini", "--module", "CoopCampaign", "--no-intro", *address_for_client(paths, address)]
     process = start(paths, state, "client", command, env)
