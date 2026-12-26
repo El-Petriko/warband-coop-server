@@ -45,7 +45,7 @@ Lista `want` din `files_test.go` era deja în urmă cu cinci rânduri față de 
 - `coop_on_map` (jucător → `reg0`): activ, `slot_player_coop_state` ≥ `coop_state_hello_ok`, grup activ, `slot_party_coop_char_created` 1, `slot_party_coop_battle` 0,
   `slot_party_coop_captive` 0, `slot_party_coop_mnu_rest_on` 0, `slot_player_coop_table` 0, `coop_lock_windows` întoarce 0.
 - `coop_pause_ask` (jucător): `cf_coop_player_owns_party` și `coop_on_map`; slot > 0 → 0; altfel 1, `ai_bhvr_hold` și `slot_party_coop_follow` 0.
-  Chemat din `coop_server_camp_action` (`module_coop_scripts.py`): acțiunea **7**, ca `else_try` **înaintea** celui care începe cu `cf_coop_player_can_manage`. De verificat că 7 e liberă.
+  Chemat din `coop_server_camp_action` (`module_coop_scripts.py`): acțiunea **10** (1–9 și 13–15 sunt luate), ca `else_try` **înaintea** celui care începe cu `cf_coop_player_can_manage`.
 - `coop_pause_tick`, din `coop_server_realtime_tick`, după `coop_foe_watch`: nu e pe hartă sau ordinul nu e `ai_bhvr_hold` → slot 0; apoi numără pe hartă și cereri;
   `stop_time` la fiecare tur, `$g_coop_paused` ținut la zi. Slot 1 → 2; dacă lumea nu stă, pleacă „X vrea pauză”. În pauză cheamă `coop_server_center_poll_tick` (are limita ei de 250 ms).
 - Starea pleacă la fiecare jucător al cărui `slot_player_coop_pause_told` diferă, deci o află și cine intră mai târziu sau revine din luptă, chiar dacă lumea merge.
@@ -54,7 +54,7 @@ Lista `want` din `files_test.go` era deja în urmă cu cinci rânduri față de 
 **Mesajele** (`coop_ev_s2c_chat`, ramurile din `module_coop_scripts.py` ~1392): tip **8** = stare(1), ore(20), rest(17); tip **9** = numele (str), „X vrea pauză”.
 
 **Pasul 3, clientul:** în `coop_client_rest_frame`, un bloc pus **înaintea** celui de odihnă și cu `$g_coop_resting` 0, ca Space care încheie odihna să nu ceară și pauză.
-Condițiile: cele din `coop_client_chat_key` (`module_coop_v39.py`), `key_space`, fără Ctrl. Trimite acțiunea 7, ca blocul Ctrl+U.
+Condițiile: cele din `coop_client_chat_key` (`module_coop_v39.py`), `key_space`, fără Ctrl. Trimite acțiunea 10, ca blocul Ctrl+U.
 În `module_triggers.py`, declanșatorul lui are nevoie de `(this_or_next|key_clicked, key_space),`.
 
 **Pasul 4, ceasul** (`module_coop_v49.py`): la tipul 8, `$g_coop_paused`, `$g_coop_pause_time` = ora primită, `set_campaign_time`, `$g_coop_clock_off` 0.
