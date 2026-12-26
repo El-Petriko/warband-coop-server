@@ -24,6 +24,16 @@ coop_test_identity_init = [
     (str_store_string, s60, "@[COOP] TEST IDENTITY IS ON: only for a local test server"),
     (call_script, "script_coop_server_log"), # the campaign log shows only what this script writes
   (try_end),
+  # L8: test_quiet_roads=1 next to it: nobody hunts the players on the map, or a session of two hours never ends.
+  (assign, "$g_coop_test_quiet_roads", 0),
+  (str_store_module_setting, s2, "@test_quiet_roads", "@Coop"),
+  (try_begin),
+    (eq, "$g_coop_test_identity", 1),
+    (str_equals, s2, "@1"),
+    (assign, "$g_coop_test_quiet_roads", 1),
+    (str_store_string, s60, "@[COOP] TEST QUIET ROADS: nobody attacks players on the map"),
+    (call_script, "script_coop_server_log"),
+  (try_end),
 ]
 
 

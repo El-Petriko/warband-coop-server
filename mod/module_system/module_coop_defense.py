@@ -1092,6 +1092,7 @@ _hunt = [
   # Who can be attacked? Nobody inside a friendly place, nobody who just came out of a fight. INPUT: player
   ("cf_coop_def_prey", [
     (store_script_param_1, ":player"),
+    (eq, "$g_coop_test_quiet_roads", 0), # test servers only
     (call_script, "script_cf_coop_player_can_manage", ":player"),
     (player_get_party_id, ":pp", ":player"),
     (party_slot_eq, ":pp", slot_party_coop_interact_with, 0),
