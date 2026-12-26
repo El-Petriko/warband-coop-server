@@ -592,7 +592,7 @@ func copyTree(src, dst string) {
 
 const (
 	origSHA    = "deee000a11e534acbc8d768896b3dbb8df14041759568c51b14f8317748bfeda"
-	patchedSHA = "94fb0f21dbb7ae40bec910e0f8a906601040c7757dd9a1a6ee16892a4840ab65"
+	patchedSHA = "132b4b01d30c637eef51cbfeaab5eca963ef48e0063611a3501ceb73a4c50245"
 	clientExe  = "mb_warband_wse2_x64_coop5.exe"
 	origExe    = "mb_warband_wse2_x64.exe"
 	serverExe  = "mb_warband_wse2_dedicated_campaign_x64.exe"
@@ -656,7 +656,7 @@ var serverPatches = append(append([]patch{}, serverSavePatches...),
 )
 
 var patches = []patch{
-	{0x250, "05", "42"},
+	{0x250, "0549", "004a"},
 	{0x106e3b, "44883db5925700", "90909090909090"},
 	{0x106e8d, "04", "06"},
 	{0x18a0c2, "0f86c9030000", "909090909090"},
@@ -675,6 +675,11 @@ var patches = []patch{
 	// with the same count of connections who went into a scene together were one client to it: nobody got in
 	// (22.12.2026, three times). The row now starts from the clock of the processor.
 	{0x180d78, "ba71150000", "0f31929090"},
+	// The party icons on the campaign map jumped: positions come at most 30 times a second and were drawn raw. The drawn
+	// icon now follows the received position in 0.1 s; a jump over 2 units is drawn at once. The position itself is not
+	// changed. Both lines are printed by tools/map_smoothing.py.
+	{0x1c30cf, "0f1097a8000000", "e96e1c35009090"},
+	{0x514d42, "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "0f1097a8000000833db8b2160004756b0f1098900000000f28e20f5ce30f28c40f59c00f12c80f28e80fc6ed55f30f58c5f30f58c1f30f100d470000000f2fc87639f30f100536000000f30f59058caf1100410f28cdf30f5ec8f30f1005c07707000f2fc176140f57c0f30f5fc80fc6c9000f59e10f58dc0f28d3e914e3caffcdcccc3d00008040"},
 }
 
 func sha(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
