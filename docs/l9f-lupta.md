@@ -1,7 +1,7 @@
 # L9f: cadrele greoaie din luptă
 
-Stare 2026-12-26: **pasul 1 e gata (codul modului și al motorului, plus jurnalele). Cauza nu e dovedită. Nimic nu e reparat, iar măsurătoarea nu e scrisă.**
-Filmarea nu a fost cercetată aici. Oprit la limita de context a sesiunii.
+Stare 2026-12-26: **măsurătoarea e scrisă și testată fără joc; nu a rulat încă într-o luptă. Cauza nu e dovedită și nimic nu e reparat.**
+Urmează un joc cu modulul reinstalat, apoi „Cum se citește”.
 
 Lupta: 16:52:36–16:54:31, un jucător și 9 țărani. Adresele sunt din `mb_warband_wse2_x64_coop5.exe`, baza `0x140000000`, citite cu `l9a-dis.py`
 (folderul comun de note al sesiunilor).
@@ -38,25 +38,58 @@ Ce lucrează pe firul serverului de luptă, pentru cauza 2:
 
 **Puțin probabil:** sosirea unui val. Numărul celor care merg pornește de la 9 și nu mai crește, dar `COOP-PACE` numără doar pe cei în mișcare, la 5 s.
 
+## Măsurătoarea: rândurile `COOP-HITCH`
+
+Scrise de `coop_hitch_frame` și `coop_hitch_tick` din `lua/main.lua`, chemate la fiecare cadru, respectiv tur, din `module_coop_mission_templates.py`.
+Doar în lupte, nu și în scene.
+
+| Unde | Fișier |
+|---|---|
+| client | `~/Games/warband-coop/pfx-client/drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/WSE/CoopCampaign/coop_metrics_client.log` |
+| server de luptă | `~/Games/warband-coop/game/WSE/CoopCampaign/coop_metrics_worker_*.log` |
+
+```
+[2026-12-26 16:53:21.034] [COOP-HITCH] app_ms=213034 kind=frame ms=57                      client: cadru de cel puțin 40 ms
+[2026-12-26 16:53:21.140] [COOP-HITCH] app_ms=213140 kind=shift cm=-22 speed=480 window=104  client: în ~100 ms a mers cu 22 cm mai puțin decât îi arată viteza
+[2026-12-26 16:53:21.020] [COOP-HITCH] app_ms=216020 kind=tick ms=55 poll=45                server: tur de cel puțin 40 ms, din care 45 ms citirea cozii SQLite
+[2026-12-26 16:54:31.000] [COOP-HITCH] app_ms=286000 kind=sum n=… max=… poll=… shift=… lost=…  câte cadre sau tururi s-au măsurat și cele mai mari valori
+```
+
+- **Ora** din față e a evenimentului (sfârșitul cadrului sau al turului), nu a scrierii. Clientul și serverul folosesc ceasul aceleiași mașini.
+  Eroarea e de cel mult un cadru sau un tur, după prima secundă măsurată. `app_ms` se compară doar în același proces, de exemplu cu `COOP-PACE`.
+- **Scrierea:** rândurile stau în memorie, cel mult 200, și pleacă odată cu următorul rând obișnuit. La server acela e `COOP-PACE`, la 5 s.
+  La client e ieșirea din luptă sau, după o conexiune pierdută, următoarea conectare. **Dacă jocul se închide în timpul luptei, rândurile clientului se pierd.**
+- **`kind=sum`** apare și când nu s-a întâmplat nimic. Fără el, măsurătoarea nu a mers și lipsa celorlalte rânduri nu înseamnă nimic.
+- **Pragurile** (40 ms, 15 cm la 100 ms) sunt alese din calcul, nu din joc. `max` și `shift` din `kind=sum` arată dacă trebuie mutate.
+
+**De ce nu se caută un salt într-un singur cadru.** `agent_get_position` (`1da145`) întoarce matricea obiectului desenat, iar `mbAgent::updatePosition`
+(`140030ad4`–`b09`) adună decalajul la poziție. Corecția apare deci ca alunecare: un om pierde din decalaj cel mult de 3 ori valoarea lui pe secundă (constanta de la `58d3b8`).
+Pragul de 15 cm la 100 ms prinde corecții de la aproximativ 0,5 m.
+
+**Ce nu se vede din modul:**
+- corecția însăși; se vede doar efectul ei. Și o lovitură, o ciocnire sau un obstacol pot da `kind=shift`, dacă viteza din motor nu le cuprinde (neverificat);
+- o corecție mai mică sau una perpendiculară pe mers, fiindcă se compară lungimea drumului, nu direcția;
+- unde s-a dus timpul într-un tur lung cu `poll` mic (motorul, alt declanșator, sistemul) și cadrele prezentate neregulat pe ecran de DXVK sau de compozitor.
+
+**Costul:** la client, un apel Lua și câteva citiri pe cadru; la server, un apel pe tur. Niciun fișier deschis în plus. Costul nu e măsurat în joc.
+
+## Cum se citește rezultatul
+
+El-Petriko notează ora sacadării (sau secunda din filmare). Se caută rândurile la ±1 s. Întâi se verifică `kind=sum` în ambele fișiere.
+
+| Cauza | O confirmă | O infirmă (cu `kind=sum` prezent) |
+|---|---|---|
+| 1. corecție fără oprirea serverului | la client `kind=shift`, fără `kind=frame` și fără `kind=tick` în secunda dinainte | niciun `kind=shift` la acea oră; doar pentru corecții de peste ~0,5 m pe direcția mersului |
+| 2. tur lung pe server | la server `kind=tick`, urmat în cel mult ~1 s de `kind=shift` la client. `poll` aproape cât `ms`: SQLite; `poll` mic: altceva din tur | niciun `kind=tick` la acea oră |
+| 3. cadru lung la client | la client `kind=frame` | niciun `kind=frame` la acea oră |
+
+- `kind=shift` în aceeași clipă cu `kind=frame` nu dovedește o corecție: într-un cadru lung, drumul calculat din viteză e nesigur. Se citește ca o cauză 3.
+- `kind=tick` cu `app_ms` imediat după cel dintr-un `COOP-PACE`: scrierea jurnalului e de vină.
+- Niciun rând în afară de `kind=sum`: se coboară pragurile după `max` și `shift`; dacă și acestea sunt mici, urmează ritmul cadrelor pe ecran (1a din `l9-fluiditate.md`).
+
 ## Rămas
 
-1. **Filmarea**, secundele ~137–250: alunecări ale camerei fără oprirea desenului. Cadrele pierdute de înregistrare nu sunt dovadă.
+1. Un joc cu modulul nou și citirea rândurilor, cu tabelul de mai sus. Abia apoi se alege reparația.
+2. La prima citire: dacă viteza din motor se potrivește cu drumul în mers obișnuit (`shift` mic în `kind=sum`) și dacă loviturile dau `kind=shift`.
+3. Filmarea (secundele ~137–250) nu a fost cercetată: pragurile ies mai sigur din `kind=sum` decât dintr-o înregistrare care pierde o treime din cadre.
    `COOP-PACE` are trei intervale mai scurte cu un tur (16:53:21, 16:53:31, 16:54:01, adică secundele ~182, ~192, ~222): un loc de început, nu o dovadă.
-2. **Măsurătoarea.** Propunere, nescrisă:
-   - client, la fiecare cadru al luptei: cadrele peste 40 ms și salturile de poziție ale jucătorului față de viteza lui (`agent_get_position`, `agent_get_speed`);
-   - server, la fiecare tur: tururile peste 40 ms și, separat, cât a durat `script_coop_btl_ipc_poll`, cronometrat în jurul apelului din `module_coop_mission_templates.py`;
-   - rândurile se țin în memorie, în `main.lua`, cu ora la milisecundă și un număr maxim, și se scriu la ieșirea din luptă. Scrise pe loc, ar putea produce ele sacadarea.
-     Ieșirea prin pierderea conexiunii trebuie acoperită;
-   - `coop_metric_write` acceptă doar forme de rând cunoscute; cea nouă trebuie adăugată. Atenție: `str_store_string` schimbă `_` în spațiu.
-3. **De verificat înainte:** dacă `agent_get_position` întoarce poziția corectată sau pe cea desenată, cu decalaj. În primul caz corecția e un salt într-un cadru;
-   în al doilea e întinsă pe mai multe cadre și pragul trebuie ales altfel.
-4. Testul, compilarea modulului și `tests/run_all.sh --no-e2e`. Nu au fost rulate: s-a schimbat doar documentul acesta.
-
-## Cum se citește rezultatul măsurătorii
-
-| La ora sacadării | Înseamnă |
-|---|---|
-| salt de poziție la client, fără tur lung la server | cauza 1 |
-| tur lung la server, apoi salt la client | cauza 2; dacă și citirea cozii a durat mult, SQLite e de vină |
-| cadru lung la client, fără salt | cauza 3 |
-| niciunul | toate trei infirmate; urmează ritmul cadrelor pe ecran (1a din `l9-fluiditate.md`) |
