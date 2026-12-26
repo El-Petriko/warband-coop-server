@@ -22,7 +22,7 @@ def bind(config):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     s.bind(("127.0.0.1", int(re.search(r"iServerPort=(\d+)", Path(config.replace("\\", "/")).read_text())[1]))); return s
 def log(text):
-    Path("Logs").mkdir(exist_ok=True)
+    if not Path("Logs").is_dir(): return  # the real server writes no log then, and says nothing
     with open("Logs/coop_campaign_server.log", "a") as f: f.write("12:00:00 - " + text + "\n")
 event("start " + " ".join([exe] + args[1:]))
 if exe == "wineboot":

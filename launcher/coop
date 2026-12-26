@@ -214,6 +214,7 @@ def prepare(paths):
     check_work_folder(paths)
     paths.logs.mkdir(parents=True, exist_ok=True)
     prepare_wse2(paths)
+    paths.server_log.parent.mkdir(exist_ok=True)  # serverul nu îl creează, iar fără el nu scrie jurnal
     prepare_module(paths)
     prepare_prefix(paths)
 
