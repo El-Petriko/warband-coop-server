@@ -37,6 +37,7 @@ Orașele, satele, arena și întoarcerea trec prin aceleași ferestre. La întoa
 ## Dovedit fără joc
 `tests/test_one_screen.py`: octeții din `files.go` rulează pe procesor cu înlocuitori pentru funcțiile motorului (acoperire din primul cadru, conectare picată,
 nimeni nu răspunde, listă deschisă de mână, bara), suma executabilului și porțiunile barei.
+`tests/test_battle_loading.py`: codul ecranului din modul, în simulator; lățimea trimisă barei nu scade și rămâne în porțiunea etapei, la plecare și la sosire.
 
 ## Nedovedit (doar în joc)
 - Că acoperirea se desenează peste listă și că mesajul de eroare apare deasupra ei.
