@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Testele lansatorului, cu jocul, Wine și gamescope înlocuite de procese false, într-un folder temporar."""
-import contextlib, hashlib, json, os, re, signal, socket, subprocess, sys, tempfile, time, unittest, zipfile
+import contextlib, hashlib, importlib.machinery, importlib.util, io, json, os, re, signal, socket, subprocess, sys, tempfile, time, unittest, zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -22,16 +22,21 @@ def bind(config):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     s.bind(("127.0.0.1", int(re.search(r"iServerPort=(\d+)", Path(config.replace("\\", "/")).read_text())[1]))); return s
 def log(text):
-    Path("Logs").mkdir(exist_ok=True)
+    if not Path("Logs").is_dir(): return  # the real server writes no log then, and says nothing
     with open("Logs/coop_campaign_server.log", "a") as f: f.write("12:00:00 - " + text + "\n")
 event("start " + " ".join([exe] + args[1:]))
 if exe == "wineboot":
     Path(os.environ["WINEPREFIX"]).mkdir(parents=True)
 elif exe == "campaign_coop.exe":
     if mode == "die": sys.exit(3)
+    console.unlink(missing_ok=True)
     s = bind(args[2])
+    saves = Path(os.environ["WINEPREFIX"], "drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames")
+    if "--load-game" in args: event("loaded " + (saves / "sg00.sav").read_bytes()[12:].decode().strip("."))
     log("[COOP] Kampanya sunucusu kayit yuklendi" if "--load-game" in args else "[COOP] Campaign server world initialized")
-    time.sleep(0.3); event("ready"); log("[COOP] HAZIR: dunya calisiyor"); seen = 0; ticks = 0
+    time.sleep(0.3)
+    if mode == "hang": event("hanging"); time.sleep(600)
+    event("ready"); log("[COOP] HAZIR: dunya calisiyor"); seen = 0; ticks = 0
     while True:
         lines = console.read_text().split("\n")[:-1] if console.exists() else []
         for line in lines[seen:]:
@@ -39,13 +44,19 @@ elif exe == "campaign_coop.exe":
                 ticks += 1
                 if ticks == 1: log("[COOP] Konsol IPC tetigi aktif.")
                 if ticks == 5: event("ticked")
-            if line == "wsave" and mode == "nosave": log("[COOP] KAYIT ODA: failed")
-            elif line == "wsave":
-                time.sleep(0.5)
-                saves = Path(os.environ["WINEPREFIX"], "drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames")
-                saves.mkdir(parents=True, exist_ok=True)
-                (saves / "sg00.sav").write_bytes(b"WRDR" + (1174).to_bytes(4, "little") + (1601).to_bytes(4, "little"))
-                event("saved"); log("[COOP] KAYIT ODA: verified slot=0")
+            if line not in ("wsave", "wauto"): continue  # wauto: salvarea făcută de joc, fără cererea lansatorului
+            mode = (T / "mode").read_text()
+            if mode == "mute": event("muted"); continue
+            if mode == "nosave": log("[COOP] KAYIT ODA: failed"); continue
+            log("[COOP] IZ-KAYIT giris no=1")
+            count = (T / "events").read_text().count("saved") + 1
+            data = b"WRDR" + (1174).to_bytes(4, "little") + (1601).to_bytes(4, "little") + f"lume{count}".encode() + b"." * 1000
+            saves.mkdir(parents=True, exist_ok=True)
+            if mode == "crash-in-save": (saves / "sg00.sav").write_bytes(data[:700]); event("crashed"); os._exit(9)
+            time.sleep(0.2)
+            (saves / "sg00.sav").write_bytes(data[:100] if mode == "small" else data)
+            log("[COOP] KAYIT: dunya kaydedildi (kampanya saati=1h)"); event("saved")
+            if line == "wsave": log("[COOP] KAYIT ODA: verified slot=0")
         seen = len(lines); time.sleep(0.02)
 elif exe == "tick.exe":
     request = Path(args[1].removeprefix("Z:"))
@@ -99,6 +110,7 @@ class LauncherTest(unittest.TestCase):
         code = (REPO / "launcher/coop").read_text()
         self.assertIn("\nPORT = 7240 ", code)
         write(self.root / "launcher/coop", code.replace("\nPORT = 7240 ", f"\nPORT = {self.port} "))
+        self.constant("WATCH_EVERY", 0.2)
         write(self.root / "launcher/py2run.py", (REPO / "launcher/py2run.py").read_bytes())
         mod, go = self.root / "mod", []
         for kind, (before, after) in EXES.items():
@@ -150,12 +162,23 @@ class LauncherTest(unittest.TestCase):
 
     # -------- ajutoare
 
+    def constant(self, name, value):
+        path = self.root / "launcher/coop"
+        code, count = re.subn(rf"(?m)^{name} = \S+", f"{name} = {value}", path.read_text())
+        self.assertEqual(count, 1, name)
+        path.write_text(code)
+
     def coop(self, *args):
         return subprocess.run([sys.executable, str(self.root / "launcher/coop"), *args], env=self.env, capture_output=True, text=True, timeout=60)
 
     def host(self):
+        """Mereu cu SIGINT ignorat, ca un job pornit cu & de bash: așa a picat testul când suita rula în fundal."""
         with open(self.root / "host.out", "w") as out:
-            process = subprocess.Popen([sys.executable, "-u", str(self.root / "launcher/coop"), "host"], env=self.env, stdout=out, stderr=out)
+            before = signal.signal(signal.SIGINT, signal.SIG_IGN)
+            try:
+                process = subprocess.Popen([sys.executable, "-u", str(self.root / "launcher/coop"), "host"], env=self.env, stdout=out, stderr=out)
+            finally:
+                signal.signal(signal.SIGINT, before)
         self.children.append(process)
         self.wait(lambda: "Totul e pornit" in self.output() or process.poll() is not None)
         self.assertIsNone(process.poll(), self.output())
@@ -188,6 +211,54 @@ class LauncherTest(unittest.TestCase):
 
     def steam_files(self):
         return {str(p): sha(p.read_bytes()) for p in self.steam.rglob("*") if p.is_file()}
+
+    def saves(self):
+        return self.work / "pfx/drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames"
+
+    def state(self):
+        return json.loads((self.work / "state.json").read_text())
+
+    def copies(self):
+        """Lumile din copii, cea mai veche prima."""
+        return [self.world(p) for p in sorted((self.work / "backups").glob("sg00-*.sav"))]
+
+    def world(self, path):
+        return path.read_bytes()[12:].decode().strip(".")
+
+    def last(self, start):
+        return [e for e in self.events() if e.startswith(start)][-1]
+
+    def autosave(self):
+        """Jocul salvează singur; întoarce numele lumii după ce lansatorul a copiat-o."""
+        self.wait(self.copies)  # prima salvare, cerută de lansator, să nu se amestece cu aceasta
+        count = self.events().count("saved")
+        with open(self.root / "console", "a") as file:
+            file.write("wauto\n")
+        self.wait(lambda: self.events().count("saved") > count)
+        world = self.world(self.saves() / "sg00.sav")
+        self.wait(lambda: world in self.copies())
+        return world
+
+    def save_file(self, name, size=1000, version=1601):
+        return b"WRDR" + (1174).to_bytes(4, "little") + version.to_bytes(4, "little") + name.encode() + b"." * size
+
+    def launcher(self):
+        """Lansatorul ca modul, cu un folder de lucru fals: pentru regulile salvărilor, fără procese."""
+        loader = importlib.machinery.SourceFileLoader("coop_launcher", str(self.root / "launcher/coop"))
+        module = importlib.util.module_from_spec(importlib.util.spec_from_loader("coop_launcher", loader))
+        loader.exec_module(module)
+        paths = module.Paths()
+        for name, value in vars(paths).items():
+            if isinstance(value, Path):
+                setattr(paths, name, self.home / value.relative_to(Path.home()))
+        write(paths.module / "module.ini", "compatible_savegame_module_version = 1601\n")
+        paths.saves.mkdir(parents=True)
+        return module, paths
+
+    def game_saves(self, module, paths, data, finished=True):
+        write(paths.server_log, f"{module.SAVING} no=1\n" + (f"{module.SAVED}\n" if finished else ""))
+        (paths.saves / "sg00.sav").write_bytes(data)
+        return module.keep_save(paths)
 
     # -------- testele
 
@@ -269,12 +340,12 @@ class LauncherTest(unittest.TestCase):
         self.assertIsNone(stranger.poll())
         self.assertEqual(host.wait(10), 0, self.output())
         # a doua pornire încarcă lumea; Ctrl+C salvează și el
-        (self.root / "console").unlink()
+        saved = self.events().count("saved")
         host = self.host()
         self.assertTrue(any("campaign_coop.exe" in e and "--load-game" in e for e in self.events()))
         host.send_signal(signal.SIGINT)
         self.assertEqual(host.wait(20), 0, self.output())
-        self.assertEqual(self.events().count("saved"), 2)
+        self.assertGreater(self.events().count("saved"), saved)
 
     def test_unconfirmed_save_stops_nothing(self):
         write(self.root / "mode", "nosave")
@@ -295,16 +366,155 @@ class LauncherTest(unittest.TestCase):
             self.assertFalse(any("client_coop.exe" in e for e in self.events()))
             self.assertEqual(self.ours(), 0)
             self.assertFalse((self.work / "state.json").exists())
-            (self.root / "console").unlink(missing_ok=True)
 
     def test_saves_are_never_replaced(self):
-        saves = self.work / "pfx/drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames"
+        saves = self.saves()
         write(self.work / "pfx/.coop-ready")
         for name, message in (("last_savegame_backup.sav", "Nu creez o lume nouă"), ("sg00.sav", "stricată")):
             write(saves / name, "vechi")
             self.assertIn(message, self.coop("host").stderr)
             self.assertEqual((saves / name).read_text(), "vechi")
         self.assertEqual(self.events(), [])
+
+    def test_signals(self):
+        """SIGTERM salvează și oprește, ca Ctrl+C; o fereastră închisă (SIGHUP) nu oprește supravegherea."""
+        host = self.host()
+        world = self.autosave()
+        host.send_signal(signal.SIGHUP)
+        os.kill(self.state()["campaign"], signal.SIGKILL)
+        self.wait(lambda: f"loaded {world}" in self.events())
+        self.wait(lambda: "merge din nou" in (self.work / "logs/host.log").read_text())
+        count = self.events().count("saved")
+        host.send_signal(signal.SIGTERM)
+        self.assertEqual(host.wait(20), 0)
+        self.assertGreater(self.events().count("saved"), count)
+        self.assertEqual(self.ours(), 0)
+
+    def test_periodic_save(self):
+        self.constant("SAVE_EVERY", 1)
+        self.host()
+        self.wait(lambda: len(self.copies()) >= 3)
+        worlds = self.copies()
+        self.assertEqual(worlds, sorted(set(worlds), key=lambda w: int(w[4:])))
+        self.assertEqual(self.coop("stop").returncode, 0)
+        self.assertEqual(self.copies()[-1], self.world(self.saves() / "sg00.sav"), "oprirea păstrează ultima lume")
+
+    def test_keeps_last_five_good_copies(self):
+        module, paths = self.launcher()
+        for number in range(1, 8):
+            self.assertIsNone(self.game_saves(module, paths, self.save_file(f"lume{number}")))
+            self.assertIsNone(module.keep_save(paths), "aceeași salvare nu ocupă două locuri")
+        good = [f"lume{n}" for n in range(3, 8)]
+        self.assertEqual(self.copies(), good)
+        # nimic din ce e gol, neterminat, stricat sau suspect de mic nu intră între copii și nu scoate una bună
+        for data, finished in ((b"", True), (b"WRDR", True), (b"x" * 1000, True), (self.save_file("alta", version=7), True),
+                               (self.save_file("scurt", size=10), True), (self.save_file("neterminat"), False)):
+            self.assertIsNotNone(self.game_saves(module, paths, data, finished))
+            self.assertEqual(self.copies(), good)
+        # disc plin în timpul copierii
+        def full(*_):
+            raise OSError(28, "No space left on device")
+        real, module.os = module.os, type("os", (), {**vars(os), "fsync": staticmethod(full)})
+        self.assertIn("No space left", self.game_saves(module, paths, self.save_file("lume8")))
+        module.os = real
+        self.assertEqual(self.copies(), good)
+        # o copie stricată pe disc nu se numără printre cele cinci
+        broken = sorted(paths.backups.glob("sg00-*.sav"))[-1]
+        broken.write_bytes(broken.read_bytes()[:300])
+        self.assertIsNone(self.game_saves(module, paths, self.save_file("lume9")))
+        self.assertEqual([self.world(p) for p in reversed(module.good_copies(paths))], ["lume3", "lume4", "lume5", "lume6", "lume9"])
+
+    def test_start_returns_to_newest_good_copy(self):
+        module, paths = self.launcher()
+        save = paths.saves / "sg00.sav"
+        self.assertFalse(module.choose_save(paths), "fără salvări: lume nouă")
+        for world in ("veche", "buna"):
+            self.game_saves(module, paths, self.save_file(world))
+        self.assertTrue(module.choose_save(paths))
+        self.assertFalse(list(paths.backups.glob("pusa-deoparte-*")))
+        whole = save.read_bytes()
+        for number, damaged in enumerate((whole[:500], b"", b"altceva", self.save_file("neconfirmata")), 1):
+            save.write_bytes(damaged)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertTrue(module.choose_save(paths))
+            self.assertIn("Revin la cea mai nouă copie bună", out.getvalue())
+            self.assertEqual(save.read_bytes(), whole)
+            aside = [p.read_bytes() for p in paths.backups.glob("pusa-deoparte-*")]
+            self.assertTrue(len(aside) == number and damaged in aside, "fișierul înlocuit se păstrează")
+        save.unlink()
+        newest = module.good_copies(paths)[0]
+        newest.write_bytes(newest.read_bytes()[:500])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(module.choose_save(paths))
+        self.assertEqual(self.world(save), "veche", "copia cea mai nouă era stricată")
+
+    def test_truncated_save_after_stop(self):
+        self.host()
+        self.assertEqual(self.coop("stop").returncode, 0)
+        save = self.saves() / "sg00.sav"
+        world = self.world(save)
+        save.write_bytes(save.read_bytes()[:500])
+        self.host()
+        self.assertIn("Revin la cea mai nouă copie bună", self.output())
+        self.assertEqual(self.last("loaded"), f"loaded {world}")
+
+    def test_crash_is_restarted_from_last_good_save(self):
+        host = self.host()
+        world = self.autosave()
+        for text, crash in (("cădere simplă", None), ("cădere în timpul salvării", "crash-in-save")):
+            starts = self.output().count("merge din nou")
+            if crash:
+                write(self.root / "mode", crash)
+                with open(self.root / "console", "a") as file:
+                    file.write("wauto\n")
+                self.wait(lambda: "crashed" in self.events())
+                write(self.root / "mode", "ok")
+            else:
+                os.kill(self.state()["campaign"], signal.SIGKILL)
+            self.wait(lambda: self.output().count("merge din nou") > starts, 40)
+            self.assertEqual(self.last("loaded"), f"loaded {world}", text)
+        self.assertEqual(sum("client_coop.exe" in e for e in self.events()), 3, "jocul gazdei pornește din nou")
+        self.assertEqual(self.coop("stop").returncode, 0)
+        self.assertEqual((host.wait(10), self.ours()), (0, 0))
+
+    def test_restart_limit(self):
+        host = self.host()
+        self.autosave()
+        write(self.root / "mode", "die")
+        os.kill(self.state()["campaign"], signal.SIGKILL)
+        self.assertEqual(host.wait(60), 1)
+        self.assertEqual(sum(e.startswith("start campaign_coop.exe") for e in self.events()), 1 + 3)
+        self.assertIn("a căzut iar după 3 reporniri", self.output())
+        self.assertEqual(self.ours(), 0)
+        self.assertTrue(self.copies())
+
+    def test_stop_during_restart(self):
+        host = self.host()
+        self.autosave()
+        write(self.root / "mode", "hang")
+        os.kill(self.state()["campaign"], signal.SIGKILL)
+        self.wait(lambda: "hanging" in self.events())
+        result = self.coop("stop")
+        self.assertEqual((result.returncode, host.wait(10), self.ours()), (0, 0, 0), self.output())
+        self.assertNotIn("Eroare", self.output())
+
+    def test_suspicious_save_does_not_stop_the_world(self):
+        self.host()
+        world = self.autosave()
+        write(self.root / "mode", "small")
+        result = self.coop("stop")
+        self.assertEqual((result.returncode, self.copies()[-1]), (1, world))
+        self.assertIn("sub jumătate", result.stderr)
+
+    def test_force_stop_with_blocked_server(self):
+        self.constant("SAVE_EVERY", 1)
+        write(self.root / "mode", "mute")
+        host = self.host()
+        self.wait(lambda: "muted" in self.events())  # lansatorul ține lacătul și așteaptă confirmarea
+        start = time.monotonic()
+        self.assertEqual(self.coop("stop", "--force").returncode, 0)
+        self.assertLess(time.monotonic() - start, 10)
+        self.assertEqual((host.wait(10), self.ours()), (0, 0))
 
     def test_busy_port(self):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
