@@ -15,10 +15,17 @@ class P {
  [DllImport("user32")] static extern int GetSystemMetrics(int i);
  [DllImport("user32")] static extern short MapVirtualKeyA(int c, int t);
  [DllImport("user32")] static extern short VkKeyScanA(byte c);
+ [DllImport("user32", CharSet=CharSet.Ansi)] static extern IntPtr OpenDesktopA(string n, int f, bool inherit, int access);
+ [DllImport("user32")] static extern bool SetThreadDesktop(IntPtr d);
+ [DllImport("user32")] static extern bool SwitchDesktop(IntPtr d);
+ // Two clients in one Wine session have a desktop each (COOP_DESKTOP); Wine takes input only for the desktop switched to.
+ static void Desk(string name) { if (string.IsNullOrEmpty(name)) return; IntPtr d=OpenDesktopA(name,0,false,0x1FF);
+  if (d==IntPtr.Zero || !SetThreadDesktop(d) || !SwitchDesktop(d)) { Console.WriteLine("no desktop "+name); Environment.Exit(3); } }
  static void Send(IN i) { SendInput(1, new[]{i}, Marshal.SizeOf(typeof(IN))); Thread.Sleep(60); }
  static void M(int f, int x, int y) { var i = new IN(); i.type=0; i.u.m.dx=x; i.u.m.dy=y; i.u.m.flags=f; Send(i); }
  static void K(int vk, bool up) { var i = new IN(); i.type=1; i.u.k.vk=(short)vk; i.u.k.scan=MapVirtualKeyA(vk,0); i.u.k.flags=up?2:0; Send(i); }
  static void Main(string[] a) {
+  Desk(Environment.GetEnvironmentVariable("COOP_DESKTOP"));
   IntPtr h = FindWindowA(null, a[0]); Console.WriteLine("win "+h+" fg "+GetForegroundWindow()); SetForegroundWindow(h);
   for (int n=1; n<a.Length;) { string c=a[n++];
    if (c=="wait") Thread.Sleep(int.Parse(a[n++]));
