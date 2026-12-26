@@ -7877,6 +7877,16 @@ class DefenceTests(unittest.TestCase):
         game.distances[bandits, me] = game.distances[me, bandits] = 1
         self.tick("coop_def_hunt_tick", coop_hunt_tick_ms)
         self.assertEqual((1, bandits), caught[-1])
+        # L8: with the roads kept quiet for a test nobody sees or catches him.
+        caught.clear()
+        game.parties[me, slot_party_coop_interact_with], game.parties[bandits, slot_party_coop_interact_with] = 0, 0
+        game.parties[me, slot_party_coop_interact_cd] = 0
+        for quiet, seen in ((1, 0), (0, 1)):
+            game.values["$g_coop_test_quiet_roads"] = quiet
+            game.run("game_check_party_sees_party", bandits, me)
+            self.assertEqual(seen, game.trigger_result)
+            self.tick("coop_def_hunt_tick", coop_hunt_tick_ms)
+            self.assertEqual(seen, len(caught))
 
     def test_engine_learns_about_every_player_party(self):
         game, me = self.game, self.party(1)
@@ -13673,6 +13683,11 @@ class IdentityTests(unittest.TestCase):
             self.assertEqual((-1, coop_kick_duplicate_uid), game.join(3, 500, "127.0.0.1")[::2])
             self.assertEqual(500, game.parties[self.party, slot_party_coop_owner_uid])
             self.assertEqual(0, game.parties[self.party + 1, slot_party_coop_owner_uid])
+
+    def test_quiet_roads_need_the_test_identity(self):
+        for identity, quiet, on in (("1", "1", 1), ("1", "0", 0), ("1", "", 0), ("0", "1", 0), ("", "1", 0)):
+            game = IdentityWorld({"@test_identity": identity, "@test_quiet_roads": quiet}); game.switch()
+            self.assertEqual(on, game.values["$g_coop_test_quiet_roads"], (identity, quiet))
 
     def test_on_they_are_two_players_and_each_finds_his_own_party_again(self):
         game = IdentityWorld({"@test_identity": "1"})
