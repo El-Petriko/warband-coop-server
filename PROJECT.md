@@ -127,20 +127,21 @@ cheia o introduce doar El-Petriko. Orice descărcare nouă se cere separat.
   Celelalte patru probe au trecut pe ramuri, nu și pe `main`-ul final; de atunci s-au schimbat ~15 rânduri în `mod/` (jurnalul pauzelor, drumuri liniștite, oprite implicit).
 - **Limită cunoscută:** memoria clienților crește cu ~50 MB la fiecare luptă și nu s-a oprit în 55 de minute. Cauza nu e căutată; repornirea clientului ar trebui să o elibereze.
 - **Instalat:** pachetul din `c82dec20`, în `~/Games/warband-coop`. Prima pornire adevărată (16:09) a picat: jocul și serverele aveau același prefix Wine,
-  legat de ecranul invizibil. Acum jocul are `pfx-client` (cheia, profilul), iar serverele `pfx` (lumea). Reparația nu e încă încercată în joc.
+  legat de ecranul invizibil. Acum jocul are `pfx-client` (cheia, profilul), iar serverele `pfx` (lumea). Confirmat în joc la 16:19: profil, cheie, personaj, hartă, arenă, oraș.
 - Jocul de probă: `~/Games/warband-omerf-test`. Copiile git ale lucrărilor: `~/Projects/warband-coop-wt/`. Probele și jocul adevărat nu merg deodată.
 - Cheia serială din prefixul de probă e scrisă de El-Petriko; nu se citește și nu se copiază.
 
 ## Pași rămași
 El-Petriko nu are deocamdată un prieten cu care să testeze (2026-12-26): se încearcă tot ce se poate **singur, ca gazdă**.
 1. **El-Petriko, singur:** `~/Games/warband-coop/coop host`, cu Steam pornit. De bifat:
-   - [ ] pornește din pachet; cheia serială și numele de profil, dacă le cere; personajul se creează
+   - [x] pornește din pachet; cheia serială și numele de profil, dacă le cere; personajul se creează
    - [ ] mersul pe hartă e fluent; camera și meniurile răspund normal
    - [ ] două-trei lupte: loviturile și blocajele vin la timp, trupele ascultă, prada și întoarcerea pe hartă merg
    - [ ] sat și oraș: intrare, negoț, recrutare, ieșire
    - [ ] închide jocul în mijlocul luptei; `coop stop`, `coop host`: unde revine și ce s-a păstrat
    - [ ] `coop stop`, apoi iar `coop host`: aur, trupă și poziție la fel
    - [ ] o oră de joc normal: ce e urât, neclar sau lipsește; atacuri pe drum; dacă jocul se îngreunează (memoria)
+   - **Primul defect de lucrat, L9:** microlag pe hartă, NPC-uri încetinite în scene, trecerea spre scenă. Fapte și ipoteze: `docs/l9-fluiditate.md`.
 2. **Claude:** citește jurnalele din `~/Games/warband-coop/logs/` și `game/Logs/`, repară ce iese, câte un test pentru fiecare defect; pachet nou, reinstalat cu `./instaleaza` (lumea rămâne).
 3. **Când apare un prieten:** regula ufw (`docs/ghid.md`, pasul 4), pachetul trimis lui, lista „Ce testează El-Petriko la final”.
    Până atunci partea în doi e dovedită doar automat: doi clienți pe același calculator și linia proastă simulată.

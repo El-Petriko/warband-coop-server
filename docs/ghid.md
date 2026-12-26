@@ -115,6 +115,9 @@ Warband, Gestionează, Chei CD. Scrie-o în fereastra jocului. Ea rămâne doar 
 `Your profile name is used by another player.` și nu intră. Stabiliți dinainte cine ce nume își pune. Dacă ați ajuns la mesajul acesta, unul dintre voi
 iese în meniul principal, își face un profil cu alt nume și intră din nou.
 
+**Dacă după crearea profilului rămâi în meniul cu Host Game și Join Game**, nu alege nimic: ieși din joc, scrie `~/Games/warband-coop/coop stop`, apoi pornește
+din nou cu aceeași comandă. A doua oară intră singur în lume.
+
 Numele profilului nu este numele personajului: pe acela îl alegi când îți creezi personajul.
 
 ## 6. Jocul
