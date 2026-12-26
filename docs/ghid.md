@@ -142,6 +142,9 @@ Prima dată durează câteva minute: se copiază jocul și se pregătește modul
 
 La prima intrare fiecare își creează personajul. Data viitoare îl găsește unde l-a lăsat.
 
+- **Timpul pe hartă:** Space oprește lumea, Ctrl+Space o face de trei ori mai rapidă; aceeași tastă revine la normal. În doi, pornesc doar când apăsați amândoi.
+  Cât lumea stă poți da clic unde vrei să mergi; pornești spre ultimul loc ales.
+- **Discuțiile de pe hartă** se văd în fereastra originală. Dacă ceva nu arată bine, Ctrl+D pe hartă o aduce pe cea veche.
 - **Lupta** se deschide în aceeași fereastră, iar la final te întorci pe hartă. Nu închide jocul între ele.
 - **A căzut prietenul din joc?** Închide fereastra rămasă, scrie `~/Games/warband-coop/coop stop`, apoi intră din nou cu `coop join`.
 - **A căzut jocul gazdei?** Tot `coop stop`, apoi `coop host`. Asta salvează și oprește lumea pentru amândoi, deci și prietenul intră din nou după „Totul e pornit”.
