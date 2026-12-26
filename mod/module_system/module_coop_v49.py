@@ -1090,7 +1090,80 @@ _pause = [
   ]),
 ]
 
-coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera + _foes + _pause
+# L11d2: the talk of the campaign server in the original window (state "coop_talk", last in module_dialogs.py). Client only.
+# $g_coop_od_on 1 asked for, 2 open; _wait 1 = the pick is on its way; _end = why it closes (coop_od_*); _shown = rows on the screen
+# With two or more rows the engine closes only at a click on a row, see docs/l11d-dialog.md.
+coop_od_server, coop_od_fight, coop_od_escape, coop_od_late, coop_od_no_npc, coop_od_read = range(1, 7)
+_talk = [
+  # It has to close. INPUT: why
+  ("coop_talk_end", [
+    (store_script_param, ":why", 1),
+    (try_begin),
+      (eq, "$g_coop_od_end", 0),
+      (assign, "$g_coop_od_end", ":why"),
+      (gt, "$g_coop_od_shown", 1),
+      (neq, ":why", coop_od_read),
+      (display_message, "str_coop_l11_talk_over", 0xFFFFE680),
+    (try_end),
+  ]),
+
+  # Did the server end it, or is its answer late?
+  ("coop_talk_check", [
+    (try_begin),
+      (eq, "$g_coop_dlg_kill", 1),
+      (assign, "$g_coop_dlg_kill", 0),
+      (call_script, "script_coop_talk_end", coop_od_server),
+    (else_try),
+      (eq, "$g_coop_od_wait", 1),
+      (store_application_time, ":now"),
+      (val_sub, ":now", "$g_coop_od_ms"),
+      (neg|is_between, ":now", 0, coop_dlg_reply_ms),
+      (call_script, "script_coop_talk_end", coop_od_late),
+    (try_end),
+  ]),
+
+  # What the other one says. OUTPUT: s54
+  ("coop_talk_line", [
+    (assign, "$g_coop_od_on", 2),
+    (dict_get_str, s54, "$g_coop_dlg_dict", "@l", "@..."),
+    (try_begin),
+      (eq, "$g_coop_od_wait", 1),
+      (assign, "$g_coop_od_shown", 0),
+    (else_try),
+      (assign, "$g_coop_od_fresh", 0),
+      (assign, "$g_coop_od_shown", 2),
+      (eq, "$g_coop_dlg_n", 1),
+      (eq, "$g_coop_dlg_close", 0),
+      # The engine does not show a single row, only "click to continue"
+      (assign, "$g_coop_od_shown", 1),
+      (dict_get_str, s55, "$g_coop_dlg_dict", "@o0", "@..."),
+      (str_store_string, s54, "@{s54}^^- {s55}"),
+    (try_end),
+  ]),
+
+  # INPUT: row, 255 = the last line was read
+  ("coop_talk_pick", [
+    (store_script_param, ":row", 1),
+    (try_begin),
+      (eq, "$g_coop_od_end", 0),
+      (eq, "$g_coop_od_wait", 0),
+      (try_begin),
+        (eq, "$g_coop_od_fresh", 1), # these rows are old, the new ones come now
+        (try_begin), (eq, ":row", 255), (assign, "$g_coop_od_again", 1), (call_script, "script_coop_talk_end", coop_od_read), (try_end),
+      (else_try),
+        (eq, ":row", 255),
+        (try_begin), (eq, "$g_coop_dlg_close", 0), (call_script, "script_coop_client_dlg_pick_any", 255), (try_end),
+        (call_script, "script_coop_talk_end", coop_od_read),
+      (else_try),
+        (assign, "$g_coop_od_wait", 1),
+        (store_application_time, "$g_coop_od_ms"),
+        (call_script, "script_coop_client_dlg_pick_any", ":row"),
+      (try_end),
+    (try_end),
+  ]),
+]
+
+coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera + _foes + _pause + _talk
 
 coop_v49_strings = [
   ("coop_v49_ad_talk", "{s1} stands beside you in the arena."),
@@ -1118,4 +1191,5 @@ coop_v49_strings = [
   ("coop_l11_pause_on", "The world stands still. Press Space or click on the map to go on."),
   ("coop_l11_pause_off", "The world goes on."),
   ("coop_l11_pause_asks", "{s55} asks for a pause. The world stops when everybody on the map has pressed Space."),
+  ("coop_l11_talk_over", "This talk is over. Click any answer to close the window."),
 ]
