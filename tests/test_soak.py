@@ -43,7 +43,8 @@ case $1 in
   text) echo "stand-in";;
   shot) : >"$2";;
   where) case $2 in '^Wait$') ;; awarded*) [ -e "$P/banner$N" ] || echo "1 1 awarded";;
-    '^backpack') echo "77 77 backpack";;
+    '^(back-'*) echo "77 77 backpack";;
+    '^Claim') ;;
     *) tr '|' '\n' <<<"$2" | tr -dc 'A-Za-z0-9\n' | sed 's/^/10 10 /';; esac;;
   click) [ "$3" = 280 ] && touch "$P/banner$N"; echo "$N click $2 $3" >>"$P/commands";;
   type) echo "$N name $2" >>"$P/commands";;
@@ -55,7 +56,7 @@ import os, sys, time
 P = os.environ["SOAK_FAKE"]; fault = os.environ.get("SOAK_FAKE_FAULT", ""); once = os.path.join(P, "lost-once")
 log = open(P + "/game/Logs/coop_campaign_server.log", "w", buffering=1)
 def say(s): log.write(time.strftime("%H:%M:%S - [COOP] ") + s + "\n")
-say("TEST IDENTITY IS ON"); say("HAZIR: dunya calisiyor")
+say("TEST IDENTITY IS ON"); say("TEST QUIET ROADS"); say("HAZIR: dunya calisiyor")
 who = {1: "Ana", 2: "CoopTest2"}; on = {}; men = {1: 1, 2: 1}; x = {1: 0, 2: 0}; gold = {1: 500, 2: 500}; things = {1: 3, 2: 3}
 IPC = P + "/game/WSE/CoopCampaign"; battles = 0; busy = None; stalls = 0; loot = set()
 commands = open(P + "/commands"); report = last = time.time()
@@ -73,9 +74,10 @@ while True:
         if lost: open(once, "w").close()
         res = {"battle id": b, "winner": int(lost), "num parties": 2}
         for n in who:
-            res.update({f"p{n - 1} id": 239 + n, f"p{n - 1} uid": n, f"p{n - 1} n": 1, f"p{n - 1} s0 t": 30 + n, f"p{n - 1} s0 dead": 1, f"p{n - 1} s0 wnd": 0})
+            res.update({f"p{n - 1} id": 239 + n, f"p{n - 1} n": 1, f"p{n - 1} s0 t": 30 + n, f"p{n - 1} s0 dead": 1, f"p{n - 1} s0 wnd": 0})
             ini(f"coop pb {n}.ini", {"bid": b, "gold": 60, "pct": 50, "lt n": 2})
-        ini("coop battle 0 g1 res.ini", res); time.sleep(0.2); last = time.time()
+        ini("coop battle 1.ini", {"battle id": b, **{f"p{n - 1} {k}": v for n in who for k, v in (("id", 239 + n), ("uid", n))}})
+        ini("coop battle 1 g1 res.ini", res); time.sleep(0.2); last = time.time()
         for n in who:
             for _ in range(2 if fault == "twice" and b == 2 and n == 2 else 1): men[n] -= 1; gold[n] += 60; party(n, b, 1)
         loot = set(who)
@@ -96,7 +98,7 @@ while True:
             if rest[0] in ("60", "960"): x[n] += 1 if rest[0] == "60" else -1
             if rest == ["341", "678"]:
                 battles += 1; busy = (now + 2, battles); on.clear()
-                say(f"SAVAS BASLADI: id=#{battles} slot=1 port=7243 oyuncu={who[n]} vs Looters"); say(f"SAVAS HAZIR: id=#{battles} slot=1")
+                say(f"SAVAS BASLADI: id=#{battles} slot=1 port=7243 oyuncu={who[n]} vs Looters (toplam parti=3)"); say(f"SAVAS HAZIR: id=#{battles} slot=1")
                 with open(IPC + "/coop_metrics_worker_1_1.log", "a") as f:
                     for n in who: f.write(f"[COOP-LINK] stage=132 conn={n} slot=1 bid={battles} gen=1\n") if n == 1 or fault != "alone" else None
                 for n in who: say(f"AYRILDI: player no={n}, parti=#{239 + n}, oturum suresi=1sn (savas sunucusuna gecti)")
@@ -108,9 +110,10 @@ class SoakTest(unittest.TestCase):
         self.root = tempfile.mkdtemp(prefix="soak-test-")
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
         self.addCleanup(self.stop_all)
-        for d in ("repo/tests", "repo/tools", "bin", "fake/game/Logs", "fake/game/Modules/CoopCampaign", "fake/game/WSE/CoopCampaign", "fake/logs", "fake/client-profiles"):
+        for d in ("repo/tests", "repo/tools", "bin", "fake/game/Logs", "fake/game/WSE/CoopCampaign", "fake/logs", "fake/client-profiles",
+                  "repo/mod/module_system", "fake/build/module_system"):
             os.makedirs(os.path.join(self.root, d))
-        for name in ("soak.sh", "soak_report.py", "battle_check.py"):
+        for name in ("soak.sh", "soak_report.py", "battle_check.py", "battle_catch.py"):
             shutil.copy(os.path.join(HERE, name), os.path.join(self.root, "repo/tests"))
         for name, text in (("tools/box.sh", BOX), ("tools/server-test.sh", SERVER), ("tools/client-test.sh", CLIENT)):
             for key, exe in EXES.items():
@@ -119,7 +122,8 @@ class SoakTest(unittest.TestCase):
         self.put("fake/campaign.py", CAMPAIGN)
         self.put("fake/client-profiles/1.dat", "Ana\n")
         self.put("fake/pids", "")
-        self.put("fake/game/Modules/CoopCampaign/scripts.txt", "coop_server_stall_look -1\n 5 1073741854 2 1224979098644774913 1000 3 0 \n")
+        for folder in ("repo/mod", "fake/build"):
+            self.put(folder + "/module_system/module_x.py", "same")
         # Waiting is 20 times shorter, except the pause made on purpose.
         self.put("bin/sleep", '#!/bin/bash\n[ "$1" = 1.5 ] && exec /usr/bin/sleep 1.5\nexec /usr/bin/sleep $(awk "BEGIN{print $1/20}")\n')
 
@@ -162,11 +166,10 @@ class SoakTest(unittest.TestCase):
     def test_fallen_battle_server_and_doubled_result_are_faults(self):
         run = self.start("twice")
         folder = os.path.join(self.root, "fake")
-        for _ in range(1200):
-            if subprocess.run(f"grep -qs PAUSE_TEST {folder}/logs/soak-*/events.tsv", shell=True).returncode == 0:
+        for _ in range(1200):   # the doubled result was seen: now a server falls
+            if subprocess.run(f"grep -qs BAD_RESULT {folder}/logs/soak-*/events.tsv", shell=True).returncode == 0:
                 break
             time.sleep(0.1)
-        time.sleep(20)
         subprocess.run(["bash", "-c", f"SOAK_FAKE={folder}; . {self.root}/repo/tools/box.sh; kill -KILL $(coop_pids server | tail -1)"], check=True)
         code, out = self.finish(run)
         self.assertEqual(1, code, out)
@@ -181,7 +184,7 @@ class SoakTest(unittest.TestCase):
         self.assertIn("1 of 2 players are in battle 1", out)
 
     def test_refuses_an_old_module(self):
-        self.put("fake/game/Modules/CoopCampaign/scripts.txt", "coop_server_stall_look -1\n 5 33 3 1224979098644774913 150 60000 \n")
+        self.put("fake/build/module_system/module_x.py", "older")
         code, out = self.finish(self.start())
         self.assertEqual(1, code)
         self.assertIn("not built from this branch", out)

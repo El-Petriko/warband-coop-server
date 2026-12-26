@@ -223,6 +223,8 @@ def main(folder):
     faults += [f"party {p} never moved" for p, seen in w.places.items() if len(set(seen)) < 2]
 
     print(f"Session: {int(w.minutes)} min in world {w.number}, {len(w.closed)} battles, {w.cancelled} cancelled, {len(w.saves)} saves")
+    if any("TEST QUIET ROADS" in s for _, s in w.log):
+        print("Quiet roads: nobody could attack the players on the map, so such attacks are not tested here")
     for x in worlds[:-1]:
         why = next((text for _, kind, text in x.events if kind == "LUCK"), "?")
         print(f"World {x.number} given up after {int(x.minutes)} min, {len(x.closed)} battles: {why}")

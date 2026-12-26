@@ -8,7 +8,8 @@
 # Losses, gold and loot of each are compared with the files of the battle server (battle_check.py); a mismatch is a fault, and the session goes on.
 # Less than 120 minutes or 10 battles is a trial: it also stops the server twice for 1.5 s on purpose, to see that pauses are measured,
 # and it ends with code 3, never 0. The verdict comes from soak_report.py, from logs and process samples in $OUT.
-# Bad luck (a lost battle, an attack on the road) gives the world up and the clock starts again; at most 4 worlds.
+# The roads are quiet (server-test.sh --quiet-roads): in the L5 runs bandits attacked about every 10 minutes, so two hours would never pass.
+# Bad luck (a lost battle, an attack on the road all the same) gives the world up and the clock starts again; at most 4 worlds.
 # Needs Steam running and the module built from this branch. Refuses to start if the test server or a client runs; stops only what it started.
 ARGS=("$@"); MINUTES=120 BATTLES=10
 usage() { echo "soak.sh [--minutes N] [--battles N]"; exit 2; }
@@ -21,9 +22,9 @@ S=tools/server-test.sh; L=$P/game/Logs/coop_campaign_server.log; R=$RANDOM; NAME
 IPC=$P/game/WSE/CoopCampaign; MAP='March|Inventor|Notes'
 WORLD=${WORLD:-1}; OUT=${SOAK_OUT:-$P/logs/soak-$(date +%Y%m%d-%H%M%S)}; HERE=$OUT/world$WORLD
 [ -z "$(coop_pids server)$(coop_pids client1)$(coop_pids client2)" ] || { echo "test server or client already runs"; exit 1; }
-# the server must write every pause of a second: (this_or_next|ge, gap, 1000) in the compiled module
-grep -A1 '^coop_server_stall_look ' "$P/game/Modules/CoopCampaign/scripts.txt" | grep -qE ' 1073741854 2 [0-9]+ 1000 ' || { echo "the module in $P is not built from this branch"; exit 1; }
-mkdir -p "$HERE" || exit 1; touch "$HERE/.started"; sampler=; catcher=; attacks=0
+# older modules hide long pauses and have no quiet roads
+diff -rq -x 'ID_*' -x module_info.py -x __pycache__ mod/module_system "$P/build/module_system" >&2 || { echo "the module in $P is not built from this branch; run tools/build-mod.sh first"; exit 1; }
+mkdir -p "$HERE" || exit 1; touch "$HERE/.started"; sampler=; catcher=; attacks=0 checking=   # checking: from the start of a battle until it is counted an attack on the map is no excuse
 say() { echo "[$(date +%H:%M:%S)] $*"; }
 ev() { printf '%s\t%s\t%s\n' "$(date +%s)" "$1" "$2" >>"$OUT/events.tsv"; }
 c() { COOP_CLIENT=$1 tools/client-test.sh "${@:2}"; }
@@ -48,7 +49,7 @@ attacked() { count "LORD SALDIRDI: .*oyuncu=#|HARITA ETKILESIM: (${NAMES[1]}|${N
 fail() { local n f; say "FAIL: $*"
   for n in 1 2; do f=$HERE/screen$n; c $n text >"$f.txt" 2>/dev/null && { grep -qiE 'serial|key' "$f.txt" || c $n shot "$f.png"; }; done
   # a fallen program is a fault, whatever happened on the road
-  if fallen >/dev/null && [ "$(attacked)" -gt $attacks ]; then luck AMBUSHED; fi
+  if [ -z "$checking" ] && fallen >/dev/null && [ "$(attacked)" -gt $attacks ]; then luck AMBUSHED; fi
   ev FAIL "$*"; finish; }
 
 # --- the watched programs. BORN[NAME] tells a program from a later one with the same pid
@@ -94,41 +95,49 @@ num() { [[ $2 =~ $1=(-?[0-9]+) ]] && echo ${BASH_REMATCH[1]}; }
 # --- one round
 WAY=('60 600' '960 120' '960 600' '60 120')
 # walk CLIENT ROUND : travels until the server sees another place. Each round starts one direction further, and the next one is its opposite.
-walk() { local n=$1 i j x y dx dy; where_is $n; x=${X[n]} y=${Y[n]}
-  for ((i=0; i<4; i++)); do for j in 1 2 3; do c $n click ${WAY[($2+i)%4]} >/dev/null; sleep 2; done
+walk() { local n=$1 i j m x y dx dy; where_is $n; x=${X[n]} y=${Y[n]}
+  for ((i=0; i<4; i++)); do m=$(towns); for j in 1 2 3; do c $n click ${WAY[($2+i)%4]} >/dev/null; sleep 2
+      [ "$(towns)" = "$m" ] || break; done   # in a town the next click would choose from its menu
     where_is $n; dx=$((X[n]-x)) dy=$((Y[n]-y)); [ $((dx*dx+dy*dy)) -ge 4 ] && { leave_town $n; return; }; leave_town $n; done; fail "client $n did not travel"; }
+towns() { count "MERKEZ: .*\((${NAMES[1]}|${NAMES[2]}|$PROFILE1|$PROFILE2)\) ->"; }
 leave_town() { sees $1 '^Wait$' && click $1 340 717; }
-# ready CLIENT : food, gold, healthy men, at least 20 of them. Those of client 2 are trained, so that the parties cannot be mistaken for each
-# other. Few enough to lose somebody now and then. Leaves the first page of the test menu open.
-ready() { local n=$1 i xy; at $n 159 749 CHEAT; at $n 340 594 'denars|renown'
-  for i in '^[+]?10000$' '^Restore$'; do xy=$(c $n where "$i" | head -1 | cut -d' ' -f1,2)
-    if [ -n "$xy" ]; then click $n $xy; sleep .5; else say "client $n: '$i' not read on the screen, so no gold or food this time"; fi; done
+# ready CLIENT : food, healthy men, at least 20 of them; gold only when it is gone, because bandits look for the rich. Those of client 2 are trained, so that the parties cannot be mistaken for each
+# other. Few enough to lose somebody now and then. Leaves the first page of the test menu open: its way out ("Back to camp") is below the visible part
+# of the list. That does not hold him back: the server knows of no menu there, and the battle takes a client from that page (e2e_battle_two.sh).
+ready() { local n=$1 i j y xy; at $n 159 749 CHEAT; at $n 340 594 'denars|renown'
+  sample; for i in $([ "$(num altin "${LINE[n]}")" -lt 100 ] && echo '^[+]?10000$') '^(Restore|health,?|morale)$'; do
+    for ((j=0; j<4; j++)); do xy=$(c $n where "$i" | head -1 | cut -d' ' -f1,2); [ -n "$xy" ] && break; sleep .5; done
+    if [ -n "$xy" ]; then click $n $xy; sleep .5; click $n $xy; sleep .5; else say "client $n: '$i' not read on the screen, so no gold or food this time"; fi; done
   at $n 193 685 'Upgrade|Wound|Heal'; click $n 341 595; sleep .7; sample
   for ((i=0; i<3 && $(num toplam "${LINE[n]}")<21; i++)); do for y in 472 472 $([ $n = 2 ] && echo 513); do click $n 341 $y; sleep .7; done; sample; done
   [ "$(num toplam "${LINE[n]}")" -ge 21 ] || fail "client $n: too few men: ${LINE[n]}"
   click $n 341 717; sleep .8; }
-to_map() { go $1 '^camp$' '^travelling'; go $1 '^travelling' "$MAP"; }
 
-# --- the battle of two, as e2e_battle_two.sh does it. That test had not run with the game either when this was written: if it changes, change
+# --- the battle of two, as e2e_battle_two.sh does it, which passed with the game. If it changes, change
 # join (how both get into one battle) and spoils (the screens after it); the rest depends only on log lines.
 # join CLIENT : he calls the looters from his test menu, which brings the other one along; sets ID, and FIRST[1..2], the parties just before
-join() { local n=$1 k; k=$(count 'SAVAS.BASLADI: '); at $n 341 717 'Teleport|relation'; sample; FIRST=(x "${LINE[1]}" "${LINE[2]}")
-  click $n 341 678; has 10 'SAVAS.BASLADI: id=#[0-9]+ .*vs Looters' $((k+1)) || fail "client $n: battle did not start"
+join() { local n=$1 k name=PROFILE$1 start; start="SAVAS.BASLADI: id=#[0-9]+ .*oyuncu=${!name} vs Looters \\(toplam parti=3\\)"; k=$(count "$start")
+  at $n 341 717 'Teleport|relation'; sample; FIRST=(x "${LINE[1]}" "${LINE[2]}")
+  click $n 341 678; has 10 "$start" $((k+1)) || fail "client $n: battle did not start with both parties"; checking=1
   ID=$(grep -E 'SAVAS.BASLADI: ' "$L" | tail -1 | grep -oE 'id=#[0-9]+' | tr -dc 0-9)
   has 60 "SAVAS.HAZIR: id=#$ID " || fail "battle scene $ID not ready"
   for ((k=0; k<120; k++)); do [ "$(inside)" -ge 2 ] && return; sleep .5; done; fail "$(inside) of 2 players are in battle $ID"; }
 # inside : how many times the battle servers of this world put a player on the field of battle ID
 inside() { find "$IPC" -name 'coop_metrics_worker_*.log' -newer "$HERE/.started" -exec cat {} + | grep -cE "stage=132 .* bid=$ID "; }
-# spoils CLIENT : claims his loot, if there is any, and goes back to the map
-spoils() { local xy; go $1 nothing '^Return|^Continue'; xy=$(c $1 where '^backpack' | tail -1 | cut -d' ' -f1,2)
-  [ -n "$xy" ] && { click $1 $xy; sleep 2; }; go $1 '^Return|^Continue' "$MAP"; }
+# spoils CLIENT THINGS PACK : claims his loot, if there is any (-1 = not known) and the pack has room (food needs some), and goes back to the map
+spoils() { local i xy= y=643 looks=20 line='^(back-?pack|available|slots)'; go $1 nothing '^contribution|^Experience|^Renown'
+  [ $2 != 0 ] || { looks=3 line='^Claim'; }   # no loot, but perhaps prisoners: that line moves the way out down too
+  for ((i=0; i<looks; i++)); do xy=$(c $1 where "$line" | tail -1 | cut -d' ' -f1,2); [ -n "$xy" ] && break; sleep .5; done   # messages lie over the menu for some seconds
+  [ -n "$xy" ] || [ $2 -le 0 ] || fail "client $1: no loot to claim"
+  [ $2 -le 0 ] || [ $(($2+$3)) -gt 25 ] || { click $1 $xy; sleep 2; }
+  [ -n "$xy" ] && y=$((${xy#* }+45)); at $1 345 $y "$MAP"; }   # OCR does not read "Return to the map." well
 bad() { say "WRONG: $*"; ev BAD_RESULT "$*"; }
 
 # fight CLIENT : one battle of both, called by CLIENT. The troops do the fighting. Then every party against the files of the battle server.
 fight() { local i n in hello files got shares=0 final gone after=(x) offered=(0 0 0) took; in=$(count 'KATILDI: .*yeni=0'); hello=$(count 'HELLO.OK')
   files=$HERE/files; rm -rf "$files"; mkdir "$files"
   # the campaign deletes these files after use, so keep a copy while they are there
-  (while sleep .1; do cp "$IPC"/coop\ battle\ *\ g*.ini "$IPC"/coop\ pb\ *.ini "$files/"; done) >/dev/null 2>&1 & catcher=$!
+  python3 -B tests/battle_catch.py "$IPC" "$files" & catcher=$!
   join $1
   for ((i=0; i<150; i++)); do grep -qE "SAVAS.BITTI: id=#$ID |SAVAS.IPTAL" "$L" && break; fallen || fail "a program fell in battle $ID"
     [ $i -lt 5 ] && for n in 1 2; do c $n key 70 >/dev/null; sleep .4; c $n key 72 >/dev/null; done; sleep 1.5; done   # F1, F3: everybody charges
@@ -140,25 +149,27 @@ fight() { local i n in hello files got shares=0 final gone after=(x) offered=(0 
     after[n]=$final; [ -n "$final" ] || { sample; after[n]=${LINE[n]}; }
     if got=$(python3 -B tests/battle_check.py "$files" $ID ${PARTY[n]} "${FIRST[n]}" "${after[n]}" "$final" "$gone" 2>&1); then
       GOT[n]=$got; read -r _ _ _ i offered[n] <<<"$got"; shares=$((shares+i))
-    else GOT[n]=; shares=100; cp -r "$files" "$HERE/files-battle$ID"   # kept to look at
+    else GOT[n]= offered[n]=-1; shares=100; cp -r "$files" "$HERE/files-battle$ID"   # kept to look at
       # less gold than expected may be the weekly wages; more gold, or other men, may not
       if [[ $got =~ gold\ (-?[0-9]+)\ \+\ ([0-9]+)\ is\ not\ (-?[0-9]+) && ${BASH_REMATCH[3]} -lt $((BASH_REMATCH[1]+BASH_REMATCH[2])) ]]; then ev GOLD_LOWER "battle $ID, client $n: $got"
       else bad "battle $ID, client $n: $got"; fi; fi; done
   [ -z "${GOT[1]}" ] || [ -z "${GOT[2]}" ] || { [ $shares -ge 90 ] && [ $shares -le 110 ]; } || bad "battle $ID: the shares make $shares%"
-  spoils 1; spoils 2; sample
+  for n in 1 2; do spoils $n ${offered[n]} $(num esya "${after[n]}"); done; sample
   for n in 1 2; do took=$(($(num esya "${LINE[n]}") - $(num esya "${after[n]}")))
     [ -z "${GOT[n]}" ] || { ev BATTLE "$ID ${PARTY[n]} ${GOT[n]} $took"; [ $took -le ${offered[n]} ] || bad "battle $ID, client $n: $took things from ${offered[n]}"; }; done
   after=(x "${LINE[1]}" "${LINE[2]}"); sample   # nothing may come a second time; food is eaten and wages are paid, so less is allowed
   for n in 1 2; do [ "$(num esya "${LINE[n]}")" -le "$(num esya "${after[n]}")" ] && [ "$(num altin "${LINE[n]}")" -le "$(num altin "${after[n]}")" ] &&
-    [ "$(num toplam "${LINE[n]}")" = "$(num toplam "${after[n]}")" ] || bad "battle $ID counted again for client $n: ${after[n]}, then ${LINE[n]}"; done; }
+    [ "$(num toplam "${LINE[n]}")" = "$(num toplam "${after[n]}")" ] || bad "battle $ID counted again for client $n: ${after[n]}, then ${LINE[n]}"; done; checking=; }
 save() { [ $((SECONDS-saved)) -ge $SAVE_EVERY ] || return; saved=$SECONDS; $S save >/dev/null || { say "save not confirmed"; ev SAVE_FAILED; }; }
 
 # --- the session
 [ "$WORLD" = 1 ] && ev OPTIONS "$MINUTES $BATTLES"
 ev WORLD "$WORLD"; say "world $WORLD, $MINUTES minutes and $BATTLES battles, logs in $OUT"
 PROFILE1=- PROFILE2=CoopTest2; declare -a PARTY X Y LINE FIRST GOT
-$S start --test-world --two && $S battles || fail "servers did not start"
+rm -f "$IPC"/coop\ battle\ *.ini "$IPC"/coop\ pb\ *.ini   # an older world had battles with the same numbers
+$S start --test-world --two --quiet-roads && $S battles || fail "servers did not start"
 grep -q 'TEST IDENTITY IS ON' "$L" || fail "test identity is not on: is the module built from this branch?"
+grep -q 'TEST QUIET ROADS' "$L" || fail "the roads are not quiet"
 c 1 start || fail "client 1 did not start"
 PROFILE1=$(strings -n 2 "$P/client-profiles/1.dat" | head -1); [[ $PROFILE1 =~ ^[A-Za-z0-9]+$ ]] || fail "profile of client 1 not clear"
 has 40 'KATILDI: .*yeni=1' && has 10 'HELLO.OK' || fail "client 1 did not enter as new"
@@ -182,9 +193,11 @@ for ((round=0; ; round++)); do
   [ $played -ge $((MINUTES*60)) ] && [ "$done" -ge "$BATTLES" ] && break
   [ $played -lt $(((MINUTES+60)*60)) ] || fail "only $done battles in $((played/60)) minutes"
   [ -n "$(fallen)" ] && fail "$(fallen)"
-  a=$((round%2+1)) b=$((2-round%2)) attacks=$(attacked)
+  a=$((done%2+1)) b=$((2-done%2)) attacks=$(attacked)
   walk 1 $round; walk 2 $round; save
-  ready $b; to_map $b; ready $a; fight $a; save
+  # half as many battles again as needed, evenly spread: every battle is also a chance to lose it and the world
+  [ $((done*MINUTES*60)) -gt $((played*BATTLES*3/2)) ] && continue
+  ready $b; ready $a; fight $a; save
   say "round $((round+1)): battle $ID, called by client $a, won by both; $(count 'SAVAS.BITTI: ') battles in $(((SECONDS-play)/60)) minutes"
 done
 saved=-$SAVE_EVERY; save
