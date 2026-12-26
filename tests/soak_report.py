@@ -5,9 +5,9 @@ FOLDER has events.tsv (time, what, text), samples.tsv (time, process, pid or -, 
 world<N>/ with campaign.log, battle<slot>.log, the output of every program (*.out) and the crash files of the game.
 Exit code: 0 proof, 1 fault or not enough, 3 a short trial without faults (never proof).
 
-Pauses come from the DURAKLAMA lines of the campaign server ("the last turn of the game loop took so long"). That line has three
-holes, closed here: at most one line in 5 s, but `toplam` counts every pause; nothing above 60 s, but with a player on the
-map TELEMETRI comes every 15 s; and nothing during a battle with nobody left on the map, for pauses above 60 s only.
+Pauses come from the DURAKLAMA lines of the campaign server ("the last turn of the game loop took so long"). The module of this
+branch writes every pause of a second or more; shorter ones once in 5 s, but `toplam` counts them all. Older modules hide long
+pauses, so soak.sh refuses them. As a second witness, TELEMETRI comes every 15 s while a player is on the map.
 """
 import glob
 import os
@@ -18,8 +18,6 @@ from collections import Counter, defaultdict
 
 NEED_MINUTES, NEED_BATTLES = 120, 10   # less than this is a trial
 PAUSE_MS = 1000
-STALL_MS = 150          # coop_stall_ms: shorter pauses are not counted by the server
-TOLD_EVERY = 5          # s; the server keeps silent this long after a DURAKLAMA line
 TELEMETRY = 15          # s, plus one because the log has whole seconds
 WATCH_GAP = 60          # s without samples
 PROCESSES = ["campaign", "battle0", "battle1", "tick", "client1", "client2"]
@@ -134,22 +132,14 @@ class World:
 
     def check_pauses(self):
         """Fills self.worst; pauses before the first player do not count: the world is still loading."""
-        self.worst, self.unclear, self.seen = 0, 0, []
+        self.worst, self.short, self.seen = 0, 0, []
         wanted = [t for t, kind, _ in self.events if kind == "PAUSE_TEST"] if self.trial else []
-        told, count = self.log[0][0] if self.log else 0, 0
+        count = 0
         for t, ms, saving, total in self.pauses:
-            window = (told, told + TOLD_EVERY + 1)
-            hidden, told, count = total - count - 1, t, total
-            if not self.first_player:
+            hidden, count = total - count - 1, total
+            if not self.first_player or t < self.first_player or t > self.end + 1:
                 continue
-            if hidden > 0 and window[1] >= self.first_player:
-                own = sum(window[0] <= s <= window[1] and s != t and took + 10 >= STALL_MS for s, took in self.saves)
-                self.unclear += min(own, hidden)
-                if hidden > own:
-                    left = hidden - own
-                    self.fault(f"{left} pause{'s' * (left > 1)} of unknown length after {clock(window[0])}, not described by the server")
-            if t < self.first_player or t > self.end + 1:
-                continue
+            self.short += hidden
             if saving:
                 ms = max(0, ms - max([took for s, took in self.saves if t - ms / 1000 - 2 <= s <= t], default=0))
             made = next((w for w in wanted if ms > PAUSE_MS and w <= t <= w + 12), None)
@@ -227,7 +217,7 @@ def main(folder):
         why = next((text for _, kind, text in x.events if kind == "LUCK"), "?")
         print(f"World {x.number} given up after {int(x.minutes)} min, {len(x.closed)} battles: {why}")
     print(f"Pauses logged with a player in: {len(w.seen)}, longest part outside a save {w.worst} ms; "
-          f"{w.unclear} more fell on saves, length not in the log")
+          f"{w.short} shorter than {PAUSE_MS} ms only counted")
     if w.saves:
         times = [w.play or w.saves[0][0]] + [t for t, _ in w.saves] + [w.end]
         print(f"Saves: longest {max(ms for _, ms in w.saves)} ms, at most {max(b - a for a, b in zip(times, times[1:])) / 60:.1f} min apart")

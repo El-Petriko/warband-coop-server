@@ -93,7 +93,7 @@ class SoakTest(unittest.TestCase):
         self.root = tempfile.mkdtemp(prefix="soak-test-")
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
         self.addCleanup(self.stop_all)
-        for d in ("repo/tests", "repo/tools", "bin", "fake/game/Logs", "fake/logs", "fake/client-profiles"):
+        for d in ("repo/tests", "repo/tools", "bin", "fake/game/Logs", "fake/game/Modules/CoopCampaign", "fake/logs", "fake/client-profiles"):
             os.makedirs(os.path.join(self.root, d))
         for name in ("soak.sh", "soak_report.py"):
             shutil.copy(os.path.join(HERE, name), os.path.join(self.root, "repo/tests"))
@@ -104,6 +104,7 @@ class SoakTest(unittest.TestCase):
         self.put("fake/campaign.py", CAMPAIGN)
         self.put("fake/client-profiles/1.dat", "Ana\n")
         self.put("fake/pids", "")
+        self.put("fake/game/Modules/CoopCampaign/scripts.txt", "coop_server_stall_look -1\n 5 1073741854 2 1224979098644774913 1000 3 0 \n")
         # Waiting is 20 times shorter, except the pause made on purpose.
         self.put("bin/sleep", '#!/bin/bash\n[ "$1" = 1.5 ] && exec /usr/bin/sleep 1.5\nexec /usr/bin/sleep $(awk "BEGIN{print $1/20}")\n')
 
@@ -156,9 +157,22 @@ class SoakTest(unittest.TestCase):
         self.assertRegex(out, r"FAULT: battle1 fell")
         self.assertRegex(out, r"FAULT: result of battle 2 of world 1 applied 2 times")
 
+    def test_refuses_an_old_module(self):
+        self.put("fake/game/Modules/CoopCampaign/scripts.txt", "coop_server_stall_look -1\n 5 33 3 1224979098644774913 150 60000 \n")
+        code, out = self.finish(self.start())
+        self.assertEqual(1, code)
+        self.assertIn("not built from this branch", out)
+
     def test_refuses_nonsense(self):
         self.assertEqual(2, self.finish(self.start(minutes="1; ls"))[0])
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if len(sys.argv) > 1:
+        unittest.main()
+    # Every test has its own folder and programs and mostly waits, so they run at the same time, one process each.
+    names = unittest.TestLoader().getTestCaseNames(SoakTest)
+    runs = [subprocess.Popen([sys.executable, __file__, "SoakTest." + n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for n in names]
+    outs = [r.communicate()[0] for r in runs]
+    print(*[o for r, o in zip(runs, outs) if r.returncode], f"Ran {len(runs)} tests", sep="\n")
+    sys.exit("FAILED" if not runs or any(r.returncode for r in runs) else 0)

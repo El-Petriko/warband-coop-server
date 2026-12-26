@@ -5,7 +5,7 @@
 # ############################################################################
 # soak.sh [--minutes N] [--battles N] : two real clients on one server, 120 minutes and 10 battles by default.
 # Round after round both parties travel, then one of them fights looters while the other one keeps travelling; a save every 5 minutes.
-# Less than 120 minutes or 10 battles is a trial: it also stops the server for 1.5 s on purpose, to see that pauses are measured,
+# Less than 120 minutes or 10 battles is a trial: it also stops the server twice for 1.5 s on purpose, to see that pauses are measured,
 # and it ends with code 3, never 0. The verdict comes from soak_report.py, from logs and process samples in $OUT.
 # Bad luck (a lost battle, an attack on the road) gives the world up and the clock starts again; at most 4 worlds.
 # Needs Steam running and the module built from this branch. Refuses to start if the test server or a client runs; stops only what it started.
@@ -19,6 +19,8 @@ cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 S=tools/server-test.sh; L=$P/game/Logs/coop_campaign_server.log; R=$RANDOM; NAMES=(- Ana$R Dan$R); SAVE_EVERY=300
 WORLD=${WORLD:-1}; OUT=${SOAK_OUT:-$P/logs/soak-$(date +%Y%m%d-%H%M%S)}; HERE=$OUT/world$WORLD
 [ -z "$(coop_pids server)$(coop_pids client1)$(coop_pids client2)" ] || { echo "test server or client already runs"; exit 1; }
+# the server must write every pause of a second: (this_or_next|ge, gap, 1000) in the compiled module
+grep -A1 '^coop_server_stall_look ' "$P/game/Modules/CoopCampaign/scripts.txt" | grep -qE ' 1073741854 2 [0-9]+ 1000 ' || { echo "the module in $P is not built from this branch"; exit 1; }
 mkdir -p "$HERE" || exit 1; touch "$HERE/.started"; sampler=
 say() { echo "[$(date +%H:%M:%S)] $*"; }
 ev() { printf '%s\t%s\t%s\n' "$(date +%s)" "$1" "$2" >>"$OUT/events.tsv"; }
@@ -134,7 +136,7 @@ ev PLAY; sample_all; while sleep 10; do sample_all; done & sampler=$!
 play=$SECONDS saved=$SECONDS; say "both players in: party #${PARTY[1]} and #${PARTY[2]}; the clock starts"
 
 if [ "$MINUTES" -lt 120 ] || [ "$BATTLES" -lt 10 ]; then   # a trial: does the server log see a pause made on purpose?
-  sleep 7; ev PAUSE_TEST; kill -STOP ${PID[campaign]}; sleep 1.5; kill -CONT ${PID[campaign]}; sleep 6; fi
+  sleep 7; for n in 1 2; do ev PAUSE_TEST; kill -STOP ${PID[campaign]}; sleep 1.5; kill -CONT ${PID[campaign]}; sleep 1.5; done; sleep 5; fi
 
 for ((round=0; ; round++)); do
   played=$((SECONDS-play)) done=$(count 'SAVAS.BITTI: ')

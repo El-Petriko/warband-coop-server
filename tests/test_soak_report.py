@@ -169,20 +169,21 @@ class SoakReportTest(unittest.TestCase):
         s.say(3500, "DURAKLAMA: sure=2405ms kayit=1 kampanya_saati=50 toplam=3")
         self.fails(s, "pause of 2265 ms")
 
-    def test_pause_the_server_counted_but_did_not_describe(self):
+    def test_pauses_only_counted_by_the_server_were_short(self):
         s = Session()
         s.say(3000, "DURAKLAMA: sure=200ms kayit=0 kampanya_saati=50 toplam=3")
         s.say(4000, "DURAKLAMA: sure=200ms kayit=0 kampanya_saati=60 toplam=5")
-        self.fails(s, "1 pause of unknown length")
+        code, out = self.report(s)
+        self.assertEqual(0, code, out)
+        self.assertIn("1 shorter than 1000 ms only counted", out)
 
-    def test_undescribed_pause_next_to_a_save_is_that_save(self):
+    def test_pause_longer_than_a_minute(self):
         s = Session()
-        s.say(3000, "DURAKLAMA: sure=200ms kayit=0 kampanya_saati=50 toplam=3")
-        s.save(3002, 160)
-        s.say(4000, "DURAKLAMA: sure=200ms kayit=0 kampanya_saati=60 toplam=5")
-        self.assertEqual(0, self.report(s)[0])
+        s.log = [x for x in s.log if not 3010 < x[0] < 3100]
+        s.say(3100, "DURAKLAMA: sure=88000ms kayit=0 kampanya_saati=50 toplam=3")
+        self.fails(s, "pause of 88000 ms")
 
-    def test_silence_too_long_for_the_server_to_report(self):
+    def test_silence_without_a_pause_line(self):
         s = Session()
         s.log = [x for x in s.log if not 3010 < x[0] < 3080]
         self.fails(s, "silent")
@@ -215,16 +216,19 @@ class SoakReportTest(unittest.TestCase):
         s = Session(minutes=10, battles=2)
         s.events[0] = (0, "OPTIONS", "8 2")
         s.events.append((70, "PAUSE_TEST", ""))
+        s.events.append((73, "PAUSE_TEST", ""))
         s.say(72, "DURAKLAMA: sure=1510ms kayit=0 kampanya_saati=7 toplam=3")
+        s.say(75, "DURAKLAMA: sure=1510ms kayit=0 kampanya_saati=7 toplam=4")
         code, out = self.report(s)
         self.assertEqual(3, code, out)
         self.assertIn("RESULT: TRIAL ONLY", out)
         self.assertNotIn("PASS", out)
 
-    def test_pause_made_on_purpose_must_be_seen(self):
+    def test_both_pauses_made_on_purpose_must_be_seen(self):
         s = Session(minutes=10, battles=2)
         s.events[0] = (0, "OPTIONS", "8 2")
-        s.events.append((70, "PAUSE_TEST", ""))
+        s.events += [(70, "PAUSE_TEST", ""), (73, "PAUSE_TEST", "")]
+        s.say(72, "DURAKLAMA: sure=1510ms kayit=0 kampanya_saati=7 toplam=3")
         self.fails(s, "made on purpose")
 
     def test_bad_luck_starts_the_clock_again_but_hides_no_fault(self):
