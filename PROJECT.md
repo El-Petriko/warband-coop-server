@@ -119,24 +119,23 @@ cheia o introduce doar El-Petriko. Orice descărcare nouă se cere separat.
 6. O oră de joc normal, cu târg și recrutare: notați ce e urât, neclar sau lipsește.
 
 ## Status
-2026-12-26. **În pauză**, la cererea lui El-Petriko: lucrul continuă din `~/claude-workspace`, nu din `~/Games`.
-- **În `main`, dovedite în joc:** L1 hartă, L2 luptă, L3 doi clienți pe același cont, L6 salvare și revenire după cădere (cu un jucător). L4, lansatorul, a rulat cu jocul în proba L6.
-- **L5, lupta în doi** (ramura `l5-doi`): dovedită în joc, inclusiv jucătorul oprit forțat în luptă care revine în ea. `e2e_battle_two.sh` a trecut întreg
-  o dată (11:18–11:29); lipsește a doua trecere la rând. Pasul exact: `docs/l5-doi.md` din ramură.
-- **L7, pachet, ghid, rețea slabă** (ramura `l7-distanta`): gata fără joc. **L8, sesiunea lungă** (ramura `l8-durata`): gata fără joc.
-- Copiile git ale lucrărilor: `~/Projects/warband-coop-wt/<l3|l5|l6|l7|l8>`. Jocul de probă: `~/Games/warband-omerf-test`.
-- Istoricul git a fost corectat pe 2026-12-26 (fără `Co-Authored-By`, titluri sub 72 de caractere). Copia dinainte: `~/Projects/warband-coop-wt/istoric-inainte-2026-12-26.bundle`.
-  Codurile de commit din conversațiile mai vechi nu mai sunt valabile.
-- Cheia serială e în `pfx1`, scrisă de El-Petriko; nu se citește și nu se copiază.
+2026-12-26. **Prima versiune e în `main` (local, nepublicată) și e instalată pentru gazdă; urmează jocul adevărat.**
+- **Dovedite în joc:** L1 harta, L2 lupta, L3 doi clienți, L5 lupta în doi (de două ori la rând), L6 salvarea în doi (de două ori la rând),
+  L7 linia proastă (80 ms pe sens, 1% pierderi; și prin adresa ZeroTier a gazdei), L8 sesiunea lungă: 55 de minute, 7 lupte din 7.
+- **Pragul L8 a fost scurtat** de la 120 la 55 de minute, prin decizia lui El-Petriko (2026-12-26). `soak.sh` nu a dat niciodată `PASS`. Detalii: `docs/l8-durata.md`.
+- **Pe `main`-ul final** au rulat, tot prin decizia lui, doar testele fără joc, `e2e_battle.sh` și `e2e_battle_two.sh`: toate au trecut (16:02). `run_all.sh` nu a rulat până la capăt.
+  Celelalte patru probe au trecut pe ramuri, nu și pe `main`-ul final; de atunci s-au schimbat ~15 rânduri în `mod/` (jurnalul pauzelor, drumuri liniștite, oprite implicit).
+- **Limită cunoscută:** memoria clienților crește cu ~50 MB la fiecare luptă și nu s-a oprit în 55 de minute. Cauza nu e căutată; repornirea clientului ar trebui să o elibereze.
+- **Instalat:** pachetul din `445ceccc`, în `~/Games/warband-coop` (`~/.config/warband-coop.ini`), cu prefixul și modulul pregătite. Jocul nu a pornit încă din el.
+- Jocul de probă: `~/Games/warband-omerf-test`. Copiile git ale lucrărilor: `~/Projects/warband-coop-wt/`. Probele și jocul adevărat nu merg deodată.
+- Cheia serială din prefixul de probă e scrisă de El-Petriko; nu se citește și nu se copiază.
 
 ## Pași rămași
-1. **L5:** `e2e_battle_two.sh` de două ori la rând, apoi `e2e_battle.sh`; unirea în `main`. L8 are nevoie apoi de codul final din `main`.
-2. **L7 în joc:** se unește codul final, se reface pachetul, `tools/build-mod.sh`, apoi `COOP_E2E_REMOTE=1 bash tests/e2e_remote.sh` (`docs/l7-distanta.md`).
-3. **`e2e_save.sh` cu doi jucători.**
-4. **L8 în joc:** proba scurtă, apoi peste 2 ore (`docs/l8-durata.md`).
-5. `tests/run_all.sh` întreg, cu toate probele, pe `main`.
-6. **El-Petriko:** cheia serială în prefixul lansatorului (`tools/enter-key.sh <prefix>`), regula ufw pentru ZeroTier, seara de joc cu prietenul.
-7. **Propus, neaprobat:** interfață grafică mică peste `coop host/join/stop`.
+1. **El-Petriko:** `~/Games/warband-coop/coop host`, cu Steam pornit; cheia serială, dacă o cere jocul.
+2. **El-Petriko:** regula ufw pe interfața ZeroTier (`docs/ghid.md`, pasul 4) și seara cu prietenul, după lista „Ce testează El-Petriko la final”.
+   De urmărit în plus: atacurile pe drum pe durată lungă și memoria clientului după câteva ore.
+3. Defectele găsite în joc.
+4. **Propus, neaprobat:** interfață grafică mică peste `coop host/join/stop`.
 
 ## Jurnal
 - `jurnal/2026-12-25-status-vechi.md`: statusul de după L1–L4 și ipoteza de la L1.
