@@ -375,8 +375,7 @@ coop_scripts = [
     (store_script_param, ":player_no", 1),
     (store_script_param, ":reason_code", 2),
     (try_begin),
-      (multiplayer_is_server),
-      (multiplayer_is_campaign),
+      (multiplayer_is_server), # L5: the battle server refuses players as well
       (player_is_active, ":player_no"),
       # DOGRULANACAK: S2C_KICK gonderildikten hemen sonra kick_player cagrilinca
       # birlesik mesaj istemciye ulasmadan baglanti kesiliyor mu?
@@ -7972,6 +7971,14 @@ coop_scripts = [
         (eq, ":a", "$g_coop_btl_id"),
         (eq, ":generation", "$g_coop_btl_generation"),
         (call_script, "script_coop_btl_party_leaves", ":b"),
+        # L5: he is on the campaign map, so his connection here is dead. The engine may count it for a long time and would
+        # refuse him when he rides back: the same account and the same name are still in the scene.
+        (try_for_players, ":ghost", 1),
+          (player_is_active, ":ghost"),
+          (player_slot_eq, ":ghost", slot_player_coop_btl_pidx, ":b"),
+          (player_slot_eq, ":ghost", slot_player_coop_btl_retreated, 1),
+          (kick_player, ":ghost"),
+        (try_end),
       (else_try),
         (eq, ":cmd", coop_ipc_cmd_warm),
         (call_script, "script_coop_btl_warm", ":a"),
@@ -17790,6 +17797,17 @@ coop_economy_scripts += [
           (spawn_around_party, ":party", "pt_looters"),
           (assign, ":enemy", reg0),
           (gt, ":enemy", 0),
+          (try_begin), # L5: the game test with two clients wants both in the same battle. They ride in as friends who follow do.
+            (eq, "$g_coop_test_identity", 1),
+            (store_add, ":pl_end", "p_coop_player_00", coop_max_players),
+            (try_for_range, ":friend", "p_coop_player_00", ":pl_end"),
+              (neq, ":friend", ":party"),
+              (party_slot_ge, ":friend", slot_party_coop_player, 1),
+              (party_slot_eq, ":friend", slot_party_coop_battle, 0),
+              (party_relocate_near_party, ":friend", ":party", 1),
+              (call_script, "script_coop_follow_start", ":friend", ":party"),
+            (try_end),
+          (try_end),
           (call_script, "script_coop_server_battle_start", ":player", ":enemy"),
           (try_begin),
             (party_slot_eq, ":enemy", slot_party_coop_battle, 0),
@@ -19987,7 +20005,7 @@ coop_package2_scripts = [
       (dict_set_int, "$g_coop_btl_res_dict", s51, 2),
       (str_store_string, s51, "@p{reg20}_uid"),
       (dict_get_int, ":uid", "$g_coop_btl_dict", s51, 0),
-      (try_begin), (gt, ":uid", 0), (call_script, "script_coop_practice_sent", ":uid"), (try_end),
+      (try_begin), (gt, ":uid", 0), (call_script, "script_coop_practice_sent", ":uid"), (call_script, "script_coop_heroes_sent", ":row"), (try_end),
       (assign, reg1, "$g_coop_btl_id"), (assign, reg2, ":row"),
       (str_store_string, s60, "@[COOP-BTL] Parti savastan ayrildi: id=#{reg1} sira={reg2}"),
       (server_add_message_to_log, s60),

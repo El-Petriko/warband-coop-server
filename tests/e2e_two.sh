@@ -1,5 +1,5 @@
 #!/bin/bash
-# e2e_two.sh : NOT RUN YET with the game (written 2026-12-26, see docs/l3-doi-jucatori.md).
+# e2e_two.sh : see docs/l3-doi-jucatori.md.
 # Two real clients of one Steam account on a new world: two characters, two parties; only the second one travels, leaves and comes back.
 # Then the same two clients on a normal server: the second one must be refused. Proof: the server log; OCR only finds the way. About 5 minutes.
 # Needs Steam running and the module built from this branch. Refuses to start if the test server or a client runs, and stops only what it started.
