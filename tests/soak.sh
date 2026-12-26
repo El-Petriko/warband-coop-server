@@ -17,7 +17,7 @@ while [ $# -gt 0 ]; do
   [[ ${2:-} =~ ^[1-9][0-9]{0,3}$ ]] || usage
   case $1 in --minutes) MINUTES=$2;; --battles) BATTLES=$2;; *) usage;; esac; shift 2; done
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
-. tools/box.sh
+. tools/box.sh; . tools/spoils.sh
 S=tools/server-test.sh; L=$P/game/Logs/coop_campaign_server.log; R=$RANDOM; NAMES=(- Ana$R Dan$R); SAVE_EVERY=300
 IPC=$P/game/WSE/CoopCampaign; MAP='March|Inventor|Notes'
 WORLD=${WORLD:-1}; OUT=${SOAK_OUT:-$P/logs/soak-$(date +%Y%m%d-%H%M%S)}; HERE=$OUT/world$WORLD
@@ -125,12 +125,11 @@ join() { local n=$1 k name=PROFILE$1 start; start="SAVAS.BASLADI: id=#[0-9]+ .*o
 # inside : how many times the battle servers of this world put a player on the field of battle ID
 inside() { find "$IPC" -name 'coop_metrics_worker_*.log' -newer "$HERE/.started" -exec cat {} + | grep -cE "stage=132 .* bid=$ID "; }
 # spoils CLIENT THINGS PACK : claims his loot, if there is any (-1 = not known) and the pack has room (food needs some), and goes back to the map
-spoils() { local i xy= y=643 looks=20 line='^(back-?pack|available|slots)'; go $1 nothing '^contribution|^Experience|^Renown'
-  [ $2 != 0 ] || { looks=3 line='^Claim'; }   # no loot, but perhaps prisoners: that line moves the way out down too
-  for ((i=0; i<looks; i++)); do xy=$(c $1 where "$line" | tail -1 | cut -d' ' -f1,2); [ -n "$xy" ] && break; sleep .5; done   # messages lie over the menu for some seconds
-  [ -n "$xy" ] || [ $2 -le 0 ] || fail "client $1: no loot to claim"
-  [ $2 -le 0 ] || [ $(($2+$3)) -gt 25 ] || { click $1 $xy; sleep 2; }
-  [ -n "$xy" ] && y=$((${xy#* }+45)); at $1 345 $y "$MAP"; }   # OCR does not read "Return to the map." well
+spoils() { local i xy= y=; go $1 nothing '^contribution|^Experience|^Renown'
+  if [ $2 -gt 0 ] && [ $(($2+$3)) -le 25 ]; then
+    for ((i=0; i<20; i++)); do xy=$(c $1 where '^(back-?pack|available|slots)' | tail -1 | cut -d' ' -f1,2); [ -n "$xy" ] && break; sleep .5; done   # messages lie over the menu for some seconds
+    [ -n "$xy" ] || fail "client $1: no loot to claim"; click $1 $xy; sleep 2; y=$((${xy#* }+45)); fi
+  leave $1 $y || fail "client $1: no map after the spoils"; }
 bad() { say "WRONG: $*"; ev BAD_RESULT "$*"; }
 
 # fight CLIENT : one battle of both, called by CLIENT. The troops do the fighting. Then every party against the files of the battle server.

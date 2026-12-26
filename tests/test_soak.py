@@ -44,7 +44,6 @@ case $1 in
   shot) : >"$2";;
   where) case $2 in '^Wait$') ;; awarded*) [ -e "$P/banner$N" ] || echo "1 1 awarded";;
     '^(back-'*) echo "77 77 backpack";;
-    '^Claim') ;;
     *) tr '|' '\n' <<<"$2" | tr -dc 'A-Za-z0-9\n' | sed 's/^/10 10 /';; esac;;
   click) [ "$3" = 280 ] && touch "$P/banner$N"; echo "$N click $2 $3" >>"$P/commands";;
   type) echo "$N name $2" >>"$P/commands";;
@@ -115,6 +114,7 @@ class SoakTest(unittest.TestCase):
             os.makedirs(os.path.join(self.root, d))
         for name in ("soak.sh", "soak_report.py", "battle_check.py", "battle_catch.py"):
             shutil.copy(os.path.join(HERE, name), os.path.join(self.root, "repo/tests"))
+        shutil.copy(os.path.join(HERE, "../tools/spoils.sh"), os.path.join(self.root, "repo/tools"))
         for name, text in (("tools/box.sh", BOX), ("tools/server-test.sh", SERVER), ("tools/client-test.sh", CLIENT)):
             for key, exe in EXES.items():
                 text = text.replace(f"@{key}@", exe)
