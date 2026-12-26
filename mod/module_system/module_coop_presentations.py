@@ -35,6 +35,28 @@ def _btn(var, text, x, y):
     (overlay_set_position, var, pos1),
   ]
 
+def _loading_bar(ms):
+  # Uses pos1. The full bar is 40400 wide; the parts are in module_coop_constants.py
+  return [
+    (try_begin),
+      (eq, "$g_coop_load_arriving", 1),
+      (store_mul, ":bar", ms, coop_bar_after_room),
+      (store_add, ":bar_time", ms, coop_bar_after_half_ms),
+      (val_div, ":bar", ":bar_time"),
+      (val_add, ":bar", coop_bar_after),
+    (else_try),
+      (store_mul, ":bar", ms, coop_bar_before_room),
+      (store_add, ":bar_time", ms, coop_bar_before_half_ms),
+      (val_div, ":bar", ":bar_time"),
+      (val_add, ":bar", coop_bar_before),
+    (try_end),
+    (val_mul, ":bar", 40400),
+    (val_div, ":bar", 1000),
+    (position_set_x, pos1, ":bar"), (position_set_y, pos1, 1000),
+    (overlay_set_size, "$g_coop_load_ov_bar", pos1),
+  ]
+
+
 coop_presentations = [
   # prsnt_coop_center_menu (Adim 2a)
   # Istemcide sunucudan S2C_CENTER_MENU gelince acilir. Veriler $g_coop_cm_* global'lerinde.
@@ -623,6 +645,14 @@ coop_presentations = [
       (set_fixed_point_multiplier, 1000),
       (store_application_time, "$g_coop_load_t0"),
       (assign, "$g_coop_load_dirty", 0),
+      # Which half of the trip: the first one, or the end of it (after the screens of the engine)
+      (assign, "$g_coop_load_arriving", "$g_coop_load_curtain"),
+      (assign, "$g_coop_load_curtain", 0),
+      (try_begin),
+        (multiplayer_is_campaign),
+        (le, "$g_coop_my_party", 0),
+        (assign, "$g_coop_load_arriving", 1),
+      (try_end),
 
       (create_mesh_overlay, ":bar_border", "mesh_white_plane"),
       (overlay_set_color, ":bar_border", 0x1A1510),
@@ -643,8 +673,7 @@ coop_presentations = [
       (create_mesh_overlay, "$g_coop_load_ov_bar", "mesh_white_plane"),
       (overlay_set_color, "$g_coop_load_ov_bar", 0x921A12),
       (overlay_set_alpha, "$g_coop_load_ov_bar", 0xFF),
-      (position_set_x, pos1, 3000), (position_set_y, pos1, 1000),
-      (overlay_set_size, "$g_coop_load_ov_bar", pos1),
+    ] + _loading_bar(0) + [
       (position_set_x, pos1, 96), (position_set_y, pos1, 82),
       (overlay_set_position, "$g_coop_load_ov_bar", pos1),
 
@@ -673,6 +702,7 @@ coop_presentations = [
       (store_application_time, ":now"),
       (store_sub, ":el", ":now", "$g_coop_load_t0"),
       (val_max, ":el", 0),
+    ] + _loading_bar(":el") + [
       (assign, ":timeout", coop_load_timeout_ms),
       (try_begin),
         (multiplayer_is_campaign),
@@ -697,6 +727,7 @@ coop_presentations = [
       (try_end),
       (try_begin),
         (neg|multiplayer_is_campaign),
+        (eq, "$g_coop_load_arriving", 1), # on the way back he may still stand on the field
         (multiplayer_get_my_player, ":me"),
         (ge, ":me", 0),
         (player_is_active, ":me"),

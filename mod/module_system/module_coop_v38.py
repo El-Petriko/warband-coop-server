@@ -493,6 +493,7 @@ _client = [
       (assign, "$g_coop_load_dirty", 1),
       (str_store_string, s64, "str_coop_v38_curtain"),
       (neg|is_presentation_active, "prsnt_coop_loading"),
+      (assign, "$g_coop_load_curtain", 1), # the bar goes on from where the engine left it
       (start_presentation, "prsnt_coop_loading"),
     (try_end),
   ]),
