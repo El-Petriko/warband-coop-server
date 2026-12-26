@@ -804,7 +804,7 @@ coop_menu_pick_local = 254
 coop_menu_body = 255         # metin parcasinda secenek no yerine: menu yazisi
 coop_menu_max_opts = 20
 coop_menu_arg_offset = 1
-coop_menu_capture_grace_ms = 45000 # esaretten sonra haritada yeni karsilasma acilmaz
+coop_menu_capture_grace_ms = 15000 # after captivity nobody attacks him on the map; as after a lost battle. L10g: was 45000
 coop_menu_herd_cd_ms = 8000
 coop_menu_lost_polls = 4     # menu bu kadar yoklama boyunca gorunmezse istemci yeniden acar
 # Oyuncu partisinin (p_coop_player_NN) slotlari. Kayda girer.

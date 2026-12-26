@@ -7697,11 +7697,21 @@ class DefenceTests(unittest.TestCase):
             self.assertFalse(meets(self.second, start)) # he is after somebody else
             self.assertTrue(meets(lord, start))
             self.assertFalse(meets(lord, start, False)) # not again at once: he stands, the click is old
-            game.now += max(coop_map_interact_cd_ms, coop_battle_escape_ms)
+            game.now += coop_map_interact_cd_ms
             self.assertFalse(meets(None, start)) # and still protected
             self.assertTrue(meets(lord, start))
             game.now += coop_menu_capture_grace_ms
             self.assertTrue(meets(None, start))
+
+    def test_enemies_leave_a_freed_captive_alone_for_15_seconds(self):
+        game, party = self.game, self.party(1)
+        start = game.now = 100000
+        game.run("coop_mnu_set_free", party)
+        seen = []
+        for second in range(0, 61, 5):
+            game.now = start + second * 1000
+            if game.run("cf_coop_def_prey", 1): seen.append(second)
+        self.assertEqual(list(range(15, 61, 5)), seen)
 
     def test_attacker_does_not_let_the_player_leave(self):
         game, party = self.game, self.party(1)
