@@ -45,8 +45,10 @@ Videoul e la 60 Hz și pierde cam o treime din cadre; mișcarea a fost măsurat�
 
 ## Al doilea video, 2026-12-26, 17:02–17:04
 
-- **VSync nu a pornit:** cu `bForceVSync=true`, DXVK a prezentat tot cu `IMMEDIATE` (`logs/client.log`). Proba nu spune nimic despre 1a. Trebuie forțat din DXVK
-  (`d3d9.presentInterval`), din lansator. DXVK citește deja un `DXVK_CONFIG` cu `d3d9.customVendorId`, pus de altcineva; nu trebuie pierdut.
+- **VSync pornise:** ultima linie din `logs/client.log` e `Changing present mode: VK_PRESENT_MODE_FIFO_KHR` (o notă anterioară de aici spunea greșit că nu).
+  În video, în mișcare constantă (secunda 79), pașii camerei sunt proporționali cu timpul: 2,0 la 17 ms, 4,1 la 33 ms. Deci 1a e rezolvată.
+- **Microlagul a rămas, deci a doua cauză contează:** în majoritatea ferestrelor măsurate din urmărire, vârful e la 19–23 Hz, cel mai des ~19,5.
+  Se potrivește cu poziția primită de 20–30 de ori pe secundă și nenetezită (`l9a-harta.md`). Dovada e indirectă. Reparația: netezirea din executabil.
 - **Nu îi putea ajunge pe țărani:** nu e viteza, ci pauza de după prizonierat. Eliberat la 17:03:50, `coop_menu_capture_grace_ms = 45000` (`module_coop_constants.py:807`)
   blochează întâlnirile până la 17:04:35. Contactul cu grupul 611 a fost anulat la 17:04:15, iar până la 17:04:29 s-au mai adunat câteva anulări (contorul: 8, apoi 13).
   Verificarea e în `module_coop_scripts.py:1766` și `:10503`. La fiecare anulare grupurile sunt despărțite, deci țăranii pleacă mai departe.

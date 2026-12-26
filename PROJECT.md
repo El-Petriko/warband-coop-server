@@ -142,9 +142,9 @@ El-Petriko nu are deocamdată un prieten cu care să testeze (2026-12-26): se î
    - [ ] `coop stop`, apoi iar `coop host`: aur, trupă și poziție la fel
    - [ ] o oră de joc normal: ce e urât, neclar sau lipsește; atacuri pe drum; dacă jocul se îngreunează (memoria)
    - **L9, stare 2026-12-26:** instalat `2b3b737b`. Detalii: `docs/l9-fluiditate.md` (ultima secțiune), `l9a-harta.md`, `l9b-scene.md`. Rămas, în ordine:
-     (1) VSync forțat din lansator, `bForceVSync` nu are efect. (2) Pauza de 45 s de după prizonierat blochează și întâlnirile cerute de jucător.
-     (3) Arena nu se încarcă din timp (`campaign_warm`). (4) Cadrele greoaie, rare, din luptă: întâi măsurate. (5) Dacă iconița tot sare după VSync:
-     netezirea din executabil, cu acordul lui El-Petriko. NPC-urile sunt în regulă; meniul de servere rămâne.
+     Reparate în `main`, de încercat în joc: VSync din lansator, întâlnirile după prizonierat, încărcarea arenei (`docs/l9e-reparatii.md`).
+     Rămas: (1) netezirea iconițelor pe hartă, în executabilul clientului, cu acordul lui El-Petriko (`docs/l9a-harta.md`); VSync singur nu a ajuns.
+     (2) Cadrele greoaie, rare, din luptă: măsurătoarea (`docs/l9f-lupta.md`).
 2. **Claude:** citește jurnalele din `~/Games/warband-coop/logs/` și `game/Logs/`, repară ce iese, câte un test pentru fiecare defect; pachet nou, reinstalat cu `./instaleaza` (lumea rămâne).
 3. **Când apare un prieten:** regula ufw (`docs/ghid.md`, pasul 4), pachetul trimis lui, lista „Ce testează El-Petriko la final”.
    Până atunci partea în doi e dovedită doar automat: doi clienți pe același calculator și linia proastă simulată.
