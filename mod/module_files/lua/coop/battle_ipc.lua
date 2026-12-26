@@ -45,6 +45,9 @@ local DLG_CHUNK = 120      -- ag mesaji basina en fazla bayt (UTF-8 karakter bol
 
 local HEARTBEAT_TTL = 25   -- saniye (harita yuklemesi 10 sn'yi gecebilir; sahte cokme olmasin): bu sure boyunca kalp atisi gelmezse slot dusmus sayilir
 
+local WARMING = 2          -- slots.idle: 0 = in use or starting up, 1 = idle, WARMING = idle and loading a scene ahead
+local WARM_TTL = 10        -- seconds: a loading worker is silent. One silent for longer may be dead, a battle does not wait for it
+
 local function now_sec()
   return os.time()
 end
@@ -462,18 +465,21 @@ function M.campaign_ack(id, slot, bid, generation)
   end) or 0
 end
 
+-- A worker that has the scene, else one that is loading it (campaign_warm), else any idle one.
 function M.campaign_find_free(want_scene, keep_scene)
   if not open_db() then return -1 end
   local row = query(1, [[SELECT s.slot FROM slots s LEFT JOIN slotscene c ON c.slot=s.slot
-    WHERE s.state=0 AND s.idle=1 AND s.busy=0 AND s.heartbeat>=?
-    ORDER BY CASE WHEN c.scene=? THEN 0 WHEN c.scene=? THEN 2 ELSE 1 END,
+    WHERE s.state=0 AND s.busy=0
+      AND ((s.idle=1 AND s.heartbeat>=?) OR (s.idle=? AND c.scene=? AND s.heartbeat>=?))
+    ORDER BY CASE WHEN c.scene=? THEN s.idle-1 WHEN c.scene=? THEN 3 ELSE 2 END,
       CASE WHEN s.slot=0 AND ?<>? THEN 1 ELSE 0 END, s.slot LIMIT 1;]],
-    now_sec() - HEARTBEAT_TTL, want_scene, keep_scene, want_scene, keep_scene)
+    now_sec() - HEARTBEAT_TTL, WARMING, want_scene, now_sec() - WARM_TTL, want_scene, keep_scene, want_scene, keep_scene)
   return row and row[1] or -1
 end
 
--- A battle is likely: let an idle worker load the scene now. While it loads it is not idle, so no battle can be sent to
--- it. battle_idle makes it available again. SPARE_SLOTS workers always stay free. Returns the slot, -1 = nothing to do.
+-- A battle is likely: let an idle worker load the scene now. While it loads only a battle
+-- in that same scene can take it. battle_idle makes it available for all again. SPARE_SLOTS workers always stay free.
+-- Returns the slot, -1 = nothing to do.
 function M.campaign_warm(scene, keep_scene)
   if type(scene) ~= "number" or scene <= 0 or not open_db() then return -1 end
   local seen = now_sec() - HEARTBEAT_TTL
@@ -486,7 +492,7 @@ function M.campaign_warm(scene, keep_scene)
     local row = query(1, [[SELECT s.slot FROM slots s LEFT JOIN slotscene c ON c.slot=s.slot
       WHERE s.state=0 AND s.idle=1 AND s.busy=0 AND s.heartbeat>=?
       ORDER BY CASE WHEN c.scene=? THEN 0 ELSE 1 END, s.slot DESC LIMIT 1;]], seen, keep_scene)
-    if not row or write("UPDATE slots SET idle=0 WHERE slot=? AND state=0 AND idle=1 AND busy=0;", row[1]) ~= 1
+    if not row or write("UPDATE slots SET idle=? WHERE slot=? AND state=0 AND idle=1 AND busy=0;", WARMING, row[1]) ~= 1
       or write("INSERT OR REPLACE INTO slotscene(slot,scene) VALUES (?,?);", row[1], scene) == nil then return nil end
     return push_event("battle_" .. row[1], row[1], CMD_WARM, scene, 0, 0, 0) and row[1] or nil
   end, true) or -1
@@ -503,7 +509,7 @@ function M.campaign_reserve(slot, bid, world_id)
   world_id = world_id or 0
   local generation = transaction(function()
     if write([[UPDATE slots SET state=?,busy=1,battle_id=?,world_id=?,generation=generation+1
-      WHERE slot=? AND state=0 AND idle=1 AND busy=0 AND heartbeat>=? AND generation<2147483647;]],
+      WHERE slot=? AND state=0 AND idle>0 AND busy=0 AND heartbeat>=? AND generation<2147483647;]],
       RESERVED, bid, world_id, slot, now_sec() - HEARTBEAT_TTL) ~= 1 then return nil end
     if write("DELETE FROM scene_presence WHERE slot=?;", slot) == nil then return nil end
     local row = slot_row(slot)
@@ -619,7 +625,7 @@ function M.battle_init(slot)
   end)
   if not worker then return 0 end
   M.role, M.my_slot, M.worker = "battle", slot, worker
-  M.bid, M.generation, M.ending, M.idle_mission = 0, 0, false, false
+  M.bid, M.generation, M.ending, M.idle_mission, M.warming = 0, 0, false, false, false
   M.last_hb = now_sec()
   return 1
 end
@@ -640,6 +646,8 @@ function M.battle_poll()
     return CMD_NONE, 0, 0, 0, 0, 0
   end
   local id, cmd, a, b, c, slot, generation = unpack(event)
+  -- The scene is still loading for this battle: START waits, or the mission would be started twice.
+  if cmd == CMD_START and M.warming then return CMD_NONE, 0, 0, 0, 0, 0 end
   local payload = consume_scene_event(id, cmd == CMD_DLG)
   if not payload then return CMD_NONE, 0, 0, 0, 0, 0 end
   if cmd == CMD_START then
@@ -649,6 +657,7 @@ function M.battle_poll()
     M.bid, M.generation, M.ending, M.idle_mission = a, generation, false, false
   elseif cmd == CMD_WARM then
     if M.generation ~= 0 then return CMD_NONE, 0, 0, 0, 0, 0 end
+    M.warming = true
   elseif cmd == CMD_REINFORCE or cmd == CMD_WITHDRAW then
     if M.ending or generation ~= M.generation or not matching(row, a, generation) or row[1] ~= ACTIVE then
       return CMD_NONE, 0, 0, 0, 0, 0
@@ -816,7 +825,9 @@ function M.battle_idle(scene_id)
   if not M.worker then return 0 end
   local recorded = scene_write(write, [[INSERT OR REPLACE INTO slotscene(slot,scene)
     SELECT slot,? FROM slots WHERE slot=? AND worker=?;]], scene_id, M.my_slot, M.worker)
-  if recorded ~= 1 or M.battle_release() ~= 1 then return 0 end
+  if recorded ~= 1 then return 0 end
+  M.warming = false
+  if M.battle_release() ~= 1 then return 0 end
   M.bid, M.generation, M.ending, M.idle_mission = 0, 0, false, true
   return 1
 end
