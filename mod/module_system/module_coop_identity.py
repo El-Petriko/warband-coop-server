@@ -21,7 +21,7 @@ coop_test_identity_init = [
     (str_equals, s2, "@1"),
     (assign, "$g_coop_test_identity", 1),
     (str_store_string, s60, "@[COOP] TEST IDENTITY IS ON: only for a local test server"),
-    (server_add_message_to_log, s60),
+    (call_script, "script_coop_server_log"), # the campaign log shows only what this script writes
   (try_end),
 ]
 
