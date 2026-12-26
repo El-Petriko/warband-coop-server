@@ -13638,6 +13638,28 @@ class IdentityWorld(WarHost):
         return self.values[reg0], self.values[reg1], self.values[reg2]
 
 
+class StallTests(unittest.TestCase):
+    """L8: what the campaign server writes about a game loop that stood still."""
+
+    def look(self, *steps):
+        """steps: (length of the last turn, whether the world was saved in it). OUTPUT: (ms, save, count) of every line"""
+        game = IdentityWorld({}); game.stubs["coop_server_log"] = lambda: game.logs.append(game.strings[header_common.s60])
+        game.now = 100000; game.run("coop_server_stall_look") # the first turn has nothing to compare with
+        for gap, saved in steps:
+            if saved: game.values["$g_coop_save_last_ms"] = game.now
+            game.now += gap; game.run("coop_server_stall_look")
+        return [tuple(map(int, re.search(r"sure=(\d+)ms kayit=(\d) .*toplam=(\d+)", line).groups())) for line in game.logs]
+
+    def test_short_pauses_are_counted_but_written_once_in_five_seconds(self):
+        self.assertEqual([(200, 0, 1), (200, 0, 4)], self.look((149, 0), (200, 0), (999, 0), (300, 0), (149, 0), *[(100, 0)] * 40, (200, 0)))
+
+    def test_every_pause_of_a_second_is_written(self):
+        self.assertEqual([(200, 0, 1), (1000, 0, 2), (1500, 1, 3), (1200, 0, 4)], self.look((200, 0), (1000, 0), (1500, 1), (1200, 0)))
+
+    def test_pause_longer_than_a_minute_is_written(self):
+        self.assertEqual([(60000, 0, 1), (300000, 0, 2)], self.look((60000, 0), (300000, 0)))
+
+
 class IdentityTests(unittest.TestCase):
     """L3: two test clients on one account, and the address of the host."""
     party = ID_parties.p_coop_player_00

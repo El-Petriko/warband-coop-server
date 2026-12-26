@@ -1014,6 +1014,7 @@ slot_party_old_beaten = 1868
 coop_save_interval_ms = 60000         # iki kayit arasi en az sure
 coop_save_latest_ms = 180000          # v47: biri haritada gidiyorsa kayit en cok bu kadar bekler
 coop_stall_ms = 150                   # v47: oyun dongusunun bu kadar durmasi kayda yazilir
+coop_stall_long_ms = 1000             # L8: a pause this long is always written, shorter ones once in 5 seconds
 # p_main_party: kayit bekleyen savas sonuclarinin dosyalari (sahne yuvasi + 1, generation). Kayda girer.
 slot_party_coop_done_begin = 1940
 coop_done_rows = 32
