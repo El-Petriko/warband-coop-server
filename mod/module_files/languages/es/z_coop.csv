@@ -3206,6 +3206,15 @@ str_coop_v49_lord_asks_later|{s55} ha dejado a su rey y pide servirte. En cuanto
 str_coop_v49_gate_shut|El lugar está sitiado y las puertas están cerradas, nadie puede entrar ahora. Cuando empiece el asalto podrás unirte a la lucha desde fuera.
 str_coop_v49_arena_keys|Acércate a otro jugador y pulsa F para retarlo a un duelo. El maestro del torneo organiza los demás combates.
 str_coop_v50_worn|{s1} (puesto)
+str_coop_l11_pause_on|El mundo se detiene. Puedes hacer clic donde quieras ir. Pulsa Espacio para seguir.
+str_coop_l11_pause_off|El mundo sigue su curso.
+str_coop_l11_pause_asks|{s55} pide una pausa. El mundo se detiene cuando todos en el mapa han pulsado Espacio.
+str_coop_l11_fast_on|El mundo va más rápido. Ctrl+Espacio lo termina, Espacio detiene el mundo.
+str_coop_l11_fast_asks|{s55} quiere que el mundo vaya más rápido. Ocurrirá cuando todos en el mapa hayan pulsado Ctrl+Espacio y nadie luche.
+str_coop_l11_talk_over|Esta conversación ha terminado. Haz clic en cualquier respuesta para cerrar la ventana.
+str_coop_l11_talk_new|Conversaciones en el mapa: ventana original. Ctrl+D vuelve a la ventana habitual.
+str_coop_l11_talk_old|Conversaciones en el mapa: ventana habitual.
+str_coop_l11_talk_failed|La ventana de conversación original no funcionó. Ha vuelto la ventana habitual.
 mno_coop_settlement_rest|Esperad aquí un momento.
 mno_coop_settlement_end_rest|Terminar tu descanso.
 menu_requested_castle_granted_to_another_female|You receive a message from your monarch, {s3}.^^ 'I was most pleased to hear of your valiant efforts in the capture of {s2}. Your victory has gladdened all our hearts. You also requested me to give ownership of the castle to your husband, but that is a favour which I fear I cannot grant, as he already holds significant estates in my realm. Instead I have sent you {reg6} denars to cover the expenses of your campaign, but {s2} I give to {s5}.' 

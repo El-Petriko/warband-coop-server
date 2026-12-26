@@ -3234,6 +3234,15 @@ str_coop_v49_lord_asks_later|{s55}离 开 了 他 的 国 王 ， 请 求 为 �
 str_coop_v49_gate_shut|此 地 正 被 围 攻 ， 城 门 紧 闭 ， 现 在 谁 也 进 不 去 。 攻 城 开 始 后 ， 你 可 以 从 城 外 加 入 战 斗 。
 str_coop_v49_arena_keys|走 到 另 一 名 玩 家 身 边 按 F键 即 可 发 起 决 斗 。 其 他 比 赛 由 竞 技 场 主 管 安 排 。
 str_coop_v50_worn|{s1}（ 已 装 备 ）
+str_coop_l11_pause_on|世 界 静 止 。 你 可 以 点 击 想 去 的 地 方 。 按 空 格 键 继 续 。
+str_coop_l11_pause_off|世 界 继 续 运 转 。
+str_coop_l11_pause_asks|{s55} 请 求 暂 停 。 当 地 图 上 所 有 人 都 按 下 空 格 键 时 ， 世 界 停 止 。
+str_coop_l11_fast_on|世 界 加 速 运 行 。 Ctrl+空 格 结 束 ， 空 格 使 世 界 停 止 。
+str_coop_l11_fast_asks|{s55} 想 让 世 界 加 速 。 当 地 图 上 所 有 人 都 按 下 Ctrl+空 格 且 无 人 战 斗 时 ， 世 界 便 会 加 速 。
+str_coop_l11_talk_over|对 话 结 束 。 点 击 任 一 回 答 以 关 闭 窗 口 。
+str_coop_l11_talk_new|地 图 上 的 对 话 ： 原 版 窗 口 。 Ctrl+D 切 回 常 用 窗 口 。
+str_coop_l11_talk_old|地 图 上 的 对 话 ： 常 用 窗 口 。
+str_coop_l11_talk_failed|原 版 对 话 窗 口 失 效 。 常 用 窗 口 已 恢 复 。
 mno_coop_settlement_rest|在 这 里 待 一 会 儿 。 
 mno_coop_settlement_end_rest|结 束 休 息 。
 mno_coop_settlement_speaker|与 村 长 交 谈 。
