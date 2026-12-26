@@ -1,13 +1,26 @@
 # L2: lupta de câmp și întoarcerea pe hartă
 
-Data: 2026-12-25. **Stare: neterminată, oprită la cererea lui El-Petriko (bateria laptopului).**
-Lanțul complet e văzut în joc, condus manual. `tests/e2e_battle.sh` e scris, dar **nu a trecut încă niciodată**: prima rulare a fost întreruptă înainte de prima luptă.
+Data: 2026-12-25, terminat pe 2026-12-26. **Stare: gata.** `tests/e2e_battle.sh` a trecut de două ori la rând, iar restul suitei trece.
 
-## Pasul următor, exact
-1. `bash tests/e2e_battle.sh` (~5 minute, Steam pornit). Modulul e deja compilat cu linia `TEST TRUPA`; altă compilare nu trebuie. Se repară ce pică în test.
-2. Încă o rulare la rând cu ieșire 0, apoi `tests/run_all.sh`, în prim-plan.
-3. De verificat atunci `tests/test_launcher.py`: a picat o dată (1 din 11, „host” neoprit în 20 s) când suita rula în fundal, cu serverul de probă pornit.
-   Cauză presupusă, neverificată: în fundal bash ignoră SIGINT, iar testul oprește gazda cu SIGINT.
+## Rulările din 2026-12-26
+| Rulare | Rezultat | Durată | Ce s-a văzut |
+|---|---|---|---|
+| `e2e_battle.sh`, prima | ieșire 0 | 243 s | o luptă, 21 de oameni, apoi 19; aur 130, apoi 294 |
+| `e2e_battle.sh`, a doua | **ieșire 1** | 539 s | trei lupte fără morți, apoi diferență la răniți după a patra |
+| `e2e_battle.sh`, după reparație | ieșire 0 | 303 s | o luptă, 21, apoi 17; aur 130, apoi 333 |
+| `e2e_battle.sh`, la rând | ieșire 0 | 242 s | o luptă, 21, apoi 20; aur 130, apoi 318 |
+| `e2e_map.sh` | ieșire 0 | 160 s | personaj, drum, reintrare |
+| partea fără joc din `run_all.sh` | ieșire 0 | 45 s | `test_launcher.py` 11/11, 544 de teste de logică, `ipc` 20, `metrics` 2, `strings`, `compiled` 5/5 |
+| variantă temporară a testului, forțată la patru lupte | ieșire 0 | 678 s | patru lupte câștigate, fiecare aplicată o dată: 21, 20, 19, 19, apoi 16 oameni; aur 130, apoi 811; la fel după repornire |
+
+**`run_all.sh` a rulat pe bucăți**, nu dintr-o singură comandă: partea fără joc (copie a scriptului, fără bucla `e2e`, în prim-plan) în paralel cu o luptă, apoi harta.
+Testele cu jocul nu pot merge în paralel: folosesc aceleași porturi și același client. O rulare întreagă ar ține ~8 minute.
+Eșecul mai vechi al lui `test_launcher.py` nu s-a repetat în prim-plan; cauza presupusă (SIGINT ignorat în fundal) rămâne neverificată.
+
+**Defectul reparat era în test, nu în mod.** Un rănit se vindecase în cele 6 secunde dintre eșantionul trupei și începutul luptei:
+eșantionul arăta 2 răniți din 10, fișierul de intrare al luptei 9 oameni sănătoși. În timpul luptei ora campaniei stă pe loc.
+Testul așteaptă acum, înaintea fiecărei lupte de după prima, până nu mai e niciun rănit (cel mult ~5 minute); comparația a rămas exactă.
+Așteptarea a fost încercată doar separat, cu eșantioane ca în rularea picată: după reparație nicio luptă urmată de alta nu a lăsat răniți.
 
 ## Dovedit în joc, cu un client real
 - **Intrarea în luptă:** tabără, „CHEAT MENU!”, recruți, „Fight looters here”. Serverul de luptă pregătește scena în 3–7 s, iar clientul se mută singur pe el.

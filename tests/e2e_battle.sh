@@ -54,7 +54,9 @@ men; [ "$TOTAL" -gt 10 ] || fail "no recruits: $UNITS"; say "party #$PARTY: $TOT
 click 341 717; sleep .8
 
 for ((id=1; id<=4; id++)); do
-  [ $id = 1 ] || { at 159 749 CHEAT; at 340 594 'denars|renown'; men; }
+  # the wounded heal between a sample and the battle, so wait until nobody is wounded: only then the comparison below is exact
+  [ $id = 1 ] || { at 159 749 CHEAT; at 340 594 'denars|renown'; men
+    for ((i=0; i<20; i++)); do [[ ${UNITS#* } =~ /[1-9] ]] || break; men; done; [ $i -lt 20 ] || fail "still wounded after 5 minutes: $UNITS"; }
   at 341 717 'Teleport|relation'
   units=$UNITS total=$TOTAL gold=$GOLD
   # the campaign deletes the result file after use, so keep a copy of it while it is there
