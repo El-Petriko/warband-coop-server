@@ -8,7 +8,7 @@ Stare la 2026-12-26: scriptul și raportul sunt gata și trec testele fără joc
 | `tests/soak.sh` | joacă sesiunea: doi clienți, drum, lupte, salvări; ia probe din procese; nu intră în `run_all.sh` |
 | `tests/soak_report.py` | citește folderul sesiunii și dă verdictul; merge și separat: `python3 tests/soak_report.py <folder>` |
 | `tests/test_soak_report.py` | 24 de teste pe jurnale scurte (~2 s) |
-| `tests/test_soak.py` | `soak.sh` întreg, cu servere și clienți falși, fără porturi (~100 s) |
+| `tests/test_soak.py` | `soak.sh` întreg, cu servere și clienți falși, fără porturi (~75 s, testele rulează deodată) |
 
 `run_all.sh` ia singur ultimele două, fiindcă rulează orice `tests/test_*.py`.
 
@@ -40,16 +40,13 @@ Luptele anulate (`SAVAS IPTAL`) și liniile cu `ERROR` se afișează; singure, �
 Serverul de campanie scrie `DURAKLAMA: sure=<ms> kayit=<0|1> … toplam=<n>` când o tură a buclei jocului ține cel puțin 150 ms. `kayit=1` înseamnă că în tura aceea a și salvat;
 atunci raportul scade durata salvării (`KAYIT: … sure=`) și judecă doar restul. Pauzele dinaintea primului jucător (încărcarea lumii, până la 1,7 s) nu se numără.
 
-| Ce nu spune linia | Cum se acoperă |
-|---|---|
-| Scrie cel mult o linie la 5 s | `toplam` le numără pe toate. O pauză numărată, dar nescrisă, e pusă pe seama unei salvări din aceleași 5 s, dacă există. Altfel: defect, „pause of unknown length” |
-| Nu scrie pauzele peste 60 s | cu un jucător pe hartă, `TELEMETRI` vine exact la 15 s (340 din 340 de intervale în jurnalele vechi); o tăcere mai lungă e defect |
-| Peste 60 s, cu amândoi în luptă | **nu se vede din jurnal**; în `soak.sh` unul rămâne mereu pe hartă |
+Din această ramură, `coop_server_stall_look` (`module_coop_v47.py`) scrie **fiecare** pauză de cel puțin 1000 ms, oricât de lungă. Înainte scria cel mult o linie la 5 s și
+nimic peste 60 s. Pauzele mai scurte rămân la o linie la 5 s, dar `toplam` le numără pe toate; raportul spune câte au fost doar numărate. Nu se mai deduce nimic.
+Pe jurnale făcute cu un modul mai vechi raportul nu poate ști de pauzele lungi nescrise; de aceea `soak.sh` refuză un modul fără schimbarea asta.
 
-Atribuirea unei pauze ascunse la o salvare e o deducere: salvările vechi au ținut 123–211 ms. Raportul spune câte sunt.
-Reparația curată ar fi în mod, `coop_server_stall_look` din `module_coop_v47.py`: limita de 5 s să nu se aplice pauzelor de cel puțin 1000 ms. Nu am făcut-o, e în afara lucrării.
+Al doilea martor: cu un jucător pe hartă, `TELEMETRI` vine exact la 15 s (340 din 340 de intervale în jurnalele vechi). O tăcere mai lungă, neexplicată de o pauză scrisă, e defect.
 
-**Controlul măsurării:** proba scurtă oprește intenționat serverul 1,5 s (`SIGSTOP`) și cere ca pauza să apară în jurnal. Dacă nu apare, proba pică și cifrele despre pauze nu valorează nimic.
+**Controlul măsurării:** proba scurtă oprește intenționat serverul de două ori câte 1,5 s (`SIGSTOP`), la mai puțin de 5 s una de alta, și cere ca ambele pauze să apară în jurnal. Dacă lipsește una, proba pică și cifrele despre pauze nu valorează nimic.
 
 **Memoria** nu e în jurnale: `soak.sh` citește `VmRSS` și `VmSwap` din `/proc` la 10 s. Raportul dă prima, cea mai mare, ultima valoare, creșterea pe oră și un șir la 15 minute.
 Nu există prag, fiindcă planul nu cere unul.
@@ -85,11 +82,14 @@ Din rădăcina copiei care conține ramura:
 - Prizonier după o luptă pierdută: lumea se abandonează, nu se încearcă eliberarea.
 
 ## Verificat fără joc
+- Schimbarea din mod: 3 teste de logică (`StallTests`), dintre care două picau înainte; modulul se compilează într-un folder temporar.
 - Raportul, pe patru jurnale adevărate de campanie: găsește luptele (4 și 4), salvările (10 și 10) și nu inventează pauze sau rezultate duble.
 - `soak.sh`, cu programe false: sesiune întreagă, luptă pierdută urmată de lume nouă, server de luptă omorât, rezultat dublat, pauză făcută intenționat. Clientul fals
   răspunde „da” la orice întrebare despre ecran, deci textele și locurile de click **nu** sunt dovedite.
 
 ## Nedovedit și rămas
 - Tot ce ține de joc.
-- **Lupta împreună** nu e în sesiune: fiecare luptă are un singur jucător. Când `e2e_battle_two.sh` (L5) trece, pasul de alăturare se poate adăuga în `fight()`; raportul acceptă deja două trupe în aceeași luptă.
+- **`soak.sh` nu se potrivește încă cu modul de acum; nu-l porni până nu e adaptat.** După unirea cu `l5-doi`, „Fight looters here” îl aduce și pe celălalt jucător în luptă
+  (lumea și identitatea de test pornite), iar `fight()` presupune că el rămâne pe hartă. Lupta împreună se adaugă după ce trece `e2e_battle_two.sh`; raportul acceptă deja
+  două trupe în aceeași luptă.
 - Sesiunea folosește `tools/server-test.sh`, nu lansatorul, deci repornirea automată și copiile lansatorului nu sunt puse la încercare aici.
