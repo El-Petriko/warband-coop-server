@@ -138,7 +138,8 @@ El-Petriko nu are deocamdată un prieten cu care să testeze (2026-12-26): se î
    - [ ] închide jocul în mijlocul luptei; `coop stop`, `coop host`: unde revine și ce s-a păstrat
    - [ ] `coop stop`, apoi iar `coop host`: aur, trupă și poziție la fel
    - [ ] o oră de joc normal: ce e urât, neclar sau lipsește; atacuri pe drum; dacă jocul se îngreunează (memoria)
-   - **Următoarea lucrare, L10: harta lumii** (mersul, întâlnirile, trecerea timpului), înaintea oricărui alt test. Tot ce se știe, plus ce e pus deoparte: `docs/l10-harta-lumii.md`.
+   - **L10, harta lumii: în `main`, neîncercat în joc.** Mersul lin (`docs/l10a-mersul.md`), ceasul și întâlnirile (`docs/l10b-timp-intalniri.md`). Pachet `65f777b0`, de instalat cu jocul oprit.
+     Decizie la El-Petriko: umbrele hărții (`bMapSunMoves`). Restul testelor așteaptă harta. Fapte și ce e pus deoparte: `docs/l10-harta-lumii.md`.
 2. **Claude:** citește jurnalele din `~/Games/warband-coop/logs/` și `game/Logs/`, repară ce iese, câte un test pentru fiecare defect; pachet nou, reinstalat cu `./instaleaza` (lumea rămâne).
 3. **Când apare un prieten:** regula ufw (`docs/ghid.md`, pasul 4), pachetul trimis lui, lista „Ce testează El-Petriko la final”.
    Până atunci partea în doi e dovedită doar automat: doi clienți pe același calculator și linia proastă simulată.
