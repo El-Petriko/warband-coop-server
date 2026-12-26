@@ -1281,6 +1281,7 @@ _hunt = [
       (party_slot_ge, ":lord", slot_party_coop_battle, 1),
       (party_set_slot, ":lord", slot_party_coop_hunt_target, 0),
       (party_set_slot, ":lord", slot_party_coop_hunt_back, 1), # afterwards he goes back to his own business
+      (store_add, ":mark", ":lord", 1), (party_set_slot, ":pp", slot_party_coop_caught, ":mark"),
       (assign, reg1, ":lord"), (assign, reg2, ":pp"),
       (str_store_string, s60, "@[COOP] LORD_SALDIRDI: lord=#{reg1} oyuncu=#{reg2}"),
       (call_script, "script_coop_server_log"),
