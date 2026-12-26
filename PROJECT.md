@@ -121,14 +121,16 @@ cheia o introduce doar El-Petriko. Orice descărcare nouă se cere separat.
 ## Status
 2026-12-26. **În pauză**, la cererea lui El-Petriko: lucrul continuă din `~/claude-workspace`, nu din `~/Games`.
 - **În `main`, dovedite în joc:** L1 hartă, L2 luptă, L3 doi clienți pe același cont, L6 salvare și revenire după cădere (cu un jucător). L4, lansatorul, a rulat cu jocul în proba L6.
-- **L5, lupta în doi** (ramura `l5-doi`): lupta merge în joc, iar clientul oprit în luptă a revenit în ea (11:16). `e2e_battle_two.sh` nu a trecut încă întreg.
-  Starea exactă: `docs/l5-doi.md` din ramură.
+- **L5, lupta în doi** (ramura `l5-doi`): dovedită în joc, inclusiv jucătorul oprit forțat în luptă care revine în ea. `e2e_battle_two.sh` a trecut întreg
+  o dată (11:18–11:29); lipsește a doua trecere la rând. Pasul exact: `docs/l5-doi.md` din ramură.
 - **L7, pachet, ghid, rețea slabă** (ramura `l7-distanta`): gata fără joc. **L8, sesiunea lungă** (ramura `l8-durata`): gata fără joc.
 - Copiile git ale lucrărilor: `~/Projects/warband-coop-wt/<l3|l5|l6|l7|l8>`. Jocul de probă: `~/Games/warband-omerf-test`.
+- Istoricul git a fost corectat pe 2026-12-26 (fără `Co-Authored-By`, titluri sub 72 de caractere). Copia dinainte: `~/Projects/warband-coop-wt/istoric-inainte-2026-12-26.bundle`.
+  Codurile de commit din conversațiile mai vechi nu mai sunt valabile.
 - Cheia serială e în `pfx1`, scrisă de El-Petriko; nu se citește și nu se copiază.
 
 ## Pași rămași
-1. **L5:** `e2e_battle_two.sh` de două ori la rând, apoi `e2e_battle.sh`; unirea în `main`.
+1. **L5:** `e2e_battle_two.sh` de două ori la rând, apoi `e2e_battle.sh`; unirea în `main`. L8 are nevoie apoi de codul final din `main`.
 2. **L7 în joc:** se unește codul final, se reface pachetul, `tools/build-mod.sh`, apoi `COOP_E2E_REMOTE=1 bash tests/e2e_remote.sh` (`docs/l7-distanta.md`).
 3. **`e2e_save.sh` cu doi jucători.**
 4. **L8 în joc:** proba scurtă, apoi peste 2 ore (`docs/l8-durata.md`).
