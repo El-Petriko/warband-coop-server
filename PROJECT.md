@@ -25,6 +25,8 @@ Aprobat de El-Petriko pe 2026-12-25, ca test pentru TODO #73 din workspace.
 
 - **Acord 2026-12-26 (El-Petriko, la telefon câteva ore):** orice comandă și orice descărcare utilă proiectului, fără să mai fie întrebat, și mai multe lucrări în paralel.
   Nu poate da `sudo`. Rămân oprite: publicarea și push-ul, cheia serială, configurația Steam, ștergerile din afara copiilor de probă.
+- **Acord 2026-12-26, al doilea:** „Fa tot ce e necesar sa ajungem la produsul final. Nu prea vreau sa te tot opresti sa mi ceri pareri”. Include unirea locală a ramurilor în `main` după probele în joc și oricâte sesiuni. Nu include publicarea.
+- Proba în joc e una singură o dată, în ordinea: L3, L6, L5, L7, L8. Principala anunță fiecare copil când îi vine rândul.
 - Din 2026-12-26 sesiunea principală e cea din `~/Games`. Lucrările paralele stau în copii git separate (`~/Projects/warband-coop-wt/<lucrare>`); principala le unește local.
 
 ### Registrul copiilor (pentru evaluarea modului)
@@ -41,7 +43,9 @@ Aprobat de El-Petriko pe 2026-12-25, ca test pentru TODO #73 din workspace.
 | 2026-12-26 | coop-l3-identitate | L3, partea fără joc (ramura `l3-identitate`) | gata, neunit; context la final 278k | 0 |
 | 2026-12-26 | coop-l6-salvare | L6, partea fără joc, și testul lansatorului (ramura `l6-salvare`) | gata, neunit; 21 de teste, rulate și de principală; context la final 209k | 0 |
 | 2026-12-26 | coop-l3-identitate (același copil) | proba în joc pentru L3 | în lucru | |
-| 2026-12-26 | coop-l7-distanta | L7, partea fără joc (ramura `l7-distanta`, pornită din `l6-salvare`) | nepornit: aplicația cere un mesaj nou de la El-Petriko | |
+| 2026-12-26 | coop-l7-distanta | L7, partea fără joc (ramura `l7-distanta`, pornită din `l6-salvare`) | în lucru | |
+| 2026-12-26 | coop-l5-doi | L5: întâi fără joc, apoi proba (ramura `l5-doi`, pornită din L3 + L6 unite) | în lucru | |
+| 2026-12-26 | coop-l8-durata | L8: `tests/soak.sh`, întâi fără joc (ramura `l8-durata`, pornită din `l5-doi`) | în lucru | |
 | 2026-12-25 | coop-l4-lansator (`local_f5d128d7-5c06-4fb6-a1fb-019d8fdcc514`) | L4, lansatorul Python | gata pe teste false, 11/11; neîncercat cu jocul: `docs/l4-lansator.md` | 0 |
 
 La evaluare se compară, din transcrieri: contextul și costul sesiunii principale, costul copiilor, de câte ori a trebuit El-Petriko să deschidă un copil.
