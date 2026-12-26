@@ -99,12 +99,12 @@ PY
 done
 [ $id -le 4 ] || fail "four battles without a loss: the change of the party is not proven"
 
-units=$UNITS gold=$GOLD party=$PARTY
+units=$UNITS gold=$((GOLD+$(paid "$L" $PARTY "$(grep "TEST TRUPA: .* id=#0 " "$L" | tail -1)"))) party=$PARTY
 $S save || fail "not saved"
 $C stop; $S stop; $S start --load-game --test-world && $S battles || fail "servers did not start from the save"
 $C start || fail "client did not start again"
 has 40 'KATILDI: .*yeni=0' || fail "player did not come back as known"
-men; [ "$PARTY" = "$party" ] && grep -qE -- "-> #[0-9]+ $NAME .*parti=#$party " "$L" || fail "other character or party: #$party, then #$PARTY"
+men; parse "$(unpaid "$L" | grep "TEST TRUPA: .* id=#0 " | tail -1)"; [ "$PARTY" = "$party" ] && grep -qE -- "-> #[0-9]+ $NAME .*parti=#$party " "$L" || fail "other character or party: #$party, then #$PARTY"
 [ "$(sizes "$UNITS")" = "$(sizes "$units")" ] && [ "$GOLD" = "$gold" ] || fail "other state after restart: $units gold $gold, then $UNITS gold $GOLD"
 grep -q 'KARAKTER: ' "$L" && fail "character created again"
 say "after restart: $NAME, party #$PARTY, $TOTAL men, gold $GOLD, as before"

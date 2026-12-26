@@ -58,7 +58,7 @@ troops() { at $1 159 749 CHEAT; at $1 340 594 'denars|renown'; at $1 193 685 'Up
   # the way out of the test menu is below the visible part of the list; a client that enters again starts on the map
   c $1 stop; has 40 "AYRILDI: .*parti=#${PARTY[$1]}," || fail "server did not see client $1 leave"   # until then it refuses the same account
   c $1 start && has 40 'KATILDI: .*yeni=0' $1 && has 10 'HELLO OK' $((2*$1)) || fail "client $1 did not enter again"; }
-last() { grep -E "TEST TRUPA: parti=#${PARTY[$1]} id=#$2 " "$L" | tail -1 | tr -d '\r'; }
+last() { unpaid "$L" | grep -E "TEST TRUPA: parti=#${PARTY[$1]} id=#$2 " | tail -1 | tr -d '\r'; }
 num() { [[ $2 =~ $1=(-?[0-9]+) ]] && echo ${BASH_REMATCH[1]}; }
 # sample : waits for the next 15 s report of both parties, LINE[1] and LINE[2]
 sample() { local n m=(0 0 0); for n in 1 2; do m[$n]=$(count "TEST TRUPA: parti=#${PARTY[$n]} id=#0 "); done
