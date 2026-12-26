@@ -3,7 +3,9 @@ Runs in the box of run_all.sh, which puts test_coop_phase_ab.py (the campaign in
 import unittest
 
 from module_coop_constants import *
-from test_coop_phase_ab import ID_parties, ID_troops, SCRIPTS, WarHost, header_parties, op
+from header_triggers import key_left_control, key_right_control, key_space, key_u
+from module_triggers import triggers
+from test_coop_phase_ab import ID_parties, ID_troops, SCRIPTS, WarHost, header_parties, op, parse_block
 
 HOLD, TRAVEL = header_parties.ai_bhvr_hold, header_parties.ai_bhvr_travel_to_point
 TOWN = ID_parties.p_town_1
@@ -195,6 +197,57 @@ class ServerTests(unittest.TestCase):
         self.assertGreaterEqual(min(b - a for a, b in zip(times, times[1:])), 250)
         polls = [who for who, event, _ in world.sent if event == coop_ev_s2c_center_poll]
         self.assertIn(2, polls)
+
+
+class ClientTests(unittest.TestCase):
+    def client(self, **values):
+        client = WarHost({})
+        client.is_server, client.presentation, client.keys, client.free = False, None, {key_space}, True
+        client.values["$g_coop_boot_guard_done"] = 1
+        client.values.update(("$" + name, value) for name, value in values.items())
+        def early(code, args, get, put):
+            if code in (op.key_clicked, op.key_is_down): return args[0] in client.keys
+            if code == op.map_free: return client.free
+        client.early_op = early
+        return client
+
+    def frame(self, client):
+        """What the frame of the map sends: the condition of the trigger first, as in the engine."""
+        trigger, = [t for t in triggers if (op.call_script, "script_coop_client_rest_frame") in t[4]]
+        del client.sent[:]
+        if client.execute(parse_block(trigger[3])[0], {}, []): client.execute(parse_block(trigger[4])[0], {}, [])
+        return [[value for value, _ in packet][1:] for event, packet in client.sent if event == coop_ev_c2s_camp_action]
+
+    def test_space_on_the_map_asks(self):
+        client = self.client()
+        self.assertEqual([[10, 0]], self.frame(client))
+        client.keys = set()
+        self.assertEqual([], self.frame(client))
+        client.keys = {key_left_control, key_u} # the recovery is as before
+        self.assertEqual([[6, 999]], self.frame(client))
+
+    def test_space_elsewhere_or_with_control_does_not_ask(self):
+        for busy in ({"g_coop_boot_guard_done": 0}, {"g_coop_nm_active": 1}, {"nr_window": 1}, {"g_coop_in_center": 1}):
+            client = self.client(**busy)
+            client.stubs["coop_client_map_boot_tick"] = lambda: None
+            self.assertEqual([], self.frame(client), busy)
+        for window in ("dialog", "loading", "battle_join", "chat"):
+            client = self.client()
+            client.presentation = "prsnt_coop_" + window
+            self.assertEqual([], self.frame(client), window)
+        client = self.client()
+        client.free = False
+        self.assertEqual([], self.frame(client))
+        for control in (key_left_control, key_right_control): # L11f
+            client = self.client()
+            client.keys = {key_space, control}
+            self.assertEqual([], self.frame(client))
+
+    def test_space_that_ends_a_rest_is_not_a_pause_too(self):
+        client, picks = self.client(g_coop_resting=1), []
+        client.stubs["coop_client_nm_send"] = picks.append
+        self.assertEqual([], self.frame(client))
+        self.assertEqual(([coop_menu_pick_wake], 0), (picks, client.values["$g_coop_resting"]))
 
 
 if __name__ == "__main__":

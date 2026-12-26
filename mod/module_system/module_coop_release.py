@@ -257,6 +257,25 @@ _moves = [
 
   # Every frame on the map of the client. Native: a click, Esc or space ends the rest.
   ("coop_client_rest_frame", [
+    # L11b: Space on the open map asks the server for a pause, or takes the request back. Before the rest, so that one key does not do both.
+    (try_begin),
+      (multiplayer_is_campaign),
+      (neg|multiplayer_is_server),
+      (key_clicked, key_space),
+      (neg|key_is_down, key_left_control), (neg|key_is_down, key_right_control),
+      (map_free),
+      (eq, "$g_coop_resting", 0),
+      (eq, "$g_coop_boot_guard_done", 1),
+      (eq, "$g_coop_nm_active", 0), (eq, "$nr_window", 0), (eq, "$g_coop_in_center", 0),
+      (neg|is_presentation_active, "prsnt_coop_dialog"),
+      (neg|is_presentation_active, "prsnt_coop_loading"),
+      (neg|is_presentation_active, "prsnt_coop_battle_join"),
+      (neg|is_presentation_active, "prsnt_coop_chat"),
+      (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+      (multiplayer_message_put_int, coop_msg_reg, 10, coop_bits_order),
+      (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_troop),
+      (multiplayer_send_composite_message_to_server, coop_ev_c2s_camp_action, coop_msg_reg),
+    (try_end),
     (try_begin),
       (multiplayer_is_campaign),
       (neg|multiplayer_is_server),
