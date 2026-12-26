@@ -13607,6 +13607,20 @@ class IdentityTests(unittest.TestCase):
         writers = [name for name, ops in SCRIPTS.items() for o in ops if isinstance(o, tuple) and o[:2] == first[:2]]
         self.assertEqual(6, len(writers), writers)
 
+    def test_nobody_is_renamed_while_the_profile_name_decides(self):
+        for settings, renamed in (({}, ["set", "add"]), ({"@test_identity": "1"}, [])):
+            game, calls = IdentityWorld(settings), []
+            game.switch(); game.join(2, 500, "127.0.0.1", "Ana")
+            game.parties[self.party, slot_party_coop_char_created], game.parties[self.party, slot_party_coop_player] = 1, 3
+            base = game.early_op
+            def early(code, args, get, put):
+                if code in (op.player_set_username, op.add_anonymous_player):
+                    calls.append("set" if code == op.player_set_username else "add"); return True
+                return True if code == op.str_store_troop_name else base(code, args, get, put)
+            game.early_op = early
+            game.run("coop_player_named", self.party)
+            self.assertEqual(sorted(renamed), sorted(calls), settings)
+
     def test_battle_server_knows_the_same_identity(self):
         game = IdentityWorld({"@test_identity": "1"}, campaign=False); game.switch()
         game.players, game.ips = {2: (500, -1, -1), 3: (500, -1, -1)}, {2: "127.0.0.1", 3: "127.0.0.1"}

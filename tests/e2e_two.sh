@@ -30,9 +30,9 @@ create() { local i banner= w; for w in 'Male veteran' 'veteran apprentice' 'appr
   for ((i=0; i<25; i++)); do if [ -n "$(c $1 where 'awarded|honour|carry')" ]; then banner=1; c $1 click 300 300 >/dev/null
     elif [ -n "$banner" ] && [ -n "$(c $1 where 'March|Not|Inventor|Charact|Repor')" ]; then return; fi; sleep .3; done
   fail "client $1: banner screen not seen or not closed (seen=${banner:-0})"; }
-# sample : waits for the next 15 s report of both players; sets PARTY, X and Y, each by client number
-sample() { local n re name; for n in 1 2; do name=NAME$n; re="-> #[0-9]+ ${!name} \[ip=127\.0\.0\.1\].*parti=#([0-9]+) konum=\((-?[0-9]+),(-?[0-9]+)\)"
-    [ $n = 1 ] && { has 25 "$re" $(($(grep -cE -- "$re" "$L")+1)) || fail "no report of $NAME1"; sleep .5; }
+# sample : waits for the next 15 s report of both players, who go by their profile names while the test identity is on; sets PARTY, X and Y, each by client number
+sample() { local n re name; for n in 1 2; do name=PROFILE$n; re="-> #[0-9]+ ${!name} \[ip=127\.0\.0\.1\].*parti=#([0-9]+) konum=\((-?[0-9]+),(-?[0-9]+)\)"
+    [ $n = 1 ] && { has 25 "$re" $(($(grep -cE -- "$re" "$L")+1)) || fail "no report of $PROFILE1"; sleep .5; }
     [[ $(grep -E -- "$re" "$L" | tail -1) =~ $re ]] || fail "no report of ${!name}"
     PARTY[$n]=${BASH_REMATCH[1]} X[$n]=${BASH_REMATCH[2]} Y[$n]=${BASH_REMATCH[3]}; done; }
 far() { local dx=$((X[$1] - ($2))) dy=$((Y[$1] - ($3))); [ $((dx*dx+dy*dy)) -ge 4 ]; }
@@ -40,6 +40,7 @@ far() { local dx=$((X[$1] - ($2))) dy=$((Y[$1] - ($3))); [ $((dx*dx+dy*dy)) -ge 
 $S start --two || exit 1
 grep -q 'TEST IDENTITY IS ON' "$L" || fail "test identity is not on: is the module built from this branch?"
 c 1 start || fail "client 1 did not start"
+PROFILE1=$(strings -n 2 "$P/client-profiles/1.dat" | head -1) PROFILE2=CoopTest2; [[ $PROFILE1 =~ ^[A-Za-z0-9]+$ ]] || fail "profile of client 1 not clear: $PROFILE1"
 has 40 'KATILDI: .*yeni=1' && has 10 'HELLO OK' || fail "client 1 did not enter as new"
 create 1 $NAME1; say "$NAME1 created"
 c 2 start || fail "client 2 did not start"

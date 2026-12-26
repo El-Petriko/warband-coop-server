@@ -160,6 +160,7 @@ coop_v46_scripts = [
   ("coop_player_named", [
     (store_script_param_1, ":party"),
     (try_begin),
+      (eq, "$g_coop_test_identity", 0), # there the profile name tells two clients of one account apart, and the engine keeps one name per account
       (party_slot_eq, ":party", slot_party_coop_char_created, 1),
       (party_get_slot, ":uid", ":party", slot_party_coop_owner_uid), (gt, ":uid", 0),
       (store_sub, ":troop", ":party", "p_coop_player_00"), (val_add, ":troop", "trp_coop_player_00"),
