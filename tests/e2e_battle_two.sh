@@ -7,7 +7,7 @@
 # The clients are those of the test folder, with their own prefix (pfx1); the serial key is never read or copied.
 # Needs Steam running and UDP 7240-7247 free. Stops only what it started. About 10 minutes, the first run about 13.
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
-. tools/box.sh
+. tools/box.sh; . tools/spoils.sh
 R=$RANDOM; NAME=(x Ana$R Dan$R); t0=$SECONDS checking=   # checking: from the start of a battle until it is counted an attack on the map is no excuse
 W=${COOP_TWO_TEST_DIR:-$HOME/Games/warband-coop-e2e-two}; WORK=$W/work; H=$W/home; COPY=$W/repo; OUT=$W/host.out; FILES=$W/files
 L=$WORK/game/Logs/coop_campaign_server.log; IPC=$WORK/game/WSE/CoopCampaign
@@ -115,9 +115,9 @@ battle() { local id=$1 n j y joined slot B sonu want first=(x) result=(x) out=(x
   # the loot: each takes his own, then leaves the screen
   for n in 1 2; do if [ $n = 2 ] && [ $want = 1 ]; then go 2 '^Continue' "$MAP"; continue; fi
     go $n nothing '^contribution|^Experience|^Renown'
-    y=643; if [ "${things[$n]}" -gt 0 ]; then    # messages lie over the menu for some seconds
+    y=; if [ "${things[$n]}" -gt 0 ]; then    # messages lie over the menu for some seconds
       for ((j=0; j<20; j++)); do i=$(c $n where '^(back-?pack|available|slots)' | tail -1 | cut -d' ' -f1,2); [ -n "$i" ] && break; sleep .5; done; [ -n "$i" ] || fail "client $n: no loot to claim"; click $n $i; sleep 2; y=$((${i#* }+45)); fi
-    at $n 345 $y "$MAP"; done   # OCR does not read "Return to the map." well
+    leave $n $y || fail "client $n: no map after the spoils"; done
   first=(x "${LINE[1]}" "${LINE[2]}"); sample
   for n in 1 2; do i=$(($(num esya "${LINE[$n]}") - $(num esya "${first[$n]}")))
     if [ "${things[$n]}" -gt 0 ]; then [ $i -gt 0 ] && [ $i -le ${things[$n]} ] || fail "${NAME[$n]} got $i of ${things[$n]} things"; else [ $i -le 0 ] || fail "${NAME[$n]} got $i things from nowhere"; fi
