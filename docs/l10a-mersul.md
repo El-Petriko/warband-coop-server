@@ -1,57 +1,87 @@
 # L10a: netezirea mersului pe hartă
 
-Stare 2026-12-26: **pasul 1 (verificarea pe octeți) e gata. Codul de netezire nu e scris**, deci nici cifre, nici test, nici petic în `files.go`.
-Sesiunea s-a oprit la limita de context. Jocul nu a fost pornit și nimic instalat nu a fost schimbat, deci nu e nimic de dat înapoi.
+Stare 2026-12-26: **codul e scris, probat izolat pe procesor și pus în `files.go`. Nu a fost încercat în joc.**
+Ramura `l10-mers`, neunită în `main` și neinstalată.
 
-Adresele au baza `0x140000000`. În `.text`, offsetul în fișier = adresa − `0xc00`. Totul e citit din executabilul produs de lansator din arhiva WSE2, plus simbolurile din `.pdb`.
-Unelte, în folderul comun de note: `l10a-build.py` (scoate cele două executabile și `.pdb`-ul într-un folder temporar), `l10a-who.py` (adresă → funcție).
+## Ce s-a schimbat
 
-## Confirmat pe octeți
+Clientul desena iconița exact pe poziția primită, iar pozițiile vin de cel mult 30 de ori pe secundă. Acum, la fiecare cadru, iconița parcurge
+o parte din drumul rămas până la poziția primită: `desenat + (primit - desenat) * timp cadru / T`. Se schimbă doar desenul, nu poziția partidei.
 
-- **Locul:** la `1c3ccf` (fișier `0x1c30cf`) stă `0f1097a8000000`, `movups xmm2, [rdi+0xa8]`, la fel în original și în `coop5`.
-- **`rdi`** e partida. **`rax`** e obiectul desenat, citit chiar înainte din `[rdi+0x52b0]`; `[rax+0x90]` e poziția lui (x, y, z, w), rescrisă abia la `1c3cfb`.
-- **`xmm13`** e parametrul `frameTime` al lui `mbParty::frameMove`. În starea 4 saltul de la `1c33cf` ajunge la `1c3c86`, peste codul care îl refolosește, deci e intact.
-- **De păstrat:** `rax`, `rdi`, `rsi`, `r12`, `r13`, `r15`, `rsp`, `rbp` și `xmm6`–`xmm15` (`xmm7` e 0). **Libere:** `rcx`, `rdx`, `r8`–`r11`, `xmm0`, `xmm1`, `xmm3`–`xmm5`
-  și flagurile: `xmm0`/`xmm1` se rescriu imediat, flagurile la `1c3d08`, restul sunt volatile după apelul de la `1c3cc3`. `xmm2` e rezultatul.
-- **Starea rețelei** e la `0x140680c08`.
-- **Spațiul:** 190 de octeți, toți zero, la fișier `0x514d42` = adresa `0x140515942`. `VirtualSize` al `.text` e la fișier `0x250`: `05495100` în original, `42495100` acum.
-  Pentru tot spațiul: intrarea `{0x250, "05", "42"}` devine `{0x250, "0549", "004a"}` (mărimea `0x514a00`, cât are secțiunea și în fișier).
+- **T = 0,1 s** și **pragul = 2 unități de hartă**: peste prag, saltul e socotit teleportare și se desenează direct. Ambele stau în `tools/map_smoothing.py`.
+- Netezirea lucrează doar în starea de rețea 4 (client legat la un server). Un timp de cadru peste T sau nevalid duce la poziția primită.
+- În `patches`: salt la `1c3ccf` (fișier `0x1c30cf`), 136 de octeți la `0x140515942` (fișier `0x514d42`, loc de 190) și mărimea secțiunii `.text`
+  de la `0x250`, crescută la `0x514a00` ca să cuprindă codul. `patchedSHA` nou: `132b4b01…a4c50245`.
 
-## Corecturi la `l9a-harta.md`
+Ca să schimbi T sau pragul: modifici numărul în `tools/map_smoothing.py`, rulezi scriptul, pui cele două linii și suma nouă în `files.go`, rulezi testul.
 
-- **0,25 nu e o constantă.** E variabila de la `0x140630920`: 0,25 în fișier, dar `rglConfig::load` o poate înlocui dintr-o cheie din secțiunea `Campaign`.
-  Mai sigur decât `k = 4 * xmm13 / T` este `k = xmm13 / (T * [0x140630920])`, cu 0 tratat separat.
-- În starea 4 timpul cadrului nu e oprit și nu e accelerat: `mbGame::frameMove` ocolește ramurile de pauză (`dc93f`–`dc970`). Netezirea nu îngheață când jucătorul stă.
-- `l9a-dis.py` nu mai e în folderul de note.
+## Cifrele (simulare, nu joc)
 
-## Cine mai scrie sau citește poziția desenată
+Octeții adevărați, cu mesaje la 33 sau 50 ms, amestecate, și un mers drept. „Pasul cel mai mare” e față de un mers perfect uniform (1,00).
+Întârzierea e față de poziția primită. Alunecarea e timpul până când iconița ajunge la 0,02 unități de locul opririi.
+Tabelul întreg: `python3 tests/test_map_smoothing.py --table`.
 
-- **Prima apariție:** `mbGame::spawnPartyFromNetwork` pune direct poziția brută în obiect (`eaf8e`–`eafba`), deci o partidă nouă nu alunecă.
-- **`party_set_position`** la fel (`1c4be7`–`1c4c1b`): și aici desenul sare direct, orice prag am alege.
-- **Partidă ascunsă:** poziția desenată nu se mai actualizează (`1c3052`). La reapariție, sub prag, iconița ar aluneca scurt din locul vechi.
-- **Particulele de la mers** citesc poziția desenată (`1c40fe`–`1c412a`), deci urmează iconița. Cele legate de grup sunt adăugate la același obiect (`1c87a1`); că îl urmează e o deducție.
-- **Copia de la `[rdi+0x52f8]`** folosește poziția brută doar ca să decidă, după distanța până la cameră, dacă se animă (`1c41b9`–`1c420f`).
-- **Camera** urmărește poziția brută, dar ca un arc cu viteză proprie (`11f3b2`–`11f60e`). Pe ecran contează iconița față de cameră, deci simularea ar trebui să le includă pe amândouă.
-- **Neverificat:** numele de deasupra grupurilor (`mbParty::update`, `1c457d`, `1c45ee`, `1c4889`). Dacă urmează poziția brută, numele ar tremura față de iconiță.
-  Neverificate și umbrele, dacă timpul cadrului e limitat înainte de `frameMove`, și ce valoare are la revenirea din scenă.
+| T | Cadre/s | Viteză | Cadre fără mișcare | Pasul cel mai mare | Întârziere | Alunecare |
+|---|---|---|---|---|---|---|
+| fără reparație | 60 | 1,5 | 61% | 3,00 | 0 ms | 0 ms |
+| fără reparație | 90 | 1,5 | 74% | 4,50 | 0 ms | 0 ms |
+| 0,05 s | 90 | 1,5 | 0% | 1,66 | 39 ms | 46 ms |
+| 0,08 s | 90 | 1,5 | 0% | 1,42 | 69 ms | 115 ms |
+| **0,1 s** | 60 | 1,5 | 0% | 1,36 | 83 ms | 167 ms |
+| **0,1 s** | 90 | 1,5 | 0% | 1,35 | 89 ms | 170 ms |
+| **0,1 s** | 90 | 3,8 | 0% | 1,35 | 89 ms | 259 ms |
+| 0,15 s | 90 | 1,5 | 0% | 1,26 | 139 ms | 328 ms |
 
-## Propunere, neprobată
+**De ce 0,1 s:** peste el, pasul scade puțin, dar întârzierea și alunecarea cresc repede. La viteza 1,5 iconița rămâne în urmă cu ~0,13 unități.
 
-Salt de 5 octeți plus 2 `nop` la `1c3ccf`, apoi, la `0x140515942`:
+**De ce 2 unități:** viteza pe hartă, în unități pe secundă, este viteza calculată de `mbParty::calculateSpeed` × 0,25. Din constantele ei, cu abilitățile
+la 10, maximul e ~14 (3,5 unități pe secundă); am folosit 3,8 ca rezervă. Un grup obișnuit, estimat din aceeași formulă, are 1–2 unități pe secundă.
+Distanța cea mai mare dintre desenat și primit, la 3,8 și 90 de cadre pe secundă:
 
-1. `xmm2 = [rdi+0xa8]` (poziția primită); dacă starea nu e 4, înapoi la `1c3cd6`.
-2. `d = primit - [rax+0x90]`; dacă `|d|²` nu e sub prag (comparație care respinge și NaN), înapoi cu poziția primită.
-3. `k = xmm13 / (T * [0x140630920])`; dacă `k` nu e sub 1 (inclusiv NaN), înapoi cu poziția primită. Dacă `k` e negativ, devine 0.
-4. `xmm2 = desenat + d * k`, înapoi la `1c3cd6`.
+| Pauza dintre mesaje | 33 ms | 50 ms | 100 ms | 200 ms | 300 ms | 500 ms |
+|---|---|---|---|---|---|---|
+| Distanța | 0,43 | 0,47 | 0,58 | 0,86 | 1,19 | 1,91 |
 
-T și pragul stau ca două numere de 4 octeți la capătul codului. Punctele de plecare T = 0,08 s și pragul sunt de ales din simulare, față de viteza reală a grupurilor (necitită încă).
+Pragul ține deci și la o pauză de o jumătate de secundă, la viteza maximă. O teleportare sub 2 unități se vede ca o alunecare scurtă.
 
-## Rămas
+## Verificat
 
-- [ ] Codul. `gcc` și `as` există; `unicorn`, `capstone` și `keystone` nu.
-- [ ] Proba izolată. Idee neîncercată: octeții se rulează direct pe procesor dintr-un program mic, cu memoria pusă la adresele adevărate.
-  Cazuri: stare diferită de 4, teleportare, timp 0, negativ, foarte mare și NaN, registrele păstrate, mers la 33–50 ms cu 60–90 de cadre pe secundă, oprire.
-- [ ] Alegerea lui T din cifre: pasul pe cadru înainte și după, întârzierea, alunecarea după oprire.
-- [ ] `patches` și `patchedSHA` din `files.go`; lansatorul verificat pe o copie; `tests/test_map_smoothing.py`; `tests/run_all.sh --no-e2e`.
-- [ ] Verificat din cod numele grupurilor și umbrele.
-- [ ] În joc, cerut de sesiunea principală: mers lung drept cu camera aproape, oprire, intrare și ieșire dintr-un oraș, un grup care iese din ceață.
+- **Pe procesor, cu octeții din `files.go` la adresele lor** (`tests/test_map_smoothing.py`): stare diferită de 4, teleportare pe fiecare axă, poziție desenată
+  nevalidă, timp 0, negativ, foarte mare, infinit și NaN, mers la 60, 75 și 90 de cadre pe secundă, oprire. Registrele generale, `rsp` și `xmm6`–`xmm15` ies neschimbate.
+  Fără petic testul pică. Tot el verifică dacă octeții din `files.go` sunt cei produși de unealtă.
+- **Suma:** funcția `patched` din `launcher/coop`, rulată pe executabilul din arhiva WSE2, într-un folder temporar, produce suma din `patchedSHA`.
+- `tests/run_all.sh --no-e2e` iese cu 0.
+- **Numele de deasupra grupurilor urmează iconița** (citit din cod): `mbGame::createMapLegendMesh` adaugă textul cu `rglEntity::addMesh` în același obiect
+  desenat, cel de la `[partidă+0x52b0]` (`1400deab9`, `1400dec16`–`1400dec1e`, `1400d7e4f`). `mbParty::update` doar rescrie textul.
+- **Particulele de la mers** citesc poziția desenată (`1c40fe`–`1c412a`).
+
+## Neverificat
+
+- Tot ce ține de joc: că pornește, că harta se deschide, cum arată mersul.
+- Mesajele la 33–50 ms sunt o deducție din cod; rata reală nu e măsurată.
+- Camera urmărește poziția primită, cu un arc propriu (`11f3b2`–`11f60e`), și nu e în simulare. Cifrele sunt pentru iconița pe hartă, nu pentru
+  iconița față de cameră.
+- Umbrele și ce valoare are timpul cadrului la revenirea din scenă. Dacă e peste 0,1 s, iconița sare direct la locul ei.
+- O partidă ascunsă nu își actualizează poziția desenată (`1c3052`). Când reapare la sub 2 unități, alunecă scurt din locul vechi.
+
+## Fapte despre loc
+
+- `rdi` e partida, `rax` obiectul desenat, `[rax+0x90]` poziția desenată la cadrul trecut, `xmm13` timpul cadrului înmulțit cu variabila de la `0x140630920`.
+- Variabila aceea e 0,25 în fișier, dar `rglConfig::load` o poate înlocui din secțiunea `Campaign`. De aceea codul împarte la ea, nu la un 0,25 fix.
+- O partidă nouă (`mbGame::spawnPartyFromNetwork`) și `party_set_position` pun direct poziția în obiect, deci nu alunecă.
+- Adresele au baza `0x140000000`; în `.text`, offsetul în fișier = adresa − `0xc00`.
+
+## Cum se dă înapoi
+
+`git revert` pe commitul `feat: Added smoothing of the party icons on the campaign map`, apoi reinstalare: lansatorul reface clientul din executabilul original,
+pe care nu îl modifică.
+
+## De încercat în joc (o cere sesiunea principală)
+
+- [ ] Jocul pornește și harta se deschide, după reinstalare.
+- [ ] Mers lung, drept, cu camera aproape: iconița merge continuu și nu tremură față de cameră.
+- [ ] Oprire: alunecarea de ~0,2 s nu deranjează.
+- [ ] Intrare și ieșire dintr-un oraș, apoi revenirea dintr-o luptă: iconița apare la locul ei.
+- [ ] Un grup care iese din ceață și numele de deasupra grupurilor.
+
+Dacă iconița pare în urmă, T scade la 0,08. Dacă se văd încă pași, crește la 0,12.
