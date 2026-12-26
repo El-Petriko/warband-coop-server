@@ -18,6 +18,7 @@ from module_constants import *
 from module_game_menus import coop_native_begin_adventuring
 from module_coop_party import coop_garrison_sync
 from module_coop_v46 import own_words
+from module_coop_identity import coop_server_address, coop_test_identity_init
 
 # Native "Maceraya basla" (mnu_choose_skill) etkileri, sunucuda oyuncunun coop askerine AYNEN uygulanir.
 # trp_player -> :troop, karakter globalleri -> yerel degiskenler. Menu/ekran islemleri ve oyuncuya ozel
@@ -166,7 +167,7 @@ coop_scripts = [
       (assign, "$g_coop_dlg_ctx_owner", 0),
       (assign, "$cheat_mode", 0),
       (call_script, "script_coop_test_world_init", 1),
-    ] + _coop_expected_save_slot() + [
+    ] + coop_test_identity_init + _coop_expected_save_slot() + [
       (assign, "$g_coop_enc_log_last_ms", 0),
       (assign, "$g_coop_enc_log_suppressed", 0),
       (assign, "$g_coop_enc_total", 0),
@@ -259,6 +260,7 @@ coop_scripts = [
       (multiplayer_is_campaign),
       (assign, "$cheat_mode", 0), # older saves may have persisted the private-build cheat setting
       (call_script, "script_coop_test_world_init", 0),
+    ] + coop_test_identity_init + [
       (assign, "$g_coop_ctx_lock_owner", 0),
       (assign, "$g_coop_dlg_ctx_owner", 0),
       # Kayit tick icinden alinabildigi icin acik iz bayraklari kayda girer.
@@ -1450,7 +1452,8 @@ coop_scripts = [
         (assign, "$g_coop_cur_battle_mode", ":bmode"),
         (assign, reg1, ":bport"),
         (assign, reg2, ":bid"),
-        (str_store_string, s61, "@127.0.0.1:{reg1}"),
+      ] + coop_server_address(s62) + [
+        (str_store_string, s61, "@{s62}:{reg1}"),
         (try_begin),
           (eq, ":bmode", 1),
           (display_message, "@Going inside...", 0xFF88CCFF),
@@ -6115,11 +6118,13 @@ coop_scripts = [
           (assign, "$g_coop_load_close", 0),
           (start_presentation, "prsnt_coop_loading"),
         (try_end),
+      ] + coop_server_address(s62) + [
+        (str_store_string, s61, "@{s62}:7240"),
         (str_clear, s62),
         # WSE2 mbTacticalWindow::frameMove+0x3035 g_hasPendingConnect'i yalnizca finish_mission sonrasi isler!
         (assign, "$g_coop_link_map_state", 0),
         (call_script, "script_coop_link_client_log", 115, ":winner"),
-        (multiplayer_connect_to_server, "@127.0.0.1:7240", s62, 1),
+        (multiplayer_connect_to_server, s61, s62, 1),
         (finish_mission, 0),
       (else_try),
         (eq, ":event_no", coop_ev_btl_s2c_npc_panel),
@@ -6231,6 +6236,7 @@ coop_scripts = [
     (try_begin),
       (multiplayer_is_server),
       (neg|multiplayer_is_campaign),
+    ] + coop_test_identity_init + [
       (str_store_server_name, s60),
       (assign, "$g_coop_btl_slot", -1),
       (try_for_range, ":slot", 0, coop_battle_max_slots),

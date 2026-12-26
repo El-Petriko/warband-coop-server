@@ -27,6 +27,7 @@ from module_presentations import *
 from module_map_icons import *
 from module_tableau_materials import *
 from module_animations import *
+from module_coop_identity import with_test_identity
 
 
 def get_id_value(tag, identifier, tag_uses):
@@ -416,6 +417,7 @@ def compile_global_vars_in_statement(statement,variable_list, variable_uses):
             add_variable(statement[1][1:], variable_list, variable_uses)
 
 def save_statement_block(ofile,statement_name,can_fail_statement,statement_block,variable_list, variable_uses,tag_uses,quick_strings):
+  statement_block = with_test_identity(statement_block)
   local_vars = []
   local_var_uses = []
   ofile.write(" %d "%(len(statement_block)))
