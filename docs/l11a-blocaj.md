@@ -52,16 +52,7 @@ Stare 2026-12-26: cod și teste comise pe `l11a-blocaj`. Nimic nu a fost încerc
 ## Cum se dă înapoi
 `git revert` pe commiturile ramurii. Baza de date nu se schimbă; `idle=2` rămas de la versiunea nouă e șters la pornirea serverului de scenă.
 
-## Deschis: două așteptări vechi în `mod/tools/test_coop_ipc.py`
-Fișierul nu e pe lista permisă, deci nu a fost atins. Două teste cer exact comportamentul vechi (serverul care încarcă nu poate fi luat),
-așa că `tests/run_all.sh --no-e2e` iese cu 1. Pe o copie cu patch-ul de mai jos, suita `ipc` trece (21 de teste).
-```diff
--        self.assertEqual(campaign.evaluate("return ipc.campaign_reserve(3,50,1)"), (0,))  # not while it loads
--        self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(9,7)"), (1,))
-+        self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(8,7)"), (1,))  # not for another scene while it loads
-+        self.assertEqual(campaign.evaluate("return ipc.campaign_find_free(9,7)"), (3,))
--        self.assertEqual([campaign.evaluate("return ipc.campaign_reserve(%d,%d,1)" % (slot, 50 + slot))[0] > 0 for slot in range(4)],
--                         [True, True, False, False])  # both players can fight meanwhile
-+        self.assertEqual([campaign.evaluate("return ipc.campaign_reserve(%d,%d,1)" % (slot, 50 + slot))[0] > 0 for slot in range(2)],
-+                         [True, True])  # both players can fight meanwhile
-```
+## Deschis
+Nimic în teste: `tests/run_all.sh --no-e2e` iese cu 0. Două așteptări vechi din `mod/tools/test_coop_ipc.py` au fost schimbate, cu acordul
+sesiunii principale: serverul care încarcă poate fi luat pentru scena lui, dar pentru altă scenă `campaign_find_free` întoarce tot -1.
+Rămân proba în joc și rândul opțional din „Limite”, pe care îl hotărăște sesiunea principală la unirea ramurilor.
