@@ -284,4 +284,4 @@ if __name__ == "__main__":
         unittest.main()
     # the classes are independent and one compiles the whole module, so they run at the same time
     parts = [subprocess.Popen([sys.executable, __file__, name]) for name in ("PackageTest", "InstallTest", "LauncherWithPackageTest")]
-    sys.exit(max([part.wait() for part in parts]))
+    sys.exit(any([part.wait() for part in parts]))
