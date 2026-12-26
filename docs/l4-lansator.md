@@ -1,6 +1,6 @@
 # L4: lansatorul
 
-Stare la 2026-12-25: scris și testat cu procese false. **Neîncercat cu jocul adevărat** (nici Wine, nici Proton, nici Steam nu au fost pornite).
+Stare la 2026-12-25: scris și testat cu procese false. Pe 2026-12-26 serverele pornite de lansator au mers cu jocul adevărat (`docs/l6-salvare.md`); clientul pornit de lansator e încă neîncercat.
 
 ## Comenzi
 
@@ -59,12 +59,11 @@ Dacă L3 alege alt nume, se schimbă doar `address_for_client()`. **Până atunc
 
 ## Rămas de încercat cu jocul (L5)
 
-- Crearea prefixului cu `wineboot`, cele 4 servere împreună, memoria folosită, `tick.exe` și `wsave` pornite din lansator. Ritmul de 50 ms stă în `tick.exe`; testele îl imită.
-- Oprirea prin SIGTERM a proceselor Wine adevărate.
+Au mers în proba L6 (2026-12-26): copierea jocului din Steam, prefixul creat cu `wineboot`, cele 5 servere împreună (campania și 4 lupte), `tick.exe`, `wsave`, oprirea prin SIGTERM.
+
 - **Clientul nu va porni încă** din copia lansatorului. După `docs/l1-client.md` (scris în timpul lucrării L4) lipsesc două lucruri:
   1. bibliotecile DirectX pe 64 de biți: cele copiate din Steam sunt pe 32. De mutat în `prepare()` ce face `tools/client-libs.sh`; acela scoate
      `d3dx9_43` din arhiva winetricks cu `7z` și `cabextract`, deci trebuie hotărât de unde le ia prietenul;
   2. cheia serială în prefix: `~/Games/warband-coop/pfx` este alt prefix decât cel de probă, deci fereastra va apărea și aici.
-- Copia întreagă a jocului din Steam (testată cu un joc mic).
 
 Nu intră aici: copiile de siguranță ale salvărilor (`docs/l6-salvare.md`), pachetul pentru prieten și firewall-ul (L7).
