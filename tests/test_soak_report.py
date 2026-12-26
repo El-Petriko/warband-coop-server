@@ -44,7 +44,7 @@ class Session:
         self.log.append((t, "[COOP] " + text))
 
     def party(self, t, party, battle=0, dead=0, gold=500, men=20):
-        self.say(t, f"TEST TRUPA: parti=#{party} id=#{battle} olu={dead} yarali=0 altin={gold} toplam={men} birlik= 1072:1/0 36:{men - 1}/0")
+        self.say(t, f"TEST TRUPA: parti=#{party} id=#{battle} olu={dead} yarali=0 esya=3 altin={gold} toplam={men} birlik= 1072:1/0 36:{men - 1}/0")
 
     def save(self, t, ms=140):
         self.say(t, "IZ-KAYIT giris no=1 kaynak=1 (1 otomatik, 2 oturum) tick=0 ipc=0")
@@ -53,10 +53,13 @@ class Session:
     def battle(self, t, n):
         self.say(t, f"SAVAS_BASLADI: id=#{n} slot=1 port=7243 oyuncu=P2 vs Looters (toplam parti=2)")
         self.say(t + 5, f"SAVAS_HAZIR: id=#{n} slot=1 hazirlik=4886ms zaman_asimi=0 -> oyuncu baglaniyor")
-        self.say(t + 5, "AYRILDI: player_no=2, parti=#240, oturum suresi=105sn (savas sunucusuna gecti)")
-        self.party(t + 70, 240, n)
+        for i in (2, 3):
+            self.say(t + 5, f"AYRILDI: player_no={i}, parti=#{238 + i}, oturum suresi=105sn (savas sunucusuna gecti)")
+            self.party(t + 70, 238 + i, n)
+            self.events.append((t + 80, "BATTLE", f"{n} {238 + i} 1 2 60 50 4 3"))
         self.say(t + 70, f"SAVAS_BITTI: id=#{n} slot=1 kazanan taraf=0 yenilen dusman=15")
-        self.say(t + 74, "KATILDI: player_no=2, wse2=1158, ping=0ms, yeni=0")
+        for i in (2, 3):
+            self.say(t + 74, f"KATILDI: player_no={i}, wse2=1158, ping=0ms, yeni=0")
 
     def drop(self, text, start=0, end=10 ** 9):
         self.log = [(t, s) for t, s in self.log if not (text in s and start <= t < end)]
@@ -97,6 +100,7 @@ class SoakReportTest(unittest.TestCase):
         self.assertIn("RESULT: PASS", out)
         self.assertIn("125 min", out)
         self.assertIn("12 battles", out)
+        self.assertIn("party 241: 12 dead, 24 wounded, 720 denars, 36 of 48 things taken", out)
         self.assertRegex(out, r"client1 +977 +984 +984")  # MB: first, highest, last
 
     # --- processes
@@ -139,16 +143,35 @@ class SoakReportTest(unittest.TestCase):
     def test_losses_taken_again_without_a_second_line(self):
         s = Session()
         t = s.battles[2]
-        s.drop("parti=#240 id=#", t - 16)
+        s.drop("parti=#240 id=#0 ", t - 16)
+        s.drop("parti=#240 id=#3 ")
         s.party(t, 240, 0, gold=500, men=20)
         s.party(t + 70, 240, 3, dead=2, gold=600, men=18)
         s.party(t + 80, 240, 0, gold=600, men=16)
         self.fails(s, "battle 3 of world 1: party 240 changed again")
 
-    def test_both_players_of_one_battle_are_not_a_duplicate(self):
+    def test_battle_that_counted_for_one_player_only(self):
         s = Session()
-        s.party(s.battles[2] + 70, 241, 3)
+        s.drop("parti=#241 id=#3 ")
+        self.fails(s, "battle 3 of world 1 has no result for party 241")
+
+    def test_player_who_left_early_has_his_own_line(self):
+        s = Session()
+        s.drop("parti=#241 id=#3 ")
+        s.say(s.battles[2] + 40, "SAVASTAN_AYRILDI: id=#3 parti=#241 olu=1 yarali=0, parti haritada serbest")
         self.assertEqual(0, self.report(s)[0])
+
+    def test_result_that_does_not_fit_the_battle_server(self):
+        s = Session()
+        s.events.append((3000, "BAD_RESULT", "battle 3, client 2: expected men {7: 9}, got {7: 8}"))
+        self.fails(s, "battle 3, client 2: expected men")
+
+    def test_lower_gold_is_told_but_may_be_wages(self):
+        s = Session()
+        s.events.append((3000, "GOLD_LOWER", "battle 3, client 2: gold 100 + 60 is not 120"))
+        code, out = self.report(s)
+        self.assertEqual(0, code, out)
+        self.assertIn("gold 100 + 60 is not 120", out)
 
     # --- pauses
     def test_pause_over_a_second(self):

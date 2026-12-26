@@ -64,7 +64,7 @@ class World:
         self.log = log_lines(path, start) if os.path.exists(path) else []
         if not self.log:
             self.fault("no campaign log")
-        self.pauses, self.saves, self.applied, self.closed, self.cancelled = [], [], Counter(), Counter(), 0
+        self.pauses, self.saves, self.applied, self.closed, self.cancelled, self.won, self.withdrawn = [], [], Counter(), Counter(), 0, set(), set()
         self.places, self.trail = defaultdict(list), defaultdict(list)
         self.errors = Counter()
         self.read_log()
@@ -74,6 +74,8 @@ class World:
         for t, kind, text in events:
             if kind == "SAVE_FAILED":
                 self.fault(f"save not confirmed at {clock(t)}")
+            if kind == "BAD_RESULT":
+                self.fault(text)
             if kind == "FAIL":
                 self.fault(f"the script gave up at {clock(t)}: {text}")
 
@@ -87,7 +89,7 @@ class World:
             if "KATILDI: " in s:
                 online += 1
                 self.first_player = self.first_player or t
-            elif "AYRILDI: " in s:
+            elif "] AYRILDI: " in s:   # not SAVASTAN AYRILDI, which is a party leaving a battle
                 online -= 1
                 if self.play and self.play <= t <= self.end and "savas sunucusuna gecti" not in s:
                     self.fault(f"party {re.search(r'parti=#(-?[0-9]+)', s)[1]} left the game at {clock(t)}")
@@ -106,6 +108,10 @@ class World:
                     self.applied[battle, party] += 1
             elif m := re.search(r"SAVAS BITTI: id=#(\d+)", s):
                 self.closed[int(m[1])] += 1
+                if "kazanan taraf=0 " in s:
+                    self.won.add(int(m[1]))
+            elif m := re.search(r"SAVASTAN AYRILDI: id=#(\d+) parti=#(\d+)", s):
+                self.withdrawn.add((int(m[1]), int(m[2])))
             elif "SAVAS IPTAL" in s:
                 self.cancelled += 1
             elif self.play and t >= self.play and (m := re.search(r"-> #\d+ .*parti=#(\d+) konum=\((-?\d+),(-?\d+)\)", s)):
@@ -120,6 +126,10 @@ class World:
         for battle, n in self.closed.items():
             if n > 1:
                 self.fault(f"battle {battle} of world {self.number} closed {n} times")
+        for battle in sorted(self.won):   # both players fight in every battle
+            for party in sorted(self.places):
+                if (battle, party) not in self.applied and (battle, party) not in self.withdrawn:
+                    self.fault(f"battle {battle} of world {self.number} has no result for party {party}")
         for party, trail in self.trail.items():
             for before, result, after in zip(trail, trail[1:], trail[2:]):
                 battle, dead, gold, men = result
@@ -158,7 +168,7 @@ class World:
                 self.fault(f"server silent for {b - a:.0f} s at {clock(a)}, with a player on the map")
 
     def check_processes(self):
-        for path in sorted(glob.glob(os.path.join(self.folder, "*"))):
+        for path in filter(os.path.isfile, sorted(glob.glob(os.path.join(self.folder, "*")))):
             name, text = os.path.basename(path), read(path)
             if name.endswith("_crash.txt") or "Dumping call stack" in text:
                 self.fault(f"crash: {name}")
@@ -216,6 +226,15 @@ def main(folder):
     for x in worlds[:-1]:
         why = next((text for _, kind, text in x.events if kind == "LUCK"), "?")
         print(f"World {x.number} given up after {int(x.minutes)} min, {len(x.closed)} battles: {why}")
+    spoils = defaultdict(Counter)
+    for _, kind, text in w.events:
+        if kind == "BATTLE":
+            _, party, *numbers = map(int, text.split())
+            spoils[party].update(dict(zip(("dead", "wounded", "gold", "share", "offered", "took"), numbers)))
+        if kind == "GOLD_LOWER":
+            print(f"Less gold than won, wages perhaps: {text}")
+    for party, n in sorted(spoils.items()):
+        print(f"  party {party}: {n['dead']} dead, {n['wounded']} wounded, {n['gold']} denars, {n['took']} of {n['offered']} things taken")
     print(f"Pauses logged with a player in: {len(w.seen)}, longest part outside a save {w.worst} ms; "
           f"{w.short} shorter than {PAUSE_MS} ms only counted")
     if w.saves:

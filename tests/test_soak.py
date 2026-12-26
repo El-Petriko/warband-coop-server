@@ -43,6 +43,7 @@ case $1 in
   text) echo "stand-in";;
   shot) : >"$2";;
   where) case $2 in '^Wait$') ;; awarded*) [ -e "$P/banner$N" ] || echo "1 1 awarded";;
+    '^backpack') echo "77 77 backpack";;
     *) tr '|' '\n' <<<"$2" | tr -dc 'A-Za-z0-9\n' | sed 's/^/10 10 /';; esac;;
   click) [ "$3" = 280 ] && touch "$P/banner$N"; echo "$N click $2 $3" >>"$P/commands";;
   type) echo "$N name $2" >>"$P/commands";;
@@ -55,20 +56,31 @@ P = os.environ["SOAK_FAKE"]; fault = os.environ.get("SOAK_FAKE_FAULT", ""); once
 log = open(P + "/game/Logs/coop_campaign_server.log", "w", buffering=1)
 def say(s): log.write(time.strftime("%H:%M:%S - [COOP] ") + s + "\n")
 say("TEST IDENTITY IS ON"); say("HAZIR: dunya calisiyor")
-who = {1: "Ana", 2: "CoopTest2"}; on = {}; men = {1: 1, 2: 1}; x = {1: 0, 2: 0}; battles = 0; busy = None; stalls = 0
+who = {1: "Ana", 2: "CoopTest2"}; on = {}; men = {1: 1, 2: 1}; x = {1: 0, 2: 0}; gold = {1: 500, 2: 500}; things = {1: 3, 2: 3}
+IPC = P + "/game/WSE/CoopCampaign"; battles = 0; busy = None; stalls = 0; loot = set()
 commands = open(P + "/commands"); report = last = time.time()
-def party(n, battle=0): say(f"TEST TRUPA: parti=#{239 + n} id=#{battle} olu=0 yarali=0 altin=500 toplam={men[n]} birlik= 1072:1/0 36:{men[n] - 1}/0")
+def party(n, battle=0, dead=0):
+    say(f"TEST TRUPA: parti=#{239 + n} id=#{battle} olu={dead} yarali=0 esya={things[n]} altin={gold[n]} toplam={men[n]} birlik= 900:1/0 {30 + n}:{men[n] - 1}/0")
+def ini(name, d):
+    with open(f"{IPC}/{name}", "w") as f: f.writelines(f"{k}={v}\n" for k, v in d.items())
 while True:
     time.sleep(0.01); now = time.time()
     if now - last > 0.5:
         stalls += 1; say(f"DURAKLAMA: sure={int((now - last) * 1000)}ms kayit=0 kampanya saati=6 toplam={stalls}")
     last = now
-    if busy and now > busy[1]:
-        n, _, b = busy; busy = None; lost = fault == "lost" and not os.path.exists(once)
+    if busy and now > busy[0]:
+        _, b = busy; busy = None; lost = fault == "lost" and not os.path.exists(once)
         if lost: open(once, "w").close()
-        for _ in range(2 if fault == "twice" and b == 2 else 1): party(n, b)
+        res = {"battle id": b, "winner": int(lost), "num parties": 2}
+        for n in who:
+            res.update({f"p{n - 1} id": 239 + n, f"p{n - 1} uid": n, f"p{n - 1} n": 1, f"p{n - 1} s0 t": 30 + n, f"p{n - 1} s0 dead": 1, f"p{n - 1} s0 wnd": 0})
+            ini(f"coop pb {n}.ini", {"bid": b, "gold": 60, "pct": 50, "lt n": 2})
+        ini("coop battle 0 g1 res.ini", res); time.sleep(0.2); last = time.time()
+        for n in who:
+            for _ in range(2 if fault == "twice" and b == 2 and n == 2 else 1): men[n] -= 1; gold[n] += 60; party(n, b, 1)
+        loot = set(who)
         say(f"SAVAS BITTI: id=#{b} slot=1 kazanan taraf={int(lost)} yenilen dusman=15")
-        say(f"KATILDI: player no={n}, wse2=1158, ping=0ms, yeni=0"); say("HELLO OK: player no=2"); on[n] = 1
+        for n in who: say(f"KATILDI: player no={n}, wse2=1158, ping=0ms, yeni=0"); say("HELLO OK: player no=2"); on[n] = 1
     if now - report > 0.3 and on:
         report = now; say("TELEMETRI: calisma=1sn")
         for n in on:
@@ -80,11 +92,14 @@ while True:
         if what == "name": say(f"KARAKTER: player no={n} ({who[n]}) ad={rest[0]} gecerli=1")
         if what == "click" and n in on:
             if rest == ["341", "472"]: men[n] += 10
+            if rest == ["77", "77"] and n in loot: loot.discard(n); things[n] += 1
             if rest[0] in ("60", "960"): x[n] += 1 if rest[0] == "60" else -1
             if rest == ["341", "678"]:
-                battles += 1; busy = (n, now + 2, battles); del on[n]
+                battles += 1; busy = (now + 2, battles); on.clear()
                 say(f"SAVAS BASLADI: id=#{battles} slot=1 port=7243 oyuncu={who[n]} vs Looters"); say(f"SAVAS HAZIR: id=#{battles} slot=1")
-                say(f"AYRILDI: player no={n}, parti=#{239 + n}, oturum suresi=1sn (savas sunucusuna gecti)")
+                with open(IPC + "/coop_metrics_worker_1_1.log", "a") as f:
+                    for n in who: f.write(f"[COOP-LINK] stage=132 conn={n} slot=1 bid={battles} gen=1\n") if n == 1 or fault != "alone" else None
+                for n in who: say(f"AYRILDI: player no={n}, parti=#{239 + n}, oturum suresi=1sn (savas sunucusuna gecti)")
 '''
 
 
@@ -93,9 +108,9 @@ class SoakTest(unittest.TestCase):
         self.root = tempfile.mkdtemp(prefix="soak-test-")
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
         self.addCleanup(self.stop_all)
-        for d in ("repo/tests", "repo/tools", "bin", "fake/game/Logs", "fake/game/Modules/CoopCampaign", "fake/logs", "fake/client-profiles"):
+        for d in ("repo/tests", "repo/tools", "bin", "fake/game/Logs", "fake/game/Modules/CoopCampaign", "fake/game/WSE/CoopCampaign", "fake/logs", "fake/client-profiles"):
             os.makedirs(os.path.join(self.root, d))
-        for name in ("soak.sh", "soak_report.py"):
+        for name in ("soak.sh", "soak_report.py", "battle_check.py"):
             shutil.copy(os.path.join(HERE, name), os.path.join(self.root, "repo/tests"))
         for name, text in (("tools/box.sh", BOX), ("tools/server-test.sh", SERVER), ("tools/client-test.sh", CLIENT)):
             for key, exe in EXES.items():
@@ -141,6 +156,7 @@ class SoakTest(unittest.TestCase):
         code, out = self.finish(self.start("lost"))
         self.assertEqual(3, code, out)
         self.assertIn("RESULT: TRIAL ONLY", out)
+        self.assertRegex(out, r"party 241: (\d+) dead, 0 wounded, \d+ denars, \1 of \d+ things taken")
         self.assertRegex(out, r"World 1 given up after 0 min, 1 battles: LOST battle 1")
 
     def test_fallen_battle_server_and_doubled_result_are_faults(self):
@@ -155,7 +171,14 @@ class SoakTest(unittest.TestCase):
         code, out = self.finish(run)
         self.assertEqual(1, code, out)
         self.assertRegex(out, r"FAULT: battle1 fell")
-        self.assertRegex(out, r"FAULT: result of battle 2 of world 1 applied 2 times")
+        self.assertRegex(out, r"FAULT: result of battle 2 of world 1 applied 2 times to party 241")
+        self.assertRegex(out, r"FAULT: battle 2, client 2: .*expected men")
+        self.assertNotIn("client 1:", out)
+
+    def test_battle_with_one_player_only_stops_the_session(self):
+        code, out = self.finish(self.start("alone"))
+        self.assertEqual(1, code, out)
+        self.assertIn("1 of 2 players are in battle 1", out)
 
     def test_refuses_an_old_module(self):
         self.put("fake/game/Modules/CoopCampaign/scripts.txt", "coop_server_stall_look -1\n 5 33 3 1224979098644774913 150 60000 \n")
