@@ -49,6 +49,17 @@ class TakeOver(unittest.TestCase):
         self.assertEqual(1, self.ask("campaign_send_start(%d,%d,%d)" % (slot, bid, generation)))
         return generation
 
+    def test_scene_server_says_it_is_alive_and_when_it_loads(self):
+        worker = self.workers[3]
+        worker.evaluate("""signs = {}; local open = io.open; io.open = function(path, mode)
+          if not path:find("coop_alive_3", 1, true) then return open(path, mode) end
+          return {write = function(_, a, b) signs[#signs + 1] = b end, close = function() end} end""")
+        self.assertEqual(15, self.work(3, "battle_poll()")[0])  # told to load a scene
+        self.assertEqual((" 1",), worker.evaluate("return signs[#signs]"))
+        worker.evaluate("local real = os.time; os.time = function() return real() + 5 end")
+        self.work(3, "battle_poll()")
+        self.assertEqual((" 0",), worker.evaluate("return signs[#signs]"))
+
     def test_battle_takes_the_server_that_loads_its_scene(self):
         self.assertEqual(3, self.find())
         self.assertEqual((15, WANTED), self.work(3, "battle_poll()")[:2])  # it began before the answer in the talk

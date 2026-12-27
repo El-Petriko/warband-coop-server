@@ -78,7 +78,17 @@ elif exe == "tick.exe":
         time.sleep(0.05)
 elif exe == "battle_coop.exe":
     if mode == "battle-die": sys.exit(4)
-    s = bind(args[2]); time.sleep(600)
+    s = bind(args[2])
+    slot = re.search(r"battle_config_(\d)", args[2])[1]
+    Path("WSE/CoopCampaign").mkdir(parents=True, exist_ok=True)
+    beat = 0
+    while True:  # as battle_ipc.lua: a sign of life, unless the test froze this server ("load": froze while loading a scene)
+        freeze = T / f"freeze{slot}"
+        word = freeze.read_text() if freeze.exists() else None
+        beat += 1
+        if word != "hard": Path(f"WSE/CoopCampaign/coop_alive_{slot}.txt").write_text(f"{beat} {int(word == 'load')}")
+        if word == "load": (T / f"freeze{slot}").write_text("hard")
+        time.sleep(0.1)
 elif exe.endswith("steam.exe"):  # ca în Proton: jocul e alt proces, cu calea lui la început; steam.exe rămâne viu după el
     subprocess.Popen(["Z:" + args[1].replace("/", "\\"), "600"], executable="/bin/sleep")
     time.sleep(600)
@@ -649,6 +659,35 @@ class LauncherTest(unittest.TestCase):
         self.assertIn("a căzut iar după 3 reporniri", self.output())
         self.assertEqual(self.ours(), 0)
         self.assertTrue(self.copies())
+
+    def battle_starts(self, slot):
+        return sum(e.startswith("start battle_coop.exe") and f"battle_config_{slot}.ini" in e for e in self.events())
+
+    def test_frozen_battle_server_is_restarted(self):
+        self.constant("FROZEN_AFTER", 1)
+        self.constant("LOAD_LIMIT", 8)
+        self.host()
+        time.sleep(2)
+        (self.root / "freeze2").write_text("load")
+        (self.root / "freeze1").write_text("hard")
+        self.wait(lambda: self.battle_starts(1) == 2)
+        (self.root / "freeze1").unlink()
+        self.assertEqual([self.battle_starts(s) for s in (0, 2, 3)], [1, 1, 1], "cel care încarcă o scenă e lăsat în pace")
+        self.wait(lambda: self.battle_starts(2) == 2, 30)  # dar nu la nesfârșit
+
+    def test_battle_server_restart_limit(self):
+        host = self.host()
+        write(self.root / "mode", "battle-die")
+        for folder in Path("/proc").glob("[0-9]*"):
+            with contextlib.suppress(OSError):
+                line = (folder / "cmdline").read_bytes()
+                if b"battle_config_0.ini" in line and str(self.root).encode() in line:
+                    os.kill(int(folder.name), signal.SIGKILL)
+        self.wait(lambda: "nu îl mai pornesc" in self.output(), 30)
+        time.sleep(1)
+        self.assertEqual(self.battle_starts(0), 1 + 3)
+        self.assertEqual(self.output().count("nu îl mai pornesc"), 1)
+        self.assertIsNone(host.poll(), "lumea merge mai departe")
 
     def test_stop_during_restart(self):
         host = self.host()

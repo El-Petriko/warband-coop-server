@@ -15,6 +15,8 @@ KEEP_DAYS = 7        # plus ultima copie din fiecare zi jucată
 WATCH_EVERY = 2      # secunde între verificările din supervise()
 ALONE_FOR = 60       # secunde fără nimeni în joc până la oprirea automată, dacă e aleasă
 RESTART_LIMIT, RESTART_WINDOW = 3, 15 * 60  # ca în lansatorul autorului
+FROZEN_AFTER = 60      # secunde fără semn de viață până când un server de luptă e socotit înghețat
+LOAD_LIMIT = 300       # la fel, cât pornește sau încarcă o scenă (durează câteva secunde; peste atât, e blocat)
 GAME_WAIT = 90        # în cât trebuie să apară procesul jocului după pornire
 MARK = "COOP_SESSION"  # variabila de mediu după care recunoaștem procesele pornite de noi
 # DirectX-ul cerut de client: fișierul și arhiva .cab în care stă, în directx_Jun2010_redist.exe de la Microsoft.
@@ -942,11 +944,37 @@ def add_played(paths, seconds):
         file.write_text(str(before + int(seconds)))
 
 
+def may_restart(times, now):
+    """Cel mult RESTART_LIMIT reporniri în RESTART_WINDOW. O trece la socoteală pe cea permisă."""
+    times[:] = [at for at in times if now - at < RESTART_WINDOW]
+    if len(times) >= RESTART_LIMIT:
+        return False
+    times.append(now)
+    return True
+
+
+def frozen(paths, heard, slot, battle, now):
+    """Serverul de luptă rescrie fișierul lui la câteva secunde (battle_ipc.lua); un „1” la capăt anunță că încarcă o scenă."""
+    try:
+        text = (paths.game / f"WSE/CoopCampaign/coop_alive_{slot}.txt").read_text()
+    except OSError:
+        text = ""
+    process, last, since, starting = heard.get(slot, (None, "", now, True))
+    if process is not battle:
+        heard[slot] = (battle, text, now, True)
+    elif text != last:
+        heard[slot] = (battle, text, now, False)
+    else:
+        return now - since > (LOAD_LIMIT if starting or last.endswith(" 1") else FROZEN_AFTER)
+    return False
+
+
 def supervise(paths, state, servers):
     """Ține serverele pornite și lumea salvată, până când `coop stop` încheie sesiunea (SessionEnded)."""
     restarts, kept, relaunch, client_seen = [], None, False, float("-inf")
     next_save = time.monotonic() + (paths.save_every() if good_copies(paths) else 0)  # fără nicio copie, prima se face imediat
     visitors, played_since = Visitors(), time.monotonic()
+    battle_restarts, given_up, heard = [[] for _ in range(BATTLE_SERVERS)], set(), {}
     while True:
         time.sleep(WATCH_EVERY)
         now = time.monotonic()
@@ -958,10 +986,8 @@ def supervise(paths, state, servers):
             with owning(paths, state):  # așteaptă și o oprire aflată în curs
                 keep_save(paths)
                 update_state(paths, state, ready=False)
-            restarts = [at for at in restarts if now - at < RESTART_WINDOW]
-            if len(restarts) >= RESTART_LIMIT:
+            if not may_restart(restarts, now):
                 raise CoopError(f"Serverul de campanie a căzut iar după {RESTART_LIMIT} reporniri; mă opresc. Salvările bune sunt în {paths.backups}")
-            restarts.append(now)
             notify(paths, "Serverul campaniei a căzut; îl repornesc din ultima salvare.")
             # Jocul gazdei era deschis: pornește din nou, ca în lansatorul autorului. Se poate închide singur puțin înainte să aflăm de cădere.
             relaunch = relaunch or now - client_seen < 90
@@ -1016,9 +1042,21 @@ def supervise(paths, state, servers):
             if state["tick"] not in session_pids(state["token"]):
                 start_tick(paths, state)
             for slot, battle in enumerate(battles):
-                if battle.poll() is not None:
+                if battle.poll() is None:
+                    if frozen(paths, heard, slot, battle, now):
+                        print(f"Serverul de luptă {slot} nu mai răspunde; îl închid.")
+                        with contextlib.suppress(ProcessLookupError):
+                            os.killpg(battle.pid, signal.SIGKILL)  # repornit la verificarea următoare
+                elif may_restart(battle_restarts[slot], now):
+                    given_up.discard(slot)
                     print(f"Serverul de luptă {slot} a căzut; îl repornesc.")
                     battles[slot] = start_battle(paths, state, slot)
+                elif slot not in given_up:
+                    given_up.add(slot)
+                    message = (f"Serverul de luptă {slot} a căzut iar după {RESTART_LIMIT} reporniri; nu îl mai pornesc o vreme. "
+                               "Lumea merge mai departe; dacă luptele nu mai pornesc, oprește cu `coop stop` și pornește din nou.")
+                    print(message)
+                    notify(paths, message)
             save = paths.saves / "sg00.sav"
             stamp = save.stat().st_mtime_ns if save.exists() else None
             if stamp != kept:

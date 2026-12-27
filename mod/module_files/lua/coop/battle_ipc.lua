@@ -606,8 +606,21 @@ function M.campaign_promote_result(id, slot, bid, generation, winner)
   end) or 0
 end
 
+-- Sign of life for the launcher, which restarts a silent server. loading=true: silence is expected for a while.
+local function alive(loading)
+  local now = now_sec()
+  if not loading and now - (M.last_alive or 0) < 3 then return end
+  M.last_alive = now
+  pcall(function()
+    local file = assert(io.open("%storage%/coop_alive_" .. M.my_slot .. ".txt", "wb"))
+    file:write(now, loading and " 1" or " 0")
+    file:close()
+  end)
+end
+
 local function battle_heartbeat()
   local now = now_sec()
+  alive()
   if now - M.last_hb < 3 then return end
   if scene_write(write, "UPDATE slots SET heartbeat=? WHERE slot=? AND worker=?;", now, M.my_slot, M.worker) == 1 then
     M.last_hb = now
@@ -682,6 +695,7 @@ function M.battle_poll()
     end
     M.dlg_items = items
   end
+  if cmd == CMD_START or cmd == CMD_WARM then alive(true) end
   return cmd, a, b, c, slot, generation
 end
 
