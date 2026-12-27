@@ -3,7 +3,8 @@
 
 The engine shows two windows of its own between our two loading screens: the server list (it does the connecting) and
 mbLoadingWindow. Now the server list lies under a cover while it connects by itself, and the cover is mbLoadingWindow's own
-picture; both have the bar of prsnt_coop_loading, in the same place. After a change: run this, put the lines and the new
+picture; both have the bar of prsnt_coop_loading, in the same place. And with a connection asked for, a window that closes goes
+straight to the connecting: only the map did that, so the map was seen for some frames (docs/l16-probleme.md). After a change: run this, put the lines and the new
 sum in mod/golauncher/files.go, then run tests/test_one_screen.py."""
 import sys
 from importlib.machinery import SourceFileLoader
@@ -18,13 +19,15 @@ QUIET_MS, LONGEST_MS = 700, 15000   # the list comes back so long after the last
 
 # The random hints and the dark strip of mbLoadingWindow::open are not drawn any more; the new code lies in their place.
 CAVE, CAVE_END = 0x140116180, 0x140116B66
-HOOKS = dict(clear=0x140115F4A, step=0x140116E1D, frame=0x14015C9F0, open=0x14015C9C9)
+HOOKS = dict(clear=0x140115F4A, step=0x140116E1D, frame=0x14015C9F0, open=0x14015C9C9, window=0x1400F50A0)
 SYMBOLS = dict(
     open_back=CAVE_END, clear=0x140345D10, do_step=0x140117020, frame_back=0x14015C9F5, list_back=0x14015C9D1,
     loading_open=0x140115F10, try_get_mesh=0x14030DA00, get_copy=0x1402D08C0, unique=0x1402D04C0, fit=0x1402D6260,
     color=0x1402D7D00, get_text=0x1402A35F0, remove_popup=0x140348990, time=0x140516A18, resources=0x14063CBD0,
     default_mesh=0x14063CC08, windows=0x140661630, white=0x14056CB50, connecting=0x14056E340, loading=0x1406B3870,
     pending=0x140680CF5, net_state=0x14070B534,
+    window_back=0x1400F50A5, game_mode=0x140680C08, again=0x140680CF6, asked=0x140680CF7, thread_runs=0x14070B4FD, thread=0x14070B540,
+    exit_code=0x1405164E8, sleep=0x1405163E0, engine_loading=0x1406B3858,
     # the unused end of the last page of .data, zero at start
     building=0x140750D80, phase=0x140750D84, first=0x140750D88, last=0x140750D8C)
 
@@ -222,6 +225,45 @@ cover:
     pop  rbx
     ret
 
+# Start of mbGameScreen::setWindow, edx = the window to open. The same steps as at the start of mbMapWindow::frameMove, but before the
+# map (6), a talk (12), a menu (18) or a presentation (22) is opened. Connecting makes a new mbGame, so nothing of these is missed.
+# These windows are only opened from the frame of another window, never with the lock of the network taken.
+.globl on_window
+on_window:
+    cmp  dword ptr [rip+game_mode], 4
+    jne  3f
+    cmp  byte ptr [rip+asked], 0
+    je   3f
+    mov  eax, 0x441040
+    bt   eax, edx
+    jnc  3f
+    sub  rsp, 0x38
+    mov  byte ptr [rip+thread_runs], 0
+1:  mov  rcx, [rip+thread]              # the old connection ends first
+    test rcx, rcx
+    jz   2f
+    lea  rdx, [rsp+0x20]
+    call [rip+exit_code]
+    test eax, eax
+    jz   2f
+    cmp  dword ptr [rsp+0x20], 0x103
+    jne  2f
+    mov  ecx, 1
+    call [rip+sleep]
+    jmp  1b
+2:  mov  byte ptr [rip+asked], 0
+    mov  rax, [rip+engine_loading]
+    xor  ecx, ecx
+    mov  [rax+0x188], ecx
+    cmp  [rip+again], cl
+    setne cl
+    lea  ecx, [rcx*2+4]
+    mov  [rax+8], ecx
+    add  rsp, 0x38
+    mov  edx, 3
+3:  mov  [rsp+8], rbx
+    jmp  window_back
+
 .balign 4
 size:  .float 0.021, 0.021
 place: .float 0, 0.038
@@ -233,21 +275,22 @@ bars:  .float 0.090, 0.078, 0.910, 0.106
 fill:  .float 0.096, 0.082, 0.112, 0.102
        .long 0xff921a12
 """
-ENTRIES = "on_clear", "on_step", "on_frame", "on_open"
+ENTRIES = "on_clear", "on_step", "on_frame", "on_open", "on_window"
 
 
 def build():
     """[(address, bytes)] for the client"""
     # the addresses of the entries come from the code itself: they are printed at its end, then cut off
     tail = "\n.balign 4\n" + "\n".join(f".long {name} - {CAVE:#x}" for name in ENTRIES) + "\n"
-    code = smooth.assemble(SOURCE + tail, CAVE, CAVE_END - CAVE + 16, SYMBOLS)
-    at = [CAVE + int.from_bytes(code[i:i + 4], "little") for i in range(len(code) - 16, len(code), 4)]
-    code = code[:-16]
+    code = smooth.assemble(SOURCE + tail, CAVE, CAVE_END - CAVE + 4 * len(ENTRIES), SYMBOLS)
+    at = [CAVE + int.from_bytes(code[i:i + 4], "little") for i in range(len(code) - 4 * len(ENTRIES), len(code), 4)]
+    code = code[:-4 * len(ENTRIES)]
     assert len(code) <= CAVE_END - CAVE
-    clear, step, frame, opened = at
+    clear, step, frame, opened, window = at
     call = lambda hook, target: b"\xe8" + smooth.jump(hook, target, 5)[1:]
     return [(HOOKS["clear"], call(HOOKS["clear"], clear)), (CAVE, code), (HOOKS["step"], call(HOOKS["step"], step)),
-            (HOOKS["open"], smooth.jump(HOOKS["open"], opened, 8)), (HOOKS["frame"], smooth.jump(HOOKS["frame"], frame, 5))]
+            (HOOKS["open"], smooth.jump(HOOKS["open"], opened, 8)), (HOOKS["frame"], smooth.jump(HOOKS["frame"], frame, 5)),
+            (HOOKS["window"], smooth.jump(HOOKS["window"], window, 5))]
 
 
 if __name__ == "__main__":  # argument: the original mb_warband_wse2_x64.exe

@@ -36,6 +36,10 @@ static MS void t_fit(void *m, float *lo, float *hi) { ALIGNED if (m == meshes + 
 static MS void t_color(void *m, uint32_t c) { ALIGNED colors++; }
 static MS void *t_text(void *name) { ALIGNED strcpy(text, *(char **)((char *)name + 8)); if (*(int *)((char *)name + 0x14) != (int)strlen(text)) exit(4); return name; }
 static MS void t_remove(void *m, void *p) { ALIGNED if (p != popup) exit(5); removed++; }
+static int waits, opened; static uint8_t loader[0x190];
+static MS int t_exit(void *t, uint32_t *code) { ALIGNED if (t != (void *)7 || U8(THREAD_RUNS) || !U8(ASKED)) exit(7); *code = waits ? 0x103 : 0; return 1; }
+static MS void t_sleep(uint32_t ms) { ALIGNED if (ms != 1) exit(8); waits--; }
+static MS void t_window(void *g, int id) { ALIGNED opened = id; }
 static MS void w_hide(void *w) { ALIGNED if (w == logo) hidden++; }
 static MS void w_set(void *w, int i, void *m) { ALIGNED if (w == popup) set[i] = 1; }
 static MS void w_any(void *w, void *a, void *b) { ALIGNED }
@@ -59,6 +63,8 @@ int main(int c, char **v) {
   AT(OPEN_BACK, open_back); AT(FRAME_BACK, returns); AT(LIST_BACK, list_back); AT(LOADING_OPEN, loading_open); AT(CLEAR, t_clear);
   AT(DO_STEP, t_step); AT(TRY_GET_MESH, t_mesh); AT(GET_COPY, t_copy); AT(UNIQUE, t_unique); AT(FIT, t_fit); AT(COLOR, t_color);
   AT(GET_TEXT, t_text); AT(REMOVE_POPUP, t_remove); *(uint64_t *)TIME = (uint64_t)t_time; *(uint64_t *)LOADING = (uint64_t)window;
+  AT(WINDOW_BACK, t_window); *(uint64_t *)EXIT_CODE = (uint64_t)t_exit; *(uint64_t *)SLEEP = (uint64_t)t_sleep;
+  *(uint64_t *)ENGINE_LOADING = (uint64_t)loader;
   strcpy((char *)WHITE, "white_plane"); strcpy((char *)CONNECTING, "ui_connecting_to_server");
   for (int i = 0; i < 128; i++) vtable[i] = (uint64_t)w_any;
   vtable[0x1b8 / 8] = (uint64_t)w_hide; vtable[0x130 / 8] = (uint64_t)w_set;
@@ -68,6 +74,10 @@ int main(int c, char **v) {
   /* commands: o time pending state = open the list; f ... = its frame; L = the real loading window; s = its frame */
   char k; unsigned t, p, s;
   while (scanf(" %c %u %u %u", &k, &t, &p, &s) == 4) {
+    if (k == 'w') {  /* w window mode asked(1)+again(2) = a window is opened */
+      U32(GAME_MODE) = p; U8(ASKED) = s & 1; U8(AGAIN) = s >> 1; U8(THREAD_RUNS) = 1; *(uint64_t *)THREAD = t == 22 ? 0 : 7; waits = 3; opened = 0;
+      memset(loader, 9, sizeof loader); ((void (__attribute__((ms_abi)) *)(void *, int))0x1400f50a0)(0, t);
+      printf("%d %d %d %d 0 %d 0 0000 -\n", opened, *(int *)(loader + 8), *(int *)(loader + 0x188), waits, U8(ASKED)); continue; }
     now = t; U8(PENDING) = p; U32(NET_STATE) = s; int r = 0;
     if (k == 'o') list_open(); else if (k == 'f') frame(window, 1); else if (k == 'L') loading_open(window); else r = step_in(window);
     printf("%u %d %d %d %.4f %d %d %d%d%d%d %s\n", U32(PHASE), clears, removed, colors / 3, width, r, hidden, set[0], set[1], set[2], set[3], text);
@@ -135,6 +145,16 @@ class OneScreen(unittest.TestCase):
     def test_clock_that_starts_again(self):
         rows = self.play(("o", 2**32 - 500, 1, 0), ("f", 400, 1, 5), ("f", 900, 0, 7))
         self.assertEqual([1, 1, 1], [r[0] for r in rows])
+
+    def test_a_window_that_closes_goes_straight_to_the_connecting(self):
+        untouched = 0x09090909
+        go = lambda *step: (lambda r: (*r[:4], r[5]))(self.play(("w", *step))[0])
+        for window in 6, 12, 18:                                            # the map, a talk, a menu: never opened, never drawn
+            self.assertEqual((3, 4, 0, 0, 0), go(window, 4, 1))             # after the thread of the old connection has ended
+        self.assertEqual((3, 6, 0, 0, 0), go(6, 4, 3))                      # back from the battle
+        self.assertEqual((3, 4, 0, 3, 0), go(22, 4, 1))                     # no thread to wait for
+        for window, mode, asked in (6, 4, 0), (22, 4, 0), (6, 1, 1), (3, 4, 1), (7, 4, 1), (10, 4, 1), (11, 4, 1), (26, 4, 1), (37, 4, 1):
+            self.assertEqual((window, untouched, untouched, 3, asked), go(window, mode, asked))
 
     def test_files_go_has_these_bytes(self):
         changes = {offset: new for offset, _, new in coop.patch_tables()[0][4]}
