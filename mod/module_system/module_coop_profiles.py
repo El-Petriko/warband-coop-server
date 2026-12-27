@@ -66,6 +66,26 @@ coop_profile_scripts = [
     (str_store_string, s60, '@[COOP] PERSONAJE: {reg0}'),
     (call_script, 'script_coop_server_log'),
   ]),
+  # Who is on the map now, and how many characters are in a battle (their players are on another server meanwhile)
+  ('coop_who', [
+    (assign, ':count', 0), (assign, ':fights', 0),
+    (try_for_players, ':player', 1),
+      (player_is_active, ':player'), (val_add, ':count', 1),
+      (player_get_unique_id, reg1, ':player'), (player_get_ping, reg2, ':player'),
+      (str_store_player_ip, s3, ':player'), (assign, reg3, 0),
+      (try_begin), (str_equals, s3, '@127.0.0.1'), (assign, reg3, 1), (try_end),
+      (str_store_player_username, s2, ':player'),
+      (str_store_string, s60, '@[COOP] JUCATOR om={reg1} ping={reg2} gazda={reg3} nume={s2}'),
+      (call_script, 'script_coop_server_log'),
+    (try_end),
+    (try_for_range, ':index', 0, coop_max_players),
+      (store_add, ':party', 'p_coop_player_00', ':index'),
+      (party_slot_ge, ':party', slot_party_coop_owner_uid, 1), (party_slot_ge, ':party', slot_party_coop_battle, 1), (val_add, ':fights', 1),
+    (try_end),
+    (assign, reg0, ':count'), (assign, reg1, ':fights'),
+    (str_store_string, s60, '@[COOP] JUCATORI: {reg0} lupte={reg1}'),
+    (call_script, 'script_coop_server_log'),
+  ]),
   # INPUT: index of a character, 1 = his player plays him from now on, 0 = he stands aside and his player makes a new one
   # Log: 0 = done, 1 = no such character, 2 = his player is in the game or in a battle
   ('coop_char_use', [
