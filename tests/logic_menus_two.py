@@ -307,5 +307,56 @@ class RecheckTests(unittest.TestCase):
         self.assertEqual([2], [row[0] for row in game.notices])
 
 
+class SharedRaidTests(unittest.TestCase):
+    """Both stand in the same hostile village."""
+
+    def both(self, menu):
+        w = world(campaign.MenuBridgeTests)
+        game, village = w.game, w.villages[0]
+        for fac in range(60):
+            game.relations[fac, ID_factions.fac_kingdom_1] = game.relations[ID_factions.fac_kingdom_1, fac] = -40
+        for player in (1, 2):
+            game.run("coop_mnu_open", player, getattr(ID_menus, "menu_" + menu), village, 1)
+            self.assertEqual(menu, w.menu(player))
+        return w, village
+
+    def raid(self, w, village):
+        return (w.game.parties[village, slot_village_state], w.game.parties[village, slot_village_raided_by],
+                [w.game.parties[w.party(p), slot_party_coop_mnu_raid] for p in (1, 2)])
+
+    def test_the_second_plunderer_is_refused(self):
+        for first, second in ORDERS:
+            w, village = self.both("village_loot_no_resist")
+            w.pick(first, "village_loot")
+            before = self.raid(w, village)
+            self.assertEqual((svs_being_raided, w.party(first)), before[:2])
+            w.game.notices[:] = []
+            w.pick(second, "village_loot")
+            self.assertEqual(before, self.raid(w, village))
+            self.assertIn(second, [row[0] for row in w.game.notices])
+            self.assertEqual("village", w.menu(second))
+
+    def test_nobody_charges_the_villagers_while_the_friend_plunders(self):
+        w, village = self.both("village_start_attack")
+        w.game.parties[village, slot_village_state] = svs_being_raided
+        w.game.parties[village, slot_village_raided_by] = w.party(1)
+        w.pick(2, "village_raid_attack")
+        self.assertEqual([], w.game.battles)
+        self.assertEqual(["village_raid_leave"], w.ids(2))
+
+    def test_an_old_question_does_not_touch_a_raid_that_is_over(self):
+        for answer in ("disembark_yes", "disembark_no"):
+            for state, raider in ((svs_looted, 1), (svs_being_raided, 2)):
+                w, village = self.both("village_loot_continue")
+                game = w.game
+                game.parties[w.party(1), coop_menu_glob_slot("$g_player_raiding_village")] = village
+                game.parties[village, slot_village_state] = svs_being_raided
+                game.parties[village, slot_village_raided_by] = w.party(1)
+                game.run("coop_mnu_open", 1, ID_menus.menu_village_loot_continue, village, 0)
+                game.parties[village, slot_village_state], game.parties[village, slot_village_raided_by] = state, w.party(raider)
+                w.pick(1, answer)
+                self.assertEqual((state, w.party(raider)), self.raid(w, village)[:2], answer)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -78,11 +78,18 @@ _FIGHT = {
   ("join_battle", "join_order_attack"): coop_menu_act_join_auto,
 }
 # A battle that is being fought in 3D takes men only together with their leader.
+_MY_RAID = [(party_slot_eq, "$current_town", slot_village_state, svs_being_raided),
+            (party_slot_eq, "$current_town", slot_village_raided_by, "p_main_party")]
 _AND = {
   ("castle_outside", "approach_gates"): [(eq, "$g_coop_shut", 0)], # v49
   ("castle_outside", "town_sneak"): [(eq, "$g_coop_shut", 0)],
   ("simple_encounter", "encounter_leave"): [(party_slot_eq, "p_main_party", slot_party_coop_fled_hard, 0)], # v49: he ran from the battle
   ("simple_encounter", "encounter_retreat"): [(party_slot_eq, "p_main_party", slot_party_coop_fled_hard, 0)],
+  # the friend may have been faster, or the raid is over
+  ("village_start_attack", "village_raid_attack"): [(party_slot_eq, "$current_town", slot_village_state, svs_normal)],
+  ("village_loot_no_resist", "village_loot"): [(party_slot_eq, "$current_town", slot_village_state, svs_normal)],
+  ("village_loot_continue", "disembark_yes"): _MY_RAID,
+  ("village_loot_continue", "disembark_no"): _MY_RAID,
   ("join_battle", "join_order_attack"): [(party_slot_eq, "$g_ally_party", slot_party_coop_battle, 0),
                                          (party_slot_eq, "$g_enemy_party", slot_party_coop_battle, 0)],
 }
@@ -315,6 +322,8 @@ def _patched(menu):
     menu[5] = [(o[0], o[1], o[2], [(troop_set_slot, "$love_interest_in_town", slot_lady_last_suitor, "trp_player"),
                                    (assign, "$g_coop_mnu_act", coop_menu_act_lady), (change_screen_return,)])
                if any(_script(e) == "setup_meet_lady" for e in _tuples(o[3])) else o for o in menu[5]]
+  elif menu[0] == "village_loot_no_resist": # it is being raided already: the village menu says so
+    menu[4] = [(try_begin,), (neg|party_slot_eq, "$current_town", slot_village_state, svs_normal), (jump_to_menu, "mnu_village"), (try_end,)]
   elif menu[0] == "castle_besiege":
     change = {"siege_request_meeting": [(assign, "$cant_talk_to_enemy", 1), (assign, "$g_enemy_surrenders", 0), (assign, "$g_castle_left_to_player", 0),
                                         (assign, "$g_coop_mnu_act", coop_menu_act_parley), (change_screen_return,)],
