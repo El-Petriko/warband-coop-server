@@ -177,6 +177,21 @@ class LauncherTest(unittest.TestCase):
     def coop(self, *args):
         return subprocess.run([sys.executable, str(self.root / "launcher/coop"), *args], env=self.env, capture_output=True, text=True, timeout=60)
 
+    def test_rules_of_the_host_stay_for_the_next_time(self):
+        code = (f"import importlib.util as u, importlib.machinery as m, argparse, pathlib\n"
+                f"s = u.spec_from_loader('coop', m.SourceFileLoader('coop', {str(REPO / 'launcher/coop')!r})); c = u.module_from_spec(s); s.loader.exec_module(c)\n"
+                f"p = argparse.Namespace(work=pathlib.Path({str(self.root)!r}), rules=pathlib.Path({str(self.root / 'rules.json')!r}))\n"
+                "a = lambda **k: argparse.Namespace(**{'damage': None, 'fallen': None, 'battle_size': None, **k})\n"
+                "assert c.saved_rules(p) == {}\n"
+                "c.choose_rules(p, a(damage='50', fallen='privesc')); c.choose_rules(p, a()); c.choose_rules(p, a(battle_size=300))\n"
+                "assert c.saved_rules(p) == {'damage': 50, 'fallen': 2, 'battle_size': 300}, c.saved_rules(p)\n"
+                "for bad in ('[]', 'x', '{\"damage\": 7, \"fallen\": \"2\"}'):\n"
+                "    p.rules.write_text(bad); assert c.saved_rules(p) == {}, bad\n")
+        done = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True)
+        self.assertEqual("", done.stderr)
+        for wrong in (["--damage", "30"], ["--battle-size", "9"], ["--battle-size", "x"], ["--fallen", "nu"]):
+            self.assertEqual(2, self.coop("host", *wrong).returncode)
+
     def host(self):
         """Mereu cu SIGINT ignorat, ca un job pornit cu & de bash: așa a picat testul când suita rula în fundal."""
         with open(self.root / "host.out", "w") as out:

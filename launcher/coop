@@ -45,6 +45,7 @@ class Paths:
         self.client_prefix = self.work / "pfx-client"  # jocul: cheia serială și profilul
         self.logs = self.work / "logs"
         self.state = self.work / "state.json"
+        self.rules = self.work / "rules.json"  # ce a ales gazda la `coop host`
         self.lock, self.lock_depth = self.work / "lock", 0
         self.backups = self.work / "backups"
         self.tick_request = self.work / "console-command"
@@ -275,6 +276,35 @@ def set_ini(text, section, key, value):
     return re.sub(rf"(?m)^\[{section}\][^\n]*\n", lambda m: f"{m[0]}{key}={value}\n", text, count=1)
 
 
+# Regulile lumii: numele din server_config.ini, valorile de la `coop host` și ce ajunge în fișier.
+RULES = {"damage": ("player_damage", {"25": 25, "50": 50, "100": 100}), "fallen": ("soldier", {"soldat": 1, "privesc": 2}),
+         "battle_size": ("battle_size", range(40, 501))}
+
+
+def battle_size(text):
+    if not text.isdecimal() or int(text) not in RULES["battle_size"][1]:
+        raise argparse.ArgumentTypeError("scrie un număr între 40 și 500")
+    return int(text)
+
+
+def saved_rules(paths):
+    """Ce a ales gazda până acum; un fișier stricat sau o valoare necunoscută lasă regula din șablon."""
+    try:
+        rules = json.loads(paths.rules.read_text(encoding="utf-8"))
+        return {key: rules[key] for key, (_, allowed) in RULES.items()
+                if type(rules.get(key)) is int and rules[key] in (allowed.values() if isinstance(allowed, dict) else allowed)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def choose_rules(paths, args):
+    chosen = {"damage": args.damage and int(args.damage), "fallen": args.fallen and RULES["fallen"][1][args.fallen], "battle_size": args.battle_size}
+    chosen = {key: value for key, value in chosen.items() if value}
+    if chosen:
+        paths.work.mkdir(parents=True, exist_ok=True)
+        paths.rules.write_text(json.dumps(saved_rules(paths) | chosen), encoding="utf-8")
+
+
 def configure_servers(paths):
     """Scrie configurațiile din șabloanele modulului: parolă de administrator nouă și câte un port pentru fiecare luptă."""
     templates, target = MOD / "module_files/server", paths.module / "server"
@@ -288,6 +318,8 @@ def configure_servers(paths):
 
     write("campaign.txt", "campaign.txt", [("set_pass_admin", f"set_pass_admin {password}")])
     config = (templates / "server_config.ini").read_text(encoding="utf-8")
+    for key, value in saved_rules(paths).items():
+        config = set_ini(config, "Coop", RULES[key][0], value)
     (target / "server_config.ini").write_text(set_ini(config, "Coop", "save_slot", 0), encoding="utf-8")
     for slot in range(BATTLE_SERVERS):
         port = PORT + 1 + 2 * slot
@@ -823,7 +855,11 @@ def stop(paths, force=False):
 def main():
     parser = argparse.ArgumentParser(prog="coop", description="Campanie Warband pentru doi jucători.")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("host", help="pornește serverele și jocul gazdei")
+    hosting = commands.add_parser("host", help="pornește serverele și jocul gazdei",
+                                  description="Pornește serverele și jocul gazdei. Regulile alese rămân și la pornirile următoare.")
+    hosting.add_argument("--damage", choices=RULES["damage"][1], help="cât din damage primesc jucătorii, în procente (implicit 100)")
+    hosting.add_argument("--battle-size", type=battle_size, metavar="40-500", help="câți oameni stau deodată pe teren (implicit 200)")
+    hosting.add_argument("--fallen", choices=RULES["fallen"][1], help="când cazi: continui ca unul dintre soldații tăi (implicit) sau privești lupta")
     commands.add_parser("join", help="intră în campania gazdei").add_argument("address", help="adresa ZeroTier a gazdei")
     commands.add_parser("stop", help="salvează și oprește").add_argument("--force", action="store_true", help="oprește fără salvare")
     args = parser.parse_args()
@@ -832,6 +868,7 @@ def main():
     signal.signal(signal.SIGINT, signal.default_int_handler)
     try:
         if args.command == "host":
+            choose_rules(paths, args)
             return host(paths)
         return join(paths, args.address) if args.command == "join" else stop(paths, args.force)
     except CoopError as error:
