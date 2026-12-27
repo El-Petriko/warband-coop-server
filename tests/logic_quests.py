@@ -250,26 +250,29 @@ class EveryQuestTests(unittest.TestCase):
         else:
             g.as_player(who, lambda: g.run("coop_dx_abort_quest", q, 1))
 
-    def test_each_quest_for_each_holder(self):
+    def test_handed_in(self): self.every_quest("end")
+    def test_run_out(self): self.every_quest("expire")
+    def test_given_up(self): self.every_quest("abort")
+
+    def every_quest(self, how):
         broken = []
         for q in range(ID_quests.qst_deliver_message, ID_quests.qst_quests_end):
             for holders, first in (((A,), A), ((B,), B), ((A, B), A), ((A, B), B), ((B, A), B), ((B, A), A)):
-                for how in ("end", "expire", "abort"):
-                    g = QuestWorld()
-                    try:
-                        for who in holders:
-                            days = 1 if who == first and how == "expire" else 9
-                            g.give(who, q, giver_troop=ID_troops.trp_kingdom_1_lord, giver_center=ID_parties.p_town_1,
-                                   target_center=VILLAGE, target_troop=ID_troops.trp_kingdom_1_lord, object_troop=ID_troops.trp_kingdom_1_lord,
-                                   target_faction=ID_factions.fac_kingdom_2, target_party=HERD, expiration_days=days)
-                        # Native counts the days of the quest in the engine
-                        if how == "expire" and g.quests.get((q, slot_quest_coop_owner)) == first: continue
-                        self.finish(g, first, q, how)
-                        self.assertEqual(coop_quest_none, g.state(first, q), "still holds it")
-                        for who in holders:
-                            if who != first: self.assertEqual(coop_quest_active, g.state(who, q), "the other lost it")
-                    except Exception as e:
-                        broken.append((q, [w - A for w in holders], first - A, how, "%s: %s" % (type(e).__name__, str(e)[:100])))
+                g = QuestWorld()
+                try:
+                    for who in holders:
+                        days = 1 if who == first and how == "expire" else 9
+                        g.give(who, q, giver_troop=ID_troops.trp_kingdom_1_lord, giver_center=ID_parties.p_town_1,
+                               target_center=VILLAGE, target_troop=ID_troops.trp_kingdom_1_lord, object_troop=ID_troops.trp_kingdom_1_lord,
+                               target_faction=ID_factions.fac_kingdom_2, target_party=HERD, expiration_days=days)
+                    # Native counts the days of the quest in the engine
+                    if how == "expire" and g.quests.get((q, slot_quest_coop_owner)) == first: continue
+                    self.finish(g, first, q, how)
+                    self.assertEqual(coop_quest_none, g.state(first, q), "still holds it")
+                    for who in holders:
+                        if who != first: self.assertEqual(coop_quest_active, g.state(who, q), "the other lost it")
+                except Exception as e:
+                    broken.append((q, [w - A for w in holders], first - A, how, "%s: %s" % (type(e).__name__, str(e)[:100])))
         seen = {}
         for row in broken: seen.setdefault((row[3], row[4]), []).append(row[0])
         self.assertFalse(seen, "\n".join("%s quests=%s" % (k, sorted(set(v))) for k, v in seen.items()))

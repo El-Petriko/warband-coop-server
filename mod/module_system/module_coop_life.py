@@ -173,6 +173,21 @@ def life_blocks():
          (store_distance_to_party_from_party, ":left", "p_main_party", ":goal"), (le, ":left", 2),
          (assign, ":girl", "trp_kidnapped_girl"), (val_add, ":girl", coop_note_talk),
          (call_script, "script_coop_note_push", "p_main_party", ":girl", ":goal", tc_entering_center_quest_talk)]),
+    # The messenger of the false letter: Native talks to him in the party window, here he speaks up once near the town.
+    (FAST, [active("qst_incriminate_loyal_commander"), (quest_slot_eq, "qst_incriminate_loyal_commander", slot_quest_current_state, 0),
+            (quest_get_slot, ":goal", "qst_incriminate_loyal_commander", slot_quest_target_center),
+            (quest_get_slot, ":man", "qst_incriminate_loyal_commander", slot_quest_target_amount), (gt, ":man", 0),
+            (main_party_has_troop, ":man"),
+            (store_distance_to_party_from_party, ":left", "p_main_party", ":goal"),
+            (try_begin), (ge, ":left", 10), (quest_set_slot, "qst_incriminate_loyal_commander", slot_quest_object_center, 0),
+            (else_try), (quest_slot_eq, "qst_incriminate_loyal_commander", slot_quest_object_center, 0),
+              (quest_set_slot, "qst_incriminate_loyal_commander", slot_quest_object_center, 1),
+              (val_add, ":man", coop_note_talk),
+              (call_script, "script_coop_note_push", "p_main_party", ":man", 0, -1),
+            (try_end)]),
+    # Native starts trp_player unmarried (-1). A coop character starts with 0 and no lord would ever propose to her.
+    (1, [(try_begin), (troop_slot_eq, "trp_player", slot_troop_spouse, 0), (troop_set_slot, "trp_player", slot_troop_spouse, -1), (try_end),
+         (try_begin), (troop_slot_eq, "trp_player", slot_troop_betrothed, 0), (troop_set_slot, "trp_player", slot_troop_betrothed, -1), (try_end)]),
   ] + _passed_him_by()
   _cache["life"] = [(hours, _clean(block)) for hours, block in rows]
   return _cache["life"]
@@ -201,6 +216,13 @@ def _passed_him_by():
     rows.append((1, [(check_quest_active, q), (neg|check_quest_succeeded, q), (neg|check_quest_concluded, q),
                      (quest_get_slot, ":who", q, slot_quest_target_troop), (gt, ":who", 0),
                      (neg|troop_slot_ge, ":who", slot_troop_prisoner_of_party, 0),
+                     # Freed by him and his talk with that man still waits in the queue: the talk ends the quest.
+                     (store_add, ":talk", ":who", coop_note_talk), (assign, ":waits", 0),
+                     (try_for_range, ":k", 0, coop_note_max),
+                       (store_mul, ":slot", ":k", 3), (val_add, ":slot", slot_party_coop_note_begin),
+                       (party_slot_eq, "p_main_party", ":slot", ":talk"), (assign, ":waits", 1),
+                     (try_end),
+                     (eq, ":waits", 0),
                      (call_script, "script_cancel_quest", q)]))
   # The campaign of the marshal is over.
   rows.append((1, [(check_quest_active, "qst_follow_army"), (is_between, "$players_kingdom", kingdoms_begin, kingdoms_end),
@@ -846,6 +868,7 @@ def coop_life_scripts():
         (try_begin), (gt, ":two", 0), (assign, ":context", ":two"), (try_end),
         (try_begin), (this_or_next|gt, ":one", 0), (gt, ":two", 0), (assign, ":state", _talk("start")), (try_end),
         (try_begin), (eq, ":two", tc_rebel_thanks), (assign, ":state", _talk("event_triggered")), (try_end),
+        (try_begin), (eq, ":two", -1), (assign, ":state", _talk("member_chat")), (try_end), # one of his own men
         (call_script, "script_coop_talk_open", ":player", ":what", ":context", ":state", ":one"),
       (else_try),
         (gt, ":what", 0),

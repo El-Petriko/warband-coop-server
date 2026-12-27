@@ -31866,6 +31866,11 @@ scripts = [
 	   (gt, "$g_coop_dlg_pt", 0),
 	   (quest_set_slot, ":quest_no", slot_quest_coop_owner, "$g_coop_dlg_pt"),
 	 (try_end),
+	 (try_begin), # COOP: the dialogue global is not there on the map, the messenger is remembered with the quest
+	   (eq, ":quest_no", "qst_incriminate_loyal_commander"),
+	   (quest_set_slot, ":quest_no", slot_quest_target_amount, "$incriminate_quest_sacrificed_troop"),
+	   (quest_set_slot, ":quest_no", slot_quest_object_center, 0),
+	 (try_end),
 	 
      (try_begin),
 	   (eq, ":giver_troop_no", -1),
