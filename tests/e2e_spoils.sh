@@ -134,13 +134,13 @@ shut() { local closed res xy; closed=$(cn 'client window closed') res=$(count 'C
   sees 'Victory|contribution|^Choose|^Return' && ! sees "$MAP" || fail "after the window: not in the menu of the battle"; }
 # give : men of the left list go over. The first time every gesture is tried in one opening (picture of each: $W/w-NAME.png), then the one that worked.
 GESTURE=
-rows() { c text | grep -iE 'looter|prisoners' | sort | tr '\n' ' '; }
-give() { local g xy b was now; open; was=$(rows)
+rows() { local i r; for ((i=0; i<6; i++)); do r=$(c text | grep -oiE 'prisoners: *[0-9]+' | head -1); [ -n "$r" ] && { echo $r; return; }; sleep .5; done; return 1; }   # called in $( ): the caller must check
+give() { local g xy b was now; open; was=$(rows) || fail "the count of prisoners cannot be read"
   for g in ${GESTURE:-click button ctrl double drag}; do
-    xy=$(c where '^Looter' | awk '$1<400' | sort -k2n | tail -1 | cut -d' ' -f1,2); [ -n "$xy" ] || fail "no Looter on the left of the window"
+    xy='165 535'   # the only row of the lower left list: a fixed place, OCR misses it every other time
     case $g in click) click $xy;; ctrl) c ctrlclick $xy;; double) c click $xy; c click $xy;; drag) c drag $xy 850 560;;
       button) b=$(c where '^(Take|Give|Transfer|All|One)$' | tail -1 | cut -d' ' -f1,2); [ -n "$b" ] && click $b;; esac >/dev/null
-    c move 512 400 >/dev/null; sleep 1; c shot "$W/w-$g.png" >/dev/null; now=$(rows)
+    c move 512 400 >/dev/null; sleep 1; c shot "$W/w-$g.png" >/dev/null; now=$(rows) || fail "the count of prisoners cannot be read after '$g'"
     [ "$now" != "$was" ] && { GESTURE=$g; say "gesture '$g': [$was] became [$now]"; break; }
   done; [ -n "$GESTURE" ] || fail "no gesture moved a man (see $W/w-*.png)"; shut; }
 # take : give, and the server must have given exactly what left the window, and offer exactly the rest next
@@ -150,9 +150,9 @@ take() { local before=$n; give
   n=$left; sleep 1; [ "$(offered)" = $n ] || [ $n = 0 ] || fail "the server now offers $(offered), expected $n"; }
 
 # --- 3. and 4.
-take; say "2./3. window opened; took $GIVEN, $n left, back in the menu"
+take; TAKEN=$GIVEN; say "2./3. window opened; took $GIVEN, $n left, back in the menu"
 if [ $n -gt 0 ]; then
-  took=$GIVEN; take; say "4. opened again with the rest; took $GIVEN more, $n left"
+  take; TAKEN=$((TAKEN+GIVEN)); say "4. opened again with the rest; took $GIVEN more, $n left"
 else fail "the first take emptied the window, the rest cannot be checked"; fi
 
 # --- 5. the loot (as in e2e_battle_two.sh)
@@ -186,9 +186,10 @@ troop="TEST TRUPA: parti=#$PARTY id=#0 "
 snap() { local m xy; m=$(count "$troop"); has 25 "$troop" $((m+1)) || fail "no report of the party"
   MEN=$(last "$troop" | sed -E 's#.*(toplam=.*)#\1#; s#/[0-9]*##g')
   xy=$(lowest '^Party') || fail "no Party button on the map"; click $xy; sleep 1.5
-  PRIS=$(c text | grep -i 'looter' | sort | tr '\n' ' '); [ -n "$PRIS" ] || fail "no looter prisoners on the party screen"
+  PRIS=$(rows) || fail "the count of prisoners cannot be read on the party screen"
   xy=$(lowest '^Done') && click $xy || c key 1B >/dev/null; sleep 1; sees "$MAP" || fail "party screen not closed"; }
-snap; m0=$MEN q0=$PRIS; sleep 30; snap
+snap; m0=$MEN q0=$PRIS; [ "${q0//[^0-9]/}" = $TAKEN ] || fail "took $TAKEN prisoners, the party screen says $q0"
+ sleep 30; snap
 [ "$m0" = "$MEN" ] && [ "$q0" = "$PRIS" ] || fail "changed in 30 s: $m0 [$q0] then $MEN [$PRIS]"
 say "7. same after 30 s: $MEN; $PRIS"
 checking=
