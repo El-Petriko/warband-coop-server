@@ -135,8 +135,14 @@ Alegi cu săgețile și Enter sau cu cifra; `q` te duce înapoi. Meniul porneșt
 - **Personaje** (doar gazda, cu lumea pornită): vezi personajele tuturor, pui unul deoparte ca să faci altul nou sau revii la unul vechi, în aceeași lume.
   Jucătorul acelui personaj trebuie să fie ieșit din joc. Cel pus deoparte păstrează tot ce are. Încap 16 personaje într-o lume, cu tot cu ale prietenilor.
 - **Lumi:** campanii separate, fiecare cu salvările, personajele și regulile ei. Le poți redenumi, copia sau scoate din listă; nimic nu se șterge.
-- **Salvări:** te întorci la una dintre ultimele 5 copii sau păstrezi salvarea într-un fișier. Prietenul poate aduce fișierul la el, din Lumi, ca să fie el gazdă.
-- **Regulile lumii**, **Setările jocului** (vsync, mărimea ferestrei), **Verifică totul** (ce lipsește și cum repari), **Jurnale și ajutor**.
+- **Salvări:** faci un punct de revenire cu nume, care rămâne până îl ștergi, sau te întorci la o copie automată: ultimele 5 și ultima din fiecare zi jucată (7 zile).
+  Poți păstra salvarea și într-un fișier. Prietenul îl poate aduce la el, din Lumi, ca să fie el gazdă.
+- **Cine e în joc** (gazda): jucătorii de pe hartă și întârzierea lor. O notificare apare când intră prietenul sau când cade serverul.
+- **Regulile lumii:** damage, mărimea bătăliei, ce se întâmplă când cazi.
+- **Setări:** limba jocului, fereastra, limita de cadre, vsync, MangoHud, cât de des se salvează, notificările și oprirea lumii când nu mai e nimeni în joc.
+- **Unelte:** verifică totul, testează conexiunea cu prietenul, fă pachetul pentru el, actualizează dintr-un pachet, pune meniul în lista de aplicații, jurnale.
+
+Când iese o versiune nouă: unul alege **Fă pachetul pentru prieten**, celălalt pune fișierul în Descărcări și alege **Actualizează dintr-un pachet**.
 
 Mai jos sunt aceleași lucruri, prin comenzi. Porniți amândoi Steam și lăsați-l deschis.
 
