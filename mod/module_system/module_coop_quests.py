@@ -516,6 +516,54 @@ coop_package3a_scripts = [
     (eq, ":found", 1),
   ]),
 
+  # The same, only while he has not done it yet. INPUT: quest, slot, value
+  ("cf_coop_quest_open", [
+    (store_script_param, ":q", 1), (store_script_param, ":slot", 2), (store_script_param, ":value", 3),
+    (assign, ":found", 0),
+    (store_add, ":end", "trp_coop_player_00", coop_max_players),
+    (try_for_range, ":pt", "trp_coop_player_00", ":end"),
+    ] + _record(":pt") + [
+      (store_add, ":s", ":base", slot_quest_coop_rec_state),
+      (quest_slot_eq, ":q", ":s", coop_quest_active),
+      (val_add, ":base", ":slot"),
+      (quest_slot_eq, ":q", ":base", ":value"),
+      (assign, ":found", 1),
+    (try_end),
+    (eq, ":found", 1),
+  ]),
+
+  # The farmer of a bandit village is in the tavern while some player could still take his task
+  ("cf_coop_farmer_wanted", [
+    (assign, ":found", 0),
+    (store_add, ":end", "p_coop_player_00", coop_max_players),
+    (try_for_range, ":party", "p_coop_player_00", ":end"),
+      (party_slot_ge, ":party", slot_party_coop_owner_uid, 1),
+      (store_sub, ":pt", ":party", "p_coop_player_00"), (val_add, ":pt", "trp_coop_player_00"),
+      (call_script, "script_coop_quest_state", "qst_eliminate_bandits_infesting_village", ":pt"),
+      (eq, "$g_coop_q_state", coop_quest_none),
+      (call_script, "script_coop_quest_state", "qst_deal_with_bandits_at_lords_village", ":pt"),
+      (eq, "$g_coop_q_state", coop_quest_none),
+      (assign, ":found", 1),
+    (try_end),
+    (eq, ":found", 1),
+  ]),
+
+  # A lady on the road with one player cannot be escorted by another. INPUT: quest, its object troop
+  ("cf_coop_lord_quest_free", [
+    (store_script_param, ":q", 1), (store_script_param, ":lady", 2),
+    (assign, ":taken", 0),
+    (try_begin),
+      (eq, ":q", "qst_escort_lady"),
+      (store_add, ":end", "p_coop_player_00", coop_max_players),
+      (try_for_range, ":party", "p_coop_player_00", ":end"),
+        (party_count_members_of_type, ":n", ":party", ":lady"),
+        (gt, ":n", 0),
+        (assign, ":taken", 1),
+      (try_end),
+    (try_end),
+    (eq, ":taken", 0),
+  ]),
+
   # Every day, for quests that are not the one in the engine (Native counts that one): the days until a task runs out, and the days
   # until a finished one is given again.
   ("coop_quest_daily", [

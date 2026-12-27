@@ -8,6 +8,7 @@
 # Needs Steam running and UDP 7240-7247 free. Stops only what it started. About 10 minutes, the first run about 13.
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 . tools/box.sh; . tools/spoils.sh
+. tests/e2e_common.sh
 R=$RANDOM; NAME=(x Ana$R Dan$R); t0=$SECONDS checking=   # checking: from the start of a battle until it is counted an attack on the map is no excuse
 W=${COOP_TWO_TEST_DIR:-$HOME/Games/warband-coop-e2e-two}; WORK=$W/work; H=$W/home; COPY=$W/repo; OUT=$W/host.out; FILES=$W/files
 L=$WORK/game/Logs/coop_campaign_server.log; IPC=$WORK/game/WSE/CoopCampaign
@@ -70,6 +71,21 @@ over() { grep -qE "SAVAS.BITTI: id=#$1 " "$L"; }
 charge() { c $1 key 70 >/dev/null; sleep .4; c $1 key 72 >/dev/null; }   # F1, F3: everybody charges
 game() { ps -o pid=,comm= -p "$(coop_pids client2 | paste -sd,)" | awk '/Main Thread/{print $1}'; }
 
+# lowest CLIENT WORD : "x y" of the lowest WORD on the screen, waiting up to 10 s (messages lie over the menu for some seconds)
+lowest() { local i xy; for ((i=0; i<20; i++)); do xy=$(c $1 where "$2" | sort -k2n | tail -1 | cut -d' ' -f1,2); [ -n "$xy" ] && { echo $xy; return; }; sleep .5; done; return 1; }
+# take_loot CLIENT COUNT : "Claim the loot" opens the game's own loot window. It has no "Take All" here, so each thing (9 at most) is
+# picked up on the left and put down in a low slot of the own pack on the right; then "Return". The server must write that it gave things.
+take_loot() { local k t given shown; given=$(count 'COOP-LOOT .*op=1') shown=$(count 'COOP-LOOT .*op=0')
+  # only a menu line, far below the text that also says "loot"; messages can lie over it for some seconds, so up to 5 tries
+  for ((t=0; t<5; t++)); do k=$(c $1 where '^loot' | awk '$2>350' | sort -k2n | tail -1 | cut -d' ' -f1,2); [ -n "$k" ] && click $1 $k
+    has 6 'COOP-LOOT .*op=0' $((shown+1)) && break; done
+  [ $t -lt 5 ] || fail "client $1: the server did not offer the loot"; sleep 4
+  for ((k=0; k<$2 && k<9; k++)); do c $1 click $((68+90*(k%3))) $((100+90*(k/3))) >/dev/null; sleep .4; c $1 click $((750+90*(k%3))) $((460+90*(k/3))) >/dev/null; sleep .4; done
+  c $1 move 900 300 >/dev/null; sleep .5; c $1 shot "$W/loot$1.png" >/dev/null
+  click $1 586 718   # "Return", a fixed place: OCR reads the words of this window differently each time
+  has 20 'COOP-LOOT .*op=1' $((given+1)) || fail "client $1: the server did not get the loot choice"
+  [[ $(grep -E 'COOP-LOOT .*op=1' "$L" | tail -1) =~ taken=[1-9] ]] || fail "client $1: nothing taken from the loot window"; }
+
 # battle ID [kill] : both in one battle, checked, spoils taken; with "kill" client 2 dies in it and rides back. Sets FELL and BACK
 battle() { local id=$1 n j y joined slot B sonu want first=(x) result=(x) out=(x) i pid dead wounded gold share things; BACK= FELL=0
   for ((i=0; i<20; i++)); do sample; [[ "${LINE[1]#*birlik=} ${LINE[2]#*birlik=}" =~ /[1-9] ]] || break; done; [ $i -lt 20 ] || fail "still wounded after 5 minutes"
@@ -101,6 +117,8 @@ battle() { local id=$1 n j y joined slot B sonu want first=(x) result=(x) out=(x
   sonu=$(grep -aE "SAVAS.SONU: id=#$id " "$B" | tail -1 | tr -d '\r'); [ "$2" = kill ] && [ -z "$BACK" ] && want=1
   [[ $sonu == *kazanan=0* ]] || again "LOST battle $id"
   [[ $sonu == *oyuncu=$want\ sonucsuz=0* ]] || fail "battle server: '$sonu', expected $want players"
+  # a won battle keeps the players on the field, as in vanilla: Tab leads back to the map
+  for ((i=0; i<4; i++)); do sleep 2; for ((n=1; n<=want; n++)); do c $n key 09 >/dev/null; done; has 10 'KATILDI: .*yeni=0' $((joined+want)) && break; done
   has 60 'KATILDI: .*yeni=0' $((joined+want)) || fail "not everybody came back from battle $id"
   for n in 1 2; do result[$n]=$(last $n $id); [ "$(count "TEST TRUPA: parti=#${PARTY[$n]} id=#$id ")" -le 1 ] || fail "result of battle $id applied more than once to party $n"
     out[$n]=$(grep -E "SAVASTAN.AYRILDI: id=#$id parti=#${PARTY[$n]} " "$L" | tr -d '\r'); [ "$(grep -c . <<<"${out[$n]}")" -le 1 ] || fail "party $n left battle $id more than once"; done
@@ -115,9 +133,8 @@ battle() { local id=$1 n j y joined slot B sonu want first=(x) result=(x) out=(x
   # the loot: each takes his own, then leaves the screen
   for n in 1 2; do if [ $n = 2 ] && [ $want = 1 ]; then go 2 '^Continue' "$MAP"; continue; fi
     go $n nothing '^contribution|^Experience|^Renown'
-    y=; if [ "${things[$n]}" -gt 0 ]; then    # messages lie over the menu for some seconds
-      for ((j=0; j<20; j++)); do i=$(c $n where '^(back-?pack|available|slots)' | tail -1 | cut -d' ' -f1,2); [ -n "$i" ] && break; sleep .5; done; [ -n "$i" ] || fail "client $n: no loot to claim"; click $n $i; sleep 2; y=$((${i#* }+45)); fi
-    leave $n $y || fail "client $n: no map after the spoils"; done
+    [ "${things[$n]}" -eq 0 ] || take_loot $n ${things[$n]}
+    leave $n || fail "client $n: no map after the spoils"; done
   first=(x "${LINE[1]}" "${LINE[2]}"); sample
   for n in 1 2; do i=$(($(num esya "${LINE[$n]}") - $(num esya "${first[$n]}")))
     if [ "${things[$n]}" -gt 0 ]; then [ $i -gt 0 ] && [ $i -le ${things[$n]} ] || fail "${NAME[$n]} got $i of ${things[$n]} things"; else [ $i -le 0 ] || fail "${NAME[$n]} got $i things from nowhere"; fi
@@ -136,10 +153,11 @@ printf '[paths]\nwork = %s\nwse2 = %s\ndirectx = %s\n' "$WORK" "${COOP_WSE2_ZIP:
 I=$COPY/mod/module_files/server
 sed -i 's/^\[Coop\]\r\?$/&\ntest_world=1\ntest_uids=all\ntest_identity=1/' "$I/server_config.ini"
 sed -i 's/^\[Coop\]\r\?$/&\ntest_identity=1/' "$I/battle_config_0.ini"   # the launcher makes the settings of every battle server from this one
-sed -i 's/^        client = start_client(paths, state, "127.0.0.1")$/        client = None/' "$COPY/launcher/coop"
+sed -i 's/^def open_game(paths, state):$/&\n    return/' "$COPY/launcher/coop"
 grep -q '^test_world=1' "$I/server_config.ini" && grep -q '^test_identity=1' "$I/server_config.ini" && grep -q '^test_identity=1' "$I/battle_config_0.ini" &&
-  grep -q '^        client = None$' "$COPY/launcher/coop" || { echo "the launcher or the templates changed; fix the sed lines above"; exit 1; }
+  grep -A1 '^def open_game(' "$COPY/launcher/coop" | grep -qx '    return' || { echo "the launcher or the templates changed; fix the sed lines above"; exit 1; }
 [ "${COOP_E2E_SETUP_ONLY:-}" = 1 ] && { echo "setup ok"; exit 0; }
+sync_module; slow_frames
 trap 'trap - EXIT; clean' EXIT
 trap 'exit 130' INT TERM
 

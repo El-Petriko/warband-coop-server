@@ -139,6 +139,16 @@ def life_blocks():
          (store_distance_to_party_from_party, ":left", "p_main_party", ":goal"), (le, ":left", 2),
          (quest_get_slot, ":lady", "qst_escort_lady", slot_quest_object_troop), (gt, ":lady", 0), (val_add, ":lady", coop_note_talk),
          (call_script, "script_coop_note_push", "p_main_party", ":lady", ":goal", tc_entering_center_quest_talk)]),
+    # The village is free of its bandits or razed, and somebody else did the fighting.
+    ] + [(1, [active(q), (neg|check_quest_succeeded, q), (neg|check_quest_failed, q),
+              (quest_get_slot, ":village", q, slot_quest_target_center), (party_slot_eq, ":village", slot_village_infested_by_bandits, 0),
+              (party_get_slot, ":how", ":village", slot_party_coop_bandits_gone),
+              (try_begin), (eq, ":how", 1), (call_script, done, q),
+              (else_try), (eq, ":how", 2), (call_script, "script_fail_quest", q), (call_script, "script_end_quest", q),
+              (else_try), (call_script, "script_cancel_quest", q), # the days of the first holder ran out
+              (try_end)])
+         for q, done in (("qst_eliminate_bandits_infesting_village", "script_end_quest"),
+                         ("qst_deal_with_bandits_at_lords_village", "script_succeed_quest"))] + [
     # A dark alley near the lord who asked for it.
     (3, [active("qst_kill_local_merchant"), (quest_slot_eq, "qst_kill_local_merchant", slot_quest_current_state, 0),
          (quest_get_slot, ":town", "qst_kill_local_merchant", slot_quest_giver_center),

@@ -1567,6 +1567,7 @@ slot_player_coop_camera    = 7629      # campaign server, L10d: the captivity hi
 slot_party_coop_caught    = 2185      # L10d: the hunter who last caught this player + 1, until the engine lets him touch somebody
 slot_party_coop_rides     = 2186      # L10d: 1 = this player moved since the last turn
 slot_party_coop_fresh     = 2192      # L17: 1 = he came to the map (a battle, a new connection) and has done nothing yet. Nobody hunts or meets him
+slot_party_coop_bandits_gone = 2193 # of a village: 1 = its bandits were beaten, 2 = it was razed. For the other quest holders
 slot_party_coop_away_h    = 2188      # L13: hours of this week in which its player was not in the game
 coop_week_h               = 168
 slot_party_coop_foe_told  = 2187      # L10d: what the log last said about this enemy near a player: player * 1000 + reasons + 1

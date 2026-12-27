@@ -96,11 +96,6 @@ _QUEST_EVENT_OPS = {start_quest: 1, succeed_quest: 2, fail_quest: 3, complete_qu
 
 _NOOP = (eq, 0, 0)
 
-# Taken as they were drawn: the condition of Native "I accept" (a truce) itself makes the peace, run twice it makes it twice.
-# The other conditions that write only keep a slot or a phrase of their own (prison break throws dice for the phrase), and
-# their globals and registers are put back after the check.
-_AS_DRAWN = frozenset([("lord_truce_offer", "close_window")])
-
 class _Exclude(Exception):
   pass
 
@@ -916,7 +911,7 @@ def coop_dialog_scripts(all_scripts):
       (try_end,))]))
   # The world went on while he read the answers: the chosen one must still pass its own condition.
   checked = dict((i, states[d[1]]) for i, d in enumerate(dialogs)
-                 if i in dc and supported[i] and d[0] & plyr and (d[1], d[4]) not in _AS_DRAWN)
+                 if i in dc and supported[i] and d[0] & plyr)
   # INPUT: player troop, option, state it leads to. OUTPUT: reg0 = state to go on with; a refused option draws the answers again
   out.append(("coop_dlg_take", [
     (store_script_param, ":pt", 1), (store_script_param, ":e", 2), (store_script_param, ":nx", 3),
@@ -1321,8 +1316,7 @@ def coop_dialog_scripts(all_scripts):
       (eq, ":tt", "trp_farmer_from_bandit_village"),
       (try_begin,),
         (eq, ":kind", coop_scene_tavern),
-        (neg|check_quest_active, "qst_eliminate_bandits_infesting_village"),
-        (neg|check_quest_active, "qst_deal_with_bandits_at_lords_village"),
+        (call_script, "script_cf_coop_farmer_wanted"),
         (try_for_range, ":v", villages_begin, villages_end),
           (party_slot_eq, ":v", slot_village_bound_center, ":center"),
           (party_slot_ge, ":v", slot_village_infested_by_bandits, 1),
@@ -1367,6 +1361,11 @@ def coop_dialog_scripts(all_scripts):
     (call_script, "script_coop_quest_locate", ":quest", slot_quest_expiration_days),
     (assign, "$g_coop_dlg_pt", ":keep"),
     (quest_slot_eq, ":quest", "$g_coop_q_slot", 1),
+    (call_script, "script_coop_quest_abort_for", ":quest", ":pt", 2),
+  ]))
+  # A quest ends for a player who is not in a talk. INPUT: quest, player troop, abort type
+  out.append(("coop_quest_abort_for", [
+    (store_script_param, ":quest", 1), (store_script_param, ":pt", 2), (store_script_param, ":fail", 3),
     (call_script, "script_coop_ctx_load", ":pt"),
     (eq, reg0, 1),
     (store_sub, ":index", ":pt", "trp_coop_player_00"),
@@ -1376,10 +1375,24 @@ def coop_dialog_scripts(all_scripts):
     (call_script, "script_coop_dlg_ctx_enter", ":pt", 1),
     (call_script, "script_coop_dlg_lua_clear"),
     (try_begin,),
-      (call_script, "script_coop_dx_abort_quest", ":quest", 2),
+      (call_script, "script_coop_dx_abort_quest", ":quest", ":fail"),
     (try_end,),
     (call_script, "script_coop_dlg_ctx_leave", ":pt"),
     (call_script, "script_coop_ctx_save_and_diff", ":pt", -1),
+  ]))
+  # The lord lost a battle: the surgeon lent to him comes back to a second holder too (Native sees only the first). INPUT: lord
+  out.append(("coop_surgeon_lost", [
+    (store_script_param, ":lord", 1),
+    (store_add, ":end", "trp_coop_player_00", coop_max_players),
+    (try_for_range, ":pt", "trp_coop_player_00", ":end"),
+      (store_sub, ":s", ":pt", "trp_coop_player_00"),
+      (val_mul, ":s", coop_quest_rec_size),
+      (val_add, ":s", slot_quest_coop_rec_begin + slot_quest_coop_rec_state),
+      (neg|quest_slot_eq, "qst_lend_surgeon", ":s", coop_quest_none),
+      (val_add, ":s", slot_quest_giver_troop - slot_quest_coop_rec_state),
+      (quest_slot_eq, "qst_lend_surgeon", ":s", ":lord"),
+      (call_script, "script_coop_quest_abort_for", "qst_lend_surgeon", ":pt", 0),
+    (try_end),
   ]))
   out.append(("coop_dlg_find_player", [
     (store_script_param, ":uid", 1),

@@ -4,6 +4,7 @@ test_coop_phase_ab.py (the campaign in memory) beside the module."""
 import unittest
 
 import test_coop_phase_ab as campaign
+from header_common import reg0
 from module_constants import *
 from module_coop_constants import *
 from module_coop_dialogs import _analyze
@@ -70,6 +71,35 @@ class MercenaryTests(unittest.TestCase):
             self.assertFalse(any("hire" in row for row in w.look(second)), w.look(second))
             w.choose(second, "don't need any other men")
             self.assertEqual(0, game.troops[w.actor(second), slot_troop_coop_dlg_active])
+
+
+class TruceTests(unittest.TestCase):
+    def test_the_peace_is_made_only_by_accepting_and_once(self):
+        for answer, made in (("On second thought", 0), ("I accept", 1)):
+            w = TalkWorld()
+            game, lord, peace = w.game, ID_troops.trp_knight_1_1, []
+            game.heroes.add(lord)
+            # he leads his kingdom and the player holds a place, so he offers a truce
+            fac = campaign.ID_factions.fac_kingdom_1
+            game.troops[lord, "faction"] = fac
+            game.factions[fac, slot_faction_leader] = lord
+            game.parties[w.party(1), "faction"] = game.parties[w.village, "faction"] = campaign.ID_factions.fac_coop_kingdom_1
+            base = game.extra_op
+            def extra(code, args, get, put):
+                if code == campaign.op.faction_slot_ge: # does not stop the script when it holds
+                    return game.factions[get(args[0]), get(args[1])] >= get(args[2])
+                if code == campaign.op.encountered_party_is_attacker:
+                    return False
+                return base(code, args, get, put)
+            game.extra_op = extra
+            game.stubs["coop_dx_diplomacy_start_peace_between_kingdoms"] = lambda *a: peace.append(a)
+            game.stubs["coop_dx_npc_decision_checklist_peace_or_war"] = lambda *a: game.values.__setitem__(reg0, 1)
+            game.troops[w.actor(1), slot_troop_coop_rtr] = 50 # below 10 no king makes peace with him
+            w.talk(1, lord, "lord_ask_pardon", w.town)
+            w.look(1)
+            self.assertEqual([], peace, "made while the answers were drawn")
+            w.choose(1, answer)
+            self.assertEqual(made, len(peace), answer)
 
 
 class CattleTests(unittest.TestCase):

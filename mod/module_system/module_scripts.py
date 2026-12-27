@@ -3249,6 +3249,7 @@ scripts = [
                 (quest_slot_eq, "qst_lend_surgeon", slot_quest_giver_troop, ":cur_troop_id"),
                 (call_script, "script_abort_quest", "qst_lend_surgeon", 0),
               (try_end),
+              (call_script, "script_coop_surgeon_lost", ":cur_troop_id"), # COOP L19
               
               (call_script, "script_remove_troop_from_prison", ":cur_troop_id"),
                               
@@ -18291,6 +18292,7 @@ scripts = [
 				(try_end),
 
 				(ge, ":cur_object_troop", 0),
+				(call_script, "script_cf_coop_lord_quest_free", ":quest_no", ":cur_object_troop"), # COOP L19
 							
 				(troop_get_slot, ":giver_troop_confirm", ":cur_object_troop", slot_troop_father),  # just to make sure
 				(eq, ":giver_troop", ":giver_troop_confirm"), # just to make sure
@@ -32331,6 +32333,7 @@ scripts = [
            (assign, ":bandit_troop", "trp_forest_bandit"),
          (try_end),
          (party_set_slot, ":village_no", slot_village_infested_by_bandits, ":bandit_troop"),
+         (party_set_slot, ":village_no", slot_party_coop_bandits_gone, 0), # COOP L19
          #Reduce prosperity of the village by 3: reduce to -1
          (call_script, "script_change_center_prosperity", ":village_no", -1),
 		 (val_add, "$newglob_total_prosperity_from_bandits", -1),
@@ -35209,6 +35212,12 @@ scripts = [
         (check_quest_active, "qst_persuade_lords_to_make_peace"),
         (this_or_next|quest_slot_eq, "qst_persuade_lords_to_make_peace", slot_quest_target_troop, ":troop_no"),
         (quest_slot_eq, "qst_persuade_lords_to_make_peace", slot_quest_object_troop, ":troop_no"),
+        (assign, ":quest_target", 1),
+      (else_try), # COOP L19: the second holder of the quest
+        (call_script, "script_cf_coop_quest_record_has", "qst_persuade_lords_to_make_peace", slot_quest_target_troop, ":troop_no"),
+        (assign, ":quest_target", 1),
+      (else_try),
+        (call_script, "script_cf_coop_quest_record_has", "qst_persuade_lords_to_make_peace", slot_quest_object_troop, ":troop_no"),
         (assign, ":quest_target", 1),
       (else_try),
         (ge, ":troop_no", "trp_sea_raider_leader"),
