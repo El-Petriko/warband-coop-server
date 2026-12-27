@@ -83,13 +83,12 @@ at 159 749 CHEAT; at 340 594 'denars|renown'; at 193 685 'Upgrade|Wound|Heal'
 click 341 472; sleep .7; click 341 472; sleep .7
 c stop; has 40 "AYRILDI: .*parti=#$PARTY," || fail "server did not see the client leave"
 c start && has 40 'KATILDI: .*yeni=0' && has 10 'HELLO OK' 2 || fail "client did not enter again"
-# the "+" stands right of the name; its place is not known, so the row is clicked in steps (nothing else lies on it)
+# fixed places on the 1024x768 screen: OCR does not read the small rows. "+" of Prisoner Management twice (7 Charisma allow 2 points)
 xy=$(lowest '^Charact') || fail "no Character button on the map"; click $xy
-xy=$(lowest '^Prisoner') || fail "no 'Prisoner Management' on the character screen"; y=${xy#* }
-x=$(c where '^Management' | awk -v y=$y '$2>y-8 && $2<y+8 {print $1; exit}'); x=${x:-$((${xy% *}+80))}
-for ((i=40; i<=190; i+=12)); do [ $((x+i)) -lt 1020 ] && click $((x+i)) $y; done
+for ((i=0; i<20; i++)); do sees 'Ironf|Athletics|Tactics' && break; sleep .5; done; [ $i -lt 20 ] || fail "character screen not open"
+click 660 637; sleep .5; click 660 637; sleep .5
 c shot "$W/char.png" >/dev/null
-xy=$(lowest '^Done') && click $xy || c key 1B >/dev/null
+click 940 731   # Done
 for ((i=0; i<20; i++)); do sees "$MAP" && break; sleep .5; done; [ $i -lt 20 ] || fail "character screen not closed"
 say "$NAME, party #$PARTY, 20 recruits more; skill point tried (see $W/char.png)"
 
