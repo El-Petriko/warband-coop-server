@@ -552,7 +552,7 @@ _choices = [
         (eq, ":auto", 0),
         (str_store_party_name, s55, ":center"),
         (str_store_party_name, s56, ":pp"),
-        (str_store_string, s61, "@[SIEGE] {s56} defends the walls of {s55}. Enter {s55} to join the defence."),
+        (str_store_string, s61, "@{s56} defends the walls of {s55}. Enter {s55} to join the defence."),
   ] + _tell_all() + [
       (try_end),
     (try_end),
@@ -618,7 +618,7 @@ _rosters = [
       (dict_set_int, ":d", s51, 1),
       (val_add, ":num", 1),
       (str_store_party_name, s55, ":party"),
-      (str_store_string, s61, "@[BATTLE] {s55} has joined the battle!"),
+      (str_store_string, s61, "@{s55} has joined the battle!"),
       (call_script, "script_coop_news_near", ":party"),
     (try_end),
     (assign, reg0, ":num"),
@@ -936,7 +936,7 @@ _result = [
       (call_script, "script_coop_siege_tell", ":center", ":enemy", coop_mail_held),
       (call_script, "script_coop_siege_show"),
       (str_store_party_name, s55, ":center"),
-      (str_store_string, s61, "@[SIEGE] The siege of {s55} has been broken!"),
+      (str_store_string, s61, "@The siege of {s55} has been broken!"),
   ] + _tell_all() + [
     (try_end),
 
@@ -1340,7 +1340,7 @@ _hunt = [
         (store_add, ":visit", ":center", 1),
         (str_store_party_name, s55, ":center"),
         (str_store_party_name, s56, ":besieger"),
-        (str_store_string, s61, "@[SIEGE] {s56} is storming {s55}! Join the defence from its menu."),
+        (str_store_string, s61, "@{s56} is storming {s55}! Join the defence from its menu."),
         (try_for_players, ":player", 1),
           (player_is_active, ":player"),
           (player_get_troop_id, ":actor", ":player"),

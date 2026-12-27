@@ -917,7 +917,7 @@ coop_peer_scripts += [
       (else_try),
         (eq, ":notice", 9), (str_store_string, s61, "@Duel wager void: the players did not complete the duel."),
       (else_try),
-        (eq, ":notice", 10), (str_store_string, s61, "@Duel wager void: the scene server or result was unavailable."),
+        (eq, ":notice", 10), (str_store_string, s61, "@The duel wager is void: the duel had no result."),
       (else_try),
         (str_store_string, s61, "@You are free from captivity."),
       (try_end),

@@ -135,13 +135,13 @@
 "pl": "Zgoda",
 "ru": "Согласиться"
 },
-"All battle servers are busy or still initializing. Please try again shortly.": {
-"cns": "所有战斗服务器都在使用或启动中。请稍后再试。",
-"de": "Alle Schlachtserver sind belegt oder starten noch. Versucht es gleich noch einmal.",
-"es": "Todos los servidores de batalla están ocupados o arrancando. Prueba otra vez en un momento.",
-"fr": "Tous les serveurs de bataille sont occupés ou démarrent encore. Réessayez dans un instant.",
-"pl": "Wszystkie serwery bitew są zajęte lub dopiero startują. Spróbuj za chwilę.",
-"ru": "Все серверы боя заняты или ещё запускаются. Попробуйте чуть позже."
+"The battle cannot start yet. Try again shortly.": {
+"cns": "战斗暂时无法开始，请稍后再试。",
+"de": "Die Schlacht kann noch nicht beginnen. Versuche es gleich noch einmal.",
+"es": "La batalla aún no puede empezar. Inténtalo en breve.",
+"fr": "La bataille ne peut pas encore commencer. Réessayez sous peu.",
+"pl": "Bitwa nie może się jeszcze rozpocząć. Spróbuj za chwilę.",
+"ru": "Битва пока не может начаться. Попробуйте чуть позже."
 },
 "All my prisoners, {reg2} men, for {reg1} denars.": {
 "cns": "我的全部俘虏，{reg2}人，{reg1}第纳尔。",
@@ -159,13 +159,13 @@
 "pl": "Powstańcie! Nadchodzi panna młoda.",
 "ru": "Встаньте! Идёт невеста."
 },
-"All scene/battle servers are busy or still initializing. Please try again shortly.": {
-"cns": "所有场景服务器都在使用或启动中。请稍后再试。",
-"de": "Alle Szenenserver sind belegt oder starten noch. Versucht es gleich noch einmal.",
-"es": "Todos los servidores de escena están ocupados o arrancando. Prueba otra vez en un momento.",
-"fr": "Tous les serveurs de scène sont occupés ou démarrent encore. Réessayez dans un instant.",
-"pl": "Wszystkie serwery scen są zajęte lub dopiero startują. Spróbuj za chwilę.",
-"ru": "Все серверы сцен заняты или ещё запускаются. Попробуйте чуть позже."
+"You cannot enter yet. Try again shortly.": {
+"cns": "暂时无法进入，请稍后再试。",
+"de": "Du kannst noch nicht eintreten. Versuche es gleich noch einmal.",
+"es": "Aún no puedes entrar. Inténtalo en breve.",
+"fr": "Vous ne pouvez pas encore entrer. Réessayez sous peu.",
+"pl": "Nie możesz jeszcze wejść. Spróbuj za chwilę.",
+"ru": "Пока нельзя войти. Попробуйте чуть позже."
 },
 "All {reg2} of them for {reg1} denars.": {
 "cns": "全部{reg2}名，{reg1}第纳尔。",
@@ -495,13 +495,13 @@
 "pl": "Imię postaci",
 "ru": "Имя персонажа"
 },
-"Character creation failed on the server; please try again.": {
-"cns": "服务器创建角色失败；请重试。",
-"de": "Der Charakter konnte auf dem Server nicht erstellt werden; bitte versucht es noch einmal.",
-"es": "No se pudo crear el personaje en el servidor; prueba otra vez.",
-"fr": "Le personnage n'a pas pu être créé sur le serveur ; veuillez réessayer.",
-"pl": "Nie udało się stworzyć postaci na serwerze; spróbuj ponownie.",
-"ru": "Не удалось создать персонажа на сервере; попробуйте снова."
+"Character creation failed. Please try again.": {
+"cns": "角色创建失败，请重试。",
+"de": "Die Charaktererstellung ist fehlgeschlagen. Bitte versuche es erneut.",
+"es": "No se pudo crear el personaje. Inténtalo de nuevo.",
+"fr": "La création du personnage a échoué. Veuillez réessayer.",
+"pl": "Nie udało się stworzyć postaci. Spróbuj ponownie.",
+"ru": "Не удалось создать персонажа. Попробуйте ещё раз."
 },
 "Charisma": {
 "cns": "魅力",
@@ -647,21 +647,21 @@
 "pl": "Dalej.",
 "ru": "Продолжить."
 },
-"Could not reach the battle server.": {
-"cns": "无法连接战斗服务器。",
-"de": "Der Schlachtserver ist nicht erreichbar.",
-"es": "No se pudo contactar con el servidor de batalla.",
-"fr": "Serveur de bataille injoignable.",
-"pl": "Serwer bitwy jest nieosiągalny.",
-"ru": "Сервер боя недоступен."
+"The battle could not be started.": {
+"cns": "无法开始战斗。",
+"de": "Die Schlacht konnte nicht begonnen werden.",
+"es": "No se pudo iniciar la batalla.",
+"fr": "La bataille n'a pas pu commencer.",
+"pl": "Nie udało się rozpocząć bitwy.",
+"ru": "Не удалось начать битву."
 },
-"Could not reach the scene server.": {
-"cns": "无法连接场景服务器。",
-"de": "Der Szenenserver ist nicht erreichbar.",
-"es": "No se pudo contactar con el servidor de escena.",
-"fr": "Serveur de scène injoignable.",
-"pl": "Serwer sceny jest nieosiągalny.",
-"ru": "Сервер сцены недоступен."
+"You could not enter. Try again shortly.": {
+"cns": "未能进入，请稍后再试。",
+"de": "Du konntest nicht eintreten. Versuche es gleich noch einmal.",
+"es": "No se pudo entrar. Inténtalo en breve.",
+"fr": "Impossible d'entrer. Réessayez sous peu.",
+"pl": "Nie udało się wejść. Spróbuj za chwilę.",
+"ru": "Не удалось войти. Попробуйте чуть позже."
 },
 "Craftsman": {
 "cns": "工匠",
@@ -791,13 +791,13 @@
 "pl": "Zakład anulowany: pojedynku nie dokończono.",
 "ru": "Ставка отменена: дуэль не закончена."
 },
-"Duel wager void: the scene server or result was unavailable.": {
-"cns": "决斗赌注作废：场景服务器或结果不可用。",
-"de": "Einsatz hinfällig: der Szenenserver oder das Ergebnis war nicht verfügbar.",
-"es": "Apuesta anulada: el servidor de escena o el resultado no estaba disponible.",
-"fr": "Mise annulée : le serveur de scène ou le résultat était indisponible.",
-"pl": "Zakład anulowany: serwer sceny lub wynik był niedostępny.",
-"ru": "Ставка отменена: сервер сцены или результат недоступен."
+"The duel wager is void: the duel had no result.": {
+"cns": "决斗赌注作废：决斗没有结果。",
+"de": "Die Duellwette ist ungültig: Das Duell hatte kein Ergebnis.",
+"es": "La apuesta del duelo queda anulada: el duelo no tuvo resultado.",
+"fr": "Le pari du duel est annulé : le duel n'a pas eu de résultat.",
+"pl": "Zakład o pojedynek unieważniony: pojedynek nie dał wyniku.",
+"ru": "Ставка отменена: поединок не дал результата."
 },
 "End your rest.": {
 "cns": "结束休息。",
@@ -1367,13 +1367,13 @@
 "pl": "Odrzucono zmiany w bagażu. Kupuj i sprzedawaj przez oferty.",
 "ru": "Изменения отклонены. Покупайте и продавайте через предложения."
 },
-"Inventory is still synchronizing.": {
-"cns": "物品栏仍在同步。",
-"de": "Das Gepäck wird noch abgeglichen.",
-"es": "El inventario aún se está sincronizando.",
-"fr": "L'inventaire se synchronise encore.",
-"pl": "Bagaż jeszcze się synchronizuje.",
-"ru": "Поклажа ещё синхронизируется."
+"Your inventory is not ready yet.": {
+"cns": "你的物品栏尚未就绪。",
+"de": "Dein Inventar ist noch nicht bereit.",
+"es": "Tu inventario aún no está listo.",
+"fr": "Votre inventaire n'est pas encore prêt.",
+"pl": "Twój ekwipunek nie jest jeszcze gotowy.",
+"ru": "Ваш инвентарь ещё не готов."
 },
 "Inventory of {s10}": {
 "cns": "{s10}的物品栏",
@@ -2543,13 +2543,13 @@
 "pl": "Zaczyna się runda {reg1}: drużyn {reg2}, w każdej {reg3} {reg4?walczących:walczący}!",
 "ru": "Начинается круг {reg1}: команд {reg2}, в каждой {reg3} {reg4?бойцов:боец}!"
 },
-"Scene server unavailable. Your party remains on the campaign map.": {
-"cns": "场景服务器不可用。你的部队留在战役地图上。",
-"de": "Szenenserver nicht verfügbar. Eure Truppe bleibt auf der Karte.",
-"es": "Servidor de escena no disponible. Tu tropa sigue en el mapa.",
-"fr": "Serveur de scène indisponible. Votre troupe reste sur la carte.",
-"pl": "Serwer sceny niedostępny. Twoja drużyna zostaje na mapie.",
-"ru": "Сервер сцены недоступен. Ваш отряд остаётся на карте."
+"You could not enter. Your party remains on the campaign map.": {
+"cns": "未能进入。你的部队仍在大地图上。",
+"de": "Du konntest nicht eintreten. Deine Truppe bleibt auf der Karte.",
+"es": "No se pudo entrar. Tu partida sigue en el mapa.",
+"fr": "Impossible d'entrer. Votre troupe reste sur la carte.",
+"pl": "Nie udało się wejść. Twój oddział pozostaje na mapie.",
+"ru": "Не удалось войти. Ваш отряд остался на карте."
 },
 "See to your companions.": {
 "cns": "看看你的同伴。",
@@ -3087,13 +3087,13 @@
 "pl": "Kampania się zapisuje. Spróbuj ponownie za chwilę.",
 "ru": "Кампания сохраняется. Попробуйте чуть позже."
 },
-"The campaign recently saved. Request another offer shortly.": {
-"cns": "战役刚刚保存。请稍后再询价。",
-"de": "Der Feldzug wurde gerade gespeichert. Fragt gleich nach einem neuen Angebot.",
-"es": "La campaña se acaba de guardar. Pide otra oferta en un momento.",
-"fr": "La campagne vient d'être sauvegardée. Demandez une autre offre dans un instant.",
-"pl": "Kampania właśnie się zapisała. Poproś o nową ofertę za chwilę.",
-"ru": "Кампания только что сохранилась. Запросите новое предложение чуть позже."
+"Try again in a moment.": {
+"cns": "请稍后再试。",
+"de": "Versuche es gleich noch einmal.",
+"es": "Inténtalo en un momento.",
+"fr": "Réessayez dans un instant.",
+"pl": "Spróbuj za chwilę.",
+"ru": "Попробуйте чуть позже."
 },
 "The change in allegiance is no longer valid.": {
 "cns": "效忠变更已失效。",
@@ -3511,21 +3511,21 @@
 "pl": "Tego towarzysza już tu nie ma albo brakuje ci złota.",
 "ru": "Этого спутника здесь уже нет или у вас мало золота."
 },
-"This economic action is unavailable in co-op.": {
-"cns": "合作模式下无法进行此操作。",
-"de": "Dies ist im Koop-Modus nicht verfügbar.",
-"es": "Esto no está disponible en cooperativo.",
-"fr": "Cette action n'est pas disponible en coop.",
-"pl": "To jest niedostępne w kooperacji.",
-"ru": "Это недоступно в совместной игре."
+"You cannot do that.": {
+"cns": "你不能这么做。",
+"de": "Das kannst du nicht tun.",
+"es": "No puedes hacer eso.",
+"fr": "Vous ne pouvez pas faire cela.",
+"pl": "Nie możesz tego zrobić.",
+"ru": "Вы не можете этого сделать."
 },
-"This merchant is unavailable in co-op.": {
-"cns": "合作模式下无法使用此商人。",
-"de": "Dieser Händler ist im Koop-Modus nicht verfügbar.",
-"es": "Este mercader no está disponible en cooperativo.",
-"fr": "Ce marchand n'est pas disponible en coop.",
-"pl": "Ten kupiec jest niedostępny w kooperacji.",
-"ru": "Этот торговец недоступен в совместной игре."
+"This merchant has nothing to trade.": {
+"cns": "这个商人没有可交易的东西。",
+"de": "Dieser Händler hat nichts zu handeln.",
+"es": "Este mercader no tiene nada con qué comerciar.",
+"fr": "Ce marchand n'a rien à vendre.",
+"pl": "Ten kupiec nie ma czym handlować.",
+"ru": "Этому торговцу нечего предложить."
 },
 "This name will be visible on the map, in towns, and in battles.": {
 "cns": "此名称将显示在地图、城镇和战斗中。",
@@ -3615,13 +3615,13 @@
 "pl": "Handel wykonany. Trwa zapis.",
 "ru": "Сделка проведена. Идёт сохранение."
 },
-"Trade applied. Waiting for a confirmed save.": {
-"cns": "交易已执行，等待保存确认。",
-"de": "Handel durchgeführt. Warten auf das Speichern.",
-"es": "Trato hecho. Esperando a que se guarde.",
-"fr": "Échange effectué. En attente de la sauvegarde.",
-"pl": "Handel wykonany. Oczekiwanie na zapis.",
-"ru": "Сделка проведена. Ожидание сохранения."
+"Completing the trade...": {
+"cns": "正在完成交易……",
+"de": "Der Handel wird abgeschlossen...",
+"es": "Cerrando el trato...",
+"fr": "Échange en cours de finalisation...",
+"pl": "Finalizowanie handlu...",
+"ru": "Завершаем сделку..."
 },
 "Trade cancelled. Inventory quantities do not match.": {
 "cns": "交易已取消。物品数量不符。",
@@ -3703,13 +3703,13 @@
 "pl": "Transakcja się zapisuje. Sprawdź za chwilę.",
 "ru": "Сделка сохраняется. Проверьте чуть позже."
 },
-"Transaction saved.": {
-"cns": "交易已保存。",
-"de": "Handel gespeichert.",
-"es": "Transacción guardada.",
-"fr": "Transaction enregistrée.",
-"pl": "Transakcja zapisana.",
-"ru": "Сделка сохранена."
+"Trade complete.": {
+"cns": "交易完成。",
+"de": "Handel abgeschlossen.",
+"es": "Trato cerrado.",
+"fr": "Échange terminé.",
+"pl": "Handel zakończony.",
+"ru": "Сделка завершена."
 },
 "Transfer one soldier.": {
 "cns": "调动一名士兵。",
@@ -4143,13 +4143,13 @@
 "pl": "Nie możesz dołączyć: wszystkie 24 miejsca w tej bitwie są zajęte.",
 "ru": "Вступить нельзя: заняты все 24 места этого боя."
 },
-"You cannot join: the battle server does not answer. Try again in a moment.": {
-"cns": "无法加入：战斗服务器没有响应。请稍后再试。",
-"de": "Beitritt nicht möglich: der Schlachtserver antwortet nicht. Versucht es gleich noch einmal.",
-"es": "No puedes unirte: el servidor de batalla no responde. Prueba otra vez en un momento.",
-"fr": "Impossible de participer : le serveur de bataille ne répond pas. Réessayez dans un instant.",
-"pl": "Nie możesz dołączyć: serwer bitwy nie odpowiada. Spróbuj za chwilę.",
-"ru": "Вступить нельзя: сервер боя не отвечает. Попробуйте чуть позже."
+"You cannot join the battle now. Try again in a moment.": {
+"cns": "你现在无法加入战斗，请稍后再试。",
+"de": "Du kannst der Schlacht jetzt nicht beitreten. Versuche es gleich noch einmal.",
+"es": "No puedes unirte a la batalla ahora. Inténtalo en un momento.",
+"fr": "Vous ne pouvez pas rejoindre la bataille maintenant. Réessayez dans un instant.",
+"pl": "Nie możesz teraz dołączyć do bitwy. Spróbuj za chwilę.",
+"ru": "Сейчас нельзя вступить в битву. Попробуйте чуть позже."
 },
 "You cannot pay for that.": {
 "cns": "你付不起。",
@@ -4751,285 +4751,285 @@
 "pl": "Twoje",
 "ru": "Ваше"
 },
-"[BATTLE] {s55} has joined the battle!": {
-"cns": "[战斗] {s55}加入了战斗！",
-"de": "[SCHLACHT] {s55} ist der Schlacht beigetreten!",
-"es": "[BATALLA] ¡{s55} se ha unido a la batalla!",
-"fr": "[BATAILLE] {s55} a rejoint la bataille !",
-"pl": "[BITWA] {s55} dołącza do bitwy!",
-"ru": "[БОЙ] {s55} вступает в бой!"
+"{s55} has joined the battle!": {
+"cns": "{s55}加入了战斗！",
+"de": "{s55} ist der Schlacht beigetreten!",
+"es": "¡{s55} se ha unido a la batalla!",
+"fr": "{s55} a rejoint la bataille !",
+"pl": "{s55} dołącza do bitwy!",
+"ru": "{s55} вступает в бой!"
 },
-"[BOUNTY] The merchants' guild rewards your victory: +{reg1} denars ({reg2}/{reg3}).": {
-"cns": "[赏金] 商人行会奖励你的胜利：+{reg1}第纳尔（{reg2}/{reg3}）。",
-"de": "[KOPFGELD] Die Händlergilde belohnt Euren Sieg: +{reg1} Denar ({reg2}/{reg3}).",
-"es": "[RECOMPENSA] El gremio de mercaderes premia tu victoria: +{reg1} denares ({reg2}/{reg3}).",
-"fr": "[PRIME] La guilde des marchands récompense votre victoire : +{reg1} deniers ({reg2}/{reg3}).",
-"pl": "[NAGRODA] Gildia kupców nagradza twoje zwycięstwo: +{reg1} denarów ({reg2}/{reg3}).",
-"ru": "[НАГРАДА] Гильдия торговцев награждает вас за победу: +{reg1} динаров ({reg2}/{reg3})."
+"The merchants' guild rewards your victory: +{reg1} denars ({reg2}/{reg3}).": {
+"cns": "商人行会奖励你的胜利：+{reg1}第纳尔（{reg2}/{reg3}）。",
+"de": "Die Händlergilde belohnt Euren Sieg: +{reg1} Denar ({reg2}/{reg3}).",
+"es": "El gremio de mercaderes premia tu victoria: +{reg1} denares ({reg2}/{reg3}).",
+"fr": "La guilde des marchands récompense votre victoire : +{reg1} deniers ({reg2}/{reg3}).",
+"pl": "Gildia kupców nagradza twoje zwycięstwo: +{reg1} denarów ({reg2}/{reg3}).",
+"ru": "Гильдия торговцев награждает вас за победу: +{reg1} динаров ({reg2}/{reg3})."
 },
-"[CONQUEST] {s55} has been captured by {s56}!": {
-"cns": "[征服] {s55}已被{s56}占领！",
-"de": "[EROBERUNG] {s55} wurde von {s56} erobert!",
-"es": "[CONQUISTA] ¡{s55} ha sido tomado por {s56}!",
-"fr": "[CONQUÊTE] {s55} a été pris par {s56} !",
-"pl": "[PODBÓJ] {s55} zdobywa nowy władca: {s56}!",
-"ru": "[ЗАВОЕВАНИЕ] {s55} захвачен! Новый владелец: {s56}."
+"{s55} has been captured by {s56}!": {
+"cns": "{s55}已被{s56}占领！",
+"de": "{s55} wurde von {s56} erobert!",
+"es": "¡{s55} ha sido tomado por {s56}!",
+"fr": "{s55} a été pris par {s56} !",
+"pl": "{s55} zdobywa nowy władca: {s56}!",
+"ru": "{s55} захвачен! Новый владелец: {s56}."
 },
-"[DIPLOMACY] You are now at war with {s56}.": {
-"cns": "[外交] 你现在与{s56}处于战争状态。",
-"de": "[DIPLOMATIE] Ihr seid jetzt im Krieg mit {s56}.",
-"es": "[DIPLOMACIA] Ahora estás en guerra con {s56}.",
-"fr": "[DIPLOMATIE] Vous êtes désormais en guerre contre {s56}.",
-"pl": "[DYPLOMACJA] Jesteś teraz w stanie wojny: {s56}.",
-"ru": "[ДИПЛОМАТИЯ] Вы теперь в состоянии войны: {s56}."
+"You are now at war with {s56}.": {
+"cns": "你现在与{s56}处于战争状态。",
+"de": "Ihr seid jetzt im Krieg mit {s56}.",
+"es": "Ahora estás en guerra con {s56}.",
+"fr": "Vous êtes désormais en guerre contre {s56}.",
+"pl": "Jesteś teraz w stanie wojny: {s56}.",
+"ru": "Вы теперь в состоянии войны: {s56}."
 },
-"[F1 Movement - {s60}] F1: Hold This Position | F2: Follow Me | F3: Charge | F4: Stand Ground | F5: Retreat": {
-"cns": "[F1 移动 - {s60}] F1：坚守此地 / F2：跟我来 / F3：冲锋 / F4：原地待命 / F5：撤退",
-"de": "[F1 Bewegung - {s60}] F1: Position halten | F2: Mir folgen | F3: Angriff | F4: Stehen bleiben | F5: Rückzug",
-"es": "[F1 Movimiento - {s60}] F1: Mantener posición / F2: Seguidme / F3: Cargar / F4: Aguantar / F5: Retirada",
-"fr": "[F1 Mouvement - {s60}] F1 : Tenir la position / F2 : Me suivre / F3 : Charger / F4 : Rester en place / F5 : Retraite",
-"pl": "[F1 Ruch - {s60}] F1: Trzymać pozycję / F2: Za mną / F3: Szarża / F4: Stać w miejscu / F5: Odwrót",
-"ru": "[F1 Движение - {s60}] F1: Держать позицию / F2: За мной / F3: В атаку / F4: Стоять / F5: Отступать"
+"Movement ({s60}): F1: Hold This Position | F2: Follow Me | F3: Charge | F4: Stand Ground | F5: Retreat": {
+"cns": "移动 - {s60}: F1：坚守此地 / F2：跟我来 / F3：冲锋 / F4：原地待命 / F5：撤退",
+"de": "Bewegung - {s60}: F1: Position halten | F2: Mir folgen | F3: Angriff | F4: Stehen bleiben | F5: Rückzug",
+"es": "Movimiento - {s60}: F1: Mantener posición / F2: Seguidme / F3: Cargar / F4: Aguantar / F5: Retirada",
+"fr": "Mouvement - {s60}: F1 : Tenir la position / F2 : Me suivre / F3 : Charger / F4 : Rester en place / F5 : Retraite",
+"pl": "Ruch - {s60}: F1: Trzymać pozycję / F2: Za mną / F3: Szarża / F4: Stać w miejscu / F5: Odwrót",
+"ru": "Движение - {s60}: F1: Держать позицию / F2: За мной / F3: В атаку / F4: Стоять / F5: Отступать"
 },
-"[F2 Formation - {s60}] F1: Advance 10 Paces | F2: Fall Back 10 Paces | F3: Spread Out | F4: Stand Closer | F5: Mount | F6: Dismount": {
-"cns": "[F2 阵型 - {s60}] F1：前进10步 / F2：后退10步 / F3：散开 / F4：靠拢 / F5：上马 / F6：下马",
-"de": "[F2 Formation - {s60}] F1: 10 Schritte vor | F2: 10 Schritte zurück | F3: Ausschwärmen | F4: Enger stehen | F5: Aufsitzen | F6: Absitzen",
-"es": "[F2 Formación - {s60}] F1: Avanzar 10 pasos / F2: Retroceder 10 pasos / F3: Dispersarse / F4: Juntarse / F5: Montar / F6: Desmontar",
-"fr": "[F2 Formation - {s60}] F1 : Avancer de 10 pas / F2 : Reculer de 10 pas / F3 : S'écarter / F4 : Se resserrer / F5 : À cheval / F6 : Pied à terre",
-"pl": "[F2 Szyk - {s60}] F1: 10 kroków naprzód / F2: 10 kroków w tył / F3: Rozproszyć się / F4: Zewrzeć szyk / F5: Na koń / F6: Z koni",
-"ru": "[F2 Строй - {s60}] F1: 10 шагов вперёд / F2: 10 шагов назад / F3: Рассредоточиться / F4: Сомкнуться / F5: По коням / F6: Спешиться"
+"Formation ({s60}): F1: Advance 10 Paces | F2: Fall Back 10 Paces | F3: Spread Out | F4: Stand Closer | F5: Mount | F6: Dismount": {
+"cns": "阵型 - {s60}: F1：前进10步 / F2：后退10步 / F3：散开 / F4：靠拢 / F5：上马 / F6：下马",
+"de": "Formation - {s60}: F1: 10 Schritte vor | F2: 10 Schritte zurück | F3: Ausschwärmen | F4: Enger stehen | F5: Aufsitzen | F6: Absitzen",
+"es": "Formación - {s60}: F1: Avanzar 10 pasos / F2: Retroceder 10 pasos / F3: Dispersarse / F4: Juntarse / F5: Montar / F6: Desmontar",
+"fr": "Formation - {s60}: F1 : Avancer de 10 pas / F2 : Reculer de 10 pas / F3 : S'écarter / F4 : Se resserrer / F5 : À cheval / F6 : Pied à terre",
+"pl": "Szyk - {s60}: F1: 10 kroków naprzód / F2: 10 kroków w tył / F3: Rozproszyć się / F4: Zewrzeć szyk / F5: Na koń / F6: Z koni",
+"ru": "Строй - {s60}: F1: 10 шагов вперёд / F2: 10 шагов назад / F3: Рассредоточиться / F4: Сомкнуться / F5: По коням / F6: Спешиться"
 },
-"[F3 Fire/Weapons - {s60}] F1: Hold Your Fire | F2: Fire At Will | F3: Use Blunt Weapons | F4: Use Weapons At Will": {
-"cns": "[F3 射击与武器 - {s60}] F1：停止射击 / F2：自由射击 / F3：使用钝器 / F4：自由使用武器",
-"de": "[F3 Feuer/Waffen - {s60}] F1: Feuer einstellen | F2: Feuer frei | F3: Stumpfe Waffen | F4: Freie Waffenwahl",
-"es": "[F3 Disparo y armas - {s60}] F1: No disparar / F2: Fuego a discreción / F3: Armas contundentes / F4: Armas a discreción",
-"fr": "[F3 Tir et armes - {s60}] F1 : Cesser le tir / F2 : Tir à volonté / F3 : Armes contondantes / F4 : Armes au choix",
-"pl": "[F3 Strzelanie i broń - {s60}] F1: Wstrzymać ostrzał / F2: Strzelać do woli / F3: Broń obuchowa / F4: Dowolna broń",
-"ru": "[F3 Стрельба и оружие - {s60}] F1: Не стрелять / F2: Стрелять по готовности / F3: Дробящее оружие / F4: Любое оружие"
+"Fire and weapons ({s60}): F1: Hold Your Fire | F2: Fire At Will | F3: Use Blunt Weapons | F4: Use Weapons At Will": {
+"cns": "射击与武器 - {s60}: F1：停止射击 / F2：自由射击 / F3：使用钝器 / F4：自由使用武器",
+"de": "Feuer/Waffen - {s60}: F1: Feuer einstellen | F2: Feuer frei | F3: Stumpfe Waffen | F4: Freie Waffenwahl",
+"es": "Disparo y armas - {s60}: F1: No disparar / F2: Fuego a discreción / F3: Armas contundentes / F4: Armas a discreción",
+"fr": "Tir et armes - {s60}: F1 : Cesser le tir / F2 : Tir à volonté / F3 : Armes contondantes / F4 : Armes au choix",
+"pl": "Strzelanie i broń - {s60}: F1: Wstrzymać ostrzał / F2: Strzelać do woli / F3: Broń obuchowa / F4: Dowolna broń",
+"ru": "Стрельба и оружие - {s60}: F1: Не стрелять / F2: Стрелять по готовности / F3: Дробящее оружие / F4: Любое оружие"
 },
-"[GARRISON] Garrison troop exchange saved to server.": {
-"cns": "[驻军] 驻军调动已保存。",
-"de": "[GARNISON] Truppentausch mit der Garnison gespeichert.",
-"es": "[GUARNICIÓN] Cambio de tropas con la guarnición guardado.",
-"fr": "[GARNISON] Échange de troupes avec la garnison sauvegardé.",
-"pl": "[GARNIZON] Zapisano wymianę wojsk z garnizonem.",
-"ru": "[ГАРНИЗОН] Обмен войсками с гарнизоном сохранён."
+"Garrison troops exchanged.": {
+"cns": "驻军部队已交换。",
+"de": "Garnisonstruppen getauscht.",
+"es": "Tropas de la guarnición intercambiadas.",
+"fr": "Troupes de la garnison échangées.",
+"pl": "Wymieniono oddziały garnizonu.",
+"ru": "Войска гарнизона обменяны."
 },
-"[INFO] {s55} ({s56}): {reg1} troops, {reg2} prisoners. Other players can move in to join.": {
-"cns": "[信息] {s55}（{s56}）：{reg1}名士兵，{reg2}名俘虏。其他玩家可以靠近加入。",
-"de": "[INFO] {s55} ({s56}): {reg1} Soldaten, {reg2} Gefangene. Andere Spieler können herankommen und mitmachen.",
-"es": "[INFO] {s55} ({s56}): {reg1} soldados, {reg2} prisioneros. Otros jugadores pueden acercarse y unirse.",
-"fr": "[INFO] {s55} ({s56}) : {reg1} soldats, {reg2} prisonniers. D'autres joueurs peuvent s'approcher pour participer.",
-"pl": "[INFO] {s55} ({s56}): żołnierze {reg1}, jeńcy {reg2}. Inni gracze mogą podejść i dołączyć.",
-"ru": "[ИНФО] {s55} ({s56}): солдат {reg1}, пленных {reg2}. Другие игроки могут подъехать и вступить."
+"{s55} ({s56}): {reg1} troops, {reg2} prisoners. Other players can move in to join.": {
+"cns": "{s55}（{s56}）：{reg1}名士兵，{reg2}名俘虏。其他玩家可以靠近加入。",
+"de": "{s55} ({s56}): {reg1} Soldaten, {reg2} Gefangene. Andere Spieler können herankommen und mitmachen.",
+"es": "{s55} ({s56}): {reg1} soldados, {reg2} prisioneros. Otros jugadores pueden acercarse y unirse.",
+"fr": "{s55} ({s56}) : {reg1} soldats, {reg2} prisonniers. D'autres joueurs peuvent s'approcher pour participer.",
+"pl": "{s55} ({s56}): żołnierze {reg1}, jeńcy {reg2}. Inni gracze mogą podejść i dołączyć.",
+"ru": "{s55} ({s56}): солдат {reg1}, пленных {reg2}. Другие игроки могут подъехать и вступить."
 },
-"[RAID COMPLETE] {s55} has been looted! +{reg1} denars and {reg2} goods plundered (Honor -2).": {
-"cns": "[劫掠完成] {s55}已被洗劫！+{reg1}第纳尔，掠得{reg2}件货物（荣誉-2）。",
-"de": "[PLÜNDERUNG BEENDET] {s55} wurde geplündert! +{reg1} Denar und {reg2} Waren erbeutet (Ehre -2).",
-"es": "[SAQUEO COMPLETO] ¡{s55} ha sido saqueado! +{reg1} denares y {reg2} mercancías (honor -2).",
-"fr": "[PILLAGE TERMINÉ] {s55} a été pillé ! +{reg1} deniers et {reg2} marchandises prises (honneur -2).",
-"pl": "[KONIEC GRABIEŻY] {s55} splądrowana! +{reg1} denarów, towarów: {reg2} (honor -2).",
-"ru": "[НАБЕГ ОКОНЧЕН] {s55} разграблена! +{reg1} динаров, товаров: {reg2} (честь -2)."
+"{s55} has been looted! +{reg1} denars and {reg2} goods plundered (Honor -2).": {
+"cns": "{s55}已被洗劫！+{reg1}第纳尔，掠得{reg2}件货物（荣誉-2）。",
+"de": "{s55} wurde geplündert! +{reg1} Denar und {reg2} Waren erbeutet (Ehre -2).",
+"es": "¡{s55} ha sido saqueado! +{reg1} denares y {reg2} mercancías (honor -2).",
+"fr": "{s55} a été pillé ! +{reg1} deniers et {reg2} marchandises prises (honneur -2).",
+"pl": "{s55} splądrowana! +{reg1} denarów, towarów: {reg2} (honor -2).",
+"ru": "{s55} разграблена! +{reg1} динаров, товаров: {reg2} (честь -2)."
 },
-"[RAID] Raiding {s55} ({reg1} campaign hours). Moving away will cancel the raid!": {
-"cns": "[劫掠] 正在劫掠{s55}（{reg1}小时）。离开将取消劫掠！",
-"de": "[PLÜNDERUNG] {s55} wird geplündert ({reg1} Stunden). Wenn Ihr weggeht, wird abgebrochen!",
-"es": "[SAQUEO] Saqueando {s55} ({reg1} horas). ¡Si te alejas, se cancela!",
-"fr": "[PILLAGE] Pillage de {s55} ({reg1} heures). Si vous vous éloignez, il est annulé !",
-"pl": "[GRABIEŻ] {s55} jest grabiona ({reg1} godz.). Odejście przerwie grabież!",
-"ru": "[НАБЕГ] Идёт грабёж: {s55} ({reg1} ч). Если отъехать, он прервётся!"
+"Raiding {s55} ({reg1} campaign hours). Moving away will cancel the raid!": {
+"cns": "正在劫掠{s55}（{reg1}小时）。离开将取消劫掠！",
+"de": "{s55} wird geplündert ({reg1} Stunden). Wenn Ihr weggeht, wird abgebrochen!",
+"es": "Saqueando {s55} ({reg1} horas). ¡Si te alejas, se cancela!",
+"fr": "Pillage de {s55} ({reg1} heures). Si vous vous éloignez, il est annulé !",
+"pl": "{s55} jest grabiona ({reg1} godz.). Odejście przerwie grabież!",
+"ru": "Идёт грабёж: {s55} ({reg1} ч). Если отъехать, он прервётся!"
 },
-"[RAID] You moved away from {s55}; the raid was cancelled.": {
-"cns": "[劫掠] 你离开了{s55}；劫掠已取消。",
-"de": "[PLÜNDERUNG] Ihr habt Euch von {s55} entfernt; die Plünderung wurde abgebrochen.",
-"es": "[SAQUEO] Te alejaste de {s55}; el saqueo se canceló.",
-"fr": "[PILLAGE] Vous vous êtes éloigné de {s55} ; le pillage est annulé.",
-"pl": "[GRABIEŻ] Oddaliłeś się ({s55}); grabież przerwano.",
-"ru": "[НАБЕГ] Вы отъехали ({s55}); грабёж отменён."
+"You moved away from {s55}; the raid was cancelled.": {
+"cns": "你离开了{s55}；劫掠已取消。",
+"de": "Ihr habt Euch von {s55} entfernt; die Plünderung wurde abgebrochen.",
+"es": "Te alejaste de {s55}; el saqueo se canceló.",
+"fr": "Vous vous êtes éloigné de {s55} ; le pillage est annulé.",
+"pl": "Oddaliłeś się ({s55}); grabież przerwano.",
+"ru": "Вы отъехали ({s55}); грабёж отменён."
 },
-"[RAID] {s55} is already being raided or has been looted.": {
-"cns": "[劫掠] {s55}正被劫掠或已被洗劫。",
-"de": "[PLÜNDERUNG] {s55} wird schon geplündert oder wurde es bereits.",
-"es": "[SAQUEO] {s55} ya está siendo saqueado o ya lo fue.",
-"fr": "[PILLAGE] {s55} est en train d'être pillé ou l'a déjà été.",
-"pl": "[GRABIEŻ] {s55} jest właśnie grabiona albo już splądrowana.",
-"ru": "[НАБЕГ] {s55} уже подвергается грабежу или разграблена."
+"{s55} is already being raided or has been looted.": {
+"cns": "{s55}正被劫掠或已被洗劫。",
+"de": "{s55} wird schon geplündert oder wurde es bereits.",
+"es": "{s55} ya está siendo saqueado o ya lo fue.",
+"fr": "{s55} est en train d'être pillé ou l'a déjà été.",
+"pl": "{s55} jest właśnie grabiona albo już splądrowana.",
+"ru": "{s55} уже подвергается грабежу или разграблена."
 },
-"[SIEGE] Besieging {s55}! Siege ladders ready in {reg1} hours. Other players can collide to reinforce.": {
-"cns": "[围城] 正在围攻{s55}！云梯将在{reg1}小时后完成。其他玩家可靠近支援。",
-"de": "[BELAGERUNG] {s55} wird belagert! Leitern bereit in {reg1} Stunden. Andere Spieler können herankommen und verstärken.",
-"es": "[ASEDIO] ¡Asediando {s55}! Escalas listas en {reg1} horas. Otros jugadores pueden acercarse a reforzar.",
-"fr": "[SIÈGE] Vous assiégez {s55} ! Échelles prêtes dans {reg1} heures. D'autres joueurs peuvent venir vous renforcer.",
-"pl": "[OBLĘŻENIE] Oblegasz: {s55}! Drabiny gotowe za {reg1} godz. Inni gracze mogą podejść i wesprzeć.",
-"ru": "[ОСАДА] Вы осаждаете: {s55}! Лестницы будут готовы через {reg1} ч. Другие игроки могут подъехать на подмогу."
+"Besieging {s55}! Siege ladders ready in {reg1} hours. Other players can collide to reinforce.": {
+"cns": "正在围攻{s55}！云梯将在{reg1}小时后完成。其他玩家可靠近支援。",
+"de": "{s55} wird belagert! Leitern bereit in {reg1} Stunden. Andere Spieler können herankommen und verstärken.",
+"es": "¡Asediando {s55}! Escalas listas en {reg1} horas. Otros jugadores pueden acercarse a reforzar.",
+"fr": "Vous assiégez {s55} ! Échelles prêtes dans {reg1} heures. D'autres joueurs peuvent venir vous renforcer.",
+"pl": "Oblegasz: {s55}! Drabiny gotowe za {reg1} godz. Inni gracze mogą podejść i wesprzeć.",
+"ru": "Вы осаждаете: {s55}! Лестницы будут готовы через {reg1} ч. Другие игроки могут подъехать на подмогу."
 },
-"[SIEGE] The siege of {s55} has been broken!": {
-"cns": "[围城] {s55}之围已被解除！",
-"de": "[BELAGERUNG] Die Belagerung von {s55} wurde gebrochen!",
-"es": "[ASEDIO] ¡El asedio de {s55} se ha roto!",
-"fr": "[SIÈGE] Le siège de {s55} a été brisé !",
-"pl": "[OBLĘŻENIE] Oblężenie przełamane: {s55}!",
-"ru": "[ОСАДА] Осада снята: {s55}!"
+"The siege of {s55} has been broken!": {
+"cns": "{s55}之围已被解除！",
+"de": "Die Belagerung von {s55} wurde gebrochen!",
+"es": "¡El asedio de {s55} se ha roto!",
+"fr": "Le siège de {s55} a été brisé !",
+"pl": "Oblężenie przełamane: {s55}!",
+"ru": "Осада снята: {s55}!"
 },
-"[SIEGE] The siege of {s55} has ended.": {
-"cns": "[围城] {s55}的围城已结束。",
-"de": "[BELAGERUNG] Die Belagerung von {s55} ist beendet.",
-"es": "[ASEDIO] El asedio de {s55} ha terminado.",
-"fr": "[SIÈGE] Le siège de {s55} est terminé.",
-"pl": "[OBLĘŻENIE] Oblężenie zakończone: {s55}.",
-"ru": "[ОСАДА] Осада окончена: {s55}."
+"The siege of {s55} has ended.": {
+"cns": "{s55}的围城已结束。",
+"de": "Die Belagerung von {s55} ist beendet.",
+"es": "El asedio de {s55} ha terminado.",
+"fr": "Le siège de {s55} est terminé.",
+"pl": "Oblężenie zakończone: {s55}.",
+"ru": "Осада окончена: {s55}."
 },
-"[SIEGE] {s55}, your stronghold, has been besieged by {s56}!": {
-"cns": "[围城] 你的据点{s55}被{s56}围攻！",
-"de": "[BELAGERUNG] {s55}, Eure Feste, wird von {s56} belagert!",
-"es": "[ASEDIO] ¡{s56} asedia {s55}, tu fortaleza!",
-"fr": "[SIÈGE] {s55}, votre forteresse, est assiégé par {s56} !",
-"pl": "[OBLĘŻENIE] {s55}, twoja twierdza, jest oblegana! Wróg: {s56}.",
-"ru": "[ОСАДА] {s55}, ваша крепость, осаждена! Враг: {s56}."
+"{s55}, your stronghold, has been besieged by {s56}!": {
+"cns": "你的据点{s55}被{s56}围攻！",
+"de": "{s55}, Eure Feste, wird von {s56} belagert!",
+"es": "¡{s56} asedia {s55}, tu fortaleza!",
+"fr": "{s55}, votre forteresse, est assiégé par {s56} !",
+"pl": "{s55}, twoja twierdza, jest oblegana! Wróg: {s56}.",
+"ru": "{s55}, ваша крепость, осаждена! Враг: {s56}."
 },
-"[SIEGE] {s55}, your stronghold, has fallen to {s56}!": {
-"cns": "[围城] 你的据点{s55}已落入{s56}之手！",
-"de": "[BELAGERUNG] {s55}, Eure Feste, ist an {s56} gefallen!",
-"es": "[ASEDIO] ¡{s55}, tu fortaleza, ha caído ante {s56}!",
-"fr": "[SIÈGE] {s55}, votre forteresse, est tombé aux mains de {s56} !",
-"pl": "[OBLĘŻENIE] {s55}, twoja twierdza, padła! Zdobywca: {s56}.",
-"ru": "[ОСАДА] {s55}, ваша крепость, пала! Захватчик: {s56}."
+"{s55}, your stronghold, has fallen to {s56}!": {
+"cns": "你的据点{s55}已落入{s56}之手！",
+"de": "{s55}, Eure Feste, ist an {s56} gefallen!",
+"es": "¡{s55}, tu fortaleza, ha caído ante {s56}!",
+"fr": "{s55}, votre forteresse, est tombé aux mains de {s56} !",
+"pl": "{s55}, twoja twierdza, padła! Zdobywca: {s56}.",
+"ru": "{s55}, ваша крепость, пала! Захватчик: {s56}."
 },
-"[SIEGE] {s55}, your stronghold, has held out. The siege is over.": {
-"cns": "[围城] 你的据点{s55}守住了。围城结束。",
-"de": "[BELAGERUNG] {s55}, Eure Feste, hat standgehalten. Die Belagerung ist vorbei.",
-"es": "[ASEDIO] {s55}, tu fortaleza, ha resistido. El asedio ha terminado.",
-"fr": "[SIÈGE] {s55}, votre forteresse, a tenu bon. Le siège est fini.",
-"pl": "[OBLĘŻENIE] {s55}, twoja twierdza, wytrzymała. Oblężenie skończone.",
-"ru": "[ОСАДА] {s55}, ваша крепость, выстояла. Осада окончена."
+"{s55}, your stronghold, has held out. The siege is over.": {
+"cns": "你的据点{s55}守住了。围城结束。",
+"de": "{s55}, Eure Feste, hat standgehalten. Die Belagerung ist vorbei.",
+"es": "{s55}, tu fortaleza, ha resistido. El asedio ha terminado.",
+"fr": "{s55}, votre forteresse, a tenu bon. Le siège est fini.",
+"pl": "{s55}, twoja twierdza, wytrzymała. Oblężenie skończone.",
+"ru": "{s55}, ваша крепость, выстояла. Осада окончена."
 },
-"[SIEGE] {s56} defends the walls of {s55}. Enter {s55} to join the defence.": {
-"cns": "[围城] {s56}正在守卫{s55}的城墙。进入{s55}即可参加防守。",
-"de": "[BELAGERUNG] {s56} verteidigt die Mauern von {s55}. Betretet {s55}, um zu helfen.",
-"es": "[ASEDIO] {s56} defiende las murallas de {s55}. Entra en {s55} para unirte a la defensa.",
-"fr": "[SIÈGE] {s56} défend les murs de {s55}. Entrez dans {s55} pour rejoindre la défense.",
-"pl": "[OBLĘŻENIE] {s56} broni murów: {s55}. Wejdź tam ({s55}), by dołączyć do obrony.",
-"ru": "[ОСАДА] {s56} обороняет стены: {s55}. Войдите туда ({s55}), чтобы помочь."
+"{s56} defends the walls of {s55}. Enter {s55} to join the defence.": {
+"cns": "{s56}正在守卫{s55}的城墙。进入{s55}即可参加防守。",
+"de": "{s56} verteidigt die Mauern von {s55}. Betretet {s55}, um zu helfen.",
+"es": "{s56} defiende las murallas de {s55}. Entra en {s55} para unirte a la defensa.",
+"fr": "{s56} défend les murs de {s55}. Entrez dans {s55} pour rejoindre la défense.",
+"pl": "{s56} broni murów: {s55}. Wejdź tam ({s55}), by dołączyć do obrony.",
+"ru": "{s56} обороняет стены: {s55}. Войдите туда ({s55}), чтобы помочь."
 },
-"[SIEGE] {s56} is laying siege to {s55}.": {
-"cns": "[围城] {s56}正在围攻{s55}。",
-"de": "[BELAGERUNG] {s56} belagert {s55}.",
-"es": "[ASEDIO] {s56} está asediando {s55}.",
-"fr": "[SIÈGE] {s56} assiège {s55}.",
-"pl": "[OBLĘŻENIE] {s56} oblega: {s55}.",
-"ru": "[ОСАДА] {s56} осаждает: {s55}."
+"{s56} is laying siege to {s55}.": {
+"cns": "{s56}正在围攻{s55}。",
+"de": "{s56} belagert {s55}.",
+"es": "{s56} está asediando {s55}.",
+"fr": "{s56} assiège {s55}.",
+"pl": "{s56} oblega: {s55}.",
+"ru": "{s56} осаждает: {s55}."
 },
-"[SIEGE] {s56} is storming {s55}! Join the defence from its menu.": {
-"cns": "[围城] {s56}正在强攻{s55}！请从其菜单参加防守。",
-"de": "[BELAGERUNG] {s56} stürmt {s55}! Helft bei der Verteidigung über das Menü des Ortes.",
-"es": "[ASEDIO] ¡{s56} asalta {s55}! Únete a la defensa desde su menú.",
-"fr": "[SIÈGE] {s56} donne l'assaut à {s55} ! Rejoignez la défense depuis son menu.",
-"pl": "[OBLĘŻENIE] {s56} szturmuje: {s55}! Dołącz do obrony z menu tego miejsca.",
-"ru": "[ОСАДА] {s56} штурмует: {s55}! Вступите в оборону из меню этого места."
+"{s56} is storming {s55}! Join the defence from its menu.": {
+"cns": "{s56}正在强攻{s55}！请从其菜单参加防守。",
+"de": "{s56} stürmt {s55}! Helft bei der Verteidigung über das Menü des Ortes.",
+"es": "¡{s56} asalta {s55}! Únete a la defensa desde su menú.",
+"fr": "{s56} donne l'assaut à {s55} ! Rejoignez la défense depuis son menu.",
+"pl": "{s56} szturmuje: {s55}! Dołącz do obrony z menu tego miejsca.",
+"ru": "{s56} штурмует: {s55}! Вступите в оборону из меню этого места."
 },
-"[SIEGE] {s56} is storming {s55}, your stronghold! Join the defence from its menu.": {
-"cns": "[围城] {s56}正在强攻你的据点{s55}！请从其菜单参加防守。",
-"de": "[BELAGERUNG] {s56} stürmt {s55}, Eure Feste! Helft bei der Verteidigung über das Menü des Ortes.",
-"es": "[ASEDIO] ¡{s56} asalta {s55}, tu fortaleza! Únete a la defensa desde su menú.",
-"fr": "[SIÈGE] {s56} donne l'assaut à {s55}, votre forteresse ! Rejoignez la défense depuis son menu.",
-"pl": "[OBLĘŻENIE] {s56} szturmuje twoją twierdzę: {s55}! Dołącz do obrony z menu tego miejsca.",
-"ru": "[ОСАДА] {s56} штурмует вашу крепость: {s55}! Вступите в оборону из меню этого места."
+"{s56} is storming {s55}, your stronghold! Join the defence from its menu.": {
+"cns": "{s56}正在强攻你的据点{s55}！请从其菜单参加防守。",
+"de": "{s56} stürmt {s55}, Eure Feste! Helft bei der Verteidigung über das Menü des Ortes.",
+"es": "¡{s56} asalta {s55}, tu fortaleza! Únete a la defensa desde su menú.",
+"fr": "{s56} donne l'assaut à {s55}, votre forteresse ! Rejoignez la défense depuis son menu.",
+"pl": "{s56} szturmuje twoją twierdzę: {s55}! Dołącz do obrony z menu tego miejsca.",
+"ru": "{s56} штурмует вашу крепость: {s55}! Вступите в оборону из меню этого места."
 },
-"[VILLAGE] The peasants of {s55} have no supplies left to give (wait {reg1} hours).": {
-"cns": "[村庄] {s55}的农民已没有物资可给（等待{reg1}小时）。",
-"de": "[DORF] Die Bauern von {s55} haben nichts mehr zu geben (wartet {reg1} Stunden).",
-"es": "[ALDEA] A los campesinos de {s55} no les queda nada que dar (espera {reg1} horas).",
-"fr": "[VILLAGE] Les paysans de {s55} n'ont plus rien à donner (attendez {reg1} heures).",
-"pl": "[WIOSKA] Chłopi ({s55}) nie mają już nic do oddania (poczekaj {reg1} godz.).",
-"ru": "[ДЕРЕВНЯ] Крестьянам ({s55}) больше нечего отдать (подождите {reg1} ч)."
+"The peasants of {s55} have no supplies left to give (wait {reg1} hours).": {
+"cns": "{s55}的农民已没有物资可给（等待{reg1}小时）。",
+"de": "Die Bauern von {s55} haben nichts mehr zu geben (wartet {reg1} Stunden).",
+"es": "A los campesinos de {s55} no les queda nada que dar (espera {reg1} horas).",
+"fr": "Les paysans de {s55} n'ont plus rien à donner (attendez {reg1} heures).",
+"pl": "Chłopi ({s55}) nie mają już nic do oddania (poczekaj {reg1} godz.).",
+"ru": "Крестьянам ({s55}) больше нечего отдать (подождите {reg1} ч)."
 },
-"[VILLAGE] The rescue could not start. Stay near the infested village and try again.": {
-"cns": "[村庄] 救援无法开始。请留在村庄附近再试。",
-"de": "[DORF] Die Rettung konnte nicht beginnen. Bleibt nahe am Dorf und versucht es noch einmal.",
-"es": "[ALDEA] El rescate no pudo empezar. Quédate cerca de la aldea y prueba otra vez.",
-"fr": "[VILLAGE] Le sauvetage n'a pas pu commencer. Restez près du village et réessayez.",
-"pl": "[WIOSKA] Odsiecz nie mogła się zacząć. Zostań blisko wioski i spróbuj ponownie.",
-"ru": "[ДЕРЕВНЯ] Спасение не началось. Оставайтесь рядом с деревней и попробуйте снова."
+"The rescue could not start. Stay near the infested village and try again.": {
+"cns": "救援无法开始。请留在村庄附近再试。",
+"de": "Die Rettung konnte nicht beginnen. Bleibt nahe am Dorf und versucht es noch einmal.",
+"es": "El rescate no pudo empezar. Quédate cerca de la aldea y prueba otra vez.",
+"fr": "Le sauvetage n'a pas pu commencer. Restez près du village et réessayez.",
+"pl": "Odsiecz nie mogła się zacząć. Zostań blisko wioski i spróbuj ponownie.",
+"ru": "Спасение не началось. Оставайтесь рядом с деревней и попробуйте снова."
 },
-"[VILLAGE] This is not possible here right now (too far, your own realm, or already raided).": {
-"cns": "[村庄] 目前无法在此进行（太远、属于你的王国或已被劫掠）。",
-"de": "[DORF] Das ist hier gerade nicht möglich (zu weit, eigenes Reich oder schon geplündert).",
-"es": "[ALDEA] Ahora mismo no es posible aquí (demasiado lejos, tu propio reino o ya saqueado).",
-"fr": "[VILLAGE] Ce n'est pas possible ici pour l'instant (trop loin, votre propre royaume, ou déjà pillé).",
-"pl": "[WIOSKA] Teraz nie jest to tu możliwe (za daleko, własne królestwo albo już splądrowana).",
-"ru": "[ДЕРЕВНЯ] Сейчас это здесь невозможно (слишком далеко, своё королевство или уже разграблена)."
+"This is not possible here right now (too far, your own realm, or already raided).": {
+"cns": "目前无法在此进行（太远、属于你的王国或已被劫掠）。",
+"de": "Das ist hier gerade nicht möglich (zu weit, eigenes Reich oder schon geplündert).",
+"es": "Ahora mismo no es posible aquí (demasiado lejos, tu propio reino o ya saqueado).",
+"fr": "Ce n'est pas possible ici pour l'instant (trop loin, votre propre royaume, ou déjà pillé).",
+"pl": "Teraz nie jest to tu możliwe (za daleko, własne królestwo albo już splądrowana).",
+"ru": "Сейчас это здесь невозможно (слишком далеко, своё королевство или уже разграблена)."
 },
-"[VILLAGE] You forced the peasants of {s55} to hand over supplies (Grain, Bread). Their kingdom is now hostile!": {
-"cns": "[村庄] 你强迫{s55}的农民交出物资（谷物、面包）。他们的王国现在与你为敌！",
-"de": "[DORF] Ihr habt die Bauern von {s55} gezwungen, Vorräte herauszugeben (Korn, Brot). Ihr Königreich ist Euch jetzt feindlich gesinnt!",
-"es": "[ALDEA] Obligaste a los campesinos de {s55} a entregar provisiones (grano, pan). ¡Su reino ahora te es hostil!",
-"fr": "[VILLAGE] Vous avez forcé les paysans de {s55} à livrer des provisions (grain, pain). Leur royaume vous est maintenant hostile !",
-"pl": "[WIOSKA] Zmusiłeś chłopów ({s55}) do oddania zapasów (zboże, chleb). Ich królestwo jest ci teraz wrogie!",
-"ru": "[ДЕРЕВНЯ] Вы заставили крестьян ({s55}) отдать припасы (зерно, хлеб). Их королевство теперь враждебно!"
+"You forced the peasants of {s55} to hand over supplies (Grain, Bread). Their kingdom is now hostile!": {
+"cns": "你强迫{s55}的农民交出物资（谷物、面包）。他们的王国现在与你为敌！",
+"de": "Ihr habt die Bauern von {s55} gezwungen, Vorräte herauszugeben (Korn, Brot). Ihr Königreich ist Euch jetzt feindlich gesinnt!",
+"es": "Obligaste a los campesinos de {s55} a entregar provisiones (grano, pan). ¡Su reino ahora te es hostil!",
+"fr": "Vous avez forcé les paysans de {s55} à livrer des provisions (grain, pain). Leur royaume vous est maintenant hostile !",
+"pl": "Zmusiłeś chłopów ({s55}) do oddania zapasów (zboże, chleb). Ich królestwo jest ci teraz wrogie!",
+"ru": "Вы заставили крестьян ({s55}) отдать припасы (зерно, хлеб). Их королевство теперь враждебно!"
 },
-"[VILLAGE] You stole {reg1} cattle from {s55} (+{reg2} denars & Beef). Their kingdom is now hostile!": {
-"cns": "[村庄] 你从{s55}偷走{reg1}头牲畜（+{reg2}第纳尔和牛肉）。他们的王国现在与你为敌！",
-"de": "[DORF] Ihr habt {reg1} Rinder aus {s55} gestohlen (+{reg2} Denar und Rindfleisch). Ihr Königreich ist Euch jetzt feindlich gesinnt!",
-"es": "[ALDEA] Robaste {reg1} reses de {s55} (+{reg2} denares y carne). ¡Su reino ahora te es hostil!",
-"fr": "[VILLAGE] Vous avez volé {reg1} têtes de bétail à {s55} (+{reg2} deniers et du bœuf). Leur royaume vous est maintenant hostile !",
-"pl": "[WIOSKA] Skradziono bydło: {reg1} ({s55}; +{reg2} denarów i wołowina). Ich królestwo jest ci teraz wrogie!",
-"ru": "[ДЕРЕВНЯ] Украдено скота: {reg1} ({s55}; +{reg2} динаров и говядина). Их королевство теперь враждебно!"
+"You stole {reg1} cattle from {s55} (+{reg2} denars & Beef). Their kingdom is now hostile!": {
+"cns": "你从{s55}偷走{reg1}头牲畜（+{reg2}第纳尔和牛肉）。他们的王国现在与你为敌！",
+"de": "Ihr habt {reg1} Rinder aus {s55} gestohlen (+{reg2} Denar und Rindfleisch). Ihr Königreich ist Euch jetzt feindlich gesinnt!",
+"es": "Robaste {reg1} reses de {s55} (+{reg2} denares y carne). ¡Su reino ahora te es hostil!",
+"fr": "Vous avez volé {reg1} têtes de bétail à {s55} (+{reg2} deniers et du bœuf). Leur royaume vous est maintenant hostile !",
+"pl": "Skradziono bydło: {reg1} ({s55}; +{reg2} denarów i wołowina). Ich królestwo jest ci teraz wrogie!",
+"ru": "Украдено скота: {reg1} ({s55}; +{reg2} динаров и говядина). Их королевство теперь враждебно!"
 },
-"[VILLAGE] {s55} has already been raided and has no supplies left.": {
-"cns": "[村庄] {s55}已被劫掠，没有剩余物资。",
-"de": "[DORF] {s55} wurde schon geplündert und hat keine Vorräte mehr.",
-"es": "[ALDEA] {s55} ya fue saqueado y no le quedan provisiones.",
-"fr": "[VILLAGE] {s55} a déjà été pillé et n'a plus de provisions.",
-"pl": "[WIOSKA] {s55} jest już splądrowana i nie ma zapasów.",
-"ru": "[ДЕРЕВНЯ] {s55} уже разграблена, припасов не осталось."
+"{s55} has already been raided and has no supplies left.": {
+"cns": "{s55}已被劫掠，没有剩余物资。",
+"de": "{s55} wurde schon geplündert und hat keine Vorräte mehr.",
+"es": "{s55} ya fue saqueado y no le quedan provisiones.",
+"fr": "{s55} a déjà été pillé et n'a plus de provisions.",
+"pl": "{s55} jest już splądrowana i nie ma zapasów.",
+"ru": "{s55} уже разграблена, припасов не осталось."
 },
-"[VILLAGE] {s55} has been freed from the bandits!": {
-"cns": "[村庄] {s55}已从强盗手中获救！",
-"de": "[DORF] {s55} wurde von den Banditen befreit!",
-"es": "[ALDEA] ¡{s55} ha sido liberado de los bandidos!",
-"fr": "[VILLAGE] {s55} a été libéré des bandits !",
-"pl": "[WIOSKA] {s55} jest wolna od bandytów!",
-"ru": "[ДЕРЕВНЯ] {s55} освобождена от бандитов!"
+"{s55} has been freed from the bandits!": {
+"cns": "{s55}已从强盗手中获救！",
+"de": "{s55} wurde von den Banditen befreit!",
+"es": "¡{s55} ha sido liberado de los bandidos!",
+"fr": "{s55} a été libéré des bandits !",
+"pl": "{s55} jest wolna od bandytów!",
+"ru": "{s55} освобождена от бандитов!"
 },
-"[VILLAGE] {s55} has no cattle left to steal.": {
-"cns": "[村庄] {s55}已没有牲畜可偷。",
-"de": "[DORF] In {s55} gibt es kein Vieh mehr zu stehlen.",
-"es": "[ALDEA] En {s55} no queda ganado que robar.",
-"fr": "[VILLAGE] {s55} n'a plus de bétail à voler.",
-"pl": "[WIOSKA] {s55}: nie ma już bydła do kradzieży.",
-"ru": "[ДЕРЕВНЯ] {s55}: скота для кражи не осталось."
+"{s55} has no cattle left to steal.": {
+"cns": "{s55}已没有牲畜可偷。",
+"de": "In {s55} gibt es kein Vieh mehr zu stehlen.",
+"es": "En {s55} no queda ganado que robar.",
+"fr": "{s55} n'a plus de bétail à voler.",
+"pl": "{s55}: nie ma już bydła do kradzieży.",
+"ru": "{s55}: скота для кражи не осталось."
 },
-"[WEDDING] {s55} and {s56} are married! (+10 Renown, +5 Right to Rule)": {
-"cns": "[婚礼] {s55}与{s56}成婚！（声望+10，统治权+5）",
-"de": "[HOCHZEIT] {s55} und {s56} sind verheiratet! (+10 Ruhm, +5 Herrschaftsanspruch)",
-"es": "[BODA] ¡{s55} y {s56} se han casado! (+10 renombre, +5 derecho a gobernar)",
-"fr": "[MARIAGE] {s55} et {s56} sont mariés ! (+10 renommée, +5 droit de régner)",
-"pl": "[ŚLUB] {s55} i {s56} są małżeństwem! (+10 sławy, +5 prawa do władzy)",
-"ru": "[СВАДЬБА] {s55} и {s56} женаты! (+10 известность, +5 право на власть)"
+"{s55} and {s56} are married! (+10 Renown, +5 Right to Rule)": {
+"cns": "{s55}与{s56}成婚！（声望+10，统治权+5）",
+"de": "{s55} und {s56} sind verheiratet! (+10 Ruhm, +5 Herrschaftsanspruch)",
+"es": "¡{s55} y {s56} se han casado! (+10 renombre, +5 derecho a gobernar)",
+"fr": "{s55} et {s56} sont mariés ! (+10 renommée, +5 droit de régner)",
+"pl": "{s55} i {s56} są małżeństwem! (+10 sławy, +5 prawa do władzy)",
+"ru": "{s55} и {s56} женаты! (+10 известность, +5 право на власть)"
 },
-"[WEDDING] {s55} enters the church in {s57}. The ceremony begins in about a minute: go to the castle hall there now.": {
-"cns": "[婚礼] {s55}进入了{s57}的教堂。仪式约一分钟后开始：现在就去那里的城堡大厅。",
-"de": "[HOCHZEIT] {s55} betritt die Kirche in {s57}. Die Zeremonie beginnt in etwa einer Minute: geht jetzt dort in die Burghalle.",
-"es": "[BODA] {s55} entra en la iglesia de {s57}. La ceremonia empieza en un minuto: ve ahora al salón del castillo.",
-"fr": "[MARIAGE] {s55} entre dans l'église à {s57}. La cérémonie commence dans une minute environ : allez-y maintenant, dans la salle du château.",
-"pl": "[ŚLUB] {s55} wchodzi do kościoła ({s57}). Ceremonia za około minutę: idź teraz do sali zamkowej.",
-"ru": "[СВАДЬБА] {s55} входит в церковь ({s57}). Церемония примерно через минуту: идите сейчас в зал замка."
+"{s55} enters the church in {s57}. The ceremony begins in about a minute: go to the castle hall there now.": {
+"cns": "{s55}进入了{s57}的教堂。仪式约一分钟后开始：现在就去那里的城堡大厅。",
+"de": "{s55} betritt die Kirche in {s57}. Die Zeremonie beginnt in etwa einer Minute: geht jetzt dort in die Burghalle.",
+"es": "{s55} entra en la iglesia de {s57}. La ceremonia empieza en un minuto: ve ahora al salón del castillo.",
+"fr": "{s55} entre dans l'église à {s57}. La cérémonie commence dans une minute environ : allez-y maintenant, dans la salle du château.",
+"pl": "{s55} wchodzi do kościoła ({s57}). Ceremonia za około minutę: idź teraz do sali zamkowej.",
+"ru": "{s55} входит в церковь ({s57}). Церемония примерно через минуту: идите сейчас в зал замка."
 },
-"[WEDDING] {s55} marries {s56} in {s57}! Everybody is invited: ride there. The ceremony begins when {s55} enters the castle hall, within {reg1} hours.": {
-"cns": "[婚礼] {s55}将在{s57}与{s56}成婚！欢迎所有人前往。{s55}进入城堡大厅后仪式开始，限{reg1}小时内。",
-"de": "[HOCHZEIT] {s55} heiratet {s56} in {s57}! Alle sind eingeladen: reitet dorthin. Die Zeremonie beginnt, wenn {s55} die Burghalle betritt, innerhalb von {reg1} Stunden.",
-"es": "[BODA] ¡{s55} se casa con {s56} en {s57}! Todos están invitados: cabalgad hasta allí. La ceremonia empieza cuando {s55} entre en el salón del castillo, en un plazo de {reg1} horas.",
-"fr": "[MARIAGE] {s55} épouse {s56} à {s57} ! Tout le monde est invité : allez-y. La cérémonie commence quand {s55} entre dans la salle du château, d'ici {reg1} heures.",
-"pl": "[ŚLUB] {s55} i {s56} biorą ślub ({s57})! Wszyscy są zaproszeni: jedźcie tam. Ceremonia zacznie się, gdy {s55} wejdzie do sali zamkowej, w ciągu {reg1} godzin.",
-"ru": "[СВАДЬБА] {s55} и {s56} женятся ({s57})! Приглашены все: скачите туда. Церемония начнётся, когда {s55} войдёт в зал замка, в течение {reg1} ч."
+"{s55} marries {s56} in {s57}! Everybody is invited: ride there. The ceremony begins when {s55} enters the castle hall, within {reg1} hours.": {
+"cns": "{s55}将在{s57}与{s56}成婚！欢迎所有人前往。{s55}进入城堡大厅后仪式开始，限{reg1}小时内。",
+"de": "{s55} heiratet {s56} in {s57}! Alle sind eingeladen: reitet dorthin. Die Zeremonie beginnt, wenn {s55} die Burghalle betritt, innerhalb von {reg1} Stunden.",
+"es": "¡{s55} se casa con {s56} en {s57}! Todos están invitados: cabalgad hasta allí. La ceremonia empieza cuando {s55} entre en el salón del castillo, en un plazo de {reg1} horas.",
+"fr": "{s55} épouse {s56} à {s57} ! Tout le monde est invité : allez-y. La cérémonie commence quand {s55} entre dans la salle du château, d'ici {reg1} heures.",
+"pl": "{s55} i {s56} biorą ślub ({s57})! Wszyscy są zaproszeni: jedźcie tam. Ceremonia zacznie się, gdy {s55} wejdzie do sali zamkowej, w ciągu {reg1} godzin.",
+"ru": "{s55} и {s56} женятся ({s57})! Приглашены все: скачите туда. Церемония начнётся, когда {s55} войдёт в зал замка, в течение {reg1} ч."
 },
-"[WEEKLY BUDGET] Taxes: +{reg1} | Enterprises: {reg2} | Wages: -{reg3} | Net: {reg4} denars": {
-"cns": "[每周收支] 税收：+{reg1} / 产业：{reg2} / 薪饷：-{reg3} / 净额：{reg4}第纳尔",
-"de": "[WOCHENABRECHNUNG] Steuern: +{reg1} | Betriebe: {reg2} | Sold: -{reg3} | Netto: {reg4} Denar",
-"es": "[CUENTAS DE LA SEMANA] Impuestos: +{reg1} / Negocios: {reg2} / Pagas: -{reg3} / Neto: {reg4} denares",
-"fr": "[BUDGET HEBDOMADAIRE] Impôts : +{reg1} / Entreprises : {reg2} / Solde : -{reg3} / Net : {reg4} deniers",
-"pl": "[ROZLICZENIE TYGODNIA] Podatki: +{reg1} / Warsztaty: {reg2} / Żołd: -{reg3} / Razem: {reg4} denarów",
-"ru": "[ИТОГИ НЕДЕЛИ] Налоги: +{reg1} / Предприятия: {reg2} / Жалованье: -{reg3} / Итого: {reg4} динаров"
+"Taxes: +{reg1} | Enterprises: {reg2} | Wages: -{reg3} | Net: {reg4} denars": {
+"cns": "税收：+{reg1} / 产业：{reg2} / 薪饷：-{reg3} / 净额：{reg4}第纳尔",
+"de": "Steuern: +{reg1} | Betriebe: {reg2} | Sold: -{reg3} | Netto: {reg4} Denar",
+"es": "Impuestos: +{reg1} / Negocios: {reg2} / Pagas: -{reg3} / Neto: {reg4} denares",
+"fr": "Impôts : +{reg1} / Entreprises : {reg2} / Solde : -{reg3} / Net : {reg4} deniers",
+"pl": "Podatki: +{reg1} / Warsztaty: {reg2} / Żołd: -{reg3} / Razem: {reg4} denarów",
+"ru": "Налоги: +{reg1} / Предприятия: {reg2} / Жалованье: -{reg3} / Итого: {reg4} динаров"
 },
 "^^But since you are not a sworn follower of {s9}, there is no chance that he would recognize you as its lord.": {
 "cns": "^^但你并非宣誓效忠{s9}的臣属，他绝不可能承认你为此地领主。",

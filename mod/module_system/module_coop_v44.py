@@ -51,8 +51,8 @@ respect|{s1} respects you for that. (+1)""".split("\n")
 _LINES = [l.split("|", 1) for l in _LINES]
 L = dict((l[0], k) for k, l in enumerate(_LINES))
 coop_v44_strings = [("coop_v44_" + name, text) for name, text in _LINES] + [
-  ("coop_v44_wedding", "[WEDDING] {s55} marries {s56} in {s57}! Everybody is invited: ride there. The ceremony begins when {s55} enters the castle hall, within {reg1} hours."),
-  ("coop_v44_ceremony", "[WEDDING] {s55} enters the church in {s57}. The ceremony begins in about a minute: go to the castle hall there now."),
+  ("coop_v44_wedding", "{s55} marries {s56} in {s57}! Everybody is invited: ride there. The ceremony begins when {s55} enters the castle hall, within {reg1} hours."),
+  ("coop_v44_ceremony", "{s55} enters the church in {s57}. The ceremony begins in about a minute: go to the castle hall there now."),
   ("coop_v44_end", "coop_v44_end"),
 ]
 

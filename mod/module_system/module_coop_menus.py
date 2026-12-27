@@ -1640,7 +1640,7 @@ def _bridge_scripts(a, menus):
       (call_script, "script_coop_server_make_hostile", ":pp", ":fac"),
       (str_store_party_name, s55, ":center"),
       (assign, reg1, ":hours"),
-      (str_store_string, s61, "@[RAID] Raiding {s55} ({reg1} campaign hours). Moving away will cancel the raid!"),
+      (str_store_string, s61, "@Raiding {s55} ({reg1} campaign hours). Moving away will cancel the raid!"),
       (call_script, "script_coop_server_notice", ":player"),
       (call_script, "script_coop_server_send_world_state", ":player"),
     ]),

@@ -207,7 +207,7 @@ _campaign = [
         (party_set_slot, ":guest", slot_party_coop_help_bid, ":bid"),
       (try_end),
       (str_store_party_name, s55, ":lord"),
-      (str_store_string, s61, "@[BATTLE] {s55} has joined the battle!"),
+      (str_store_string, s61, "@{s55} has joined the battle!"),
       (call_script, "script_coop_news_near", ":lord"),
     (try_end),
     (assign, reg0, ":ok"),

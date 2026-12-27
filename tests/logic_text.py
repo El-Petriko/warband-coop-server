@@ -1,5 +1,9 @@
 """L12: the text at the bottom left as in Native: blows, the fallen, news of the world. The compiled steps run in memory, no game is started.
 Runs in the box of run_all.sh, beside test_coop_phase_ab.py."""
+import glob
+import io
+import os
+import re
 import unittest
 
 import header_common
@@ -12,6 +16,18 @@ from test_coop_phase_ab import WarHost, op, parse_block
 
 ME, MY_HORSE, FOE, FOE_HORSE, LOOSE_HORSE, MY_MAN = 5, 6, 100, 101, 102, 103
 HIT = [t for t in [m for m in mission_templates if m[0] == "coop_battle"][0][5] if (op.call_script, "script_coop_btl_tell_blow", ":damaged_agent", ":inflictor_agent", ":counts") in t[4]]
+
+
+class PlayerTextTest(unittest.TestCase):
+    """V5/V6: the player reads no tags and no technical wording. "[COOP...]" and "[PERF]" lines in s59 / s60 are the logs."""
+    def test_no_tags_or_technical_wording(self):
+        bad = []
+        for path in glob.glob(os.path.join(os.path.dirname(os.path.abspath(header_common.__file__)), "module_coop*.py")):
+            for number, line in enumerate(io.open(path, encoding="utf-8"), 1):
+                log = re.search(r'"@?\[(COOP[-A-Z]*|PERF)\]', line) and not re.search(r"display_(log_)?message|str_store_string, s61", line)
+                if not log and re.search(r'(?i)"@?(?-i:\[[A-Z][^\]"]*\])|"@[^"]*(saved to server|action (is )?unavailable|in co-op|\bserver\b|shared scene|connecting to)', line):
+                    bad.append("%s:%d %s" % (os.path.basename(path), number, line.strip()[:90]))
+        self.assertEqual(bad, [])
 
 
 class Scene(WarHost):

@@ -97,7 +97,7 @@ coop_packageb_scripts = [
       (val_sub, ":holder", 1),
       (player_is_active, ":holder"),
       (str_store_faction_name, s56, ":target"),
-      (str_store_string, s61, "@[DIPLOMACY] You are now at war with {s56}."),
+      (str_store_string, s61, "@You are now at war with {s56}."),
       (call_script, "script_coop_server_notice", ":holder"),
       (call_script, "script_coop_server_send_world_state", ":holder"),
     (try_end),
@@ -403,7 +403,7 @@ coop_packageb_scripts = [
 
       (str_store_party_name, s55, ":center"),
       (str_store_faction_name, s56, ":fac"),
-      (str_store_string, s61, "@[CONQUEST] {s55} has been captured by {s56}!"),
+      (str_store_string, s61, "@{s55} has been captured by {s56}!"),
   ] + _tell_all() + [
       (assign, "$g_coop_fief_sig", 1), # send the new map at once
       (assign, "$g_coop_fief_ms", -4000),
@@ -464,7 +464,7 @@ coop_packageb_scripts = [
       (call_script, "script_village_set_state", ":center", svs_under_siege),
       (str_store_party_name, s55, ":center"),
       (str_store_party_name, s56, ":pp"),
-      (str_store_string, s61, "@[SIEGE] {s56} is laying siege to {s55}."),
+      (str_store_string, s61, "@{s56} is laying siege to {s55}."),
   ] + _tell_all() + [
       (try_for_players, ":player", 1),
         (player_is_active, ":player"),
