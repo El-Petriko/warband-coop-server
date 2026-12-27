@@ -75,6 +75,7 @@ class PeaceOfferTests(unittest.TestCase):
         game, made = self.game, []
         for name in ("diplomacy_start_peace_between_kingdoms", "change_player_relation_with_faction"):
             game.stubs[name] = game.stubs["coop_dx_" + name] = lambda *a, **k: made.append(1)
+        game.parties[self.party, slot_party_coop_mnu_seeded] = 1
         game.parties[self.party, coop_menu_glob_slot("$g_notification_menu_var1")] = self.enemy
         game.run("coop_mnu_open", 1, ID_menus.menu_question_peace_offer, self.party, 1)
         game.relations[self.enemy, self.realm] = game.relations[self.realm, self.enemy] = relation
