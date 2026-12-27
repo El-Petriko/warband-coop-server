@@ -13,6 +13,7 @@ SAVE_EVERY = 300     # secunde între salvările cerute de lansator; o salvare f
 KEEP_SAVES = 5
 KEEP_DAYS = 7        # plus ultima copie din fiecare zi jucată
 KEEP_HOURS = 12      # și din fiecare oră jucată
+KEEP_LOGS = 20       # jurnale vechi și fișiere de măsurători, din fiecare fel
 WATCH_EVERY = 2      # secunde între verificările din supervise()
 ALONE_FOR = 60       # secunde fără nimeni în joc până la oprirea automată, dacă e aleasă
 RESTART_LIMIT, RESTART_WINDOW = 3, 15 * 60  # ca în lansatorul autorului
@@ -850,6 +851,14 @@ def open_game(paths, state):
     update_state(paths, state, client=client.pid, seen=False, until=time.time() + GAME_WAIT)
 
 
+def prune_logs(paths):
+    """Șterge numai ce se potrivește cu cele două nume; salvările, baza de date și copiile nu au cum să intre."""
+    for folder, pattern in ((paths.game / "Logs", "coop_campaign_server.*.log"), (paths.game / "WSE/CoopCampaign", "coop_metrics_*.log")):
+        with contextlib.suppress(OSError):
+            for old in sorted(folder.glob(pattern), key=lambda path: path.stat().st_mtime_ns, reverse=True)[KEEP_LOGS:]:
+                old.unlink()
+
+
 def start_servers(paths, state):
     """Pornește tot, în afară de client. Întoarce [campania, luptele], o listă pe care supravegherea o ține la zi."""
     with owning(paths, state):
@@ -857,6 +866,7 @@ def start_servers(paths, state):
         configure_servers(paths)
         if paths.server_log.exists():
             paths.server_log.rename(paths.server_log.with_name(f"coop_campaign_server.{time.time_ns()}.log"))
+        prune_logs(paths)
         paths.tick_request.unlink(missing_ok=True)
     update_state(paths, state, display=start_display(paths, state))
     print("Pornesc serverul de campanie...", "încarc salvarea" if load else "lume nouă")

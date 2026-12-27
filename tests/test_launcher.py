@@ -669,6 +669,22 @@ class LauncherTest(unittest.TestCase):
         left = [self.world(p) for p in module.good_copies(paths)]
         self.assertEqual(["o13m50", "o13m10", "o12m50", "o12m10", "o11m50"] + [f"o{hour}m50" for hour in range(10, 1, -1)], left)
 
+    def test_start_keeps_the_last_logs_and_never_touches_the_world(self):
+        game = self.work / "game"
+        self.host()  # întâi lumea pregătită, apoi fișierele
+        self.assertEqual(self.coop("stop").returncode, 0)
+        old = [game / name.format(n) for name in ("Logs/coop_campaign_server.{}.log", "WSE/CoopCampaign/coop_metrics_campaign_{}_0.log") for n in range(25)]
+        world = [self.saves() / "sg00.sav.old", self.saves() / "sg01.sav", self.work / "backups/sg00-000001-20260101.000000-0123456789abcdef.sav",
+                 self.work / "backups/pusa-deoparte-1.sav", self.work / "worlds/alta/Savegames/sg00.sav", game / "WSE/CoopCampaign/coop_battle_ipc.db",
+                 game / "WSE/CoopCampaign/coop_battle_ipc.db-wal", game / "WSE/CoopCampaign/coop pb 1.ini"]
+        world += [game / f"WSE/CoopCampaign/coop_battle_{n}.dict" for n in range(25)]
+        for number, path in enumerate(old + world):
+            write(path, "x")
+            os.utime(path, (1000 + number % 25, 1000 + number % 25))
+        self.host()
+        self.assertEqual([p for p in world if not p.exists() or p.read_bytes() != b"x"], [])
+        self.assertEqual([p for p in old if p.exists()], old[6:25] + old[30:])  # al douăzecilea e jurnalul sesiunii de dinainte
+
     def test_restart_limit(self):
         host = self.host()
         self.autosave()
