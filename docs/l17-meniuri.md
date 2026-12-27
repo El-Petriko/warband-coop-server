@@ -157,14 +157,14 @@ Dacă timpul stă cât unul e în meniu ține de discuția despre timp, nu de as
 |---|---|---|
 | Întâlnire pe hartă | test | Ambii atacă: o singură luptă, al doilea intră de aceeași parte. Unul atacă, celălalt pleacă: pleacă doar partida lui. |
 | Ajutor la o luptă | neacoperit | |
-| Asediu | explorare | Asalt: al doilea intră în lupta primului. **Greșeală:** „Abandon the siege” al unuia ridică și asediul celuilalt (`besieged_by` devine -1). |
+| Asediu | test | Asalt: al doilea intră în lupta primului. Cine renunță, pleacă, pierde legătura sau e învins lasă asediul prietenului care tabără acolo; se ridică abia când nu mai e niciunul. |
 | Voluntari | test | Fiecare are cota lui (nu e un stoc comun, spre deosebire de tabelul de mai sus); același pachet trimis de două ori nu mai dă nimic. |
 | Piață | test | Primul cumpără; al doilea e refuzat, află de ce, nu se pierde și nu se dublează nimic. |
 | Garnizoană | test | Doar stăpânul are acces. După ce locul trece la celălalt, fostul stăpân e refuzat și află; oamenii rămân la număr. |
 | Temniță | test (evadare: eliberarea) | A doua deschidere a celulelor nu mai eliberează pe nimeni. Lupta cu gărzile, dacă o pornesc amândoi, e neacoperită. |
-| Jaf la sat | explorare | **Greșeală:** al doilea pornește jaf pe satul deja jefuit de primul; `slot_village_raided_by` se rescrie și amândoi au jaful în curs. |
+| Jaf la sat | test | Al doilea e refuzat, află și ajunge în meniul satului; jaful primului rămâne neatins. |
 | Turneu | explorare, plus testele din `test_coop_phase_ab.py` | Cine își șterge numele nu mai e așteptat. |
 | Schimb între voi | test | Două oferte deodată, fiecare acceptată de două ori: fiecare se face o dată, aur și obiecte la număr. |
-| Fief | explorare | **Greșeală:** după termenul de trei zile, „shall hold” din meniul rămas deschis al regelui mută fieful încă o dată. |
+| Fief | test | După termenul de trei zile, meniul rămas deschis al regelui nu mai hotărăște nimic și se închide. |
 
-**De reparat (nefăcut).** Serverul nu reverifică la alegere condiția opțiunii (doar seria și meniul deschis). Pentru jaf și fief: o listă mică de opțiuni a căror condiție se rulează din nou în `coop_mnu_step`, cu mesaj și meniul redesenat. Pentru asediu: se ridică doar asediul propriu, iar dacă prietenul tabără acolo, asediul trece la el (`lift_siege` din meniu și `coop_mnu_siege_leave`).
+**Regula.** La alegere, serverul rulează din nou condiția opțiunii (`coop_mnu_still`); dacă nu mai ține, jucătorul primește un mesaj și meniul redesenat. Excepțiile sunt în `_AS_DRAWN`. O opțiune nouă care schimbă ceva comun (sat, castel, fief) are nevoie de condiție proprie în `_AND` sau în meniu. Asediul jucătorilor are o singură regulă, `coop_siege_pass`.
