@@ -12,6 +12,7 @@ from module_coop_life import life_blocks
 from header_common import reg0
 from test_coop_phase_ab import ID_menus, ID_parties, ID_quests, ID_troops, op
 from logic_quests import A, B, PA, PB, QuestWorld, steps, trigger
+from module_scripts import scripts
 
 CLEAR, DEAL = ID_quests.qst_eliminate_bandits_infesting_village, ID_quests.qst_deal_with_bandits_at_lords_village
 ENDED = {CLEAR: coop_quest_none, DEAL: coop_quest_succeeded}
@@ -109,7 +110,17 @@ class WorldAsksEveryHolderTests(unittest.TestCase):
             g.random_value = None # he gets away if he may
             self.assertEqual(who is None, bool(g.run("cf_check_hero_can_escape_from_player", lord)), who)
 
-
+    def test_the_surgeon_of_the_second_holder_comes_back_when_the_lord_loses(self):
+        lord, q = ID_troops.trp_kingdom_1_lord, ID_quests.qst_lend_surgeon
+        g = QuestWorld()
+        g.give(A, q, giver_troop=ID_troops.trp_kingdom_2_lord) # the first holder, another lord
+        g.give(B, q, giver_troop=lord)
+        g.stubs = {}
+        g.stubs["coop_dx_abort_quest"] = lambda quest, fail: g.run("cf_coop_quest_op", quest, 5)
+        g.run("coop_surgeon_lost", lord)
+        self.assertEqual(coop_quest_none, g.state(B, q))
+        battle = steps(dict((s[0], s[1]) for s in scripts)["game_event_simulate_battle"])
+        self.assertIn((op.call_script, "script_coop_surgeon_lost", ":cur_troop_id"), battle)
 
 
 if __name__ == "__main__":

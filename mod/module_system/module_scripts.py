@@ -3249,6 +3249,7 @@ scripts = [
                 (quest_slot_eq, "qst_lend_surgeon", slot_quest_giver_troop, ":cur_troop_id"),
                 (call_script, "script_abort_quest", "qst_lend_surgeon", 0),
               (try_end),
+              (call_script, "script_coop_surgeon_lost", ":cur_troop_id"), # COOP L19
               
               (call_script, "script_remove_troop_from_prison", ":cur_troop_id"),
                               
