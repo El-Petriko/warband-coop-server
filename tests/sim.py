@@ -10,6 +10,7 @@ Commands, 1 and 2 are the players:
   1 intra village_1 | 1 intalneste | 1 meniu | 1 alege N|name        visits a place, meets the hostile lord, his menu
   1 lupta | 1 victorie | 1 infrangere                                goes into the battle with the lord and ends it
   1 ia | 1 arunca | 1 inchide                                        the menu after the battle: takes the loot, throws a thing away, back to the map
+  1 primeste village_1                                               the place is his (the script of a grant)
   1 pleaca | 1 revine                                                his connection
   trec 5                                                             seconds pass
   stare | astept lumea=sta | astept 2.aur=100                        shows, checks (also != < >)
@@ -58,6 +59,7 @@ import header_common
 import test_coop_phase_ab as campaign
 from header_common import reg0
 from header_items import ek_food
+from module_constants import slot_center_is_besieged_by, slot_town_lord, slot_village_raided_by, slot_village_state
 from module_coop_constants import *
 from test_coop_phase_ab import ID_items, ID_parties, ID_troops, op
 sys.stdout = loud
@@ -204,6 +206,12 @@ class Sim(object):
                         "%d.prizonieri" % p: sum(n for _, n in g.prisoners.get(self.party(p), ())), "%d.obiecte" % p: self.things(p),
                         "%d.meniu" % p: (self.case.menu(p) or "-") if p in g.players else "-"})
             out["%d.atacabil" % p] = "da" if p in g.players and self.prey(p) else "nu"
+        who = dict([(self.party(p), str(p)) for p in (1, 2)] + [(self.troop(p), str(p)) for p in (1, 2)])
+        for name, place in self.places.items():
+            out[name + ".asediator"] = who.get(g.parties[place, slot_center_is_besieged_by], "-")
+            out[name + ".stapan"] = who.get(g.parties[place, slot_town_lord], "-")
+            out[name + ".stare"] = g.parties[place, slot_village_state]
+            out[name + ".jefuitor"] = who.get(g.parties[place, slot_village_raided_by], "-")
         return out
 
     # ---- the commands
@@ -248,7 +256,7 @@ class Sim(object):
 
     def all_stare(self):
         s = self.state()
-        return "\n".join(["lumea " + s["lumea"]] + [" ".join(["%d:" % p] + ["%s=%s" % (k[2:], s[k]) for k in sorted(s) if k.startswith("%d." % p)]) for p in (1, 2)])
+        return "\n".join(["lumea " + s["lumea"]] + [" ".join(["%d:" % p] + ["%s=%s" % (k[2:], s[k]) for k in sorted(s) if k.startswith("%d." % p)]) for p in (1, 2)] + [" ".join("%s=%s" % (k, s[k]) for k in sorted(s) if "_" in k and s[k] not in ("-", 0))])
 
     def all_astept(self, *checks):
         s = self.state()
@@ -306,6 +314,8 @@ class Sim(object):
         place = self.g.player_slots[p, slot_player_coop_center]
         if place and self.look(p) == "loc": self.send(p, coop_ev_c2s_center_leave, place - 1, self.g.gold[self.troop(p)], self.g.gold[self.troop(p)], 0)
 
+    def one_primeste(self, p, name): self.g.run("coop_fief_give", self.places[name], self.troop(p))
+
     def one_lupta(self, p):
         if self.look(p) != "meniu": self.one_intalneste(p)
         self.one_alege(p, "encounter_attack")
@@ -318,6 +328,8 @@ class Sim(object):
         bid, generation = g.parties[meta, slot_battle_meta_id], g.parties[meta, slot_battle_meta_generation]
         slot = meta - ID_parties.p_coop_player_00
         d = dict([t for t in self.battles if t.get("@battle_id") == bid][-1])
+        joined = g.files.get("@coop_battle_%d" % slot, {}) # who stepped in later is only in the file of the battle
+        if joined.get("@battle_id") == bid and joined.get("@num_parties", 0) > d["@num_parties"]: d = dict(joined)
         side = self.slot(p, slot_party_coop_battle_side)
         if winner != "el": side = 1 - side
         result = {"@battle_id": bid, "@generation": generation, "@winner": side, "@num_parties": d["@num_parties"],

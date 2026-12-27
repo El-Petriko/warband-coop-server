@@ -1,0 +1,9 @@
+# J2 loses and is taken prisoner, J1 goes on; what J2 owns does not change meanwhile
+trec 1
+2 lupta
+2 infrangere
+stare
+astept 2.loc=captiv
+1 click 30 8
+trec 3
+stare
