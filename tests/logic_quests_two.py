@@ -71,6 +71,18 @@ class FreedVillageTests(unittest.TestCase):
                 self.assertEqual([coop_quest_none] * 2, w.states(), (quest, fighter))
                 self.assertEqual(paid, w.relation())
 
+    def test_freed_by_the_rescue_of_the_server_nobody_loses_it(self):
+        for quest in (CLEAR, DEAL):
+            for fighter in (1, 2):
+                w = Villages(quest)
+                gang = 900
+                w.game.active_parties.add(gang)
+                w.game.parties[gang, slot_party_coop_rescue_center] = w.village + 1
+                w.game.run("coop_server_rescue_done", gang, ID_parties.p_coop_player_00 + fighter - 1)
+                w.hour()
+                w.hour()
+                self.assertEqual([ENDED[quest]] * 2, w.states(), (quest, fighter))
+
 
 class EscortTests(unittest.TestCase):
     def test_a_lady_on_the_road_with_one_player_is_not_offered_to_the_other(self):
