@@ -108,8 +108,9 @@ for ((id=1; id<=4; id++)); do
   [[ $(grep -aE "SAVAS.SONU: id=#$id " "$B" | tail -1) == *kazanan=0* ]] || again "LOST battle $id"
   for ((i=0; i<4; i++)); do sleep 2; c key 09 >/dev/null; has 10 'KATILDI: .*yeni=0' $((joined+1)) && break; done
   has 60 'KATILDI: .*yeni=0' $((joined+1)) || fail "did not come back from battle $id"
-  for ((i=0; i<6; i++)); do xy=$(lowest '^Continue') || break; click $xy
-    has 4 'COOP-SPOILS player=[0-9]+ offered ' $((off+1)) && break; loot_open && break; sees "$MAP" && break; done
+  for ((i=0; i<30; i++)); do sees "$VICTORY" && break; sleep .5; done; [ $i -lt 30 ] || fail "no menu after battle $id"
+  for ((i=0; i<6; i++)); do sees "$VICTORY" && click 342 513
+    has 4 'COOP-SPOILS player=[0-9]+ offered ' $((off+1)) && break; loot_open && break; sees "$MAP" && break; done; [ $i -lt 6 ] || fail "'Continue...' does nothing"
   [ "$(count 'COOP-SPOILS player=[0-9]+ offered ')" -gt $off ] && n=$(offered) || n=0
   [ $n -ge 2 ] && break
   say "battle $id left $n men to take, too few; another battle"; leave 1 || fail "no map after battle $id"; sleep 5

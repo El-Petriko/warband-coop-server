@@ -109,7 +109,7 @@ battle() { local id=$1 n j y joined slot B sonu want first=(x) result=(x) out=(x
     has 30 "SAVASTAN.AYRILDI: id=#$id parti=#${PARTY[2]} " || fail "party of client 2 did not leave battle $id"
     # first the losses ("Continue..."), then the question whether he rides back
     for ((i=0; i<40; i++)); do over $id && break; grep -qE "SAVAS.DESTEK: id=#$id .*taraf=0" "$L" && { BACK=1; break; }
-      n=$(c 2 where '^(Continue|Ride)' | sort -k2n | tail -1 | cut -d' ' -f1,2); [ -n "$n" ] && click 2 $n; sleep .4; done
+      n=$(c 2 where 'ontinue|^Ride' | sort -k2n | tail -1 | cut -d' ' -f1,2); [ -n "$n" ] && click 2 $n; sleep .4; done
     if [ -n "$BACK" ]; then inside $id 3 60 || fail "client 2 rode back but is not in battle $id"; say "battle $id: client 2 is back in it"
     else over $id || fail "client 2 was not asked to ride back"; say "battle $id ended before client 2 could ride back"; fi
   fi
@@ -133,7 +133,7 @@ battle() { local id=$1 n j y joined slot B sonu want first=(x) result=(x) out=(x
     say "battle $id: ${NAME[$n]} lost $dead dead and $wounded wounded, got $gold denars, ${share}% and ${things[$n]} things to choose from"; done
   [ $shares -ge 90 ] && [ $shares -le 110 ] || fail "the shares of battle $id make $shares%"
   # the loot: each takes his own, then leaves the screen
-  for n in 1 2; do if [ $n = 2 ] && [ $want = 1 ]; then go 2 '^Continue' "$MAP"; continue; fi
+  for n in 1 2; do if [ $n = 2 ] && [ $want = 1 ]; then go 2 'ontinue' "$MAP"; continue; fi
     go $n nothing '^contribution|^Experience|^Renown'
     # "Continue...", prisoners if any (shut at once), then the loot and the map by themselves
     if to_loot $n; then [ "${things[$n]}" -gt 0 ] || fail "client $n: a loot window with nothing to choose from"

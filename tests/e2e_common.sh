@@ -10,6 +10,7 @@ cc() { COOP_CLIENT=$1 tools/client-test.sh "${@:2}"; }
 tap() { cc $1 click $2 $3 >/dev/null; cc $1 move 900 300 >/dev/null; }
 said() { grep -cE -- "$1" "$L"; }
 client_said() { cat "$P"/pfx$1/drive_c/users/steamuser/Documents/*/WSE/CoopCampaign/coop_metrics_client.log 2>/dev/null | grep -cE -- "$2"; }
+VICTORY='contribution|Experience|Renown'   # the menu after a won battle; its "Continue..." is at 342 513
 LOOT_SHOWN='COOP-LOOT .*op=0 rows_offered=[1-9]' LOOT_CLOSED='COOP-LOOT .*op=1'
 loot_open() { [ "$(said "$LOOT_SHOWN")" -gt "$(said "$LOOT_CLOSED")" ]; }
 men_open() { [ "$(client_said $1 'client window opened')" -gt "$(client_said $1 'client window closed')" ]; }
@@ -17,15 +18,15 @@ men_open() { [ "$(client_said $1 'client window opened')" -gt "$(client_said $1 
 onmap() { local i; for ((i=0; i<30*${SLOW:-1}; i++)); do [ -n "$(cc $1 where 'March|Inventor|Notes')" ] && return; sleep .5; done; return 1; }
 # to_loot CLIENT : on from the menu of the victory, or from the window of the men, taking nothing of them. 0 = the loot window is
 # asked for, 1 = the map. Once the men are shut it clicks nothing: the loot or the map must come by itself.
-to_loot() { local k=$1 i xy last=-8 shut=
+to_loot() { local k=$1 i last=-8 shut=
   men_open $k || loot_open || for ((i=0; i<10*${SLOW:-1}; i++)); do   # the spoils can come after the map: the menu first
-    [ -n "$(cc $k where 'contribution|Experience|Renown')" ] && break; sleep .5; done
+    [ -n "$(cc $k where "$VICTORY")" ] && break; sleep .5; done
   for ((i=0; i<60*${SLOW:-1}; i++)); do
     loot_open && return 0
     if men_open $k; then sleep 2; tap $k 596 721; shut=1; sleep 2; continue; fi
     [ -n "$(cc $k where 'March|Inventor|Notes')" ] && return 1
-    if [ -z "$shut" ] && [ $((i-last)) -ge 8 ]; then xy=$(cc $k where '^Continue' | sort -k2n | tail -1 | cut -d' ' -f1,2)
-      [ -n "$xy" ] && { tap $k $xy; last=$i; }; fi
+    if [ -z "$shut" ] && [ $((i-last)) -ge 8 ]; then # a fixed place: OCR reads it as "CGontinue"
+      [ -n "$(cc $k where "$VICTORY")" ] && { tap $k 342 513; last=$i; }; fi
     sleep .5; done; fail "client $k: neither the loot window nor the map after the victory"; }
 # leave CLIENT : through what is left of the windows, taking nothing, to the map (replaces the one of tools/spoils.sh)
 leave() { local i; if to_loot $1; then sleep 4
