@@ -288,5 +288,24 @@ class SharedSiegeTests(unittest.TestCase):
             self.assertEqual((-1, svs_normal), (self.owner(w), self.state(w)))
 
 
+class RecheckTests(unittest.TestCase):
+    """The server asks the condition of an option again when it is chosen."""
+
+    def test_an_option_that_is_gone_is_refused_and_the_menu_drawn_anew(self):
+        w = world(campaign.MenuBridgeTests)
+        game, village = w.game, w.villages[0]
+        for fac in range(60):
+            game.relations[fac, ID_factions.fac_kingdom_1] = game.relations[ID_factions.fac_kingdom_1, fac] = -40
+        game.run("coop_server_center_enter", 2, village)
+        w.pick(2, "village_hostile_action")
+        self.assertIn("village_loot", w.ids(2))
+        game.parties[village, slot_village_state] = svs_being_raided
+        game.notices[:] = []
+        w.pick(2, "village_loot")
+        self.assertEqual("village_hostile_action", w.menu(2))
+        self.assertNotIn("village_loot", w.ids(2))
+        self.assertEqual([2], [row[0] for row in game.notices])
+
+
 if __name__ == "__main__":
     unittest.main()

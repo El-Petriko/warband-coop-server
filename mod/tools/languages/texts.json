@@ -3503,6 +3503,14 @@
 "pl": "Ta bitwa już nie trwa.",
 "ru": "Этот бой уже не идёт."
 },
+"This is no longer possible.": {
+"cns": "现在已经不可能了。",
+"de": "Das ist nicht mehr möglich.",
+"es": "Esto ya no es posible.",
+"fr": "Ce n'est plus possible.",
+"pl": "To już nie jest możliwe.",
+"ru": "Это уже невозможно."
+},
 "This character's early history was not recorded.": {
 "cns": "此角色的早年经历没有记录。",
 "de": "Die Vorgeschichte dieses Charakters wurde nicht aufgezeichnet.",

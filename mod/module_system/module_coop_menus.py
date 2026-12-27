@@ -86,6 +86,11 @@ _AND = {
   ("join_battle", "join_order_attack"): [(party_slot_eq, "$g_ally_party", slot_party_coop_battle, 0),
                                          (party_slot_eq, "$g_enemy_party", slot_party_coop_battle, 0)],
 }
+# Taken as they were drawn. Every other option is checked again when it is chosen, see coop_mnu_still.
+_AS_DRAWN = frozenset([
+  ("permanent_damage", "s0"), # the condition throws dice
+  ("castle_outside", "castle_start_siege"), # a friend who was faster: they camp there together
+])
 _ENCOUNTERS = ("pre_join", "join_battle", "simple_encounter")
 _SORTIE = ([(eq, 1, 0), # v49, his wish: no longer offered. The row stays, the numbers of the others hang on it
             (party_get_slot, ":besieger", "$current_town", slot_center_is_besieged_by), (gt, ":besieger", 0),
@@ -592,7 +597,7 @@ def coop_menu_scripts(all_scripts):
     (party_is_active, "$g_encountered_party"),
     (party_get_template_id, "$g_encountered_party_template", "$g_encountered_party"), (try_end,)]}
   entries, options, results = {}, {}, {}
-  hidden = []
+  hidden, still = [], {}
   for name in sorted(names, key=lambda n: menus[n][0]):
     index, menu = menus[name]
     out.append(("coop_me_%d" % index, convert(fresh.get(name, []) + _tuples(menu[4]), name)))
@@ -625,6 +630,11 @@ def coop_menu_scripts(all_scripts):
             results[e] = True
       if condition:
         out.append(("coop_mc_%d" % e, condition))
+        if not isinstance(option[0], _dlg._basestr) or (name, option[0]) not in _AS_DRAWN:
+          # $g_coop_shut belongs to whoever opened a gate menu last
+          gate = convert([(call_script, "script_coop_gate_shut", "p_main_party", "$g_encountered_party"),
+                          (assign, "$g_coop_shut", reg0)], name) if name == "castle_outside" else []
+          still[e] = [(assign, ":ok", 0)] + gate + [(try_begin,), (call_script, "script_coop_mc_%d" % e), (assign, ":ok", 1), (try_end,)]
       body += [(try_begin,)] + ([(call_script, "script_coop_mc_%d" % e)] if condition else []) + ([(party_slot_eq, "p_main_party", slot_party_coop_world_test_mode, 1)] if action == coop_menu_do_cheat else []) + [
         (call_script, "script_coop_dlg_prep"),
         (str_store_string, OS, "str_coop_mt_%d_%d" % (index, k)),
@@ -709,6 +719,9 @@ def coop_menu_scripts(all_scripts):
     list(options), ":m", lambda k: [(call_script, "script_coop_mo_%d" % k)])))
   out.append(("coop_mnu_dk", [(store_script_param, ":e", 1)] + _dlg._tree(
     list(results), ":e", lambda k: results[k] if isinstance(results[k], list) else [(call_script, "script_coop_mk_%d" % k)])))
+  # The world went on while he read the menu. INPUT: option. OUTPUT: reg0 = 1 it can still be chosen
+  out.append(("coop_mnu_still", [(store_script_param, ":e", 1), (assign, ":ok", 1)] + _dlg._tree(
+    list(still), ":e", lambda k: still[k]) + [(assign, reg0, ":ok")]))
   out += _bridge_scripts(a, menus)
   blocked = sorted(_cache.get("blocked", ()))
   print("[COOP] Menu koprusu: %d menu, %d secenek, %d kopya betik, karsiligi olmadigi icin gizlenen: %s" % (
@@ -885,7 +898,16 @@ def _bridge_scripts(a, menus):
         (try_begin,),
           (ge, ":opt", 0),
           (call_script, "script_coop_mnu_regs_load", ":pp"),
-          (call_script, "script_coop_mnu_dk", ":opt"),
+          (call_script, "script_coop_mnu_still", ":opt"),
+          (assign, ":still", reg0),
+          (try_begin,),
+            (eq, ":still", 1),
+            (call_script, "script_coop_mnu_regs_load", ":pp"),
+            (call_script, "script_coop_mnu_dk", ":opt"),
+          (else_try,), # the menu is drawn again below as things are now
+            (str_store_string, s61, "@This is no longer possible."),
+            (call_script, "script_coop_server_notice", ":player"),
+          (try_end,),
           (try_begin,),
             (gt, "$g_coop_mnu_act", 0), (assign, ":cur", -2),
           (else_try,),
