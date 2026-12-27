@@ -125,8 +125,10 @@ Numele profilului nu este numele personajului: pe acela îl alegi când îți cr
 **Cel mai simplu, amândoi:** meniul.
 
 ```bash
-~/Games/warband-coop/coop
+warband-coop
 ```
+
+Dacă terminalul nu găsește comanda, scrie `~/.local/bin/warband-coop`.
 
 Alegi cu săgețile și Enter sau cu cifra; `q` te duce înapoi. Meniul pornește și Steam, dacă e nevoie.
 
