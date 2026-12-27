@@ -190,9 +190,13 @@ local function exec_sql(sql)
   return true
 end
 
+-- nil = no row; nil, true = the read itself failed, so nothing may be decided (or thrown away) from it.
 local function query(columns, sql, ...)
   local stmt = M.db:prepare(sql)
-  if not stmt then return nil end
+  if not stmt then
+    log_err("SQL read failed: " .. tostring(M.db:errmsg()))
+    return nil, true
+  end
   stmt:bind_values(...)
   local rc = stmt:step()
   local row
@@ -200,8 +204,10 @@ local function query(columns, sql, ...)
     row = {}
     for i = 1, columns do row[i] = stmt:get_value(i - 1) end
   end
+  local failed = rc ~= sqlite3.ROW and rc ~= sqlite3.DONE
+  if failed then log_err("SQL read failed (" .. tostring(rc) .. "): " .. tostring(M.db:errmsg())) end
   stmt:finalize()
-  return row
+  return row, failed
 end
 
 local function write(sql, ...)
@@ -386,7 +392,8 @@ function M.campaign_recover(slot, bid, generation, world_id)
   M.campaign_worlds = M.campaign_worlds or {}
   M.campaign_worlds[slot] = world_id
   return transaction(function()
-    local row = slot_row(slot)
+    local row, failed = slot_row(slot)
+    if failed then return nil end
     if not row or row[7] == 0 then return 0 end
     if matching(row, bid, generation) and row[8] == world_id then
       if not queue_crash(slot, row) then return nil end
@@ -436,7 +443,8 @@ function M.campaign_poll()
   local id, cmd, a, b, c, slot, generation = unpack(event)
   M.campaign_cursor = id
   if cmd == CMD_READY or cmd == CMD_END or cmd == CMD_CRASH then
-    local row = slot_row(slot)
+    local row, failed = slot_row(slot)
+    if failed then return CMD_NONE, 0, 0, 0, 0, 0 end -- the event stays queued and comes back
     local expected = cmd == CMD_READY and ACTIVE or COMPLETING
     if not matching(row, b, generation) or row[8] ~= ((M.campaign_worlds or {})[slot] or 0) or row[1] ~= expected or (cmd == CMD_READY and not live(row)) then
       if cmd == CMD_END or cmd == CMD_CRASH then
@@ -606,8 +614,21 @@ function M.campaign_promote_result(id, slot, bid, generation, winner)
   end) or 0
 end
 
+-- Sign of life for the launcher, which restarts a silent server. loading=true: silence is expected for a while.
+local function alive(loading)
+  local now = now_sec()
+  if not loading and now - (M.last_alive or 0) < 3 then return end
+  M.last_alive = now
+  pcall(function()
+    local file = assert(io.open("%storage%/coop_alive_" .. M.my_slot .. ".txt", "wb"))
+    file:write(now, loading and " 1" or " 0")
+    file:close()
+  end)
+end
+
 local function battle_heartbeat()
   local now = now_sec()
+  alive()
   if now - M.last_hb < 3 then return end
   if scene_write(write, "UPDATE slots SET heartbeat=? WHERE slot=? AND worker=?;", now, M.my_slot, M.worker) == 1 then
     M.last_hb = now
@@ -682,6 +703,7 @@ function M.battle_poll()
     end
     M.dlg_items = items
   end
+  if cmd == CMD_START or cmd == CMD_WARM then alive(true) end
   return cmd, a, b, c, slot, generation
 end
 

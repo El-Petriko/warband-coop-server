@@ -78,7 +78,17 @@ elif exe == "tick.exe":
         time.sleep(0.05)
 elif exe == "battle_coop.exe":
     if mode == "battle-die": sys.exit(4)
-    s = bind(args[2]); time.sleep(600)
+    s = bind(args[2])
+    slot = re.search(r"battle_config_(\d)", args[2])[1]
+    Path("WSE/CoopCampaign").mkdir(parents=True, exist_ok=True)
+    beat = 0
+    while True:  # as battle_ipc.lua: a sign of life, unless the test froze this server ("load": froze while loading a scene)
+        freeze = T / f"freeze{slot}"
+        word = freeze.read_text() if freeze.exists() else None
+        beat += 1
+        if word != "hard": Path(f"WSE/CoopCampaign/coop_alive_{slot}.txt").write_text(f"{beat} {int(word == 'load')}")
+        if word == "load": (T / f"freeze{slot}").write_text("hard")
+        time.sleep(0.1)
 elif exe.endswith("steam.exe"):  # ca în Proton: jocul e alt proces, cu calea lui la început; steam.exe rămâne viu după el
     subprocess.Popen(["Z:" + args[1].replace("/", "\\"), "600"], executable="/bin/sleep")
     time.sleep(600)
@@ -482,6 +492,15 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(self.coop("stop", "--force").returncode, 0)
         self.assertEqual(self.ours(), 0)
 
+    def test_frozen_campaign_tells_the_player_what_to_do(self):
+        self.constant("SAVE_EVERY", 1)
+        write(self.root / "mode", "nosave")
+        self.host()
+        self.wait(lambda: self.output().count("nu a fost confirmată") >= 4, 30)
+        self.assertEqual(self.output().count("coop stop --force"), 1)
+        self.assertLess(self.output().index("nu a fost confirmată"), self.output().index("de 3 ori la rând"))
+        self.assertEqual(self.coop("stop", "--force").returncode, 0)
+
     def test_server_dies_at_start(self):
         for mode, name in (("die", "Serverul de campanie"), ("battle-die", "Serverul de luptă 0")):
             write(self.root / "mode", mode)
@@ -637,7 +656,34 @@ class LauncherTest(unittest.TestCase):
                     clock.return_value = f"202601{day:02}.{hour}0000"
                     self.assertIsNone(self.game_saves(module, paths, self.save_file(f"z{day}o{hour}")))
         left = [self.world(p) for p in module.good_copies(paths)]
-        self.assertEqual(["z10o20", "z10o10", "z9o20", "z9o10", "z8o20", "z7o20", "z6o20", "z5o20", "z4o20"], left)
+        # ultima din 7 zile (z4 e a șaptea) și ultima din fiecare dintre ultimele 12 ore jucate (z5..z10)
+        self.assertEqual([f"z{day}o{hour}" for day in range(10, 4, -1) for hour in (20, 10)] + ["z4o20"], left)
+
+    def test_one_copy_of_each_of_the_last_hours_stays(self):
+        module, paths = self.launcher()
+        with mock.patch.object(module.time, "strftime") as clock:
+            for hour in range(14):
+                for minute in (10, 50):
+                    clock.return_value = f"20260101.{hour:02}{minute}00"
+                    self.assertIsNone(self.game_saves(module, paths, self.save_file(f"o{hour}m{minute}")))
+        left = [self.world(p) for p in module.good_copies(paths)]
+        self.assertEqual(["o13m50", "o13m10", "o12m50", "o12m10", "o11m50"] + [f"o{hour}m50" for hour in range(10, 1, -1)], left)
+
+    def test_start_keeps_the_last_logs_and_never_touches_the_world(self):
+        game = self.work / "game"
+        self.host()  # întâi lumea pregătită, apoi fișierele
+        self.assertEqual(self.coop("stop").returncode, 0)
+        old = [game / name.format(n) for name in ("Logs/coop_campaign_server.{}.log", "WSE/CoopCampaign/coop_metrics_campaign_{}_0.log") for n in range(25)]
+        world = [self.saves() / "sg00.sav.old", self.saves() / "sg01.sav", self.work / "backups/sg00-000001-20260101.000000-0123456789abcdef.sav",
+                 self.work / "backups/pusa-deoparte-1.sav", self.work / "worlds/alta/Savegames/sg00.sav", game / "WSE/CoopCampaign/coop_battle_ipc.db",
+                 game / "WSE/CoopCampaign/coop_battle_ipc.db-wal", game / "WSE/CoopCampaign/coop pb 1.ini"]
+        world += [game / f"WSE/CoopCampaign/coop_battle_{n}.dict" for n in range(25)]
+        for number, path in enumerate(old + world):
+            write(path, "x")
+            os.utime(path, (1000 + number % 25, 1000 + number % 25))
+        self.host()
+        self.assertEqual([p for p in world if not p.exists() or p.read_bytes() != b"x"], [])
+        self.assertEqual([p for p in old if p.exists()], old[6:25] + old[30:])  # al douăzecilea e jurnalul sesiunii de dinainte
 
     def test_restart_limit(self):
         host = self.host()
@@ -649,6 +695,35 @@ class LauncherTest(unittest.TestCase):
         self.assertIn("a căzut iar după 3 reporniri", self.output())
         self.assertEqual(self.ours(), 0)
         self.assertTrue(self.copies())
+
+    def battle_starts(self, slot):
+        return sum(e.startswith("start battle_coop.exe") and f"battle_config_{slot}.ini" in e for e in self.events())
+
+    def test_frozen_battle_server_is_restarted(self):
+        self.constant("FROZEN_AFTER", 1)
+        self.constant("LOAD_LIMIT", 8)
+        self.host()
+        time.sleep(2)
+        (self.root / "freeze2").write_text("load")
+        (self.root / "freeze1").write_text("hard")
+        self.wait(lambda: self.battle_starts(1) == 2)
+        (self.root / "freeze1").unlink()
+        self.assertEqual([self.battle_starts(s) for s in (0, 2, 3)], [1, 1, 1], "cel care încarcă o scenă e lăsat în pace")
+        self.wait(lambda: self.battle_starts(2) == 2, 30)  # dar nu la nesfârșit
+
+    def test_battle_server_restart_limit(self):
+        host = self.host()
+        write(self.root / "mode", "battle-die")
+        for folder in Path("/proc").glob("[0-9]*"):
+            with contextlib.suppress(OSError):
+                line = (folder / "cmdline").read_bytes()
+                if b"battle_config_0.ini" in line and str(self.root).encode() in line:
+                    os.kill(int(folder.name), signal.SIGKILL)
+        self.wait(lambda: "nu îl mai pornesc" in self.output(), 30)
+        time.sleep(1)
+        self.assertEqual(self.battle_starts(0), 1 + 3)
+        self.assertEqual(self.output().count("nu îl mai pornesc"), 1)
+        self.assertIsNone(host.poll(), "lumea merge mai departe")
 
     def test_stop_during_restart(self):
         host = self.host()
