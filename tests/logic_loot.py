@@ -215,6 +215,64 @@ class LootTests(unittest.TestCase):
         client.run("coop_client_send_post_battle_loot")
         self.assertEqual(["coop_client_send_discards", "coop_client_loot_closed", "coop_client_send_trade"], order)
 
+    def back_on_the_map(self):
+        """The client as the welcome after a battle leaves it, then the menu of the victory. Returns the windows opened."""
+        client, opened = self.client, []
+        def extra(code, args, get, put):
+            if code != op.change_screen_loot: return None
+            opened.append(get(args[0]))
+            return True
+        client.early_op, client.local_player = extra, 0
+        client.players[0] = (11, self.party, self.actor)
+        client.stubs["coop_client_send_discards"] = client.stubs["coop_client_send_trade"] = lambda *a: None
+        client.stubs["coop_client_inv_sig"] = lambda troop: client.values.update({reg0: 1})
+        client.values.update({"$g_coop_inv_known": 0, "$nr_window": 0, "$nr_merchant": 0, "$g_coop_pb_open": 1})
+        return opened
+
+    def things_arrive(self, troop):
+        client = self.client
+        client.message = iter((troop, 0, 0))
+        client.run("coop_client_recv_inventory")
+        client.run("coop_client_loot_stock", client.values["$g_coop_recv_troop"])
+
+    def test_claim_before_the_own_things_are_known_asks_for_them_and_opens(self):
+        client, opened = self.client, self.back_on_the_map()
+        asked = []
+        client.stubs["coop_client_trade_why"] = lambda shop: asked.append(shop)
+        client.run("coop_client_battle_claim", 1)
+        self.assertEqual(1, len(asked))
+        self.things_arrive(self.actor)
+        self.assertEqual(coop_loot_open, client.sent[-1][1][1][0])
+        self.things_arrive(MERCHANT)
+        self.assertEqual([MERCHANT], opened)
+        sent = len(client.sent)
+        self.things_arrive(self.actor) # later things of his open nothing
+        self.assertEqual(sent, len(client.sent))
+
+    def test_the_second_battle_opens_with_what_the_first_left(self):
+        client, opened = self.client, self.back_on_the_map()
+        for battle in (1, 2):
+            client.values.update({"$g_coop_inv_known": 0, "$nr_window": 0}) # the welcome on the way back
+            client.early_op = lambda code, args, get, put: (opened.append(get(args[0])), True)[1] if code == op.change_screen_loot else None
+            self.things_arrive(self.actor)
+            client.run("coop_client_battle_claim", 1)
+            self.things_arrive(MERCHANT)
+            self.assertEqual([MERCHANT] * battle, opened)
+        # an inventory window left standing in the client does not silence the button
+        client.values.update({"$nr_window": 7, "$nr_owner": self.actor, "$g_coop_loot_state": 3})
+        sent = len(client.sent)
+        client.run("coop_client_battle_claim", 1)
+        self.assertEqual(coop_loot_open, client.sent[-1][1][1][0])
+        self.assertEqual(sent + 2, len(client.sent)) # what was left is reported, then the window is asked again
+
+    def test_a_refused_claim_is_written_down(self):
+        for slot, value in ((slot_party_coop_battle, 1), (slot_party_coop_post_btl_ready, 0), (slot_party_coop_reward_bid, BID + 1)):
+            self.setUp()
+            self.server.parties[self.party, slot] = value
+            self.open()
+            self.assertEqual([], self.offers)
+            self.assertIn("LOOT-REFUSED", self.server.logs[-1] if self.server.logs else "")
+
 
 if __name__ == "__main__":
     unittest.main()
