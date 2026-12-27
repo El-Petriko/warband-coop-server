@@ -21719,6 +21719,10 @@ scripts = [
           (check_quest_active, "qst_move_cattle_herd"),
           (quest_slot_eq, "qst_move_cattle_herd", slot_quest_target_party, ":cur_party"),
           (assign, ":subcontinue", 0),
+        (else_try), # COOP L14: nor the herd another player was given
+          (multiplayer_is_campaign),
+          (call_script, "script_cf_coop_quest_party", "qst_move_cattle_herd", ":cur_party"),
+          (assign, ":subcontinue", 0),
         (try_end),
         (eq, ":subcontinue", 1),
         (party_add_members, ":cur_party", "trp_cattle", ":amount"),
@@ -36382,6 +36386,10 @@ scripts = [
         (try_begin),
           (check_quest_active, "qst_move_cattle_herd"),
           (quest_slot_eq, "qst_move_cattle_herd", slot_quest_target_party, ":cur_party"),
+          (assign, ":subcontinue", 0),
+        (else_try), # COOP L14: nor the herd another player was given
+          (multiplayer_is_campaign),
+          (call_script, "script_cf_coop_quest_party", "qst_move_cattle_herd", ":cur_party"),
           (assign, ":subcontinue", 0),
         (try_end),
         (eq, ":subcontinue", 1),

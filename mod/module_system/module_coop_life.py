@@ -152,6 +152,27 @@ def life_blocks():
     (1, _find(timed, active("qst_troublesome_bandits"), (neg|check_quest_failed, "qst_troublesome_bandits"))),
     (1, _find(timed, active("qst_troublesome_bandits"), (neg|check_quest_succeeded, "qst_troublesome_bandits"))),
     (1, _find(timed, active("qst_track_down_bandits"), (assign, ":spot_range", 8))),
+    # L14. Cattle: the herd he drives to a place, those he brings to a village or to the army. A herd that is gone is lost.
+    (FAST, _find(simple, active("qst_move_cattle_herd"), (lt, ":dist", 3))),
+    (1, [active("qst_move_cattle_herd"), (neg|check_quest_succeeded, "qst_move_cattle_herd"), (neg|check_quest_failed, "qst_move_cattle_herd"),
+         (neg|check_quest_concluded, "qst_move_cattle_herd"),
+         (quest_get_slot, ":herd", "qst_move_cattle_herd", slot_quest_target_party), (assign, ":lost", 1),
+         (try_begin), (party_is_active, ":herd"), (party_slot_eq, ":herd", slot_party_type, spt_cattle_herd), (assign, ":lost", 0), (try_end),
+         (eq, ":lost", 1), (call_script, "script_fail_quest", "qst_move_cattle_herd")]),
+    (FAST, _find(simple, active("qst_deliver_cattle"), active("qst_deliver_cattle_to_army"))),
+    # The war he was to provoke has come without him.
+    (1, [active("qst_cause_provocation"), (neg|check_quest_succeeded, "qst_cause_provocation"),
+         (is_between, "$players_kingdom", kingdoms_begin, kingdoms_end),
+         (quest_get_slot, ":foe", "qst_cause_provocation", slot_quest_target_faction), (is_between, ":foe", kingdoms_begin, kingdoms_end),
+         (store_relation, ":relation", "$players_kingdom", ":foe"), (lt, ":relation", 0),
+         (call_script, "script_abort_quest", "qst_cause_provocation", 0)]),
+    # The girl is home: she takes her leave, then the guildmaster pays.
+    (1, [active("qst_kidnapped_girl"), (quest_slot_eq, "qst_kidnapped_girl", slot_quest_current_state, 3),
+         (main_party_has_troop, "trp_kidnapped_girl"),
+         (quest_get_slot, ":goal", "qst_kidnapped_girl", slot_quest_giver_center),
+         (store_distance_to_party_from_party, ":left", "p_main_party", ":goal"), (le, ":left", 2),
+         (assign, ":girl", "trp_kidnapped_girl"), (val_add, ":girl", coop_note_talk),
+         (call_script, "script_coop_note_push", "p_main_party", ":girl", ":goal", tc_entering_center_quest_talk)]),
   ]
   _cache["life"] = [(hours, _clean(block)) for hours, block in rows]
   return _cache["life"]
@@ -283,7 +304,9 @@ def event_blocks():
     (assign, "$g_coop_v_pct", reg0), (assign, "$g_coop_v_side", 1),
     (call_script, "script_succeed_quest", "qst_organize_feast"), (call_script, "script_end_quest", "qst_organize_feast"),
   ]
-  return [("victory", _clean(victory)), ("duel", _clean(duel)), ("claim", _clean(claim)), ("feast", _clean(feast))]
+  lair = [(check_quest_active, "qst_destroy_bandit_lair"), (neg|check_quest_succeeded, "qst_destroy_bandit_lair"),
+          (call_script, "script_succeed_quest", "qst_destroy_bandit_lair")]
+  return [("victory", _clean(victory)), ("duel", _clean(duel)), ("claim", _clean(claim)), ("feast", _clean(feast)), ("lair", lair)]
 
 
 # Triggers of Native that keep the old, empty player busy. The copies above do their work.
@@ -297,7 +320,9 @@ def silence_simple(simple_triggers):
   for t in simple_triggers:
     for marks in (((gt, "$g_prisoner_recruit_size", 0), (is_currently_night,)),
                   ((check_quest_active, "qst_scout_waypoints"), (assign, "$qst_scout_waypoints_wp_1_visited", 1)),
-                  ((assign, ":longest_time_without_visit", 120),)):
+                  ((assign, ":longest_time_without_visit", 120),),
+                  ((check_quest_active, "qst_move_cattle_herd"), (lt, ":dist", 3)),
+                  ((check_quest_active, "qst_deliver_cattle"), (check_quest_active, "qst_deliver_cattle_to_army"))):
       _mute(t[1], marks)
 
 
@@ -677,6 +702,7 @@ def coop_life_scripts():
       (store_script_param, ":party", 1), (store_script_param, ":hero", 2),
       (try_begin),
         (gt, ":party", 0),
+        (this_or_next|eq, ":hero", "trp_kidnapped_girl"),
         (is_between, ":hero", active_npcs_begin, kingdom_ladies_end),
         (val_add, ":hero", coop_note_talk),
         (call_script, "script_coop_note_push", ":party", ":hero", 0, tc_hero_freed),

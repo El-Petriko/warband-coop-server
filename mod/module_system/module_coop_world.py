@@ -748,9 +748,11 @@ _parties = [
       (try_end),
       (party_get_num_companions, ":men", ":party"),
       (le, ":men", 0), # taken by storm
-      (check_quest_active, "qst_destroy_bandit_lair"),
-      (quest_slot_eq, "qst_destroy_bandit_lair", slot_quest_target_party, ":party"),
-      (call_script, "script_succeed_quest", "qst_destroy_bandit_lair"),
+      (try_for_range, ":holder", "p_coop_player_00", ":pl_end"), # L14: everybody who was sent there
+        (party_slot_ge, ":holder", slot_party_coop_owner_uid, 1),
+        (call_script, "script_coop_life_center", ":holder", "qst_destroy_bandit_lair", slot_quest_target_party), (eq, reg0, ":party"),
+        (call_script, "script_coop_life_event", ":holder", 4),
+      (try_end),
     (try_end),
     (try_begin),
       (party_is_active, ":party"),

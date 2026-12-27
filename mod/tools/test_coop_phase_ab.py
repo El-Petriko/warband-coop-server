@@ -1744,9 +1744,9 @@ class DialogueTests(unittest.TestCase):
         g.active_quests.add(q)
         g.quests[q, slot_quest_coop_owner] = self.actor + 1
         g.quests[q, slot_quest_expiration_days] = 2
-        self.assertFalse(g.run("coop_quest_expire", q))
+        self.assertFalse(g.run("coop_quest_expire", q, self.actor + 1))
         g.quests[q, slot_quest_expiration_days] = 1
-        g.run("coop_quest_expire", q)
+        g.run("coop_quest_expire", q, self.actor + 1)
         self.assertEqual(((ID_troops.trp_kingdom_1_lord, -3), self.actor + 1, self.party + 1), g.penalty)
         self.assertEqual((0, 0), (g.values["$g_coop_dlg_pt"], g.values["$g_coop_ctx_lock_owner"]))
         self.assertNotIn(q, g.active_quests)
@@ -9409,6 +9409,7 @@ class MapSightTests(unittest.TestCase):
         def key(code, args, get, put):
             if code in (op.key_is_down, op.key_clicked):
                 return args[0] in keys
+            if code == op.map_free: return True
         client.early_op = key
         for held in ((), (key_u,), (key_left_control,), (key_left_control, key_u), (key_right_control, key_u)):
             keys = set(held)

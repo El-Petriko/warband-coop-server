@@ -164,6 +164,7 @@ assert _OWN_MENU["coop_tourn"] == coop_tourn_menu, _OWN_MENU["coop_tourn"]
 
 _MARSHAL_STATE = slot_troop_coop_dlg_pg_begin + 12  # "$player_marshal_ai_state" of that player (COOP_DLG_PLAYER_GLOBALS)
 _MARSHAL_OBJECT = slot_troop_coop_dlg_pg_begin + 13 # "$player_marshal_ai_object"
+_RENOUNCED = slot_troop_coop_dlg_pg_begin + 8 # "$players_oath_renounced_against_kingdom", then _begin_time and _given_center
 
 coop_v41_scripts = [
   # The next pay day as it looks now. Changes nothing. INPUT: party, troop. OUTPUT: s1
@@ -697,6 +698,19 @@ coop_v41_scripts = [
     (try_end),
     (assign, "$g_coop_dlg_pt", ":keep"),
     (assign, reg0, ":value"),
+  ]),
+
+  # L14. Was this party given to some player for this quest? INPUT: quest, party. reg0 stays
+  ("cf_coop_quest_party", [
+    (store_script_param, ":quest", 1), (store_script_param, ":of", 2),
+    (assign, ":keep", reg0), (assign, ":found", 0), _END,
+    (try_for_range, ":party", "p_coop_player_00", ":pl_end"),
+      (eq, ":found", 0), (party_slot_ge, ":party", slot_party_coop_owner_uid, 1),
+      (call_script, "script_coop_life_center", ":party", ":quest", slot_quest_target_party), (eq, reg0, ":of"),
+      (assign, ":found", 1),
+    (try_end),
+    (assign, reg0, ":keep"),
+    (eq, ":found", 1),
   ]),
 
   # Does somebody look for the fugitive here? INPUT: village
@@ -1560,6 +1574,14 @@ coop_v41_scripts = [
   # A kingdom is no more: nobody serves it. INPUT: kingdom
   ("coop_oaths_end", [
     (store_script_param_1, ":fac"),
+    (try_for_range, ":index", 0, coop_max_players), # L14: who left that kingdom owes it nothing any more
+      (store_add, ":actor", "trp_coop_player_00", ":index"), (store_add, ":party", "p_coop_player_00", ":index"),
+      (party_slot_ge, ":party", slot_party_coop_owner_uid, 1),
+      (troop_slot_eq, ":actor", _RENOUNCED, ":fac"),
+      (try_for_range, ":slot", _RENOUNCED, _RENOUNCED + 3), (troop_set_slot, ":actor", ":slot", 0), (try_end), # kingdom, time, place
+      (assign, ":menu", "mnu_notification_oath_renounced_faction_defeated"), (val_add, ":menu", 1),
+      (call_script, "script_coop_note_push", ":party", ":menu", ":fac", 0),
+    (try_end),
     (try_for_range, ":index", 0, coop_max_players),
       (store_add, ":actor", "trp_coop_player_00", ":index"), (store_add, ":party", "p_coop_player_00", ":index"),
       (party_slot_ge, ":party", slot_party_coop_owner_uid, 1),

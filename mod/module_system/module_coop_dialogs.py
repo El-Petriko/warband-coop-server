@@ -21,6 +21,7 @@ import re
 
 from header_common import *
 from header_operations import *
+from header_parties import ai_bhvr_hold
 from header_dialogs import *
 from module_constants import *
 from module_coop_constants import *
@@ -256,6 +257,9 @@ def _transform_block(block, dup_names, strict, msg_sreg):
       continue
     if code == finish_mission and strict: # v48
       out.append((call_script, "script_coop_talk_over"))
+      continue
+    if code == add_companion_party: # L14: the freed girl waits on the map, he finds her where he won
+      out += [(set_spawn_radius, 1), (spawn_around_party, "$g_coop_dlg_pp", "pt_kidnapped_girl"), (party_set_ai_behavior, reg0, ai_bhvr_hold)]
       continue
     if code in _EXCLUDE_OPS:
       if strict:
@@ -1287,15 +1291,17 @@ def coop_dialog_scripts(all_scripts):
 
   # Son tarihte ceza Native tarafindan, kayitli oyuncunun partisine uygulanir.
   out.append(("coop_quest_expire", [
-    (store_script_param, ":quest", 1),
+    (store_script_param, ":quest", 1), (store_script_param, ":pt", 2),
     (multiplayer_is_campaign,),
     (multiplayer_is_server,),
-    (check_quest_active, ":quest"),
-    (neg|check_quest_concluded, ":quest"),
-    (quest_slot_eq, ":quest", slot_quest_expiration_days, 1),
-    (quest_get_slot, ":pt", ":quest", slot_quest_coop_owner),
     (store_add, ":end", "trp_coop_player_00", coop_max_players),
     (is_between, ":pt", "trp_coop_player_00", ":end"),
+    (call_script, "script_coop_quest_state", ":quest", ":pt"),
+    (neq, "$g_coop_q_state", coop_quest_none), (neq, "$g_coop_q_state", coop_quest_concluded),
+    (assign, ":keep", "$g_coop_dlg_pt"), (assign, "$g_coop_dlg_pt", ":pt"),
+    (call_script, "script_coop_quest_locate", ":quest", slot_quest_expiration_days),
+    (assign, "$g_coop_dlg_pt", ":keep"),
+    (quest_slot_eq, ":quest", "$g_coop_q_slot", 1),
     (call_script, "script_coop_ctx_load", ":pt"),
     (eq, reg0, 1),
     (store_sub, ":index", ":pt", "trp_coop_player_00"),

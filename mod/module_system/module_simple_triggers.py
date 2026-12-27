@@ -3171,6 +3171,7 @@ simple_triggers = [
             (remove_party, ":cur_party"),
             (try_begin),
               #Fail quest if the party is the quest party
+              (neg|multiplayer_is_campaign), # COOP L14: module_coop_life.py looks for every player
               (check_quest_active, "qst_move_cattle_herd"),
               (neg|check_quest_concluded, "qst_move_cattle_herd"),
               (quest_slot_eq, "qst_move_cattle_herd", slot_quest_target_party, ":cur_party"),
@@ -3218,7 +3219,8 @@ simple_triggers = [
                   (multiplayer_is_campaign),
                   (quest_slot_ge, ":cur_quest", slot_quest_coop_owner, 1),
                   (try_begin),
-                    (call_script, "script_coop_quest_expire", ":cur_quest"),
+                    (quest_get_slot, ":coop_owner", ":cur_quest", slot_quest_coop_owner),
+                    (call_script, "script_coop_quest_expire", ":cur_quest", ":coop_owner"),
                   (try_end),
                 (else_try),
                   (call_script, "script_abort_quest", ":cur_quest", 1),
@@ -4250,8 +4252,8 @@ simple_triggers = [
 _COOP_SP_ONLY_ST = set([
   # Legacy save migration, singleton UI, personal morale/luck and mercenary contracts.
   1, 3, 4, 5, 8, 10, 14, 15,
-  # Single-player faction recovery, recruit escape history, tournament UI and faction defeat.
-  62, 63, 71, 72, 76,
+  # Single-player faction recovery, recruit escape history and tournament UI. L14: 76, the fall of a kingdom, runs on the server.
+  62, 63, 71, 72,
   # Already handled by the personal co-op reading tick.
   79,
 ])

@@ -499,7 +499,8 @@ coop_package3a_scripts = [
     (set_show_messages, 1),
   ]),
 
-  # Gunluk: bitmis gorevin yeniden verilme suresi her oyuncuda ayri azalir (Native tetik yalniz motordakini azaltir).
+  # Every day, for quests that are not the one in the engine (Native counts that one): the days until a task runs out, and the days
+  # until a finished one is given again.
   ("coop_quest_daily", [
     (store_add, ":end", "trp_coop_player_00", coop_max_players),
     (try_for_range, ":pt", "trp_coop_player_00", ":end"),
@@ -512,6 +513,17 @@ coop_package3a_scripts = [
         (quest_get_slot, ":days", ":q", ":left"),
         (val_sub, ":days", 1),
         (quest_set_slot, ":q", ":left", ":days"),
+      (try_end,),
+      (store_add, ":expires", ":base", slot_quest_expiration_days),
+      (try_for_range, ":q", all_quests_begin, all_quests_end), # L14
+        (quest_slot_ge, ":q", ":expires", 1),
+        (quest_slot_ge, ":q", ":state", coop_quest_active), (neg|quest_slot_eq, ":q", ":state", coop_quest_concluded),
+        (quest_get_slot, ":days", ":q", ":expires"),
+        (try_begin,),
+          (eq, ":days", 1), (call_script, "script_coop_quest_expire", ":q", ":pt"),
+        (else_try,),
+          (val_sub, ":days", 1), (quest_set_slot, ":q", ":expires", ":days"),
+        (try_end,),
       (try_end,),
     (try_end,),
   ]),
