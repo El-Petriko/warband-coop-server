@@ -721,7 +721,7 @@ coop_scripts = [
           (eq, ":is_new", 1),
           (party_relocate_near_party, ":party", coop_start_town, 2),
         (try_end),
-        (enable_party, ":party"),
+        (enable_party, ":party"), (party_set_slot, ":party", slot_party_coop_fresh, 1), # L17: nobody touches him before he does something
         (call_script, "script_coop_server_fix_party", ":party"),
         (call_script, "script_coop_mnu_drop", ":party"),
         (call_script, "script_coop_party_home_faction", ":party"),

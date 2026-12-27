@@ -11759,6 +11759,10 @@ class MeetingTests(unittest.TestCase):
         world.behavior.clear()
         world.now += coop_map_interact_cd_ms
         self.assertTrue(touch())
+        world.parties[me, slot_party_coop_fresh] = 1 # L17: he has just come to the map
+        self.assertFalse(touch())
+        world.behavior[me], world.aim[me] = attack, 900 # and rides at somebody
+        self.assertTrue(touch())
 
     def test_the_log_says_why_an_enemy_does_not_come(self):
         world, me, lines, ignores = self.world, self.me, [], [0]

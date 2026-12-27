@@ -165,8 +165,8 @@ class StandTests(unittest.TestCase):
             self.assertEqual(1, world.turn(), slot)
             world.join(2)
             self.assertEqual(0, world.turn(), slot)
-            world.parties[world.party(1), slot] = 0 # who comes back has a second to ride on
-            world.ride(1, 0); world.ride(2, 0)
+            world.parties[world.party(1), slot] = 0
+            world.ride(1, 0); world.ride(2, 0) # the friend stops: a second for whom he rode to
             self.assertEqual((0, 1), (world.turn(), world.seconds(2)[-1]), slot)
 
     def test_rest_and_captivity_let_it_run_and_fast_if_all_of_them_do(self):
@@ -285,6 +285,7 @@ class ServerTests(unittest.TestCase):
         world.hurry(1)
         self.assertEqual(0, world.turn())
         world.parties[world.party(2), slot_party_coop_battle] = 0
+        world.turn(); world.ride(2) # the first turn back is no ride yet
         self.assertEqual(0, world.turn()) # the other one is back on the map and has not asked
         world.hurry(2)
         self.assertEqual(self.FAST, world.turn())
@@ -295,6 +296,8 @@ class ServerTests(unittest.TestCase):
         alone.parties[alone.party(1), slot_party_coop_mnu_active] = 1 # somebody caught him
         self.assertEqual(1, alone.turn())
         alone.parties[alone.party(1), slot_party_coop_mnu_active] = 0
+        self.assertEqual(1, alone.turn()) # L17: it waits for him
+        alone.ride(1)
         self.assertEqual(0, alone.turn())
 
     def test_who_leaves_does_not_hold_the_world(self):
@@ -347,6 +350,7 @@ class ServerTests(unittest.TestCase):
         world.parties[world.party(2), slot_party_coop_battle] = 1
         self.assertEqual(1, world.turn())
         world.parties[world.party(2), slot_party_coop_battle] = 0 # he is back and has not asked again
+        world.turn(); world.ride(2) # the first turn back is no ride yet
         self.assertEqual(0, world.turn())
 
     def test_who_comes_later_hears_how_it_stands(self):
@@ -400,7 +404,7 @@ class EngineTests(unittest.TestCase):
 
     def world(self):
         world = World(1)
-        world.place, world.riding, world.frames = 5000, True, 0
+        world.now, world.place, world.riding, world.frames = 100000, 5000, True, 0
         base = world.extra_op
         def extra(code, args, get, put):
             if code == op.party_get_position: return True
@@ -440,6 +444,63 @@ class EngineTests(unittest.TestCase):
             self.assertEqual([1] * 10, self.frames(world, 10), before)
             world.space(1)
             self.assertEqual([0] * 10, self.frames(world, 10), before)
+
+    def test_the_world_waits_for_who_loads_the_map(self):
+        """L17: from a battle back to the map. He is there while he still loads, and nothing moves before he does something."""
+        world = self.world()
+        party = world.party(1)
+        self.frames(world, 5); world.riding = False
+        world.parties[party, slot_party_coop_battle] = 1; self.frames(world, 5)
+        world.player_slots[1, slot_player_coop_state] = coop_state_joined
+        world.parties[party, slot_party_coop_battle] = 0
+        world.place = 9000 # put back on the map
+        self.assertEqual([1] * 60, self.frames(world, 60)) # loads
+        world.player_slots[1, slot_player_coop_state] = coop_state_hello_ok
+        self.assertEqual([1] * 120, self.frames(world, 120)) # looks around
+        world.click(1); world.riding = True
+        self.assertEqual([0] * 60, self.frames(world, 60))
+
+    def test_no_second_after_a_window(self):
+        """L17: "Return to the map" let the world run for a second, and a village menu opened by itself."""
+        for slot in (slot_party_coop_in_post_btl, slot_party_coop_mnu_active):
+            for at in range(3): # whichever turn comes first
+                world = self.world()
+                world.parties[world.party(1), slot] = 1
+                self.assertEqual({1}, set(self.frames(world, 60 + at)[1:]))
+                world.riding = False
+                world.parties[world.party(1), slot] = 0
+                world.place += 200 # a gate or the end of captivity puts him beside the place: that is no ride
+                self.assertEqual([1] * 90, self.frames(world, 90))
+
+    def test_who_loads_does_not_hold_his_friend(self):
+        world = World(2)
+        world.player_slots[2, slot_player_coop_state] = coop_state_joined
+        self.assertEqual({0}, set(world.seconds(3)))
+        world.hurry(1)
+        self.assertEqual(self.FAST, world.turn())
+        world.hurry(1, 0)
+        world.ride(1, 0); world.ride(2, 0)
+        self.assertEqual(1, world.seconds(2)[-1])
+        world.parties[world.party(1), slot_party_coop_mnu_rest_on] = 1
+        self.assertEqual(self.FAST, world.turn())
+
+    def test_nobody_touches_him_before_he_does_something(self):
+        def arrived():
+            world = World(2) # the friend rides, so the world goes on
+            world.parties[world.party(1), slot_party_coop_fresh] = 1
+            world.ride(1, 0); world.turn(); world.turn()
+            return world
+        fresh = lambda world: world.parties[world.party(1), slot_party_coop_fresh]
+        world = arrived(); world.seconds(30)
+        self.assertEqual((0, 1), (world.stopped, fresh(world)))
+        for act in (lambda w: w.click(1), lambda w: w.space(1), lambda w: w.ride(1),
+                    lambda w: w.parties.__setitem__((w.party(1), slot_party_coop_mnu_rest_on), 1)):
+            world = arrived(); act(world); world.turn()
+            self.assertEqual(0, fresh(world))
+        for name in ("cf_coop_def_prey", "cf_coop_may_meet"): # who sees and hunts him, and what opens when they touch
+            self.assertIn("%d" % slot_party_coop_fresh, repr(SCRIPTS[name]))
+        joins = [name for name, ops in SCRIPTS.items() if repr((op.party_set_slot, ":party", slot_party_coop_fresh, 1)) in repr(ops)]
+        self.assertEqual(1, len(joins))
 
     def test_who_has_arrived_stands(self):
         world = self.world()

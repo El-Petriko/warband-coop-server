@@ -20,3 +20,23 @@ vedea un călăreț care „stă”: un tur pierdut la fiecare `wtick`.
 
 **În jurnal:** `IZ-ZAMAN 0->2` o dată la apăsare și `2->0` o dată la ridicare. Perechi repetate în aceeași secundă, cu Ctrl ținut și fără opriri = nereparat.
 **De probat:** mers lung cu Ctrl ținut; Ctrl scurt, de mai multe ori; Space din mers, din prima; Ctrl+D.
+
+## 1. Ieșirea din luptă
+
+**Cauza, dovedită.**
+- `coop_pause_tick` număra doar jucătorii trecuți de `HELLO_OK`. Cu unul singur, între `KATILDI` (15:33:09, 15:39:10) și `HELLO_OK` (15:33:11, 15:39:12) „nu era nimeni”,
+  iar lumea mergea; `0->3` vine abia la `HELLO_OK`. Grupul lui e deja pe hartă de la `KATILDI` (`enable_party`); până acolo e scos de pe hartă (`IZ-YOK`), deci în siguranță.
+- Cât era o fereastră deschisă, `slot_player_coop_go_ms` se punea mereu la „acum”, deci la închiderea ei lumea mai mergea o secundă (15:33:50–15:33:51, când s-a deschis Ruluns).
+- În plus, găsit la testare: când cineva era mutat pe hartă (întoarcere, ieșire dintr-un loc), schimbarea poziției era luată drept mers și pornea aceeași secundă.
+
+**Schimbat**
+- Cine se încarcă oprește lumea doar dacă nu mai e nimeni; dacă prietenul merge, se odihnește sau ține Ctrl, lumea lui merge ca înainte.
+- Întoarcerea pe hartă și închiderea unei ferestre, oricare, nu mai pornesc lumea. Secunda de după mers sau după clic a rămas.
+- De la intrarea pe hartă până la primul gest (mers, clic, Space, odihnă, meniul unui loc, tabără) nimeni nu îl vede, nu îl vânează și nu îi deschide o întâlnire
+  (`slot_party_coop_fresh`, citit de `cf_coop_def_prey` și `cf_coop_may_meet`). E valabil la orice conectare, nu doar după luptă.
+
+**Rămâne:** în doi, cu lumea pornită de prieten, meniul unei așezări pe care o atingi se poate deschide și înainte de primul gest; protecția e pentru grupuri, nu pentru așezări.
+
+**În jurnal:** `IZ-ZAMAN` are la sfârșit `yuklenen` (câți se încarcă). După `KATILDI` trebuie `0->3 … yuklenen=1`, apoi niciun `3->0` până la `IZ-TUS` sau la primul mers;
+după `IZ-KILIT … 4->0`, la fel.
+**De probat:** ieșit din luptă lângă dușmani, nu apăsa nimic câteva secunde, apoi închide prada: lumea stă până la clic. La fel la ieșirea din oraș.

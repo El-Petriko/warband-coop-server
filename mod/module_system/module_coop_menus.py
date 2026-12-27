@@ -1159,6 +1159,7 @@ def _bridge_scripts(a, menus):
       (party_get_slot, ":quiet", ":pp", slot_party_coop_interact_cd),
       (party_get_slot, ":free", ":pp", slot_party_coop_free_ms),
       (val_max, ":quiet", ":free"),
+      (try_begin), (party_slot_eq, ":pp", slot_party_coop_fresh, 1), (store_add, ":quiet", ":now", 1), (try_end), # L17: he has just come to the map
       (this_or_next|eq, ":wants", 1),
       (ge, ":now", ":quiet"),
     ]),

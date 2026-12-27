@@ -1108,6 +1108,7 @@ _hunt = [
     (call_script, "script_cf_coop_player_can_manage", ":player"),
     (player_get_party_id, ":pp", ":player"),
     (party_slot_eq, ":pp", slot_party_coop_interact_with, 0),
+    (party_slot_eq, ":pp", slot_party_coop_fresh, 0), # L17: he has just come to the map
     (party_slot_eq, ":pp", slot_party_coop_in_post_btl, 0),
     (party_slot_eq, ":pp", slot_party_coop_post_btl_ready, 0),
     (party_slot_eq, ":pp", slot_party_coop_mnu_pending, 0),
