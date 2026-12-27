@@ -32331,6 +32331,7 @@ scripts = [
            (assign, ":bandit_troop", "trp_forest_bandit"),
          (try_end),
          (party_set_slot, ":village_no", slot_village_infested_by_bandits, ":bandit_troop"),
+         (party_set_slot, ":village_no", slot_party_coop_bandits_gone, 0), # COOP L19
          #Reduce prosperity of the village by 3: reduce to -1
          (call_script, "script_change_center_prosperity", ":village_no", -1),
 		 (val_add, "$newglob_total_prosperity_from_bandits", -1),

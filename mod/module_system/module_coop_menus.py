@@ -348,6 +348,10 @@ def _patched(menu):
     menu[5] = [(o[0], _join_siege(o[1]), o[2], o[3]) + tuple(o[4:]) if o[0] == "castle_start_siege" else o for o in menu[5]]
   elif menu[0] in ("sneak_into_town_suceeded", "sneak_into_town_caught_dispersed_guards"):
     menu[5] = [(o[0], o[1], o[2], [(call_script, "script_coop_sneak_in", "p_main_party", "$g_encountered_party")] + list(o[3])) for o in menu[5]]
+  elif menu[0] == "village_infestation_removed": # module_coop_life.py ends the quest of those who did not fight
+    menu[4] = [(party_set_slot, "$g_encountered_party", slot_party_coop_bandits_gone, 1)] + list(menu[4])
+  elif menu[0] == "village_infest_bandits_result":
+    menu[5] = [(o[0], o[1], o[2], [(party_set_slot, "$g_encountered_party", slot_party_coop_bandits_gone, 2)] + list(o[3])) for o in menu[5]]
   elif menu[0] == "captivity_rescue_lord_taken_prisoner":
     menu[4] = [(assign, "$capturer_party", "$g_encountered_party")] + list(menu[4])
   elif menu[0] == "town":
