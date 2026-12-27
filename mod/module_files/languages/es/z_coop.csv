@@ -3308,11 +3308,9 @@ mno_coop_cp_release_3|Liberar a un {s34}.
 mno_coop_cp_release_4|Liberar a un {s35}.
 mno_coop_cp_release_5|Liberar a un {s36}.
 mno_coop_cp_back|Atrás.
-menu_coop_post_battle|¡Victoria!^^Aportación a la batalla: {reg1}%^Oro del botín: +{reg2} denares^Experiencia: +{reg3} XP^Renombre: +{reg4}^^Toma abajo prisioneros y tropas rescatadas y saquea el campo de batalla.
-mno_coop_pb_pick|Elegir prisioneros y tropas rescatadas.
-mno_coop_pb_take_pris|Tomar los prisioneros y tropas rescatadas que quepan.
-mno_coop_pb_take_loot|Tomar el botín.
-mno_coop_pb_leave|Volver al mapa.
+menu_coop_post_battle|¡Victoria!^^Aportación a la batalla: {reg1}%^Oro del botín: +{reg2} denares^Experiencia: +{reg3} XP^Renombre: +{reg4}
+mno_coop_pb_next|Continuar...
+mno_coop_pb_leave|Dejar atrás el resto.
 mno_coop_market_buy_list|Ver las mercancías del mercader.
 mno_coop_market_sell_list|Ver las mercancías de tu equipaje.
 mno_coop_market_check|Revisar la última transacción.

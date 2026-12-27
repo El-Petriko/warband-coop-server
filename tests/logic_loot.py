@@ -173,7 +173,7 @@ class LootTests(unittest.TestCase):
     def left_message(self):
         """The server says that something he took still lies there: the last value of the message."""
         sent = [packet for _, event, packet in self.server.sent if event == coop_ev_s2c_market_result]
-        return sent[-1][-1][0] if sent else None
+        return coop_market_loot_left if sent and sent[-1][-1][0] == coop_market_loot_left else None
 
     def test_all_that_fits_and_no_word_of_it(self):
         self.open()

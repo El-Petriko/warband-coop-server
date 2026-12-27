@@ -583,22 +583,6 @@
 "pl": "Wybierz swój sztandar.",
 "ru": "Выберите своё знамя."
 },
-"Claim loot into available backpack slots.": {
-"cns": "把战利品放入行囊空位。",
-"de": "Beute in freie Plätze im Gepäck nehmen.",
-"es": "Tomar el botín en los huecos libres del equipaje.",
-"fr": "Prendre le butin dans les places libres du sac.",
-"pl": "Weź łupy na wolne miejsca w bagażu.",
-"ru": "Взять добычу на свободные места."
-},
-"Claim prisoners and rescued troops that fit.": {
-"cns": "收下容得下的俘虏和获救士兵。",
-"de": "Gefangene und befreite Truppen aufnehmen, soweit Platz ist.",
-"es": "Tomar los prisioneros y tropas rescatadas que quepan.",
-"fr": "Prendre les prisonniers et les troupes libérées selon la place.",
-"pl": "Weź jeńców i uwolnionych, ilu się zmieści.",
-"ru": "Взять пленных и освобождённых, сколько поместится."
-},
 "Clear basket": {
 "cns": "清空篮子",
 "de": "Korb leeren",
@@ -3823,13 +3807,13 @@
 "pl": "Stary wojownik",
 "ru": "Старый воин"
 },
-"Victory!^^Battle contribution: {reg1}%^Loot gold: +{reg2} denars^Experience: +{reg3} XP^Renown: +{reg4}^^Take prisoners/rescued troops and loot the battlefield below.": {
-"cns": "胜利！^^战斗贡献：{reg1}%^战利金：+{reg2}第纳尔^经验：+{reg3}^声望：+{reg4}^^可在下方收下俘虏和获救士兵，并搜刮战场。",
-"de": "Sieg!^^Anteil an der Schlacht: {reg1}%^Beute: +{reg2} Denar^Erfahrung: +{reg3} EP^Ruhm: +{reg4}^^Nehmt unten Gefangene und befreite Truppen auf und plündert das Schlachtfeld.",
-"es": "¡Victoria!^^Aportación a la batalla: {reg1}%^Oro del botín: +{reg2} denares^Experiencia: +{reg3} XP^Renombre: +{reg4}^^Toma abajo prisioneros y tropas rescatadas y saquea el campo de batalla.",
-"fr": "Victoire !^^Part dans la bataille : {reg1}%^Butin : +{reg2} deniers^Expérience : +{reg3} XP^Renommée : +{reg4}^^Prenez ci-dessous les prisonniers et les troupes libérées et pillez le champ de bataille.",
-"pl": "Zwycięstwo!^^Udział w bitwie: {reg1}%^Złoto z łupów: +{reg2} denarów^Doświadczenie: +{reg3} PD^Sława: +{reg4}^^Weź poniżej jeńców i uwolnionych i złup pole bitwy.",
-"ru": "Победа!^^Вклад в бой: {reg1}%^Золото: +{reg2} динаров^Опыт: +{reg3}^Известность: +{reg4}^^Ниже можно взять пленных и освобождённых и собрать добычу."
+"Victory!^^Battle contribution: {reg1}%^Loot gold: +{reg2} denars^Experience: +{reg3} XP^Renown: +{reg4}": {
+"cns": "胜利！^^战斗贡献：{reg1}%^战利金：+{reg2}第纳尔^经验：+{reg3}^声望：+{reg4}",
+"de": "Sieg!^^Anteil an der Schlacht: {reg1}%^Beute: +{reg2} Denar^Erfahrung: +{reg3} EP^Ruhm: +{reg4}",
+"es": "¡Victoria!^^Aportación a la batalla: {reg1}%^Oro del botín: +{reg2} denares^Experiencia: +{reg3} XP^Renombre: +{reg4}",
+"fr": "Victoire !^^Part dans la bataille : {reg1}%^Butin : +{reg2} deniers^Expérience : +{reg3} XP^Renommée : +{reg4}",
+"pl": "Zwycięstwo!^^Udział w bitwie: {reg1}%^Złoto z łupów: +{reg2} denarów^Doświadczenie: +{reg3} PD^Sława: +{reg4}",
+"ru": "Победа!^^Вклад в бой: {reg1}%^Золото: +{reg2} динаров^Опыт: +{reg3}^Известность: +{reg4}"
 },
 "Volunteers: {reg1} {s3} ({reg2} denars each)": {
 "cns": "志愿者：{reg1}名{s3}（每人{reg2}第纳尔）",
@@ -6463,22 +6447,6 @@
 "fr": "{s55} a quitté votre royaume pour {s56}.",
 "es": "{s55} ha dejado vuestro reino por {s56}."
 },
-"Choose prisoners and rescued troops.": {
-"cns": "挑选俘虏和获救士兵。",
-"de": "Gefangene und befreite Truppen auswählen.",
-"es": "Elegir prisioneros y tropas rescatadas.",
-"fr": "Choisir les prisonniers et les troupes libérées.",
-"pl": "Wybierz jeńców i uwolnionych.",
-"ru": "Выбрать пленных и освобождённых."
-},
-"Claim the loot.": {
-"cns": "拿取战利品。",
-"de": "Beute nehmen.",
-"es": "Tomar el botín.",
-"fr": "Prendre le butin.",
-"pl": "Weź łupy.",
-"ru": "Забрать добычу."
-},
 "Battlefield": {
 "cns": "战场",
 "de": "Schlachtfeld",
@@ -6494,5 +6462,21 @@
 "fr": "Pas de place pour {reg5} des hommes pris. Ils attendent toujours sur le champ de bataille.",
 "pl": "Zabrakło miejsca dla {reg5} z wybranych ludzi. Nadal czekają na polu bitwy.",
 "ru": "Не хватило места для {reg5} из взятых людей. Они всё ещё ждут на поле боя."
+},
+"Continue...": {
+"cns": "继续……",
+"de": "Weiter...",
+"es": "Continuar...",
+"fr": "Continuer...",
+"pl": "Dalej...",
+"ru": "Продолжить..."
+},
+"Leave the rest behind.": {
+"cns": "放弃其余的。",
+"de": "Den Rest zurücklassen.",
+"es": "Dejar atrás el resto.",
+"fr": "Laisser le reste.",
+"pl": "Zostaw resztę.",
+"ru": "Оставить остальное."
 }
 }

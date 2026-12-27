@@ -5,13 +5,17 @@ import unittest
 
 import header_common
 from module_coop_constants import *
-import ID_parties, ID_skills, ID_troops
+import ID_menus, ID_parties, ID_skills, ID_troops
 import test_coop_phase_ab as campaign
 from test_coop_phase_ab import op
+from header_items import ek_food
+from module_game_menus import game_menus
 
 BID, GENERATION = 42, 7
 PRIS, MEN, OWN, HERO = ID_troops.trp_looter, ID_troops.trp_swadian_militia, ID_troops.trp_swadian_recruit, ID_troops.trp_knight_1_1
 TEMP = ID_parties.p_temp_party
+MERCHANT, SWORD = ID_troops.trp_temp_troop, (5, 0, 0)
+MENU = [m for m in game_menus if m[0] == "coop_post_battle"][0]
 
 
 class World(unittest.TestCase):
@@ -209,9 +213,9 @@ class WindowTests(World):
                 server.message = iter([v for v, _ in packet]) # this one reads the pad itself
                 server.run("coop_server_on_message", 5, event)
             for _, answer, reply in server.sent[told:]:
-                if answer != coop_ev_s2c_spoils: continue
                 client.message = iter([v for v, _ in reply][1:])
-                client.run("coop_client_recv_spoils")
+                if answer == coop_ev_s2c_spoils: client.run("coop_client_recv_spoils")
+                if answer == coop_ev_s2c_market_result: client.run("coop_client_market_result")
 
     def choose(self):
         self.client.run("coop_client_spoils_drop")
@@ -252,7 +256,7 @@ class WindowTests(World):
         self.assertEqual(([], []), (self.client.prisoners[TEMP], self.client.members[TEMP]))
         self.deliver()
         self.assertEqual(({PRIS: 1}, {self.actor: 1, OWN: 5, MEN: 2}), self.have())
-        self.assertEqual(1, self.client.values["$g_coop_pb_has_pris"])
+        self.assertEqual(0, self.client.values["$g_coop_pb_has_pris"]) # what he left by choice stays there
         self.assertIn("closed left_prisoners=3 left_rescued=1", self.log[-1])
         self.client.run("coop_client_send_post_battle_pris") # the menu again: told once
         self.assertEqual([], self.client.sent)
@@ -260,7 +264,7 @@ class WindowTests(World):
         self.assertEqual(([(PRIS, 3)], [(MEN, 1)]), (self.client.prisoners[TEMP], self.client.members[TEMP]))
         self.shut(own=[(OWN, 5), (MEN, 3)])
         self.deliver()
-        self.assertEqual(0, self.client.values["$g_coop_pb_has_pris"]) # the option is gone
+        self.assertEqual(0, self.client.values["$g_coop_pb_has_pris"])
         self.choose()
         self.assertEqual(2, len(self.windows)) # nothing left, no window
 
@@ -297,6 +301,170 @@ class WindowTests(World):
 
     def test_promoted_and_left_on_the_field(self):
         self.assertEqual({self.actor: 1, OWN: 3}, self.promoting([(MEN, 5)], [(OWN, 3)]))
+
+
+
+class ChainTests(World):
+    """After a victory: the men, the loot, the map. The menu entry and its options run as compiled, the windows are played by hand."""
+    def setUp(self):
+        WindowTests.setUp(self)
+        server, client = self.server, self.client
+        self.reward = server.files["@coop_pb_11"]
+        self.reward.update({"@lt_n": 1, "@lt_0_id": SWORD[0], "@lt_0_md": 0, "@lt_0_am": 0})
+        for world in (server, client):
+            for troop in (self.actor, MERCHANT):
+                world.inventories[troop] = [[-1, 0, 0] for _ in range(20)]
+        def send_inventory(player, troop):
+            if troop == MERCHANT: self.stock = [list(x) for x in server.inventories[troop]]
+        server.stubs["coop_server_send_inventory"] = send_inventory
+        self.stock, self.jumps, self.screens = None, [], []
+        base = client.early_op
+        def extra(code, args, get, put):
+            if code == op.jump_to_menu: self.jumps.append(get(args[0]))
+            elif code == op.change_screen_map: self.screens.append("map")
+            elif code == op.change_screen_loot: self.screens.append("loot")
+            elif code == op.change_screen_exchange_members:
+                self.screens.append("men")
+                return base(code, args, get, put)
+            else: return base(code, args, get, put)
+            return True
+        client.early_op = extra
+        for name in ("coop_client_send_discards", "coop_client_send_trade"):
+            client.stubs[name] = lambda *a: None
+        client.stubs["coop_client_inv_sig"] = lambda troop: client.values.update({header_common.reg0: 1})
+        client.values.update({"$nr_window": 0, "$nr_merchant": 0, "$g_coop_pb_has_pris": 1, "$g_coop_pb_has_loot": 1,
+                              "$g_coop_pb_tried": 0, "$g_coop_pb_go": 0, "$g_coop_loot_state": 0, "$g_coop_pb_wait_loot": 0})
+        self.enter()
+
+    deliver_base = WindowTests.deliver
+    shut_men = WindowTests.shut
+
+    def block(self, ops):
+        return self.client.execute(campaign.parse_block([(o,) if isinstance(o, int) else o for o in ops])[0], {}, ())
+
+    def enter(self):
+        self.block(MENU[4])
+
+    def options(self):
+        out = []
+        for option in MENU[5]:
+            if self.block(option[1]) is not False: out.append(option[0])
+        return out
+
+    def press(self, name="coop_pb_next"):
+        self.assertIn(name, self.options())
+        self.block([o for o in MENU[5] if o[0] == name][0][3])
+        self.pump()
+
+    def pump(self):
+        """The messages both ways and the menu entered again, until nothing moves."""
+        client, server = self.client, self.server
+        server.skills = {(self.actor, ID_skills.skl_prisoner_management): 2}
+        while client.sent or self.jumps or self.stock:
+            if self.stock:
+                client.inventories[MERCHANT], self.stock = self.stock, None
+                client.run("coop_client_loot_stock", MERCHANT)
+            elif client.sent:
+                event, packet = client.sent.pop(0)
+                server.message = iter([v for v, _ in packet][1:])
+                server.now += coop_market_save_interval_ms
+                told = len(server.sent)
+                if event == coop_ev_c2s_post_battle_pris: server.run("coop_server_recv_post_battle_pris", 5)
+                elif event == coop_ev_c2s_post_battle_loot: server.run("coop_server_recv_post_battle_loot", 5)
+                elif event == coop_ev_c2s_post_battle_done: self.screens.append("done")
+                for player, answer, reply in server.sent[told:]:
+                    self.assertEqual(5, player) # nothing of one player reaches the other
+                    client.message = iter([v for v, _ in reply][1:])
+                    if answer == coop_ev_s2c_spoils: client.run("coop_client_recv_spoils")
+                    if answer == coop_ev_s2c_market_result: client.run("coop_client_market_result")
+            else:
+                self.assertEqual(ID_menus.menu_coop_post_battle, self.jumps.pop(0))
+                self.enter()
+
+    def close_men(self, **kw):
+        kw.setdefault("pris", [(PRIS, 4)])
+        kw.setdefault("men", [(MEN, 3)])
+        self.shut_men(**kw)
+        self.enter()
+        self.pump()
+
+    def close_loot(self, *left):
+        """The loot window closes with these left in it, and the menu is entered again."""
+        client = self.client
+        client.inventories[MERCHANT] = [list(x) for x in left] + [[-1, 0, 0]] * (20 - len(left))
+        client.values.update({"$g_coop_loot_state": 3, "$nr_window": 7, "$nr_owner": self.actor})
+        self.enter()
+        self.pump()
+
+    def fill_bag(self):
+        self.server.inventories[self.actor] = [[9, 0, 0] for _ in range(20)]
+
+    def test_one_window_after_the_other_and_nothing_taken(self):
+        self.assertEqual((["coop_pb_next"], []), (self.options(), self.screens))
+        self.press()
+        self.assertEqual(["men"], self.screens)
+        self.close_men()
+        self.assertEqual(["men", "loot"], self.screens)
+        self.close_loot(SWORD)
+        self.assertEqual(["men", "loot", "map", "done"], self.screens)
+        self.assertEqual(({}, {self.actor: 1, OWN: 5}), self.have())
+        self.assertEqual((0, 0), (self.client.values["$nr_window"], self.client.values.get("$g_coop_window_stays", 0)))
+
+    def test_only_the_loot(self):
+        self.client.values["$g_coop_pb_has_pris"] = 0
+        self.press()
+        self.close_loot()
+        self.assertEqual(["loot", "map", "done"], self.screens)
+
+    def test_only_the_men(self):
+        self.client.values["$g_coop_pb_has_loot"] = 0
+        self.press()
+        self.close_men()
+        self.assertEqual(["men", "map", "done"], self.screens)
+
+    def test_windows_with_nothing_to_show_are_passed_over(self):
+        self.reward.update({"@pr_n": 0, "@rs_n": 0, "@lt_n": 0})
+        self.press()
+        self.assertEqual(["map", "done"], self.screens)
+
+    def test_no_room_keeps_him_in_the_menu_and_continue_goes_on_from_there(self):
+        self.client.values["$g_coop_pb_has_pris"] = 0
+        self.fill_bag()
+        self.server.heroes.add(self.actor)
+        self.press()
+        self.close_loot() # the window showed it as taken
+        self.assertEqual(["loot"], self.screens)
+        self.assertEqual(["coop_pb_next", "coop_pb_leave"], self.options())
+        self.press()
+        self.assertEqual(["loot", "loot"], self.screens)
+        self.close_loot(SWORD)
+        self.assertEqual(["loot", "loot", "map", "done"], self.screens)
+
+    def test_a_server_that_is_saving_leaves_the_men_step_unfinished(self):
+        self.press()
+        self.server.parties[self.party, slot_party_coop_market_applied] = 3 # not confirmed yet
+        self.server.stubs["coop_market_confirm"] = lambda party: None
+        self.close_men(pris=[], men=[])
+        self.assertEqual(["men"], self.screens)
+        self.assertEqual(1, self.client.values["$g_coop_pb_has_pris"])
+        self.server.parties[self.party, slot_party_coop_market_applied] = 0
+        self.press()
+        self.assertEqual(["men", "men"], self.screens)
+
+    def test_a_server_that_never_answers_leaves_the_step_unfinished(self):
+        self.press()
+        self.shut_men()
+        self.client.sent.clear() # the connection fell
+        self.enter()
+        self.assertEqual((1, 1), (self.client.values["$g_coop_pb_has_pris"], self.client.values["$g_coop_pb_has_loot"]))
+        self.press()
+        self.assertEqual(["men", "men"], self.screens)
+
+    def test_leave_the_rest_behind(self):
+        self.press()
+        self.press("coop_pb_leave")
+        self.assertEqual(["men", "map", "done"], self.screens)
+        self.assertEqual(0, self.client.values["$g_coop_pb_open"])
 
 
 if __name__ == "__main__":

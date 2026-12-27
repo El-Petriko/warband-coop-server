@@ -230,21 +230,43 @@ coop_party_scripts = [
     (try_end),
   ]),
 
-  # Client. INPUT: 1 = he wants the window, 2 = only how many are left
+  # Client. The windows after a victory, one after the other: the men, the loot, the map. The server's word moves it on.
+  ("coop_client_pb_next", [
+    (try_begin),
+      (eq, "$g_coop_pb_has_pris", 1),
+      (call_script, "script_coop_client_spoils_ask"),
+    (else_try),
+      (eq, "$g_coop_pb_has_loot", 1),
+      (call_script, "script_coop_client_open_loot"),
+    (else_try),
+      (call_script, "script_coop_client_pb_leave"),
+    (try_end),
+  ]),
+
+  # Client. What still waits on the battlefield is given up.
+  ("coop_client_pb_leave", [
+    (call_script, "script_coop_client_spoils_drop"),
+    (try_begin),
+      (multiplayer_is_campaign),
+      (neg|multiplayer_is_server),
+      (multiplayer_message_init, coop_msg_reg), _put(0, coop_bits_wse2_pad),
+      (multiplayer_send_composite_message_to_server, coop_ev_c2s_post_battle_done, coop_msg_reg),
+      (assign, "$g_coop_pb_open", 0),
+    (try_end),
+    (change_screen_map),
+  ]),
+
+  # Client. Asks for the window of the men.
   ("coop_client_spoils_ask", [
-    (store_script_param_1, ":mode"),
-    (assign, "$g_coop_spoils_asked", ":mode"),
+    (assign, "$g_coop_spoils_asked", 1),
     (assign, "$g_coop_spoils_want", 0),
     # The button lies under every window: one still noted as open has closed, as for the loot.
-    (try_begin), (eq, ":mode", 1), (eq, "$nr_window", window_inventory), (call_script, "script_nr_personal_finish"), (try_end),
+    (try_begin), (eq, "$nr_window", window_inventory), (call_script, "script_nr_personal_finish"), (try_end),
     (multiplayer_message_init, coop_msg_reg), _put(0, coop_bits_wse2_pad), _put(coop_spoils_open, 1),
     _put("$g_coop_reward_bid", coop_bits_market_id), _put("$g_coop_reward_generation", coop_bits_market_id),
     (multiplayer_send_composite_message_to_server, coop_ev_c2s_post_battle_pris, coop_msg_reg),
-    (try_begin),
-      (eq, "$g_coop_spoils_asked", 1),
-      (str_store_string, s59, "@[COOP-SPOILS] client window asked"),
-      (call_script, "script_coop_metric_write"),
-    (try_end),
+    (str_store_string, s59, "@[COOP-SPOILS] client window asked"),
+    (call_script, "script_coop_metric_write"),
   ]),
 
   # Client. The answer. The window is the one of a garrison: the one of Native after a battle empties p_temp_party as it closes.
@@ -256,19 +278,18 @@ coop_party_scripts = [
       (eq, "$g_coop_pb_open", 1),
       (eq, ":bid", "$g_coop_reward_bid"),
       (eq, ":generation", "$g_coop_reward_generation"),
-      (assign, ":mode", "$g_coop_spoils_asked"),
       (assign, "$g_coop_spoils_asked", 0),
       (assign, ":show", 0),
       (multiplayer_get_my_player, ":me"), (player_get_troop_id, ":actor", ":me"),
       (try_begin),
-        (eq, ":mode", 1), (eq, "$g_coop_gar_wait", 0), (eq, "$nr_window", 0), (eq, "$nr_merchant", 0),
+        (eq, "$g_coop_gar_wait", 0), (eq, "$nr_window", 0), (eq, "$nr_merchant", 0),
         (eq, "$g_coop_inv_known", 1), (gt, ":actor", 0),
         (assign, ":show", 1),
         (party_clear, "p_temp_party"),
       (try_end),
       # His own things have not arrived: says so, asks for them, and coop_client_loot_stock asks again.
       (try_begin),
-        (eq, ":mode", 1), (eq, "$g_coop_inv_known", 0),
+        (eq, "$g_coop_inv_known", 0),
         (assign, "$g_coop_spoils_want", 1),
         (call_script, "script_coop_client_trade_why", 0),
       (try_end),
@@ -292,7 +313,6 @@ coop_party_scripts = [
           (try_end),
         (try_end),
       (try_end),
-      (assign, ":had", "$g_coop_pb_has_pris"),
       (assign, "$g_coop_pb_has_pris", 0),
       (try_begin), (this_or_next|gt, ":pris", 0), (gt, ":men", 0), (assign, "$g_coop_pb_has_pris", 1), (try_end),
       (try_begin),
@@ -310,7 +330,9 @@ coop_party_scripts = [
         (call_script, "script_coop_metric_write"),
         (change_screen_exchange_members, 1, "p_temp_party"),
       (else_try),
-        (neq, ":had", "$g_coop_pb_has_pris"),
+        (eq, "$g_coop_pb_has_pris", 0), # nothing to show: the window is passed over
+        (assign, "$g_coop_spoils_want", 0),
+        (assign, "$g_coop_pb_go", 1),
         (jump_to_menu, "mnu_coop_post_battle"),
       (try_end),
     (try_end),
@@ -364,10 +386,8 @@ coop_party_scripts = [
       _put(coop_spoils_end, 8),
       (multiplayer_send_composite_message_to_server, coop_ev_c2s_post_battle_pris, coop_msg_reg),
       (try_begin), (eq, ":own_known", 1), (call_script, "script_coop_client_send_order", ":actor"), (try_end),
-      (assign, "$g_coop_pb_has_pris", 0),
-      (try_begin), (this_or_next|gt, ":men", 0), (gt, ":pris", 0), (assign, "$g_coop_pb_has_pris", 1), (try_end),
+      (assign, "$g_coop_pb_has_pris", 1), # until the server says the step is over
       (call_script, "script_coop_client_party_request"),
-      (call_script, "script_coop_client_spoils_ask", 2), # the server knows what it could give
       (assign, reg1, ":pris"), (assign, reg2, ":men"),
       (str_store_string, s59, "@[COOP-SPOILS] client window closed left_prisoners={reg1} left_rescued={reg2}"),
     (else_try),

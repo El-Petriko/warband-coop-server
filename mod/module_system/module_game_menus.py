@@ -15232,7 +15232,7 @@ game_menus.append((
 # Native Post-Battle Screens: Prisoners & Rescued Troops + Loot
 game_menus.append((
   "coop_post_battle", 0,
-  "Victory!^^Battle contribution: {reg1}%^Loot gold: +{reg2} denars^Experience: +{reg3} XP^Renown: +{reg4}^^Take prisoners/rescued troops and loot the battlefield below.",
+  "Victory!^^Battle contribution: {reg1}%^Loot gold: +{reg2} denars^Experience: +{reg3} XP^Renown: +{reg4}",
   "none",
   [
     (call_script, "script_coop_client_send_post_battle_pris"), # a window of the men that has closed
@@ -15242,40 +15242,29 @@ game_menus.append((
       (assign, "$g_coop_pb_has_loot", 0),
       (call_script, "script_coop_client_send_post_battle_loot"),
     (try_end),
+    (try_begin),
+      (eq, "$g_coop_pb_go", 1), # the server has taken the last window
+      (assign, "$g_coop_pb_go", 0),
+      (call_script, "script_coop_client_pb_next"),
+    (try_end),
     (assign, reg1, "$g_coop_pb_pct"),
     (assign, reg2, "$g_coop_pb_gold"),
     (assign, reg3, "$g_coop_pb_xp"),
     (assign, reg4, "$g_coop_pb_renown"),
   ],
   [
-    ("coop_pb_pick", [(eq, "$g_coop_pb_has_pris", 1)], # the loot has its own window
-     "Choose prisoners and rescued troops.",
+    # One after the other by itself; the menu stays only when a window did not open or did not count.
+    ("coop_pb_next", [],
+     "Continue...",
      [
+       (assign, "$g_coop_pb_tried", 1),
        (call_script, "script_coop_client_spoils_drop"),
-       (call_script, "script_coop_client_spoils_ask", 1),
+       (call_script, "script_coop_client_pb_next"),
      ]),
-    ("coop_pb_take_pris", [(eq, "$g_coop_pb_has_pris", 1)],
-     "Claim prisoners and rescued troops that fit.",
+    ("coop_pb_leave", [(eq, "$g_coop_pb_tried", 1)],
+     "Leave the rest behind.",
      [
-       (call_script, "script_coop_client_battle_claim", 0),
-     ]),
-    ("coop_pb_take_loot", [(eq, "$g_coop_pb_has_loot", 1)],
-     "Claim the loot.",
-     [
-       (call_script, "script_coop_client_battle_claim", 1),
-     ]),
-    ("coop_pb_leave", [],
-     "Return to the map.",
-     [
-       (call_script, "script_coop_client_spoils_drop"),
-       (try_begin),
-         (multiplayer_is_campaign),
-         (neg|multiplayer_is_server),
-         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
-         (multiplayer_send_composite_message_to_server, coop_ev_c2s_post_battle_done, coop_msg_reg),
-         (assign, "$g_coop_pb_open", 0),
-       (try_end),
-       (change_screen_map),
+       (call_script, "script_coop_client_pb_leave"),
      ]),
   ]
 ))

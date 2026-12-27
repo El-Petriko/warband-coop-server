@@ -405,11 +405,9 @@ mno_coop_cp_release_2|Отпустить одного: {s33}.
 mno_coop_cp_release_3|Отпустить одного: {s34}.
 mno_coop_cp_release_4|Отпустить одного: {s35}.
 mno_coop_cp_release_5|Отпустить одного: {s36}.
-menu_coop_post_battle|Победа!^^Вклад в бой: {reg1}%^Золото: +{reg2} динаров^Опыт: +{reg3}^Известность: +{reg4}^^Ниже можно взять пленных и освобождённых и собрать добычу.
-mno_coop_pb_pick|Выбрать пленных и освобождённых.
-mno_coop_pb_take_pris|Взять пленных и освобождённых, сколько поместится.
-mno_coop_pb_take_loot|Забрать добычу.
-mno_coop_pb_leave|Вернуться на карту.
+menu_coop_post_battle|Победа!^^Вклад в бой: {reg1}%^Золото: +{reg2} динаров^Опыт: +{reg3}^Известность: +{reg4}
+mno_coop_pb_next|Продолжить...
+mno_coop_pb_leave|Оставить остальное.
 mno_coop_market_buy_list|Посмотреть товары торговца.
 mno_coop_market_sell_list|Посмотреть товары в поклаже.
 mno_coop_market_check|Проверить последнюю сделку.

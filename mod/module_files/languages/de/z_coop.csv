@@ -3164,11 +3164,9 @@ mno_coop_cp_release_3|Einen {s34} freilassen.
 mno_coop_cp_release_4|Einen {s35} freilassen.
 mno_coop_cp_release_5|Einen {s36} freilassen.
 mno_coop_cp_back|Zurück.
-menu_coop_post_battle|Sieg!^^Anteil an der Schlacht: {reg1}%^Beute: +{reg2} Denar^Erfahrung: +{reg3} EP^Ruhm: +{reg4}^^Nehmt unten Gefangene und befreite Truppen auf und plündert das Schlachtfeld.
-mno_coop_pb_pick|Gefangene und befreite Truppen auswählen.
-mno_coop_pb_take_pris|Gefangene und befreite Truppen aufnehmen, soweit Platz ist.
-mno_coop_pb_take_loot|Beute nehmen.
-mno_coop_pb_leave|Zur Karte zurückkehren.
+menu_coop_post_battle|Sieg!^^Anteil an der Schlacht: {reg1}%^Beute: +{reg2} Denar^Erfahrung: +{reg3} EP^Ruhm: +{reg4}
+mno_coop_pb_next|Weiter...
+mno_coop_pb_leave|Den Rest zurücklassen.
 mno_coop_market_buy_list|Die Waren des Händlers ansehen.
 mno_coop_market_sell_list|Die Waren in Eurem Gepäck ansehen.
 mno_coop_market_check|Den letzten Handel prüfen.

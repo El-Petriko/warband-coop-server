@@ -2,7 +2,7 @@
 
 Studiu din 2026-12-27, pe `l13-decizii` la `a3ea5ed`; numerele de linie sunt de atunci.
 
-**Starea:** El-Petriko a aprobat planul pe 2026-12-27, cu răspunsurile implicite la cele patru întrebări. Secțiunea 3 (obiectele refuzate) și pașii 1 și 2 din secțiunea 2 (fereastra de prizonieri și salvați, vezi `l17-prizonieri.md`) sunt făcute și testate fără joc, dar neîncercate în joc. Meniul are deja nume noi la primele opțiuni. Pașii 3 și 4 din secțiunea 2 (restul secțiunii 1) așteaptă proba din joc; secțiunea 4 nu e începută.
+**Starea:** El-Petriko a aprobat planul pe 2026-12-27, cu răspunsurile implicite la cele patru întrebări. Secțiunea 3 (obiectele refuzate) și pașii 1 și 2 din secțiunea 2 (fereastra de prizonieri și salvați, vezi `l17-prizonieri.md`) sunt făcute și testate fără joc, dar neîncercate în joc. Meniul are deja nume noi la primele opțiuni. Pasul 3 e făcut pe 2026-12-28, testat fără joc (`tests/logic_spoils.py`, `ChainTests`): după rezumat, „Continue...” deschide fereastra de oameni, apoi prada, apoi harta. O fereastră închisă merge mai departe abia când răspunde serverul (mesajul 251: 6 pradă gata, 7 oameni gata; 5 și 8 te țin în meniu, cu „Continue...” și „Leave the rest behind.”). O fereastră fără nimic de arătat se sare fără mesaj, ca în vanilla. Pasul 4 (scosul mesei vechi) nu e făcut. Secțiunea 4 nu e începută.
 
 Fișierele fără cale sunt în `mod/module_system/`. „Dovedit” = citit în cod, în motor sau în jurnal. „Presupus” = încă de probat.
 

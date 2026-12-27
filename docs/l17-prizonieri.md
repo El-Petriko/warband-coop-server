@@ -4,23 +4,23 @@
 
 ## Cum e făcut
 
-1. În meniul de după victorie, „Choose prisoners and rescued troops.” cere oferta (mesajul 117).
+1. După o victorie, „Continue...” cere oferta (mesajul 117). Lanțul e în `l17-meniuri.md`.
 2. Serverul trimite ce n-ai luat încă din recompensa ta, fără eroi.
 3. Clientul pune rândurile în `p_temp_party` și deschide fereastra de schimb de oameni (cea de la garnizoană), cu titlul „Battlefield”. `$g_coop_gar_center = -1` o deosebește de garnizoană; limitele partidei sunt puse doar cât e deschisă.
 4. La întoarcerea în meniu trimite doar ce a rămas în stânga. Serverul dă diferența. Ce ai pus în plus în stânga (oameni de-ai tăi) iese din partida ta.
-5. Apoi clientul întreabă câți au mai rămas; dacă niciunul, opțiunea dispare. Aceeași întrebare pleacă și când sosește meniul.
+5. Serverul răspunde cu mesajul 251: 7 = pasul e gata, urmează prada; 8 = nu s-a numărat (salvare) sau un om luat n-a avut loc, rămâi în meniu.
 
 **Avansarea în fereastră.** Se trimite separat, ca la garnizoană, dar **înaintea** rezultatului, cât serverul îți are partida ca înainte de fereastră. Un om avansat și lăsat în stânga e întâi avansat, apoi scos; unul avansat și păstrat nu se numără ca luat.
 
-„Claim prisoners and rescued troops that fit.” rămâne ca rezervă până la probă. Masa veche e în cod, dar meniul n-o mai deschide.
+Opțiunile vechi au dispărut din meniu. Pașii de mai jos cu numele vechi: acum e „Continue...”.
 
 ## Dovedit și presupus
+
+Dovedit în joc pe 2026-12-28: fereastra se deschide peste meniul de după luptă în aceeași secundă; „Take” ia câte unul; la închidere te întorci în același meniu; a doua deschidere arată exact restul (6 oferiți, 1 luat, 5 rămași, apoi 1 luat, 4 rămași); prada se deschide după ea din același meniu.
 
 Dovedit fără joc: restul trimis e cel din fereastră; fereastra nedeschisă nu trimite nimic; o partidă de lucru golită de altceva nu trimite nimic; a doua deschidere arată doar restul; avansare cu luare și cu lăsare în urmă. Testele garnizoanei trec după mutarea codului comun.
 
 Presupus:
-- fereastra se deschide peste meniul de după luptă și te întoarce în el;
-- la închidere meniul își reia codul de intrare (așa merge fereastra de pradă);
 - motorul oprește la limite cu titlul și partida de lucru de acolo;
 - motorul nu lasă să avansezi oamenii din stânga (salvații sosesc fără experiență).
 
