@@ -3376,6 +3376,13 @@ coop_scripts = [
   ("coop_client_loot_stock", [
     (store_script_param_1, ":troop"),
     (try_begin),
+      (eq, "$g_coop_spoils_want", 1),
+      (eq, "$g_coop_inv_known", 1),
+      (eq, "$g_coop_pb_open", 1),
+      (neq, ":troop", "trp_temp_troop"),
+      (call_script, "script_coop_client_spoils_ask", 1),
+    (try_end),
+    (try_begin),
       (eq, "$g_coop_loot_want", 1),
       (eq, "$g_coop_inv_known", 1),
       (eq, "$g_coop_pb_open", 1),

@@ -229,6 +229,20 @@ class WindowTests(World):
     def results(self):
         return [p for e, p in self.client.sent if e == coop_ev_c2s_post_battle_pris and p[1][0] == coop_spoils_result]
 
+    def test_without_his_things_the_window_comes_when_they_arrive(self):
+        client, asked = self.client, []
+        client.stubs["coop_client_trade_why"] = asked.append
+        client.values["$g_coop_inv_known"] = 0
+        self.choose()
+        self.assertEqual([0], asked)
+        self.assertNotEqual(1, client.values["$g_coop_gar_wait"])
+        client.values["$g_coop_inv_known"] = 1
+        client.run("coop_client_loot_stock", self.actor)
+        self.deliver()
+        self.assertEqual(1, client.values["$g_coop_gar_wait"]) # the window is open
+        client.run("coop_client_loot_stock", self.actor)
+        self.assertFalse(client.sent) # asked for once
+
     def test_the_rest_of_the_window_is_what_is_sent(self):
         self.choose()
         self.assertEqual(([(PRIS, 4)], [(MEN, 3)]), (self.client.prisoners[TEMP], self.client.members[TEMP]))
