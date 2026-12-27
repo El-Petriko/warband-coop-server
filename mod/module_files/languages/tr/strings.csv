@@ -3513,3 +3513,12 @@ str_coop_l11_talk_over|Bu konuşma bitti. Pencereyi kapatmak için herhangi bir 
 str_coop_l11_talk_new|Haritadaki konuşmalar: özgün pencere. Ctrl+D ile olağan pencereye dönersin.
 str_coop_l11_talk_old|Haritadaki konuşmalar: olağan pencere.
 str_coop_l11_talk_failed|Özgün konuşma penceresi çalışmadı. Olağan pencere geri geldi.
+str_coop_l12_received|{reg1} zarar aldın.
+str_coop_l12_received_horse|At {reg1} zarar aldı.
+str_coop_l12_delivered|{reg1} zarar verildi.
+str_coop_l12_delivered_horse|Ata {reg1} zarar verildi.
+str_coop_l12_charged|At çarparak {reg1} zarar verdi.
+str_coop_l12_killed|{s52} {s53} tarafından öldürüldü.
+str_coop_l12_dead|{s52} öldü.
+str_coop_l12_knocked|{s52} {s53} tarafından bayıltıldı.
+str_coop_l12_out|{s52} bayıldı.

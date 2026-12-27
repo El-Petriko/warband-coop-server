@@ -1552,3 +1552,9 @@ slot_player_coop_pause_told = 7633 # campaign server, L11b: what his client know
 slot_player_coop_fast = 7634       # campaign server, L11f: 0 = he does not ask for speed, 1 = he has just asked, 2 = the others know it
 coop_fast_times = 10               # L11f: Ctrl+Space, the world runs so many times faster. The server gets it as stop_time 1 + this, see tools/world_pause.py
 slot_player_coop_party_ack = 790 # v52: number of the last request for the party that was answered
+
+# L12: coop_ev_btl_s2c_act, a blow of the player or against him: line(3), damage(12)
+coop_act_blow = 15
+coop_blow_received  = 1 # + 1 his horse
+coop_blow_delivered = 3 # + 1 a horse with its rider
+coop_blow_charged   = 5

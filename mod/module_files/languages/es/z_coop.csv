@@ -3215,6 +3215,15 @@ str_coop_l11_talk_over|Esta conversación ha terminado. Haz clic en cualquier re
 str_coop_l11_talk_new|Conversaciones en el mapa: ventana original. Ctrl+D vuelve a la ventana habitual.
 str_coop_l11_talk_old|Conversaciones en el mapa: ventana habitual.
 str_coop_l11_talk_failed|La ventana de conversación original no funcionó. Ha vuelto la ventana habitual.
+str_coop_l12_received|Recibís {reg1} puntos de daño.
+str_coop_l12_received_horse|El caballo recibe {reg1} puntos de daño.
+str_coop_l12_delivered|Hacéis {reg1} puntos de daño.
+str_coop_l12_delivered_horse|Hacéis {reg1} puntos de daño al caballo.
+str_coop_l12_charged|El caballo ha hecho {reg1} puntos de daño.
+str_coop_l12_killed|{s52} ha sido asesinado por {s53}.
+str_coop_l12_dead|{s52} ha caído muerto.
+str_coop_l12_knocked|{s52} ha sido noqueado por {s53}.
+str_coop_l12_out|{s52} está inconsciente.
 mno_coop_settlement_rest|Esperad aquí un momento.
 mno_coop_settlement_end_rest|Terminar tu descanso.
 menu_requested_castle_granted_to_another_female|You receive a message from your monarch, {s3}.^^ 'I was most pleased to hear of your valiant efforts in the capture of {s2}. Your victory has gladdened all our hearts. You also requested me to give ownership of the castle to your husband, but that is a favour which I fear I cannot grant, as he already holds significant estates in my realm. Instead I have sent you {reg6} denars to cover the expenses of your campaign, but {s2} I give to {s5}.' 

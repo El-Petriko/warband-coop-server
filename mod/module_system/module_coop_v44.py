@@ -1163,6 +1163,8 @@ _client = [
       (is_between, ":line", 0, len(_LINES)),
       (call_script, "script_coop_client_line", ":line"),
     (else_try),
+      (eq, ":type", coop_act_blow), (call_script, "script_coop_client_blow"), # L12
+    (else_try),
       (ge, ":type", 4), (call_script, "script_coop_client_act_more", ":type"), # v45
     (else_try),
       (eq, ":type", 3),

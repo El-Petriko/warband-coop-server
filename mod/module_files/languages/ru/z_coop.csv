@@ -334,6 +334,15 @@ str_coop_l11_talk_over|Разговор окончен. Нажмите любо�
 str_coop_l11_talk_new|Разговоры на карте: исходное окно. Ctrl+D возвращает обычное окно.
 str_coop_l11_talk_old|Разговоры на карте: обычное окно.
 str_coop_l11_talk_failed|Исходное окно разговора не сработало. Вернулось обычное окно.
+str_coop_l12_received|Получено урона: {reg1}.
+str_coop_l12_received_horse|Лошадь получила урон: {reg1}.
+str_coop_l12_delivered|Нанесено урона: {reg1}.
+str_coop_l12_delivered_horse|Нанесено урона лошади: {reg1}.
+str_coop_l12_charged|Удар лошадью, урон: {reg1}.
+str_coop_l12_killed|{s52} убит(а). Убийца: {s53}.
+str_coop_l12_dead|{s52} падает замертво.
+str_coop_l12_knocked|{s52} без сознания. Сбил(а) с ног: {s53}.
+str_coop_l12_out|{s52} теряет сознание.
 mno_encounter_surrender|Сдаться.
 mno_coop_settlement_end_rest|Закончить отдых.
 mno_coop_settlement_speaker|Поговорить со старостой деревни.

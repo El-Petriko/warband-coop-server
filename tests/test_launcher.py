@@ -278,7 +278,7 @@ class LauncherTest(unittest.TestCase):
         self.assertFalse((game / "dinput8.dll").exists() or (game / "Modules/Altul").exists())
         self.assertEqual([(module / n).read_text() for n in ("scripts.txt", "map.txt", "Sounds/a.ogg")], ["compilat", "harta", "sunet"])
         client = (module / "client/rgl_config.ini").read_text()
-        for line in ("bWindowed=true", "iNumPlayersLimit=250", "server_address=10.147.17.5"):
+        for line in ("bWindowed=true", "iNumPlayersLimit=250", "server_address=10.147.17.5", "[Messages]\niMultiplayerKills=0"):
             self.assertIn(line, client)
         self.assertNotIn("iNumPlayersLimit=16", client)
         self.wait(lambda: any(e.startswith("start steam.exe") for e in self.events()) or any("steam.exe" in e for e in self.events()))

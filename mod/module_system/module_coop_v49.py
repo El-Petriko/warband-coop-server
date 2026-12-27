@@ -1375,7 +1375,58 @@ _talk = [
   ]),
 ]
 
-coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera + _foes + _pause + _talk
+_text = [
+  # Battle server, end of ti_on_agent_hit: "Delivered 32 damage." The engine writes it only in single player (mbAgent::updateBlow),
+  # so who struck and who was struck get the number. INPUT: who was hit, who hit him, damage that counts
+  ("coop_btl_tell_blow", [
+    (store_script_param, ":hurt", 1), (store_script_param, ":from", 2), (store_script_param, ":damage", 3),
+    (try_begin),
+      (gt, ":damage", 0), (ge, ":hurt", 0), (agent_is_active, ":hurt"),
+      (val_min, ":damage", 4095),
+      (assign, ":victim", ":hurt"), (assign, ":mount", 0),
+      (try_begin),
+        (neg|agent_is_human, ":hurt"), (agent_get_rider, ":victim", ":hurt"), (ge, ":victim", 0), (assign, ":mount", 1),
+      (try_end),
+      (assign, ":by", ":from"), (assign, ":charge", 0),
+      (try_begin),
+        (ge, ":from", 0), (agent_is_active, ":from"),
+        (neg|agent_is_human, ":from"), (agent_get_rider, ":by", ":from"), (assign, ":charge", 1),
+      (try_end),
+      (store_add, ":line", coop_blow_received, ":mount"),
+      (call_script, "script_coop_btl_blow_line", ":victim", ":line", ":damage"),
+      (neq, ":by", ":victim"),
+      (store_add, ":line", coop_blow_delivered, ":mount"),
+      (try_begin), (eq, ":charge", 1), (assign, ":line", coop_blow_charged), (try_end),
+      (call_script, "script_coop_btl_blow_line", ":by", ":line", ":damage"),
+    (try_end),
+  ]),
+
+  # INPUT: agent, line, damage. Nothing for an agent no player leads.
+  ("coop_btl_blow_line", [
+    (store_script_param, ":agent", 1), (store_script_param, ":line", 2), (store_script_param, ":damage", 3),
+    (try_begin),
+      (ge, ":agent", 0), (agent_is_active, ":agent"), (agent_is_human, ":agent"), (neg|agent_is_non_player, ":agent"),
+      (agent_get_player_id, ":player", ":agent"), (ge, ":player", 0), (player_is_active, ":player"),
+      (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+      (multiplayer_message_put_int, coop_msg_reg, coop_act_blow, 4),
+      (multiplayer_message_put_int, coop_msg_reg, ":line", 3), (multiplayer_message_put_int, coop_msg_reg, ":damage", 12),
+      (multiplayer_send_composite_message_to_player, ":player", coop_ev_btl_s2c_act, coop_msg_reg),
+    (try_end),
+  ]),
+
+  # Client: the texts and colours of Native
+  ("coop_client_blow", [
+    (multiplayer_cur_message_get_int, ":line", 3), (multiplayer_cur_message_get_int, reg1, 12),
+    (try_begin), (eq, ":line", coop_blow_received), (display_message, "str_coop_l12_received", 0xFFE0C0C0),
+    (else_try), (eq, ":line", coop_blow_received + 1), (display_message, "str_coop_l12_received_horse", 0xFFE0C0C0),
+    (else_try), (eq, ":line", coop_blow_delivered), (display_message, "str_coop_l12_delivered", 0xFFFFFEFB),
+    (else_try), (eq, ":line", coop_blow_delivered + 1), (display_message, "str_coop_l12_delivered_horse", 0xFFFFFEFB),
+    (else_try), (eq, ":line", coop_blow_charged), (display_message, "str_coop_l12_charged", 0xFFFFFEFB),
+    (try_end),
+  ]),
+]
+
+coop_v49_scripts = _arena + _names + _lords + _siege + _fled + _clock + _meet + _v51 + _promote + _l5 + _camera + _foes + _pause + _talk + _text
 
 coop_v49_strings = [
   ("coop_v49_ad_talk", "{s1} stands beside you in the arena."),
@@ -1409,4 +1460,14 @@ coop_v49_strings = [
   ("coop_l11_talk_new", "Talks on the map: original window. Ctrl+D goes back to the usual one."),
   ("coop_l11_talk_old", "Talks on the map: usual window."),
   ("coop_l11_talk_failed", "The original talk window did not work. The usual window is back."),
+  # L12: word for word the lines of Native (languages/en/ui.csv)
+  ("coop_l12_received", "Received {reg1} damage."),
+  ("coop_l12_received_horse", "Horse received {reg1} damage."),
+  ("coop_l12_delivered", "Delivered {reg1} damage."),
+  ("coop_l12_delivered_horse", "Delivered {reg1} damage to horse."),
+  ("coop_l12_charged", "Horse charged for {reg1} damage."),
+  ("coop_l12_killed", "{s52} killed by {s53}."),
+  ("coop_l12_dead", "{s52} fell dead."),
+  ("coop_l12_knocked", "{s52} knocked unconscious by {s53}."),
+  ("coop_l12_out", "{s52} fell unconscious."),
 ]

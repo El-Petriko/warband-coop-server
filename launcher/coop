@@ -304,7 +304,9 @@ def address_for_client(paths, address):
     text = path.read_text(encoding="utf-8")
     # Primele trei trebuie să fie la fel ca pe server, altfel pachetele nu se potrivesc.
     for section, key, value in (("Network", "bBreakWarbandCompatibility", "true"), ("Network", "bHasMultiplayerCampaign", "true"),
-                                ("Network", "iNumPlayersLimit", 250), ("Coop", "server_address", address)):
+                                ("Network", "iNumPlayersLimit", 250), ("Coop", "server_address", address),
+                                # Fără rândurile de multiplayer cu iconița armei; cele ca în vanilla le scrie modulul.
+                                ("Messages", "iMultiplayerKills", 0)):
         text = set_ini(text, section, key, value)
     path.write_text(text, encoding="utf-8")
     return ["--address", address, "--campaign"]

@@ -3230,6 +3230,15 @@ str_coop_l11_talk_over|Ta rozmowa dobiegła końca. Kliknij dowolną odpowiedź,
 str_coop_l11_talk_new|Rozmowy na mapie: oryginalne okno. Ctrl+D wraca do zwykłego okna.
 str_coop_l11_talk_old|Rozmowy na mapie: zwykłe okno.
 str_coop_l11_talk_failed|Oryginalne okno rozmowy nie działało. Wróciło zwykłe okno.
+str_coop_l12_received|Otrzymujesz {reg1} pkt. obrażeń.
+str_coop_l12_received_horse|Koń otrzymał {reg1} pkt. obrażeń.
+str_coop_l12_delivered|Zadajesz {reg1} obrażeń.
+str_coop_l12_delivered_horse|Zadajesz {reg1} pkt. obrażeń koniowi.
+str_coop_l12_charged|Szarżujący koń zadał {reg1} pkt. obrażeń.
+str_coop_l12_killed|{s52} zostaje zabity(a) przez: {s53}.
+str_coop_l12_dead|{s52} ginie.
+str_coop_l12_knocked|{s52} zostaje ogłuszony(a) przez: {s53}.
+str_coop_l12_out|{s52} pada ogłuszony(a).
 menu_start_character_2|{s10}^^ You started to learn about the world almost as soon as you could walk and talk. You spent your early life as...
 mno_page|A page at a nobleman's court.
 mno_apprentice|A craftsman's apprentice.

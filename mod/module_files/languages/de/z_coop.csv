@@ -3072,6 +3072,15 @@ str_coop_l11_talk_over|Dieses Gespräch ist vorbei. Klickt auf eine Antwort, um 
 str_coop_l11_talk_new|Gespräche auf der Karte: Originalfenster. Strg+D wechselt zurück zum gewohnten Fenster.
 str_coop_l11_talk_old|Gespräche auf der Karte: gewohntes Fenster.
 str_coop_l11_talk_failed|Das ursprüngliche Gesprächsfenster hat nicht funktioniert. Das gewohnte Fenster ist wieder da.
+str_coop_l12_received|{reg1} Schaden erlitten.
+str_coop_l12_received_horse|Pferd erlitt {reg1} Schaden.
+str_coop_l12_delivered|{reg1} Schaden zugefügt.
+str_coop_l12_delivered_horse|Pferd {reg1} Schaden zugefügt.
+str_coop_l12_charged|Pferd griff an und erzeugte {reg1} Schaden.
+str_coop_l12_killed|{s52} getötet von {s53}.
+str_coop_l12_dead|{s52} verendet.
+str_coop_l12_knocked|{s52} von {s53} bewusstlos geschlagen.
+str_coop_l12_out|{s52} fiel bewusstlos um.
 mno_coop_settlement_rest|Einige Zeit hier warten.
 mno_coop_settlement_end_rest|Eure Rast beenden.
 mno_coop_settlement_speaker|Mit dem Dorfältesten sprechen.

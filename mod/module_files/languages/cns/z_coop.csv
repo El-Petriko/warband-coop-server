@@ -3243,6 +3243,15 @@ str_coop_l11_talk_over|对 话 结 束 。 点 击 任 一 回 答 以 关 闭 �
 str_coop_l11_talk_new|地 图 上 的 对 话 ： 原 版 窗 口 。 Ctrl+D 切 回 常 用 窗 口 。
 str_coop_l11_talk_old|地 图 上 的 对 话 ： 常 用 窗 口 。
 str_coop_l11_talk_failed|原 版 对 话 窗 口 失 效 。 常 用 窗 口 已 恢 复 。
+str_coop_l12_received|受 到 {reg1}点 伤 害 。 
+str_coop_l12_received_horse|马 受 到 {reg1}点 伤 害 。 
+str_coop_l12_delivered|给 对 方 {reg1}点 伤 害 。 
+str_coop_l12_delivered_horse|给 对 方 的 马 {reg1}点 伤 害 。 
+str_coop_l12_charged|马 冲 撞 对 方 {reg1}点 伤 害 。 
+str_coop_l12_killed|{s52}被 {s53}杀 了 。 
+str_coop_l12_dead|{s52}死 了 。 
+str_coop_l12_knocked|{s52}被 {s53}击 昏 了 。 
+str_coop_l12_out|{s52}被 击 昏 了 。 
 mno_coop_settlement_rest|在 这 里 待 一 会 儿 。 
 mno_coop_settlement_end_rest|结 束 休 息 。
 mno_coop_settlement_speaker|与 村 长 交 谈 。

@@ -218,6 +218,7 @@ coop_mission_templates = [
         (store_trigger_param, ":damage_type", 9),
         (assign, ":friends", 0),
         (assign, ":spared", 0),
+        (assign, ":counts", ":damage"),
         (try_begin),
           (multiplayer_is_server),
           (call_script, "script_coop_btl_blow", ":damaged_agent", ":inflictor_agent", ":damage_type"),
@@ -278,8 +279,13 @@ coop_mission_templates = [
           (eq, ":spared", 0),
           (eq, "$g_coop_btl_mode", 0),
           (call_script, "script_coop_btl_rule_damage", ":damaged_agent", ":inflictor_agent", ":damage", ":friends"),
+          (assign, ":counts", reg0),
           (eq, reg1, 1),
           (set_trigger_result, reg0),
+        (try_end),
+        (try_begin), # L12
+          (multiplayer_is_server), (eq, ":spared", 0),
+          (call_script, "script_coop_btl_tell_blow", ":damaged_agent", ":inflictor_agent", ":counts"),
         (try_end),
       ]),
 
@@ -290,6 +296,11 @@ coop_mission_templates = [
         (store_trigger_param_3, ":is_wounded"),
         (call_script, "script_coop_btl_on_agent_killed", ":dead_agent", ":killer_agent", ":is_wounded"),
         (call_script, "script_coop_ar_on_killed", ":dead_agent", ":killer_agent"),
+        (try_begin), # L12: a bout has these lines too, the engine no longer writes its own
+          (multiplayer_is_server), (eq, "$g_coop_btl_mode", 1),
+          (ge, ":dead_agent", 0), (agent_is_human, ":dead_agent"),
+          (call_script, "script_coop_btl_tell_fallen", ":dead_agent", ":killer_agent", 1),
+        (try_end),
       ]),
 
       # 6) Fast Lua IPC poll every frame (25ms internal throttle)

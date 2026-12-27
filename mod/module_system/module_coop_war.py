@@ -1799,8 +1799,7 @@ _client = [
     (try_end),
   ]),
 
-  # Our own text comes through; coop_client_show_tick right behind it shuts the window again, so that no line of the
-  # engine slips in. INPUT: unused since v34
+  # Our own text comes through. INPUT: unused since v34
   ("coop_client_show_text", [
     (store_script_param_1, ":length"),
     (try_begin),
@@ -1811,19 +1810,13 @@ _client = [
     (try_end),
   ]),
 
-  # Every frame of a battle: the engine knows two colours for the fallen, so its lines stay off and ours are shown.
+  # Every frame of a battle. L12: the window stays open for the orders and the empty quiver, as in Native. The engine keeps its lines
+  # with the little weapon to itself (iMultiplayerKills=0, launcher).
   ("coop_client_show_tick", [
-    (assign, ":on", 1),
     (try_begin),
-      (eq, "$g_coop_kill_list", 1),
-      (eq, "$g_coop_cur_battle_mode", 0),
-      (eq, "$g_coop_btl_returning", 0),
-      (assign, ":on", 0),
-    (try_end),
-    (try_begin),
-      (neq, ":on", "$g_coop_show_on"),
-      (assign, "$g_coop_show_on", ":on"),
-      (set_show_messages, ":on"),
+      (neq, "$g_coop_show_on", 1),
+      (assign, "$g_coop_show_on", 1),
+      (set_show_messages, 1),
     (try_end),
   ]),
 
@@ -1843,7 +1836,7 @@ _client = [
     (try_end),
   ]),
 
-  # Own loss red, enemy loss green, allied loss purple. INPUT: dead, killer, 1 = wounded
+  # L12: texts and colours of Native (mbAgent::updateBlow). INPUT: dead, killer, 1 = wounded
   ("coop_client_kill_line", [
     (store_script_param, ":dead", 1),
     (store_script_param, ":killer", 2),
@@ -1851,17 +1844,17 @@ _client = [
     (try_begin),
       (neg|multiplayer_is_server),
       (neg|multiplayer_is_campaign),
-      (eq, "$g_coop_cur_battle_mode", 0),
       (eq, "$g_coop_kill_list", 1),
       (ge, ":dead", 0),
       (agent_is_active, ":dead"),
       (agent_is_human, ":dead"),
       (multiplayer_get_my_player, ":me"),
       (agent_get_team, ":side", ":dead"),
-      (assign, ":color", 0xFF66DD66),
+      (assign, ":color", 0xFF44DDAA),
       (try_begin),
         (eq, ":side", "$g_coop_cur_battle_side"),
-        (assign, ":color", 0xFFB266FF),
+        (assign, ":color", 0xFFCE1180),
+        (try_begin), (eq, ":wounded", 1), (assign, ":color", 0xFFB26FDD), (try_end),
         (try_begin),
           (agent_is_non_player, ":dead"),
           (agent_get_group, ":owner", ":dead"),
@@ -1869,7 +1862,8 @@ _client = [
           (agent_get_player_id, ":owner", ":dead"),
         (try_end),
         (eq, ":owner", ":me"),
-        (assign, ":color", 0xFFFF4040),
+        (assign, ":color", 0xFFCC4411),
+        (try_begin), (eq, ":wounded", 1), (assign, ":color", 0xFFCC9911), (try_end),
       (try_end),
       (str_store_agent_name, s52, ":dead"),
       (assign, ":by", 0),
@@ -1891,15 +1885,15 @@ _client = [
       (call_script, "script_coop_client_show_text", 1),
       (try_begin),
         (eq, ":wounded", 1), (eq, ":by", 1),
-        (display_message, "@{s52} was knocked unconscious by {s53}.", ":color"),
+        (display_message, "str_coop_l12_knocked", ":color"),
       (else_try),
         (eq, ":wounded", 1),
-        (display_message, "@{s52} was knocked unconscious.", ":color"),
+        (display_message, "str_coop_l12_out", ":color"),
       (else_try),
         (eq, ":by", 1),
-        (display_message, "@{s52} was killed by {s53}.", ":color"),
+        (display_message, "str_coop_l12_killed", ":color"),
       (else_try),
-        (display_message, "@{s52} has fallen.", ":color"),
+        (display_message, "str_coop_l12_dead", ":color"),
       (try_end),
       (call_script, "script_coop_client_show_tick"),
     (try_end),

@@ -2954,6 +2954,15 @@ str_coop_l11_talk_over|Cette discussion est terminée. Cliquez sur une réponse 
 str_coop_l11_talk_new|Discussions sur la carte : fenêtre d'origine. Ctrl+D revient à la fenêtre habituelle.
 str_coop_l11_talk_old|Discussions sur la carte : fenêtre habituelle.
 str_coop_l11_talk_failed|La fenêtre de discussion d'origine n'a pas fonctionné. La fenêtre habituelle est revenue.
+str_coop_l12_received|Vous subissez {reg1} point(s) de dégât.
+str_coop_l12_received_horse|Votre cheval subit {reg1} point(s) de dégât.
+str_coop_l12_delivered|Vous infligez {reg1} point(s) de dégât.
+str_coop_l12_delivered_horse|Vous infligez {reg1} point(s) de dégât au cheval.
+str_coop_l12_charged|Votre cheval a chargé l'ennemi pour {reg1} point(s) de dégât.
+str_coop_l12_killed|{s52} a été tué par {s53}.
+str_coop_l12_dead|{s52} est mort.
+str_coop_l12_knocked|{s52} a été assommé par {s53}.
+str_coop_l12_out|{s52} est tombé inconscient.
 mno_apprentice|A craftsman's apprentice.
 mno_stockboy|A shop assistant.
 mno_urchin|A street urchin.
