@@ -73,13 +73,9 @@ game() { ps -o pid=,comm= -p "$(coop_pids client2 | paste -sd,)" | awk '/Main Th
 
 # lowest CLIENT WORD : "x y" of the lowest WORD on the screen, waiting up to 10 s (messages lie over the menu for some seconds)
 lowest() { local i xy; for ((i=0; i<20; i++)); do xy=$(c $1 where "$2" | sort -k2n | tail -1 | cut -d' ' -f1,2); [ -n "$xy" ] && { echo $xy; return; }; sleep .5; done; return 1; }
-# take_loot CLIENT COUNT : "Claim the loot" opens the game's own loot window. It has no "Take All" here, so each thing (9 at most) is
+# take_loot CLIENT COUNT : the game's own loot window, which opened by itself. It has no "Take All" here, so each thing (9 at most) is
 # picked up on the left and put down in a low slot of the own pack on the right; then "Return". The server must write that it gave things.
-take_loot() { local k t given shown; given=$(count 'COOP-LOOT .*op=1') shown=$(count 'COOP-LOOT .*op=0')
-  # only a menu line, far below the text that also says "loot"; messages can lie over it for some seconds, so up to 5 tries
-  for ((t=0; t<5; t++)); do k=$(c $1 where '^loot' | awk '$2>350' | sort -k2n | tail -1 | cut -d' ' -f1,2); [ -n "$k" ] && click $1 $k
-    has 6 'COOP-LOOT .*op=0' $((shown+1)) && break; done
-  [ $t -lt 5 ] || fail "client $1: the server did not offer the loot"; sleep 4
+take_loot() { local k given; given=$(count 'COOP-LOOT .*op=1'); sleep 4
   for ((k=0; k<$2 && k<9; k++)); do c $1 click $((68+90*(k%3))) $((100+90*(k/3))) >/dev/null; sleep .4; c $1 click $((750+90*(k%3))) $((460+90*(k/3))) >/dev/null; sleep .4; done
   c $1 move 900 300 >/dev/null; sleep .5; c $1 shot "$W/loot$1.png" >/dev/null
   # "Return", a fixed place: OCR reads the words of this window differently each time. It does nothing while a thing hangs on the mouse
@@ -139,8 +135,11 @@ battle() { local id=$1 n j y joined slot B sonu want first=(x) result=(x) out=(x
   # the loot: each takes his own, then leaves the screen
   for n in 1 2; do if [ $n = 2 ] && [ $want = 1 ]; then go 2 '^Continue' "$MAP"; continue; fi
     go $n nothing '^contribution|^Experience|^Renown'
-    [ "${things[$n]}" -eq 0 ] || take_loot $n $([ $id = 1 ] && echo ${things[$n]} || echo 1)   # later the low slots are full: each more would throw a thing of his own away
-    leave $n || fail "client $n: no map after the spoils"; done
+    # "Continue...", prisoners if any (shut at once), then the loot and the map by themselves
+    if to_loot $n; then [ "${things[$n]}" -gt 0 ] || fail "client $n: a loot window with nothing to choose from"
+      take_loot $n $([ $id = 1 ] && echo ${things[$n]} || echo 1)   # later the low slots are full: each more would throw a thing of his own away
+    else [ "${things[$n]}" -eq 0 ] || fail "client $n: on the map with no loot window for ${things[$n]} things"; fi
+    onmap $n || fail "client $n: no map after the spoils"; done
   first=(x "${LINE[1]}" "${LINE[2]}"); sample
   for n in 1 2; do i=$(($(num esya "${LINE[$n]}") - $(num esya "${first[$n]}")))
     if [ "${things[$n]}" -gt 0 ]; then [ $i -gt 0 ] && [ $i -le ${things[$n]} ] || fail "${NAME[$n]} got $i of ${things[$n]} things"; else [ $i -le 0 ] || fail "${NAME[$n]} got $i things from nowhere"; fi

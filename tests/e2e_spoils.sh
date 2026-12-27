@@ -1,5 +1,5 @@
 #!/bin/bash
-# e2e_spoils.sh : ONE real client. The window of prisoners after a won battle, then the loot, then one click on the map.
+# e2e_spoils.sh : ONE real client. After a won battle the window of prisoners, the loot and the map follow each other; then one click.
 # World and battle server are started by the LAUNCHER, set up as in e2e_battle_two.sh (same folders; do not run both at once).
 # Proof: server log and the log of the client; OCR only finds the way. Looters knocked out by the clubs and stones of the recruits
 # become prisoners; to take them the character spends a free skill point on Prisoner Management. Under 10 minutes.
@@ -108,61 +108,46 @@ for ((id=1; id<=4; id++)); do
   [[ $(grep -aE "SAVAS.SONU: id=#$id " "$B" | tail -1) == *kazanan=0* ]] || again "LOST battle $id"
   for ((i=0; i<4; i++)); do sleep 2; c key 09 >/dev/null; has 10 'KATILDI: .*yeni=0' $((joined+1)) && break; done
   has 60 'KATILDI: .*yeni=0' $((joined+1)) || fail "did not come back from battle $id"
-  has 30 'COOP-SPOILS player=[0-9]+ offered ' $((off+1)) && n=$(offered) || n=0
+  for ((i=0; i<6; i++)); do xy=$(lowest '^Continue') || break; click $xy
+    has 4 'COOP-SPOILS player=[0-9]+ offered ' $((off+1)) && break; loot_open && break; sees "$MAP" && break; done
+  [ "$(count 'COOP-SPOILS player=[0-9]+ offered ')" -gt $off ] && n=$(offered) || n=0
   [ $n -ge 2 ] && break
   say "battle $id left $n men to take, too few; another battle"; leave 1 || fail "no map after battle $id"; sleep 5
 done
 [ $id -le 4 ] || fail "four won battles without 2 prisoners"
 say "1. battle $id won, $n prisoners and rescued men offered"
 
-# --- 2. the button, at once
-open() { local asked opened i xy; asked=$(cn 'client window asked') opened=$(cn 'client window opened')
-  for ((i=0; i<3; i++)); do xy=$(lowest '^Choose') || fail "no 'Choose prisoners' in the menu"; click $xy
-    cwait 3 'client window asked' $((asked+1)) && break; done   # no "asked" = the click missed the line, not the fault looked for
-  [ $i -lt 3 ] || fail "'Choose prisoners' does nothing"
-  cwait 10 'client window opened' $((opened+1)) || fail "asked, but the window did not open in 10 s"; sleep 2; }
-# shut : "Done" of the window, then the server must answer, unless nothing was taken and it has nothing to say
-shut() { local closed res xy; closed=$(cn 'client window closed') res=$(count 'COOP-SPOILS player=[0-9]+ result ')
+# --- 2. "Continue..." has opened the window of the men
+cwait 10 'client window opened' 1 && men_open 1 || fail "offered, but the window did not open in 10 s"; sleep 2
+# shut : "Done" of the window, then the server must answer
+shut() { local closed res; closed=$(cn 'client window closed') res=$(count 'COOP-SPOILS player=[0-9]+ result ')
   click 596 721   # "Done", a fixed place: OCR needed 40 s and Esc closed it in the end
   cwait 15 'client window closed' $((closed+1)) || fail "the window did not close"
   [[ $(cm 'client window closed' | tail -1) =~ left.prisoners=([0-9]+)\ left.rescued=([0-9]+) ]] || fail "window closed, nothing sent"
   left=$((BASH_REMATCH[1]+BASH_REMATCH[2]))
   has 20 'COOP-SPOILS player=[0-9]+ result ' $((res+1)) || fail "the server did not get the result"
   [[ $(last 'COOP-SPOILS player=[0-9]+ result ') =~ offered=([0-9]+)/left=([0-9]+)/given=([0-9]+)/refused=([0-9]+)/removed=([0-9]+) ]]
-  SOFF=${BASH_REMATCH[1]} SLEFT=${BASH_REMATCH[2]} GIVEN=${BASH_REMATCH[3]} REF=${BASH_REMATCH[4]} REM=${BASH_REMATCH[5]}
-  sees 'Victory|contribution|^Choose|^Return' && ! sees "$MAP" || fail "after the window: not in the menu of the battle"; }
+  SOFF=${BASH_REMATCH[1]} SLEFT=${BASH_REMATCH[2]} GIVEN=${BASH_REMATCH[3]} REF=${BASH_REMATCH[4]} REM=${BASH_REMATCH[5]}; }
 # rows : "Prisoners: N", the head of the list on the lower right, read from a cut of the picture (the whole screen is misread every other time)
 rows() { local i r; for ((i=0; i<6; i++)); do c shot "$W/rows.png" >/dev/null
   r=$(magick "$W/rows.png" -crop 260x30+720+476 +repage -colorspace Gray -resize 400% png:- | tesseract - - -l afr --psm 7 2>/dev/null | sed -nE 's/.*risoners: *([0-9O]+) .*/\1/p' | tr O 0)
   [ -n "$r" ] && { echo $r; return; }; sleep .5; done; return 1; }   # called in $( ): the caller must check
-# give : the only row of the lower left list, then the "Take" that appears in the middle (fixed places, seen on 28.12.2026)
-give() { local was now; open; was=$(rows) || fail "the count of prisoners cannot be read"
-  click 165 535; sleep 1; click 517 633; sleep 1; c shot "$W/w-take$((++TAKES)).png" >/dev/null
-  now=$(rows) || fail "the count of prisoners cannot be read after Take"; [ $now -gt $was ] || fail "Take moved nobody: $was, then $now (see $W/w-take$TAKES.png)"
-  say "window: prisoners $was, then $now"; shut; }
-TAKES=0
-# take : give, and the server must have given exactly what left the window, and offer exactly the rest next
-take() { local before=$n; give
-  [ $SOFF = $before ] && [ $SLEFT = $left ] && [ $GIVEN = $((before-left)) ] && [ $REF = 0 ] && [ $REM = 0 ] ||
-    fail "window: $before offered, $left left; server: offered=$SOFF left=$SLEFT given=$GIVEN refused=$REF removed=$REM (refused: no free prisoner cell, see char.png)"
-  n=$left; sleep 1; [ "$(offered)" = $n ] || [ $n = 0 ] || fail "the server now offers $(offered), expected $n"; }
+# --- 3. and 4. the only row of the lower left list, then the "Take" that appears in the middle (fixed places, seen on 28.12.2026)
+was=$(rows) || fail "the count of prisoners cannot be read"
+click 165 535; sleep 1; click 517 633; sleep 1; c shot "$W/w-take.png" >/dev/null
+now=$(rows) || fail "the count of prisoners cannot be read after Take"; [ $now -gt $was ] || fail "Take moved nobody: $was, then $now (see $W/w-take.png)"
+say "3. window: prisoners $was, then $now"; given=$(count 'COOP-LOOT .*op=1'); shut
+[ $SOFF = $n ] && [ $SLEFT = $left ] && [ $GIVEN = $((n-left)) ] && [ $REF = 0 ] && [ $REM = 0 ] ||
+  fail "window: $n offered, $left left; server: offered=$SOFF left=$SLEFT given=$GIVEN refused=$REF removed=$REM (refused: no free prisoner cell, see char.png)"
+TAKEN=$GIVEN; say "4. the server took it: $GIVEN given, $left left behind"
 
-# --- 3. and 4.
-take; TAKEN=$GIVEN; say "2./3. window opened; took $GIVEN, $n left, back in the menu"
-if [ $n -gt 0 ]; then
-  take; TAKEN=$((TAKEN+GIVEN)); say "4. opened again with the rest; took $GIVEN more, $n left"
-else fail "the first take emptied the window, the rest cannot be checked"; fi
-
-# --- 5. the loot (as in e2e_battle_two.sh)
-given=$(count 'COOP-LOOT .*op=1') shown=$(count 'COOP-LOOT .*op=0')
-for ((t=0; t<5; t++)); do k=$(c where '^loot' | awk '$2>350' | sort -k2n | tail -1 | cut -d' ' -f1,2); [ -n "$k" ] && click $k
-  has 6 'COOP-LOOT .*op=0' $((shown+1)) && break; done
-[ $t -lt 5 ] || fail "the server did not offer the loot"; sleep 4
+# --- 5. the loot opens by itself, no click in the menu; one thing, "Return", and the map comes by itself
+has 15 "$LOOT_SHOWN" $((given+1)) || fail "the loot window did not follow by itself"; sleep 4
 c click 68 100 >/dev/null; sleep .4; c click 750 460 >/dev/null; sleep .4; c move 900 300 >/dev/null
 for ((k=0; k<12; k++)); do click 586 718; has 3 'COOP-LOOT .*op=1' $((given+1)) && break; click $((750+90*(k%3))) $((100+90*(k/3))); done
 has 20 'COOP-LOOT .*op=1' $((given+1)) || fail "the server did not get the loot choice"
 [[ $(last 'COOP-LOOT .*op=1') =~ taken=[1-9] ]] || fail "nothing taken from the loot window"
-leave 1 || fail "no map after the spoils"
+onmap 1 || fail "no map after the loot"
 say "5. one thing of the loot taken, on the map"
 
 # --- 6. ONE click, no Space: the world runs at once
