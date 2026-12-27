@@ -978,6 +978,7 @@ def supervise(paths, state, servers):
     restarts, kept, relaunch, client_seen = [], None, False, float("-inf")
     next_save = time.monotonic() + (paths.save_every() if good_copies(paths) else 0)  # fără nicio copie, prima se face imediat
     visitors, played_since = Visitors(), time.monotonic()
+    unsaved = 0  # salvări cerute la rând și neconfirmate
     battle_restarts, given_up, heard = [[] for _ in range(BATTLE_SERVERS)], set(), {}
     while True:
         time.sleep(WATCH_EVERY)
@@ -1068,14 +1069,21 @@ def supervise(paths, state, servers):
                 if problem != NOT_FINISHED:
                     kept = stamp
                 if not problem:
+                    unsaved = 0
                     describe_save(paths)
                     next_save = now + paths.save_every()
                 elif problem != NOT_FINISHED:
                     print(f"Atenție: salvarea nouă {problem}; păstrez copiile vechi.")
             if now >= next_save:
                 saved = save_world(paths, state)
+                unsaved = 0 if saved else unsaved + 1
                 if not saved:
                     print("Salvarea periodică nu a fost confirmată; mai încerc.")
+                if unsaved == 3:
+                    message = ("Lumea nu s-a salvat de 3 ori la rând; serverul campaniei pare blocat. Ce ai de făcut: închide jocul, "
+                               "scrie `coop stop --force`, apoi pornește din nou. Se pierde doar ce s-a întâmplat după ultima salvare bună.")
+                    print(message)
+                    notify(paths, message)
                 next_save = time.monotonic() + (paths.save_every() if saved else min(60, paths.save_every()))
 
 

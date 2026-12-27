@@ -492,6 +492,15 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(self.coop("stop", "--force").returncode, 0)
         self.assertEqual(self.ours(), 0)
 
+    def test_frozen_campaign_tells_the_player_what_to_do(self):
+        self.constant("SAVE_EVERY", 1)
+        write(self.root / "mode", "nosave")
+        self.host()
+        self.wait(lambda: self.output().count("nu a fost confirmată") >= 4, 30)
+        self.assertEqual(self.output().count("coop stop --force"), 1)
+        self.assertLess(self.output().index("nu a fost confirmată"), self.output().index("de 3 ori la rând"))
+        self.assertEqual(self.coop("stop", "--force").returncode, 0)
+
     def test_server_dies_at_start(self):
         for mode, name in (("die", "Serverul de campanie"), ("battle-die", "Serverul de luptă 0")):
             write(self.root / "mode", mode)
