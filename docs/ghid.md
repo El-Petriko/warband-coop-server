@@ -148,6 +148,8 @@ La prima intrare fiecare își creează personajul. Data viitoare îl găsește 
 - **Regulile lumii** le alege gazda la pornire și rămân și data viitoare: `coop host --damage 50` (25, 50 sau 100), `--battle-size 300` (40–500), `--fallen privesc` (când cazi, privești lupta) sau `--fallen soldat` (continui ca unul dintre oamenii tăi, implicit).
   Cât lumea stă poți da clic unde vrei să mergi; pornești spre ultimul loc ales.
 - **Discuțiile de pe hartă** se văd în fereastra originală. Dacă ceva nu arată bine, Ctrl+D pe hartă o aduce pe cea veche.
+- **Questurile și politica** sunt ale fiecăruia: puteți lua amândoi același quest, sluji regi diferiți sau avea regatul vostru. Din orașul sau satul tău vezi rapoartele și prețurile („Show reports.”).
+- **Arena:** maestrul arenei vă primește și la lupta liberă. Dacă i-o cereți amândoi în același oraș, intrați în aceeași luptă, fiecare pentru el.
 - **Lupta** se deschide în aceeași fereastră, iar la final te întorci pe hartă. Nu închide jocul între ele.
 - **A căzut prietenul din joc?** Închide fereastra rămasă, scrie `~/Games/warband-coop/coop stop`, apoi intră din nou cu `coop join`.
 - **A căzut jocul gazdei?** Tot `coop stop`, apoi `coop host`. Asta salvează și oprește lumea pentru amândoi, deci și prietenul intră din nou după „Totul e pornit”.
