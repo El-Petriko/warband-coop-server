@@ -2948,8 +2948,7 @@ str_coop_v50_worn|{s1} (porté)
 str_coop_l11_pause_on|Le monde est figé. Vous pouvez cliquer où vous voulez aller. Appuyez sur Espace pour continuer.
 str_coop_l11_pause_off|Le monde reprend son cours.
 str_coop_l11_pause_asks|{s55} demande une pause. Le monde s'arrête quand tous les joueurs de la carte ont appuyé sur Espace.
-str_coop_l11_fast_on|Le monde va plus vite. Ctrl+Espace y met fin, Espace arrête le monde.
-str_coop_l11_fast_asks|{s55} veut que le monde aille plus vite. Ce sera le cas quand tous les joueurs de la carte auront appuyé sur Ctrl+Espace et que personne ne combat.
+str_coop_l11_fast_asks|{s55} veut que le monde aille plus vite. Ce sera le cas tant que tous ceux qui chevauchent maintiennent Ctrl et que personne ne combat.
 str_coop_l11_talk_over|Cette discussion est terminée. Cliquez sur une réponse pour fermer la fenêtre.
 str_coop_l11_talk_new|Discussions sur la carte : fenêtre d'origine. Ctrl+D revient à la fenêtre habituelle.
 str_coop_l11_talk_old|Discussions sur la carte : fenêtre habituelle.

@@ -60,8 +60,8 @@ class World(WarHost):
         self.message = iter((10, 0))
         self.run("coop_server_camp_action", player)
 
-    def hurry(self, player):
-        self.message = iter((11, 0))
+    def hurry(self, player, held=1):
+        self.message = iter((11, held))
         self.run("coop_server_camp_action", player)
 
     def click(self, player):
@@ -127,11 +127,13 @@ class StandTests(unittest.TestCase):
         world.ride(1); world.turn(); world.ride(1, 0)
         self.assertEqual(1, world.seconds(2)[-1])
 
-    def test_standing_control_space_waits_faster(self):
+    def test_ctrl_makes_waiting_faster_but_does_not_begin_it(self):
         world = self.world()
         world.hurry(1)
-        self.assertEqual({self.FAST}, set(world.seconds(3)))
-        world.hurry(1)
+        self.assertEqual(1, world.turn())
+        world.space(1)
+        self.assertEqual(self.FAST, world.turn())
+        world.hurry(1, 0)
         self.assertEqual(0, world.turn())
         world.space(1)
         self.assertEqual(1, world.turn())
@@ -218,38 +220,53 @@ class ServerTests(unittest.TestCase):
 
     FAST = 1 + coop_fast_times
 
-    def test_alone_control_space_begins_and_ends_the_speed(self):
+    def test_alone_ctrl_runs_faster_as_long_as_it_is_held(self):
         world = World(1)
         world.hurry(1)
         self.assertEqual([self.FAST] * 2, [world.turn(), world.turn()])
         self.assertEqual([], world.told(10))
-        world.hurry(1)
+        world.hurry(1, 0)
         self.assertEqual(0, world.turn())
         self.assertEqual([[2, 137, 42000], [0, 137, 42000]], [values for _, values in world.told(8)])
 
-    def test_space_stops_the_fast_world_and_the_speed_does_not_come_back(self):
+    def test_a_client_that_falls_silent_ends_the_speed(self):
+        world = World(1)
+        for _ in range(4):
+            world.hurry(1)
+            self.assertEqual({self.FAST}, {world.turn() for _ in range(coop_fast_beat_ms // 25)})
+        world.seconds(2)
+        self.assertEqual(0, world.turn())
+
+    def test_space_stops_the_fast_world(self):
         world = World(1)
         world.hurry(1); world.turn()
         world.space(1)
         self.assertEqual(1, world.turn())
+        world.hurry(1) # still held: a pause is a pause
+        self.assertEqual(1, world.turn())
         world.space(1)
-        self.assertEqual(0, world.turn())
-        world.space(1); world.turn()
-        world.hurry(1) # and from the pause right into the speed
         self.assertEqual(self.FAST, world.turn())
 
-    def test_two_have_to_ask_and_anybody_ends_it(self):
-        for end in ("hurry", "space"):
-            for who in (1, 2):
-                world = World(2)
-                world.hurry(1)
-                self.assertEqual([0, 0], [world.turn(), world.turn()])
-                self.assertEqual([(1, ["Player1"]), (2, ["Player1"])], world.told(10))
-                world.hurry(2)
-                self.assertEqual(self.FAST, world.turn())
-                getattr(world, end)(who)
-                self.assertEqual([0, 0], [world.turn(), world.turn()], (end, who))
-                self.assertEqual([0, 0], [world.player_slots[player, slot_player_coop_fast] for player in (1, 2)])
+    def test_two_who_ride_have_to_hold_it_and_either_ends_it(self):
+        for who in (1, 2):
+            world = World(2)
+            world.hurry(1)
+            self.assertEqual([0, 0], [world.turn(), world.turn()])
+            self.assertEqual([(1, ["Player1"]), (2, ["Player1"])], world.told(10))
+            world.hurry(2)
+            self.assertEqual(self.FAST, world.turn())
+            world.hurry(who, 0)
+            self.assertEqual(0, world.turn())
+            world.hurry(who)
+            self.assertEqual(self.FAST, world.turn())
+            world.space(who)
+            self.assertEqual(0, world.turn())
+
+    def test_who_only_stands_does_not_hold_the_speed_back(self):
+        world = World(2)
+        world.ride(2, 0); world.seconds(2)
+        world.hurry(1)
+        self.assertEqual(self.FAST, world.turn())
 
     def test_no_speed_while_somebody_fights_or_is_busy(self):
         world = World(2)
@@ -407,6 +424,26 @@ class ClientTests(unittest.TestCase):
         for control in (key_left_control, key_right_control): # L11f
             client = self.client()
             client.keys = {key_space, control}
+            self.assertEqual([[10, 0]], self.frame(client))
+
+    def test_ctrl_is_told_while_it_is_held(self):
+        for control in (key_left_control, key_right_control):
+            client = self.client()
+            client.keys, client.now = {control}, 5000
+            seen = []
+            for _ in range(60):
+                seen += [(client.now, sent) for sent in self.frame(client)]
+                client.now += 25
+            self.assertEqual([(at, [11, 1]) for at in (5200, 5700, 6200)], seen)
+            client.keys = set()
+            self.assertEqual([[11, 0]], self.frame(client))
+            self.assertEqual([], self.frame(client))
+            client.keys = {control} # a short press, as in Ctrl+D
+            self.assertEqual([], self.frame(client)); client.keys = set(); self.assertEqual([], self.frame(client))
+            client.keys = {control}
+            self.frame(client); client.now += 200
+            self.assertEqual([[11, 1]], self.frame(client))
+            client.values["$nr_window"] = 1
             self.assertEqual([[11, 0]], self.frame(client))
 
     def test_space_that_ends_a_rest_is_not_a_pause_too(self):
@@ -473,10 +510,10 @@ class ClockTests(unittest.TestCase):
         self.assertEqual(140 * 100000 + k, self.frames(client, 1)[0])
         self.hear(client, 8, 0, 140, 5000)
         self.assertEqual(14005000 + 277, self.frames(client, 1)[0])
-        self.assertEqual(["str_coop_l11_fast_on", "str_coop_l11_pause_off"], client.texts)
+        self.assertEqual([], client.texts)
 
     def test_who_comes_in_gets_the_hour_and_reads_only_that_it_stands(self):
-        for state, texts in ((0, []), (1, ["str_coop_l11_pause_on"]), (2, ["str_coop_l11_fast_on"])):
+        for state, texts in ((0, []), (1, ["str_coop_l11_pause_on"]), (2, [])):
             client = self.client(0)
             self.hear(client, 8, state, 137, 42000)
             self.assertEqual((13742000, texts), (client.clock, client.texts))

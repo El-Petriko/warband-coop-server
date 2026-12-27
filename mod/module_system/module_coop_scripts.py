@@ -10993,7 +10993,7 @@ coop_scripts = [
       (call_script, "script_coop_pause_ask", ":player"),
     (else_try),
       (eq, ":action", 11), # L11f
-      (call_script, "script_coop_fast_ask", ":player"),
+      (call_script, "script_coop_fast_ask", ":player", ":arg"),
     (else_try),
       (eq, ":action", 12), # L13
       (call_script, "script_coop_go_ask", ":player"),

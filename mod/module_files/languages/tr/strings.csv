@@ -3507,8 +3507,7 @@ str_coop_v50_worn|{s1} (üstünde)
 str_coop_l11_pause_on|Dünya duruyor. İstediğin yere tıklayabilirsin. Devam etmek için Boşluk'a bas.
 str_coop_l11_pause_off|Dünya devam ediyor.
 str_coop_l11_pause_asks|{s55} duraklatma istiyor. Haritadaki herkes Boşluk'a bastığında dünya durur.
-str_coop_l11_fast_on|Dünya daha hızlı akıyor. Ctrl+Boşluk bunu bitirir, Boşluk dünyayı durdurur.
-str_coop_l11_fast_asks|{s55} dünyanın daha hızlı akmasını istiyor. Haritadaki herkes Ctrl+Boşluk'a bastığında ve kimse dövüşmediğinde olur.
+str_coop_l11_fast_asks|{s55} dünyanın daha hızlı akmasını istiyor. Yolda olan herkes Ctrl'yi basılı tuttuğu ve kimse dövüşmediği sürece olur.
 str_coop_l11_talk_over|Bu konuşma bitti. Pencereyi kapatmak için herhangi bir cevaba tıkla.
 str_coop_l11_talk_new|Haritadaki konuşmalar: özgün pencere. Ctrl+D ile olağan pencereye dönersin.
 str_coop_l11_talk_old|Haritadaki konuşmalar: olağan pencere.
