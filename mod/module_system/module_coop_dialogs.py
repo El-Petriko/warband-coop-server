@@ -96,11 +96,6 @@ _QUEST_EVENT_OPS = {start_quest: 1, succeed_quest: 2, fail_quest: 3, complete_qu
 
 _NOOP = (eq, 0, 0)
 
-# Taken as they were drawn: the condition of Native "I accept" (a truce) itself makes the peace, run twice it makes it twice.
-# The other conditions that write only keep a slot or a phrase of their own (prison break throws dice for the phrase), and
-# their globals and registers are put back after the check.
-_AS_DRAWN = frozenset([("lord_truce_offer", "close_window")])
-
 class _Exclude(Exception):
   pass
 
@@ -916,7 +911,7 @@ def coop_dialog_scripts(all_scripts):
       (try_end,))]))
   # The world went on while he read the answers: the chosen one must still pass its own condition.
   checked = dict((i, states[d[1]]) for i, d in enumerate(dialogs)
-                 if i in dc and supported[i] and d[0] & plyr and (d[1], d[4]) not in _AS_DRAWN)
+                 if i in dc and supported[i] and d[0] & plyr)
   # INPUT: player troop, option, state it leads to. OUTPUT: reg0 = state to go on with; a refused option draws the answers again
   out.append(("coop_dlg_take", [
     (store_script_param, ":pt", 1), (store_script_param, ":e", 2), (store_script_param, ":nx", 3),

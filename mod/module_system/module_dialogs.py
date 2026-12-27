@@ -10558,9 +10558,10 @@ dialogs = [
     ], "Yes... I am weary of fighting you. I could offer you a truce of forty days. If you keep your word and do not molest my lands and subjects, we may talk again...", "lord_truce_offer",[]], 
 
   [anyone|plyr,"lord_truce_offer",
+   [], "I accept. Let us stop making war upon each other, for the time being anyway", "close_window",
    [
    (call_script, "script_diplomacy_start_peace_between_kingdoms", "$g_talk_troop_faction", "$players_kingdom", 1), #moto fix here 
-    ], "I accept. Let us stop making war upon each other, for the time being anyway", "close_window",[]], 
+    ]], 
  
    [anyone|plyr,"lord_truce_offer",
    [], "On second thought, such an accord would not be in my interests.", "lord_pretalk",[]], 
