@@ -4,8 +4,10 @@
 # Needs Steam running. Refuses to start if the test server or client already runs, and stops only what it started.
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 . tools/box.sh
+. tests/e2e_common.sh
 C=tools/client-test.sh; S=tools/server-test.sh; L=$P/game/Logs/coop_campaign_server.log; NAME=Test$RANDOM; t0=$SECONDS
 [ -z "$(coop_pids server)$(coop_pids client1)" ] || { echo "test server or client already runs"; exit 1; }
+sync_module; slow_frames
 trap 'trap - EXIT; $C stop; $S stop' EXIT
 trap 'exit 130' INT TERM
 say() { echo "[$((SECONDS-t0))s] $*"; }

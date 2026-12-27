@@ -6,9 +6,11 @@
 # Needs Steam running. Refuses to start if the test server or client already runs, and stops only what it started.
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 . tools/box.sh; . tools/spoils.sh
+. tests/e2e_common.sh
 C=tools/client-test.sh; S=tools/server-test.sh; L=$P/game/Logs/coop_campaign_server.log; NAME=Test$RANDOM; t0=$SECONDS; IPC=$P/game/WSE/CoopCampaign; SLOW=${COOP_SLOW:-1}
 [[ $SLOW =~ ^[1-9]$ ]] || { echo "bad COOP_SLOW"; exit 2; }
 [ -z "$(coop_pids server)$(coop_pids client1)" ] || { echo "test server or client already runs"; exit 1; }
+sync_module; slow_frames
 W=$(mktemp -d); catcher=
 clean() { [ -n "$catcher" ] && kill $catcher 2>/dev/null; catcher=; rm -rf "$W"; $C stop; $S stop; }
 trap 'trap - EXIT; clean' EXIT
@@ -74,6 +76,8 @@ for ((id=1; id<=4; id++)); do
   kill $catcher; wait $catcher 2>/dev/null; catcher=
   sonu=$(grep -aE "SAVAS.SONU: id=#$id " "$B" | tail -1 | tr -d '\r')
   [[ $sonu == *oyuncu=1\ sonucsuz=0* ]] || fail "battle server: '$sonu'"
+  # a won battle keeps the player on the field, as in vanilla: Tab leads back to the map
+  for ((i=0; i<4; i++)); do sleep 2; $C key 09 >/dev/null; has 10 'KATILDI: .*yeni=0' $id && break; done
   has 40 'KATILDI: .*yeni=0' $id && has 10 'HELLO OK' $((id+1)) || fail "client did not come back from battle $id"
   [ "$(game)" = "$PID" ] || fail "other client process after battle $id: $(game)"
   [[ $sonu == *kazanan=0* ]] || again "LOST battle $id"
