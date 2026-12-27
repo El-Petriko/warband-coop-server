@@ -96,5 +96,24 @@ class TextTests(unittest.TestCase):
         self.assertEqual("A has declared war against B.", s.sent[0][2][2])
 
 
+class BannerTest(unittest.TestCase):
+    def test_shield_in_a_talk_asks_no_unknown_faction(self):
+        """S10: in a talk the agent has no real team, the engine answers with faction 63."""
+        host, asked = Scene(), []
+        host.stubs["cf_coop_btl_banner"] = lambda *p: False
+        host.values["$g_is_quick_battle"] = host.values["$g_multiplayer_allow_player_banners"] = 0
+        def extra(code, args, get, put):
+            if code == op.game_in_multiplayer_mode: return True
+            if code in (op.agent_get_group, op.agent_get_player_id): put(args[0], -1); return True
+            if code == op.player_is_active: return False
+            if code == op.agent_get_team: put(args[0], 0); return True
+            if code == op.team_get_faction: put(args[0], 63); return True
+            if code == op.agent_is_human: return True
+            if code == op.faction_get_slot: asked.append(get(args[1])); put(args[0], 0); return True
+        host.early_op = extra
+        host.run("agent_troop_get_banner_mesh", FOE, 1)
+        self.assertEqual(asked, [])
+
+
 if __name__ == "__main__":
     unittest.main()
