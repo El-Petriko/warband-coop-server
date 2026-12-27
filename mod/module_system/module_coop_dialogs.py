@@ -96,6 +96,11 @@ _QUEST_EVENT_OPS = {start_quest: 1, succeed_quest: 2, fail_quest: 3, complete_qu
 
 _NOOP = (eq, 0, 0)
 
+# Taken as they were drawn: the condition of Native "I accept" (a truce) itself makes the peace, run twice it makes it twice.
+# The other conditions that write only keep a slot or a phrase of their own (prison break throws dice for the phrase), and
+# their globals and registers are put back after the check.
+_AS_DRAWN = frozenset([("lord_truce_offer", "close_window")])
+
 class _Exclude(Exception):
   pass
 
@@ -909,6 +914,30 @@ def coop_dialog_scripts(all_scripts):
         (eq, ":st", states[name]),
         (call_script, "script_coop_talk_trade_options", _TALK_TRADE[name][0], states[_TALK_TRADE[name][1]], states[_TALK_TRADE[name][2]]),
       (try_end,))]))
+  # The world went on while he read the answers: the chosen one must still pass its own condition.
+  checked = dict((i, states[d[1]]) for i, d in enumerate(dialogs)
+                 if i in dc and supported[i] and d[0] & plyr and (d[1], d[4]) not in _AS_DRAWN)
+  # INPUT: player troop, option, state it leads to. OUTPUT: reg0 = state to go on with; a refused option draws the answers again
+  out.append(("coop_dlg_take", [
+    (store_script_param, ":pt", 1), (store_script_param, ":e", 2), (store_script_param, ":nx", 3),
+    (assign, ":back", -1),
+  ] + _tree(list(checked), ":e", lambda k: [
+      (try_begin,), (call_script, "script_coop_dc_%d" % k), (else_try,), (assign, ":back", checked[k]), (try_end,)]) + [
+    # The check leaves no trace in what the consequences read.
+    (call_script, "script_coop_dlg_regs_resume", ":pt"),
+  ] + [(troop_get_slot, g, ":pt", slot_troop_coop_dlg_scratch_begin + k) for k, g in enumerate(scratch)] + [
+    (try_begin,),
+      (ge, ":back", 0),
+      (str_store_string, MS, "@This is no longer possible."),
+      (call_script, "script_coop_dlg_msg"),
+      (troop_set_slot, ":pt", slot_troop_coop_dlg_page_last, 1),
+      (store_add, ":nx", ":back", coop_dlg_more_state),
+    (else_try,),
+      (ge, ":e", 0),
+      (call_script, "script_coop_dlg_dk_disp", ":e"),
+    (try_end,),
+    (assign, reg0, ":nx"),
+  ]))
   out.append(("coop_dlg_dk_disp", [
     (store_script_param, ":e", 1),
   ] + _tree(list(dk.keys()), ":e", lambda k: [(call_script, "script_coop_dk_%d" % k)]) + [
@@ -1506,10 +1535,8 @@ def coop_dialog_scripts(all_scripts):
           (assign, "$g_coop_dlg_rep", ":rep"),
           (assign, "$g_coop_talk_window", 0),
           (call_script, "script_coop_dlg_lua_clear"),
-          (try_begin),
-            (ge, ":e", 0),
-            (call_script, "script_coop_dlg_dk_disp", ":e"),
-          (try_end),
+          (call_script, "script_coop_dlg_take", ":pt", ":e", ":nx"),
+          (assign, ":nx", reg0),
           (assign, ":bye", 256),
           (try_begin), (eq, "$g_coop_talk_window", coop_talk_win_works), (assign, ":nx", close_id), (try_end), # v48
           (try_begin), (gt, "$g_coop_talk_window", 0), (assign, ":bye", 512), (try_end),
@@ -1756,10 +1783,8 @@ def coop_dialog_scripts(all_scripts):
           (troop_get_slot, "$g_leave_encounter", ":pt", slot_troop_coop_dlg_leave),
           (assign, "$g_coop_talk_window", 0),
           (call_script, "script_coop_dlg_lua_clear"),
-          (try_begin),
-            (ge, ":e", 0),
-            (call_script, "script_coop_dlg_dk_disp", ":e"),
-          (try_end),
+          (call_script, "script_coop_dlg_take", ":pt", ":e", ":nx"),
+          (assign, ":nx", reg0),
           (try_begin),
             (eq, ":nx", close_id),
             (troop_set_slot, ":pt", slot_troop_coop_dlg_active, 0),
