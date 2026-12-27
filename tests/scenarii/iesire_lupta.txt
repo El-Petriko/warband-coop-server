@@ -1,0 +1,14 @@
+# After the battle he takes the loot and throws a thing away, and the world waits for him
+trec 1
+1 lupta
+astept 1.loc=lupta 1.atacabil=nu
+1 victorie
+astept 1.loc=dupa_lupta 1.atacabil=nu
+1 ia
+1 arunca
+1 inchide
+trec 3
+astept 1.loc=harta lumea=sta
+1 click 30 8
+trec 0.5
+astept lumea=merge
