@@ -148,3 +148,23 @@ Dacă timpul stă cât unul e în meniu ține de discuția despre timp, nu de as
 2. Când călăriți împreună, poate unul să aleagă pentru amândoi? *Implicit: nu.*
 3. Ce lasă unul pe câmp i se oferă celuilalt? *Implicit: nu; fiecare are partea lui, iar restul se pierde.*
 4. Fereastra de prizonieri poate avea titlul nostru în locul celui original? *Implicit: da; titlul exact ar cere un petic în motor.*
+
+### Rezultatul probei fără joc (2026-12-27)
+
+„Test” = `tests/logic_menus_two.py`, în ambele ordini. „Explorare” = rulat o dată în memorie, fără test păstrat. Nimic nu e probat în joc.
+
+| Rând | Cum e probat | Rezultat |
+|---|---|---|
+| Întâlnire pe hartă | test | Ambii atacă: o singură luptă, al doilea intră de aceeași parte. Unul atacă, celălalt pleacă: pleacă doar partida lui. |
+| Ajutor la o luptă | neacoperit | |
+| Asediu | explorare | Asalt: al doilea intră în lupta primului. **Greșeală:** „Abandon the siege” al unuia ridică și asediul celuilalt (`besieged_by` devine -1). |
+| Voluntari | test | Fiecare are cota lui (nu e un stoc comun, spre deosebire de tabelul de mai sus); același pachet trimis de două ori nu mai dă nimic. |
+| Piață | test | Primul cumpără; al doilea e refuzat, află de ce, nu se pierde și nu se dublează nimic. |
+| Garnizoană | test | Doar stăpânul are acces. După ce locul trece la celălalt, fostul stăpân e refuzat și află; oamenii rămân la număr. |
+| Temniță | test (evadare: eliberarea) | A doua deschidere a celulelor nu mai eliberează pe nimeni. Lupta cu gărzile, dacă o pornesc amândoi, e neacoperită. |
+| Jaf la sat | explorare | **Greșeală:** al doilea pornește jaf pe satul deja jefuit de primul; `slot_village_raided_by` se rescrie și amândoi au jaful în curs. |
+| Turneu | explorare, plus testele din `test_coop_phase_ab.py` | Cine își șterge numele nu mai e așteptat. |
+| Schimb între voi | test | Două oferte deodată, fiecare acceptată de două ori: fiecare se face o dată, aur și obiecte la număr. |
+| Fief | explorare | **Greșeală:** după termenul de trei zile, „shall hold” din meniul rămas deschis al regelui mută fieful încă o dată. |
+
+**De reparat (nefăcut).** Serverul nu reverifică la alegere condiția opțiunii (doar seria și meniul deschis). Pentru jaf și fief: o listă mică de opțiuni a căror condiție se rulează din nou în `coop_mnu_step`, cu mesaj și meniul redesenat. Pentru asediu: se ridică doar asediul propriu, iar dacă prietenul tabără acolo, asediul trece la el (`lift_siege` din meniu și `coop_mnu_siege_leave`).
