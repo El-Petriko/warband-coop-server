@@ -631,14 +631,6 @@
 "pl": "Zatwierdź koszyk",
 "ru": "Подтвердить корзину"
 },
-"Connecting to Campaign Map...": {
-"cns": "正在连接战役地图...",
-"de": "Verbinde mit der Karte...",
-"es": "Conectando con el mapa...",
-"fr": "Connexion à la carte...",
-"pl": "Łączenie z mapą...",
-"ru": "Подключение к карте..."
-},
 "Continue": {
 "cns": "继续",
 "de": "Weiter",
@@ -2510,14 +2502,6 @@
 "fr": "Retourner à la localité.",
 "pl": "Wróć do osady.",
 "ru": "Вернуться в поселение."
-},
-"Returning to Campaign Map...": {
-"cns": "正在返回战役地图...",
-"de": "Zurück zur Karte...",
-"es": "Volviendo al mapa...",
-"fr": "Retour à la carte...",
-"pl": "Powrót na mapę...",
-"ru": "Возвращение на карту..."
 },
 "Returning to the map...": {
 "cns": "正在返回地图...",
@@ -5918,14 +5902,6 @@
 "fr": "{s63} contre {s64}^Quel camp voulez-vous rejoindre ?",
 "pl": "{s63} przeciw {s64}^Po której stronie chcesz stanąć?",
 "ru": "{s63} против {s64}^На чьей стороне хотите выступить?"
-},
-"{s65} - Preparing Shared Scene...": {
-"cns": "{s65} - 正在准备共享场景...",
-"de": "{s65} - gemeinsame Szene wird vorbereitet...",
-"es": "{s65} - preparando la escena compartida...",
-"fr": "{s65} - préparation de la scène partagée...",
-"pl": "{s65} - przygotowanie wspólnej sceny...",
-"ru": "{s65} - подготовка общей сцены..."
 },
 "en": {
 "cns": "cns",
