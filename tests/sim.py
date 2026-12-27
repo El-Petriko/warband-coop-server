@@ -51,6 +51,7 @@ if __name__ == "__main__" and not os.path.exists("/w/py2run.py"): sys.exit(boxed
 import copy
 import random
 import re
+import zlib
 
 loud, sys.stdout = sys.stdout, open(os.devnull, "w") # the module talks while it is read
 import header_common
@@ -222,12 +223,16 @@ class Sim(object):
         words = line.split("#")[0].split()
         if not words: return
         before = dict((p, self.look(p)) for p in (1, 2))
-        try: return self.one_line(words)
+        try: text = self.one_line(words)
         finally:
             for p in (1, 2):
                 now = self.look(p)
                 if now != before[p] and self.party(p) not in self.goal: self.idle[p] = True # a ride goes on behind a window
                 if str(p) == words[0] and words[1] in ("click", "space"): self.idle[p] = False
+
+        if words[0].isdigit():
+            for _ in range(3): self.frame() # nobody is faster: the server has a turn, also one of the engine, between two things that he does
+        return text
 
     def one_line(self, words):
         if words[0] in ("trec", "stare", "astept"): return getattr(self, "all_" + words[0])(*words[1:])
@@ -364,7 +369,8 @@ class Sim(object):
         g = self.g
         g.players[p] = self.gone.pop(p)
         g.run("coop_server_player_joined", p)
-        g.player_slots[p, slot_player_coop_state] = coop_state_hello_ok # his client has loaded the map
+        for _ in range(60): self.frame() # his client loads the map
+        g.player_slots[p, slot_player_coop_state] = coop_state_hello_ok
 
 
     # ---- a game at random
@@ -458,6 +464,7 @@ def broken(lines, stop=None):
         try: sim.check(line, before)
         except Wrong as e: return re.sub(r"\d+", "#", str(e).split(":")[0]), str(e), done
         except Exception as e: return "unealta " + type(e).__name__, "%s: %s" % (type(e).__name__, str(e)[:300]), done
+    if rnd: print("state at the end: %08x" % zlib.crc32(("\n".join(done) + sim.all_stare()).encode())) # the same for the same seed
 
 
 def shorten(lines, kind):
