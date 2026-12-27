@@ -150,6 +150,7 @@ class PrisonBreakTests(unittest.TestCase):
         free = ID_menus.menu_captivity_end_exchanged_with_prisoner + 1
         self.assertEqual(1, game.values[reg0])
         self.assertEqual([free, free, 0], [game.parties[friend, s] for s in (slot_party_coop_mnu_pending, slot_party_coop_captive_menu, slot_party_coop_mnu_rest_on)])
+        self.assertEqual(1, game.parties[friend, slot_party_coop_captive]) # still in the menu of freedom, but not of those cells
 
 
 class EncounterTests(unittest.TestCase):
