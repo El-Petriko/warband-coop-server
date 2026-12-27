@@ -1,6 +1,7 @@
 """L14: kingdoms for two players. The compiled steps run in memory, no game is started. See logic_pause.py for the box."""
 import unittest
 
+import header_common
 from header_common import reg0
 from header_operations import is_between, call_script, this_or_next
 from module_coop_constants import *
@@ -38,6 +39,14 @@ class CrownTests(unittest.TestCase):
         self.assertEqual([self.fac], self.released)
         self.assertEqual(self.claimant, self.game.factions[self.fac, slot_faction_leader])
 
+    def test_the_war_of_the_other_supporter_is_over_too(self):
+        g, slot, told = self.game, coop_menu_glob_slot("$supported_pretender"), []
+        g.parties[self.pb, slot] = self.claimant
+        g.stubs["coop_note_push"] = lambda party, *a: told.append(party)
+        self.crown()
+        self.assertEqual(0, g.parties[self.pb, slot])
+        self.assertIn(self.pb, told)
+
     def test_a_second_crowning_changes_nothing_on_the_throne(self):
         g = self.game
         g.factions[self.fac, slot_faction_leader] = self.claimant
@@ -50,7 +59,12 @@ class CrownTests(unittest.TestCase):
 
 
 class World(campaign.DialogueCampaign):
+    stubs = {}
+
     def run(self, name, *params):
+        if name in self.stubs:
+            self.stubs[name](*params)
+            return True
         if name == "coop_server_notice":
             self.told.append(params[0])
             return True
@@ -79,6 +93,40 @@ class LordTests(unittest.TestCase):
         text = [repr(tuple(o)) for t in simple_triggers for o in t[1] if isinstance(o, (tuple, list))]
         self.assertIn(repr((this_or_next | is_between, ":faction", coop_kingdoms_begin, coop_kingdoms_end)), text)
         self.assertIn(repr((call_script, "script_coop_lord_left", ":troop_no", ":faction", ":new_faction")), text)
+
+
+class OathTests(unittest.TestCase):
+    """The oath and the contract of the Native talk."""
+    def setUp(self):
+        g = self.game = World()
+        g.told = []
+        self.party, self.troop = ID_parties.p_coop_player_00, ID_troops.trp_coop_player_00
+        self.fac = ID_factions_kingdom_2
+        g.parties[self.party, slot_party_coop_player] = 2
+        g.parties[self.party, slot_party_coop_owner_uid] = 7
+        g.parties[self.party, slot_party_coop_char_created] = 1
+        g.troops[self.troop, slot_troop_coop_kingdom] = self.fac
+
+    def test_the_party_knows_the_oath_and_its_end(self):
+        g = self.game
+        g.active_parties = {self.party}
+        g.stubs = {"coop_party_home_faction": lambda *a: None}
+        for homage, sworn in ((1, self.fac), (0, 0)):
+            g.troops[self.troop, slot_troop_coop_has_homage] = homage
+            g.values["$g_coop_fief_ms"] = -10000
+            g.run("coop_server_faction_tick")
+            self.assertEqual(sworn, g.parties.get((self.party, slot_party_coop_vassal_fac), 0))
+
+    def test_an_npc_king_pays_his_mercenary_once_a_week(self):
+        g = self.game
+        g.factions[self.fac, slot_faction_state] = sfs_active
+        g.stubs = dict(g.stubs)
+        g.gold[self.troop] = 100
+        g.stubs["coop_mercenary_rates"] = lambda *a: g.values.update({header_common.reg1: 60})
+        g.stubs["coop_server_send_party_sync"] = lambda *a: None
+        g.run("coop_server_mercenary_pay", self.party, self.troop)
+        g.run("coop_server_mercenary_pay", self.party, self.troop)
+        self.assertEqual(160, g.gold[self.troop])
 
 
 ID_factions_kingdom_2 = campaign.ID_factions.fac_kingdom_2

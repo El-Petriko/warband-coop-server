@@ -93,5 +93,14 @@ class MarriageTests(unittest.TestCase):
         self.assertEqual(game.troops[B, slot_troop_spouse], LORD)
 
 
+class PoemTests(unittest.TestCase):
+    def test_a_poem_is_remembered_for_the_one_who_said_it(self):
+        import module_coop_dialogs as bridge, module_constants as native, header_operations as ops
+        for slot in ("heroic", "allegoric", "comic", "mystic", "tragic"):
+            slot = getattr(native, "slot_lady_courtship_%s_recited" % slot)
+            out = bridge._transform_block([(ops.troop_slot_eq, "$g_talk_troop", slot, 0)], set(), False, 62)
+            self.assertNotEqual(slot, out[-1][2])
+
+
 if __name__ == "__main__":
     unittest.main()

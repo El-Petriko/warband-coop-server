@@ -158,7 +158,9 @@ def _map_arg(a, dup_names):
 # Slot numaralari nesne turune gore tekrar kullanilir. Yalnizca ilgili
 # opcode'un slot parametresini degistir, sart zincirlerini bolme.
 _PERSONAL = (slot_troop_player_relation, slot_troop_last_talk_time, slot_troop_met,
-             slot_troop_player_debt, slot_troop_met_previously, slot_troop_turned_down_twice)
+             slot_troop_player_debt, slot_troop_met_previously, slot_troop_turned_down_twice,
+             slot_lady_courtship_heroic_recited, slot_lady_courtship_allegoric_recited, slot_lady_courtship_comic_recited,
+             slot_lady_courtship_mystic_recited, slot_lady_courtship_tragic_recited) # a poem one of them said is new from the other
 def _personal_field(code, op):
   if code in (troop_get_slot, troop_set_slot, troop_slot_eq, troop_slot_ge, troop_slot_gt):
     idx = 3 if code == troop_get_slot else 2
