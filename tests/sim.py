@@ -12,6 +12,7 @@ Commands, 1 and 2 are the players:
   1 ia | 1 arunca | 1 inchide                                        the menu after the battle: takes the loot, throws a thing away, back to the map
   1 primeste village_1                                               the place is his (the script of a grant)
   1 oaste 30                                                         so many footmen join his party
+  1 sparge castle_1                                                  attacks the guards of the cells (coop_break_fight); victorie/infrangere end it
   1 pleaca | 1 revine                                                his connection
   trec 5                                                             seconds pass
   dusman village_1 | porneste coop_tn_lists                          scenario setup: the two parties are at war with the
@@ -62,7 +63,7 @@ import header_common
 import test_coop_phase_ab as campaign
 from header_common import reg0
 from header_items import ek_food
-from module_constants import slot_center_is_besieged_by, slot_town_lord, slot_village_raided_by, slot_village_state
+from module_constants import slot_center_is_besieged_by, slot_faction_prison_guard_troop, slot_town_lord, slot_village_raided_by, slot_village_state
 from module_coop_constants import *
 from test_coop_phase_ab import ID_items, ID_parties, ID_troops, op
 sys.stdout = loud
@@ -109,6 +110,7 @@ class Sim(object):
         places = {"town_1": case.town, "castle_1": case.castle, "village_1": case.villages[0], "village_2": case.villages[1]}
         self.places = places
         for i, name in enumerate(sorted(places)): self.at[places[name]] = [20.0 + 10 * i, 20.0]
+        g.active_parties.update(places.values()) # as in the game: a prisoner of a place that is not there is let go
         for p in (1, 2): self.at[self.party(p)] = [5.0 + p, 5.0]
         for lord in (case.lord, case.second): self.at[lord] = [6.0, 9.0]
         old = g.early_op
@@ -324,13 +326,21 @@ class Sim(object):
         self.closes(p)
 
     def closes(self, p):
-        """His client: the menu of a place is gone, so he says that he leaves the place."""
+        """His client: the menu of a place is gone, so he says that he leaves the place (a prisoner of its cells too)."""
         place = self.g.player_slots[p, slot_player_coop_center]
-        if place and self.look(p) in ("loc", "jaf"): self.send(p, coop_ev_c2s_center_leave, place - 1, self.g.gold[self.troop(p)], self.g.gold[self.troop(p)], 0)
+        if place and self.look(p) in ("loc", "jaf", "captiv"): self.send(p, coop_ev_c2s_center_leave, place - 1, self.g.gold[self.troop(p)], self.g.gold[self.troop(p)], 0)
 
     def one_primeste(self, p, name): self.g.run("coop_fief_give", self.places[name], self.troop(p))
 
     def one_oaste(self, p, n): self.g.members.setdefault(self.party(p), []).append((ID_troops.trp_swadian_footman, int(n)))
+
+    def one_sparge(self, p, name):
+        self.need(self.on_map(p), "nu e pe harta")
+        self.at[self.party(p)] = list(self.at[self.places[name]]); self.goal.pop(self.party(p), None)
+        self.g.factions[self.g.parties[self.places[name], "faction"], slot_faction_prison_guard_troop] = ID_troops.trp_swadian_footman
+        self.g.parties[self.party(p), slot_party_coop_mnu_target] = self.places[name] # the menu of the place was opened there
+        self.g.run("coop_break_fight", p, self.party(p), self.places[name])
+        self.need(self.slot(p, slot_party_coop_mnu_fight), "nu are cu cine lupta")
 
     def one_lupta(self, p):
         if self.look(p) != "meniu": self.one_intalneste(p)
@@ -359,6 +369,8 @@ class Sim(object):
         lost = sum(v for k, v in result.items() if k.endswith("_dead"))
         result["@total_enemy_defeated"] = result["@side%d_defeated" % (1 - side)] = lost
         g.files["@coop_battle_%d_g%d_res" % (slot, generation)] = result
+        self.eid += 1
+        g.run("coop_server_session_event", coop_ipc_cmd_ready, slot, bid, 0, generation, self.eid) # the scene was up, he has stopped waiting
         self.eid += 1
         g.run("coop_server_session_event", coop_ipc_cmd_end, slot, bid, side, generation, self.eid)
         self.need(not g.parties[meta, slot_battle_meta_active], "rezultatul nu a fost primit")
