@@ -44,6 +44,62 @@ coop_profile_strings = [('coop_profile_' + key, text) for _, _, choices in _choi
 _profile_slots = (slot_troop_coop_renown, slot_troop_coop_honor, slot_troop_coop_rtr, slot_troop_spouse, slot_troop_coop_own_kingdom_fac, slot_troop_coop_has_homage)
 
 coop_profile_scripts = [
+  # Several characters of one player in the same world. One is his, the others stand aside like the party of somebody who is away.
+  # The menu of the launcher asks for these on the console of the campaign server (coop_console_command) and reads the log.
+  ('coop_char_list', [
+    (assign, ':count', 0),
+    (try_for_range, ':index', 0, coop_max_players),
+      (store_add, ':party', 'p_coop_player_00', ':index'), (store_add, ':actor', 'trp_coop_player_00', ':index'),
+      (party_slot_ge, ':party', slot_party_coop_owner_uid, 1), (party_slot_eq, ':party', slot_party_coop_char_created, 1),
+      (party_get_slot, ':uid', ':party', slot_party_coop_owner_uid), (assign, reg2, 1),
+      (try_begin), (ge, ':uid', coop_uid_parked), (val_sub, ':uid', coop_uid_parked), (assign, reg2, 0), (try_end),
+      (assign, reg0, ':index'), (assign, reg1, ':uid'), (assign, reg3, 0),
+      (try_begin), (this_or_next|party_slot_ge, ':party', slot_party_coop_player, 1), (party_slot_ge, ':party', slot_party_coop_battle, 1), (assign, reg3, 1), (try_end),
+      (store_character_level, reg4, ':actor'), (troop_get_slot, reg5, ':actor', slot_troop_coop_renown),
+      (store_troop_gold, reg6, ':actor'), (party_get_num_companions, reg7, ':party'),
+      (str_store_troop_name, s1, ':actor'),
+      (str_store_string, s60, '@[COOP] PERSONAJ nr={reg0} om={reg1} ales={reg2} intrat={reg3} nivel={reg4} faima={reg5} bani={reg6} oameni={reg7} nume={s1}'),
+      (call_script, 'script_coop_server_log'),
+      (val_add, ':count', 1),
+    (try_end),
+    (assign, reg0, ':count'),
+    (str_store_string, s60, '@[COOP] PERSONAJE: {reg0}'),
+    (call_script, 'script_coop_server_log'),
+  ]),
+  # INPUT: index of a character, 1 = his player plays him from now on, 0 = he stands aside and his player makes a new one
+  # Log: 0 = done, 1 = no such character, 2 = his player is in the game or in a battle
+  ('coop_char_use', [
+    (store_script_param, ':index', 1), (store_script_param, ':use', 2),
+    (assign, ':problem', 1),
+    (store_add, ':party', 'p_coop_player_00', ':index'),
+    (try_begin),
+      (is_between, ':index', 0, coop_max_players),
+      (party_slot_eq, ':party', slot_party_coop_char_created, 1),
+      (party_get_slot, ':uid', ':party', slot_party_coop_owner_uid), (gt, ':uid', 0),
+      (try_begin), (ge, ':uid', coop_uid_parked), (val_sub, ':uid', coop_uid_parked), (try_end),
+      (is_between, ':uid', 1, coop_uid_parked),
+      (assign, ':problem', 0),
+      (try_for_range, ':k', 0, coop_max_players),
+        (store_add, ':p', 'p_coop_player_00', ':k'), (party_slot_eq, ':p', slot_party_coop_owner_uid, ':uid'),
+        (this_or_next|party_slot_ge, ':p', slot_party_coop_player, 1), (party_slot_ge, ':p', slot_party_coop_battle, 1),
+        (assign, ':problem', 2),
+      (try_end),
+      (eq, ':problem', 0),
+      (store_add, ':aside', ':uid', coop_uid_parked),
+      (try_for_range, ':k', 0, coop_max_players),
+        (store_add, ':p', 'p_coop_player_00', ':k'), (party_slot_eq, ':p', slot_party_coop_owner_uid, ':uid'),
+        (try_begin),
+          (party_slot_eq, ':p', slot_party_coop_char_created, 1), (party_set_slot, ':p', slot_party_coop_owner_uid, ':aside'),
+        (else_try), # he never finished making this one: the place is free again
+          (party_set_slot, ':p', slot_party_coop_owner_uid, 0), (party_set_slot, ':p', slot_party_coop_gold_given, 0),
+        (try_end),
+      (try_end),
+      (try_begin), (eq, ':use', 1), (party_set_slot, ':party', slot_party_coop_owner_uid, ':uid'), (try_end),
+    (try_end),
+    (assign, reg0, ':problem'),
+    (str_store_string, s60, '@[COOP] PERSONAJ SCHIMBAT: {reg0}'),
+    (call_script, 'script_coop_server_log'),
+  ]),
   ('coop_profile_save_history', [
     (store_script_param, ':party', 1),
   ] + [op for index, slot in enumerate(coop_history_slots[1:], 2) for op in (

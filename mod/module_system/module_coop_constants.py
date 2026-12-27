@@ -199,6 +199,7 @@ coop_market_quote_ms = 15000
 coop_market_save_interval_ms = 1200
 
 # Parti slotlari (p_coop_player_00.._15 ve AI partileri). Native slot_party_* en fazla ~250; 400+ cakismasiz.
+coop_uid_parked = 1000000000 # menu of the launcher: a character put aside keeps this + the id of his player, so nobody enters with him
 slot_party_coop_owner_uid  = 400  # bu partinin sahibi oyuncunun unique id'si (0 = bos). Kayitla saklanir.
 slot_party_coop_player     = 401  # su an kullanan player_no + 1 (0 = kimse bagli degil)
 slot_party_coop_gold_given = 402  # 1 = baslangic altini verildi
