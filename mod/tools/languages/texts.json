@@ -6470,5 +6470,37 @@
 "pl": "{s55} opuszcza twoje królestwo dla {s56}.",
 "fr": "{s55} a quitté votre royaume pour {s56}.",
 "es": "{s55} ha dejado vuestro reino por {s56}."
+},
+"Choose prisoners and rescued troops.": {
+"cns": "挑选俘虏和获救士兵。",
+"de": "Gefangene und befreite Truppen auswählen.",
+"es": "Elegir prisioneros y tropas rescatadas.",
+"fr": "Choisir les prisonniers et les troupes libérées.",
+"pl": "Wybierz jeńców i uwolnionych.",
+"ru": "Выбрать пленных и освобождённых."
+},
+"Claim the loot.": {
+"cns": "拿取战利品。",
+"de": "Beute nehmen.",
+"es": "Tomar el botín.",
+"fr": "Prendre le butin.",
+"pl": "Weź łupy.",
+"ru": "Забрать добычу."
+},
+"Battlefield": {
+"cns": "战场",
+"de": "Schlachtfeld",
+"es": "Campo de batalla",
+"fr": "Champ de bataille",
+"pl": "Pole bitwy",
+"ru": "Поле боя"
+},
+"There was no room for {reg5} of the men you took. They still wait on the battlefield.": {
+"cns": "你挑选的士兵中有{reg5}人没有位置。他们仍在战场上等候。",
+"de": "Für {reg5} der gewählten Männer war kein Platz. Sie warten noch auf dem Schlachtfeld.",
+"es": "No hubo sitio para {reg5} de los hombres que tomaste. Siguen esperando en el campo de batalla.",
+"fr": "Pas de place pour {reg5} des hommes pris. Ils attendent toujours sur le champ de bataille.",
+"pl": "Zabrakło miejsca dla {reg5} z wybranych ludzi. Nadal czekają na polu bitwy.",
+"ru": "Не хватило места для {reg5} из взятых людей. Они всё ещё ждут на поле боя."
 }
 }

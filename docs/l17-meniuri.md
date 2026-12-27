@@ -2,7 +2,7 @@
 
 Studiu din 2026-12-27, pe `l13-decizii` la `a3ea5ed`; numerele de linie sunt de atunci.
 
-**Starea:** El-Petriko a aprobat planul pe 2026-12-27, cu răspunsurile implicite la cele patru întrebări. Secțiunea 3 (obiectele refuzate) e făcută și testată fără joc, dar neîncercată în joc. Secțiunile 1, 2 și 4 nu sunt începute.
+**Starea:** El-Petriko a aprobat planul pe 2026-12-27, cu răspunsurile implicite la cele patru întrebări. Secțiunea 3 (obiectele refuzate) și pașii 1 și 2 din secțiunea 2 (fereastra de prizonieri și salvați, vezi `l17-prizonieri.md`) sunt făcute și testate fără joc, dar neîncercate în joc. Meniul are deja nume noi la primele opțiuni. Pașii 3 și 4 din secțiunea 2 (restul secțiunii 1) așteaptă proba din joc; secțiunea 4 nu e începută.
 
 Fișierele fără cale sunt în `mod/module_system/`. „Dovedit” = citit în cod, în motor sau în jurnal. „Presupus” = încă de probat.
 

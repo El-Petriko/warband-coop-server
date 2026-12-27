@@ -145,6 +145,7 @@ coop_reward_claim_rows = 72
 coop_spoils_open   = 0
 coop_spoils_result = 1
 coop_spoils_end    = 173 # a message cut short does not carry it
+coop_gar_spoils    = -1 # $g_coop_gar_center while the exchange window shows the men of the reward
 slot_party_coop_spoils_offer = 672 # reward id of the window that awaits its result, 0 = none
 coop_ev_s2c_peer_trade = 252
 coop_trade_find = 0

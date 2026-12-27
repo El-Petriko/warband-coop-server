@@ -3332,9 +3332,9 @@ mno_coop_cp_release_4|释 放 一 名 {s35}。
 mno_coop_cp_release_5|释 放 一 名 {s36}。
 mno_coop_cp_back|后 退 。 
 menu_coop_post_battle|胜 利 ！^^战 斗 贡 献 ： {reg1}%^战 利 金 ： +{reg2}第 纳 尔^经 验 ： +{reg3}^声 望 ： +{reg4}^^可 在 下 方 收 下 俘 虏 和 获 救 士 兵 ， 并 搜 刮 战 场 。
-mno_coop_pb_pick|查 看 战 场 并 挑 选 。
+mno_coop_pb_pick|挑 选 俘 虏 和 获 救 士 兵 。
 mno_coop_pb_take_pris|收 下 容 得 下 的 俘 虏 和 获 救 士 兵 。
-mno_coop_pb_take_loot|把 战 利 品 放 入 行 囊 空 位 。
+mno_coop_pb_take_loot|拿 取 战 利 品 。
 mno_coop_pb_leave|返 回 地 图 。
 mno_coop_market_buy_list|查 看 商 人 的 货 物 。
 mno_coop_market_sell_list|查 看 行 囊 中 的 货 物 。
@@ -3814,3 +3814,5 @@ qstr_{s10}_ready_to_promo|可 晋 升 的 {s10}： {reg15}。
 qstr_Field_party._Choose_|你 的 部 队 。 选 择 要 送 往 驻 军 的 士 兵 。
 qstr_Garrison._Choose_a_s|驻 军 。 选 择 要 带 入 部 队 的 士 兵 。
 qstr_{s10}:_{reg1}_total_|{s10}： 共 {reg1}， 负 伤 {reg2}， 可 晋 升 {reg3}。
+qstr_Battlefield|战 场
+qstr_There_was_no_room_fo|你 挑 选 的 士 兵 中 有 {reg5}人 没 有 位 置 。 他 们 仍 在 战 场 上 等 候 。

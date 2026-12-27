@@ -10,10 +10,11 @@ import test_coop_phase_ab as campaign
 from test_coop_phase_ab import op
 
 BID, GENERATION = 42, 7
-PRIS, MEN, OWN, HERO = 11, 12, 13, 14 # troops
+PRIS, MEN, OWN, HERO = ID_troops.trp_looter, ID_troops.trp_swadian_militia, ID_troops.trp_swadian_recruit, ID_troops.trp_knight_1_1
+TEMP = ID_parties.p_temp_party
 
 
-class SpoilsTests(unittest.TestCase):
+class World(unittest.TestCase):
     def setUp(self):
         files = {"@coop_pb_11": {"@bid": BID, "@generation": GENERATION,
                                  "@pr_n": 2, "@pr_0_t": PRIS, "@pr_0_c": 4, "@pr_1_t": HERO, "@pr_1_c": 1,
@@ -76,6 +77,8 @@ class SpoilsTests(unittest.TestCase):
             at += 1 + 2 * n
         return tuple(groups)
 
+
+class SpoilsTests(World):
     def test_take_all(self):
         self.ask()
         self.assertEqual(([(PRIS, 4)], [(MEN, 3)]), self.offered()) # no heroes
@@ -146,6 +149,125 @@ class SpoilsTests(unittest.TestCase):
         self.assertEqual(({}, {OWN: 5}), self.have())
         self.send(*whole)
         self.assertEqual(({PRIS: 4}, {OWN: 3, MEN: 3}), self.have())
+
+
+class WindowTests(World):
+    """The client: what it asks, what the window shows and what it says when it closes. The window is played by hand."""
+    def setUp(self):
+        World.setUp(self)
+        server = self.server
+        self.client = client = campaign.WarHost({})
+        client.is_server, client.local_player, client.players[5] = False, 5, server.players[5]
+        client.active_parties.add(self.party)
+        client.heroes.add(HERO)
+        client.members[self.party], client.prisoners[self.party] = [(self.actor, 1), (OWN, 5)], []
+        client.values.update({"$g_coop_pb_open": 1, "$g_coop_reward_bid": BID, "$g_coop_reward_generation": GENERATION,
+                              "$g_coop_my_party": self.party, "$g_coop_inv_known": 1})
+        server.members[self.party] = [(self.actor, 1), (OWN, 5)]
+        self.windows, self.log = [], []
+        for name in ("coop_client_mirror_to_native", "coop_client_party_request", "coop_client_send_order"):
+            client.stubs[name] = lambda *args: None
+        client.stubs["coop_metric_write"] = lambda: self.log.append(client.strings[header_common.s59])
+        client.stubs["game_get_upgrade_xp"] = lambda troop: client.values.__setitem__(header_common.reg0, 100)
+        base = client.extra_op
+        def extra(code, args, get, put):
+            if code == op.change_screen_exchange_members: self.windows.append(get(args[1]))
+            elif code == op.party_clear: client.members[get(args[0])], client.prisoners[get(args[0])] = [], []
+            elif code == op.party_add_prisoners: client.prisoners[get(args[0])].append((get(args[1]), get(args[2])))
+            elif code not in (op.party_set_flags, op.party_set_name, op.display_message, op.jump_to_menu,
+                              op.party_stack_set_num_upgradeable): return base(code, args, get, put)
+            return True
+        client.early_op = extra
+
+    def deliver(self):
+        """Everything the client has said goes to the server, and its answers come back."""
+        client, server = self.client, self.server
+        server.skills = {(self.actor, ID_skills.skl_prisoner_management): 2}
+        while client.sent:
+            event, packet = client.sent.pop(0)
+            values = [v for v, _ in packet][1:]
+            server.now += coop_market_save_interval_ms
+            server.message = iter(values)
+            told = len(server.sent)
+            if event == coop_ev_c2s_post_battle_pris: server.run("coop_server_recv_post_battle_pris", 5)
+            else:
+                server.message = iter([v for v, _ in packet]) # this one reads the pad itself
+                server.run("coop_server_on_message", 5, event)
+            for _, answer, reply in server.sent[told:]:
+                if answer != coop_ev_s2c_spoils: continue
+                client.message = iter([v for v, _ in reply][1:])
+                client.run("coop_client_recv_spoils")
+
+    def choose(self):
+        self.client.run("coop_client_spoils_drop")
+        self.client.run("coop_client_spoils_ask", 1)
+        self.deliver()
+
+    def shut(self, pris=(), men=(), own=None, reported=True):
+        """The player leaves these on the left, and the menu is entered again."""
+        client = self.client
+        client.prisoners[TEMP], client.members[TEMP] = list(pris), list(men)
+        if own is not None: client.members[self.party] = [(self.actor, 1)] + own
+        if reported: client.values["$g_coop_gar_wait"] = 2 # wse_window_opened
+        client.run("coop_client_send_post_battle_pris")
+
+    def results(self):
+        return [p for e, p in self.client.sent if e == coop_ev_c2s_post_battle_pris and p[1][0] == coop_spoils_result]
+
+    def test_the_rest_of_the_window_is_what_is_sent(self):
+        self.choose()
+        self.assertEqual(([(PRIS, 4)], [(MEN, 3)]), (self.client.prisoners[TEMP], self.client.members[TEMP]))
+        self.assertEqual([1], self.windows)
+        self.shut(pris=[(PRIS, 3)], men=[(MEN, 1)], own=[(OWN, 5), (MEN, 2)])
+        self.assertEqual([0, coop_spoils_result, BID, GENERATION, 1, PRIS, 3, 1, MEN, 1, coop_spoils_end], [v for v, _ in self.results()[0]])
+        self.assertEqual(([], []), (self.client.prisoners[TEMP], self.client.members[TEMP]))
+        self.deliver()
+        self.assertEqual(({PRIS: 1}, {self.actor: 1, OWN: 5, MEN: 2}), self.have())
+        self.assertEqual(1, self.client.values["$g_coop_pb_has_pris"])
+        self.assertIn("closed left_prisoners=3 left_rescued=1", self.log[-1])
+        self.client.run("coop_client_send_post_battle_pris") # the menu again: told once
+        self.assertEqual([], self.client.sent)
+        self.choose() # only the rest
+        self.assertEqual(([(PRIS, 3)], [(MEN, 1)]), (self.client.prisoners[TEMP], self.client.members[TEMP]))
+        self.shut(own=[(OWN, 5), (MEN, 3)])
+        self.deliver()
+        self.assertEqual(0, self.client.values["$g_coop_pb_has_pris"]) # the option is gone
+        self.choose()
+        self.assertEqual(2, len(self.windows)) # nothing left, no window
+
+    def test_a_window_that_never_opened_sends_nothing(self):
+        self.choose()
+        self.client.run("coop_client_send_post_battle_pris")
+        self.assertEqual([], self.client.sent)
+        self.client.run("coop_client_spoils_drop")
+        self.assertEqual(0, self.client.values["$g_coop_gar_wait"])
+        self.client.run("coop_client_send_post_battle_pris")
+        self.assertEqual([], self.client.sent)
+
+    def test_a_working_party_that_was_emptied_takes_nothing(self):
+        self.choose()
+        self.shut()
+        self.assertEqual([], self.client.sent)
+        self.assertIn("nothing sent", self.log[-1])
+
+    def promoting(self, left, own):
+        for world in (self.server, self.client):
+            world.troop_upgrades[OWN, 0] = MEN
+            world.stack_upgradeable[self.party, 1] = 5
+        self.server.gold[self.actor] = 5000
+        self.server.stubs["game_get_upgrade_xp"] = lambda troop: self.server.values.__setitem__(header_common.reg0, 100)
+        self.choose()
+        self.shut(men=left, own=own)
+        self.assertEqual([coop_ev_c2s_party_upgrade, coop_ev_c2s_post_battle_pris], [e for e, _ in self.client.sent][:2])
+        self.deliver()
+        self.assertLess(self.server.gold[self.actor], 5000)
+        return self.have()[1]
+
+    def test_promoted_and_taken_in_the_same_window(self):
+        self.assertEqual({self.actor: 1, OWN: 3, MEN: 5}, self.promoting([], [(OWN, 3), (MEN, 5)]))
+
+    def test_promoted_and_left_on_the_field(self):
+        self.assertEqual({self.actor: 1, OWN: 3}, self.promoting([(MEN, 5)], [(OWN, 3)]))
 
 
 if __name__ == "__main__":

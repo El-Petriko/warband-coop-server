@@ -3055,9 +3055,9 @@ mno_coop_cp_release_4|Libérer un {s35}.
 mno_coop_cp_release_5|Libérer un {s36}.
 mno_coop_cp_back|Retour.
 menu_coop_post_battle|Victoire !^^Part dans la bataille : {reg1}%^Butin : +{reg2} deniers^Expérience : +{reg3} XP^Renommée : +{reg4}^^Prenez ci-dessous les prisonniers et les troupes libérées et pillez le champ de bataille.
-mno_coop_pb_pick|Parcourir le champ de bataille et choisir.
+mno_coop_pb_pick|Choisir les prisonniers et les troupes libérées.
 mno_coop_pb_take_pris|Prendre les prisonniers et les troupes libérées selon la place.
-mno_coop_pb_take_loot|Prendre le butin dans les places libres du sac.
+mno_coop_pb_take_loot|Prendre le butin.
 mno_coop_pb_leave|Retourner à la carte.
 mno_coop_market_buy_list|Regarder les marchandises du marchand.
 mno_coop_market_sell_list|Regarder les marchandises de votre sac.
@@ -3541,3 +3541,5 @@ qstr_{s10}_ready_to_promo|{s10} prêts à être promus : {reg15}.
 qstr_Field_party._Choose_|Votre troupe. Choisissez qui envoyer à la garnison.
 qstr_Garrison._Choose_a_s|Garnison. Choisissez qui prendre dans votre troupe.
 qstr_{s10}:_{reg1}_total_|{s10} : {reg1} au total, {reg2} blessés, {reg3} prêts à être promus.
+qstr_Battlefield|Champ de bataille
+qstr_There_was_no_room_fo|Pas de place pour {reg5} des hommes pris. Ils attendent toujours sur le champ de bataille.

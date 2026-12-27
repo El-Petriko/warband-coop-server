@@ -1594,6 +1594,9 @@ coop_scripts = [
         (eq, ":event_no", coop_ev_s2c_garrison_open),
         (call_script, "script_coop_client_recv_garrison_open"),
       (else_try),
+        (eq, ":event_no", coop_ev_s2c_spoils),
+        (call_script, "script_coop_client_recv_spoils"),
+      (else_try),
         (eq, ":event_no", coop_ev_s2c_caravan_trade),
         (multiplayer_cur_message_get_int, "$g_coop_caravan_party", coop_bits_troop),
         (display_message, "@This merchant is unavailable in co-op.", 0xFFFFCC66),
@@ -12182,8 +12185,8 @@ coop_scripts = [
       (multiplayer_cur_message_get_int, "$g_coop_pb_has_loot", 4),
       (multiplayer_cur_message_get_int, ":pr_n", 6),
       (assign, "$g_coop_pb_has_pris", 0),
-      (assign, "$g_coop_pb_wait_pris", 0),
       (assign, "$g_coop_pb_wait_loot", 0),
+      (call_script, "script_coop_client_spoils_drop"),
       (party_clear, "p_temp_party"),
       (try_for_range, ":k", 0, ":pr_n"),
         (multiplayer_cur_message_get_int, ":pt", coop_bits_troop),
@@ -12209,12 +12212,12 @@ coop_scripts = [
       # Mirror the authoritative party for Native UI.
       (call_script, "script_coop_client_mirror_to_native"),
       (assign, "$g_coop_pb_open", 1),
+      # These rows are the whole reward. What of it is still there the server says.
+      (try_begin), (eq, "$g_coop_pb_has_pris", 1), (call_script, "script_coop_client_spoils_ask", 2), (try_end),
       (jump_to_menu, "mnu_coop_post_battle"),
     (try_end),
   ]),
 
-  # Legacy reward snapshots cannot mutate authoritative party or inventory data.
-  ("coop_client_send_post_battle_pris", []),
   # The men of the reward not taken yet, group 0 = prisoners, 1 = rescued, into _spoils. OUTPUT: reg0 prisoners, reg1 rescued
   ("coop_spoils_rows", [
     (store_script_param, ":party", 1), (store_script_param, ":reward", 2),
