@@ -224,6 +224,27 @@ _siege = [
     (try_end),
   ]),
 
+  # INPUT: center, party. Passes if the place is free, he besieges it, or a friend of his does: he can join that siege
+  ("cf_coop_siege_open", [
+    (store_script_param, ":center", 1),
+    (store_script_param, ":party", 2),
+    (party_get_slot, ":besieger", ":center", slot_center_is_besieged_by),
+    (assign, ":open", 1),
+    (try_begin),
+      (ge, ":besieger", 0),
+      (neq, ":besieger", ":party"),
+      (assign, ":open", 0),
+      (store_add, ":pl_end", "p_coop_player_00", coop_max_players),
+      (is_between, ":besieger", "p_coop_player_00", ":pl_end"),
+      (store_faction_of_party, ":fac", ":party"),
+      (store_faction_of_party, ":his", ":besieger"),
+      (store_relation, ":relation", ":fac", ":his"),
+      (ge, ":relation", 0),
+      (assign, ":open", 1),
+    (try_end),
+    (eq, ":open", 1),
+  ]),
+
   # A player stops besieging. INPUT: center, his party
   ("coop_siege_leave", [
     (store_script_param, ":center", 1),

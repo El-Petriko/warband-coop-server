@@ -98,7 +98,6 @@ _AND = {
 # Taken as they were drawn. Every other option is checked again when it is chosen, see coop_mnu_still.
 _AS_DRAWN = frozenset([
   ("permanent_damage", "s0"), # the condition throws dice
-  ("castle_outside", "castle_start_siege"), # a friend who was faster: they camp there together
 ])
 _ENCOUNTERS = ("pre_join", "join_battle", "simple_encounter")
 _SORTIE = ([(eq, 1, 0), # v49, his wish: no longer offered. The row stays, the numbers of the others hang on it
@@ -346,6 +345,7 @@ def _patched(menu):
   elif menu[0] == "castle_outside": # whoever is in the town in disguise finds it open when he comes back from the streets
     menu[4] = list(menu[4]) + [(try_begin,), (call_script, "script_cf_coop_sneaked", "p_main_party", "$g_encountered_party"),
                                (assign, "$sneaked_into_town", 1), (jump_to_menu, "mnu_town"), (try_end,)]
+    menu[5] = [(o[0], _join_siege(o[1]), o[2], o[3]) + tuple(o[4:]) if o[0] == "castle_start_siege" else o for o in menu[5]]
   elif menu[0] in ("sneak_into_town_suceeded", "sneak_into_town_caught_dispersed_guards"):
     menu[5] = [(o[0], o[1], o[2], [(call_script, "script_coop_sneak_in", "p_main_party", "$g_encountered_party")] + list(o[3])) for o in menu[5]]
   elif menu[0] == "captivity_rescue_lord_taken_prisoner":
@@ -364,6 +364,18 @@ def _patched(menu):
   elif menu[0] == "companion_report":
     menu[4] = _mine_only(_tuples(menu[4]))
   return tuple(menu)
+
+
+def _join_siege(condition):
+  """Native "Besiege" is for a free place or the own siege; as with a siege of a lord in vanilla, the friend's can be joined."""
+  out = []
+  for o in _tuples(condition):
+    if _is_op(o) and len(o) == 4 and o[2] == slot_center_is_besieged_by:
+      if o[3] == "p_main_party":
+        out.append((call_script, "script_cf_coop_siege_open", o[1], o[3]))
+    else:
+      out.append(o)
+  return out
 
 
 def _collect():
