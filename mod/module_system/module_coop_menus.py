@@ -90,6 +90,8 @@ _AND = {
   ("village_loot_no_resist", "village_loot"): [(party_slot_eq, "$current_town", slot_village_state, svs_normal)],
   ("village_loot_continue", "disembark_yes"): _MY_RAID,
   ("village_loot_continue", "disembark_no"): _MY_RAID,
+  ("enemy_offer_ransom_for_prisoner", "ransom_accept"): [ # he may have fled or been let go since
+    (party_count_prisoners_of_type, ":there", "$g_ransom_offer_party", "$g_ransom_offer_troop"), (gt, ":there", 0)],
   ("join_battle", "join_order_attack"): [(party_slot_eq, "$g_ally_party", slot_party_coop_battle, 0),
                                          (party_slot_eq, "$g_enemy_party", slot_party_coop_battle, 0)],
 }

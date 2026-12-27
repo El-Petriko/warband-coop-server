@@ -385,6 +385,29 @@ class OldQuestionTests(unittest.TestCase):
             self.assertEqual((77, notes), (w.game.parties[w.castle, slot_town_lord], w.notes(w.pb)), answer)
             self.assertIsNone(w.menu(1))
 
+    def test_a_ransom_is_paid_only_for_a_prisoner_who_is_still_there(self):
+        lord = ID_troops.trp_knight_1_1
+        for there in (True, False):
+            w = world(campaign.RealmTests)
+            game, op = w.game, campaign.op
+            game.heroes.add(lord)
+            base = game.extra_op
+            def extra(code, args, get, put):
+                if code == op.party_remove_prisoners: game.prisoners[get(args[0])] = []
+                elif code == op.party_count_prisoners_of_type: put(args[0], sum(n for t, n in game.prisoners[get(args[1])] if t == get(args[2])))
+                else: return base(code, args, get, put)
+                return True
+            game.extra_op = extra
+            game.stubs["calculate_ransom_amount_for_troop"] = lambda *a: game.values.__setitem__(reg0, 500)
+            game.stubs["remove_troop_from_prison"] = lambda *a: None
+            game.prisoners[w.pa] = [(lord, 1)]
+            game.run("coop_mnu_pend_ransom", w.pa, lord, w.pa)
+            game.run("coop_mnu_open", 1, ID_menus.menu_enemy_offer_ransom_for_prisoner, 0, 0)
+            if not there: game.prisoners[w.pa] = []
+            before = game.gold[w.a]
+            w.pick(1, "ransom_accept")
+            self.assertEqual(there, game.gold[w.a] > before)
+
 
 if __name__ == "__main__":
     unittest.main()
