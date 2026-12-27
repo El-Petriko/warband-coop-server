@@ -1,11 +1,15 @@
 """L19: what the world does on its own to one player in a campaign of two. The compiled steps run in memory,
 no game is started. Runs in the box of run_all.sh, beside test_coop_phase_ab.py."""
+import os
+import sys
 import unittest
 
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))  # logic_quests_two lies beside this file
 import test_coop_phase_ab as campaign
 from module_constants import *
 from module_coop_constants import *
-from test_coop_phase_ab import ID_factions, ID_parties, ID_troops, op
+from test_coop_phase_ab import ID_factions, ID_menus, ID_parties, ID_troops, op
+from logic_quests_two import CLEAR, ENDED, Villages
 
 
 def menus():
@@ -37,6 +41,21 @@ class CastlePrisonerTests(unittest.TestCase):
         self.assertEqual("captivity_end_exchanged_with_prisoner", case.menu(1))
         case.pick(1, "continue")
         self.assertEqual(0, game.parties[party, slot_party_coop_captive])
+
+
+class SavedVillageTests(unittest.TestCase):
+    def test_a_village_one_player_saved_is_not_razed_by_the_defeat_of_the_other(self):
+        for quest, saved in ((CLEAR, True), (CLEAR, False), (DEAL, True), (DEAL, False)):
+            w = Villages(quest)
+            game, razed = w.game, []
+            game.stubs["village_set_state"] = game.stubs["coop_dx_village_set_state"] = lambda *a: razed.append(a)
+            if saved: # the first wins while the second still fights
+                game.run("coop_mnu_open", 1, ID_menus.menu_village_infestation_removed, w.village, 1)
+            game.run("coop_mnu_open", 2, ID_menus.menu_village_infest_bandits_result, w.village, 1)
+            w.case.pick(2, "continue")
+            self.assertEqual(not saved, bool(razed), (quest, saved))
+            w.hour()
+            self.assertEqual([ENDED[quest] if saved else coop_quest_none] * 2, w.states(), (quest, saved))
 
 
 if __name__ == "__main__":

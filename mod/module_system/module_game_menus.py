@@ -7831,7 +7831,9 @@ game_menus = [
     ],
     [
       ("continue",[],"Continue...",
-       [(party_set_slot, "$g_encountered_party", slot_village_infested_by_bandits, 0),
+       [(try_begin), # another player may have driven the bandits out while this one still fought them
+        (party_slot_ge, "$g_encountered_party", slot_village_infested_by_bandits, 1),
+        (party_set_slot, "$g_encountered_party", slot_village_infested_by_bandits, 0),
         (call_script, "script_village_set_state",  "$current_town", svs_looted),
         (party_set_slot, "$current_town", slot_village_raid_progress, 0),
         (party_set_slot, "$current_town", slot_village_recover_progress, 0),
@@ -7849,6 +7851,7 @@ game_menus = [
           (call_script, "script_end_quest", "qst_deal_with_bandits_at_lords_village"),
         (else_try),
           (call_script, "script_change_player_relation_with_center", "$g_encountered_party", -3),
+        (try_end),
         (try_end),
         (jump_to_menu, "mnu_village"),]),
     ],
