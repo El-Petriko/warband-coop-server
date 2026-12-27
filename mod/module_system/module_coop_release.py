@@ -784,6 +784,24 @@ coop_release_scripts = _windows + _moves + _meeting + _rest
 
 # Stands at the end of the script list.
 coop_go_scripts = [
+  # Campaign server, every turn. A battle is settled as soon as it is won, but its player walks over the field until he presses Tab, or
+  # his connection broke meanwhile. His party is free again and nobody leads it: nobody may meet or attack it. It leaves the map as it
+  # does when he goes, and comes back with him (enable_party when he joins). A party in a place or at a siege stays where it is.
+  ("coop_server_absent_parties", [
+    (store_add, ":end", "p_coop_player_00", coop_max_players),
+    (try_for_range, ":pp", "p_coop_player_00", ":end"),
+      (party_slot_eq, ":pp", slot_party_coop_player, 0),
+      (party_slot_ge, ":pp", slot_party_coop_owner_uid, 1), (party_slot_eq, ":pp", slot_party_coop_battle, 0),
+      (party_slot_eq, ":pp", slot_party_coop_captive, 0),
+      (party_slot_eq, ":pp", slot_party_coop_raid_center, 0), (party_slot_eq, ":pp", slot_party_coop_siege_center, 0),
+      (party_is_active, ":pp"),
+      (party_get_attached_to, ":host", ":pp"), (lt, ":host", 0),
+      (disable_party, ":pp"),
+      (assign, reg1, ":pp"),
+  ] + _log("@[COOP] IZ-YOK: parti=#{reg1} oyuncusu haritada degil, donene kadar haritadan alindi") + [
+    (try_end),
+  ]),
+
   # "Connect to the battle" went to this player. INPUT: player
   ("coop_go_sent", [
     (store_script_param_1, ":player"),

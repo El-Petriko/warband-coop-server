@@ -110,7 +110,85 @@ _server = [
         (try_end),
       (try_end),
       (assign, reg1, ":player"), (assign, reg2, ":order"), (assign, reg3, ":mask"),
-  ] + _log("@[COOP-BTL] IZ-EMIR oyuncu={reg1} emir={reg2} (0 dur, 1 izle, 2 hucum, 11 yerinde dur, 14 cekil) siniflar={reg3}") + [
+  ] + _campaign_log("@[COOP-BTL] IZ-EMIR oyuncu={reg1} emir={reg2} (0 dur, 1 izle, 2 hucum, 11 yerinde dur, 14 cekil) siniflar={reg3}") + [
+    (try_end),
+  ]),
+
+  # Only for the log, every frame on the battle server and on the client of the player: his blow as each of them sees it. The server alone
+  # decides whether it hits; the client draws men where they were a moment ago. Compare the two lines of one blow (docs/l16-probleme.md).
+  # INPUT: agent of a player
+  ("coop_swing_look", [
+    (store_script_param_1, ":agent"),
+    (agent_get_attack_action, ":act", ":agent"),
+    (assign, ":kind", 0),
+    (try_begin),
+      (eq, ":act", 2), (agent_slot_eq, ":agent", slot_agent_coop_swing, 0),
+      (agent_set_slot, ":agent", slot_agent_coop_swing, 1), (agent_set_slot, ":agent", slot_agent_coop_swing_hit, 0), (assign, ":kind", 1),
+    (else_try),
+      (neq, ":act", 2), (agent_slot_eq, ":agent", slot_agent_coop_swing, 1),
+      (agent_set_slot, ":agent", slot_agent_coop_swing, 0), (assign, ":kind", 2),
+    (try_end),
+    (try_begin),
+      (gt, ":kind", 0),
+      (call_script, "script_coop_btl_nearest_foe", ":agent"), (assign, ":foe", reg0), (assign, reg6, reg1),
+      (assign, reg7, -1),
+      (try_begin),
+        (ge, ":foe", 0),
+        (agent_get_look_position, pos56, ":agent"), (agent_get_position, pos57, ":foe"),
+        (position_transform_position_to_local, pos58, pos56, pos57),
+        (set_fixed_point_multiplier, 100),
+        (position_get_x, reg7, pos58), (position_get_y, reg8, pos58),
+      (else_try),
+        (assign, reg6, -1), (assign, reg7, 0), (assign, reg8, 0),
+      (try_end),
+      (store_application_time, reg1), (assign, reg2, ":agent"), (assign, reg3, ":kind"), (assign, reg4, ":act"), (assign, reg5, ":foe"),
+      (agent_get_slot, reg9, ":agent", slot_agent_coop_swing_hit),
+      (str_store_string, s59, "@[COOP-SWING] ms={reg1} agent={reg2} faza={reg3} stare={reg4} inamic={reg5} cm={reg6} lateral={reg7} inainte={reg8} lovit={reg9}"),
+      (call_script, "script_coop_metric_write"),
+      (try_begin),
+        (multiplayer_is_server), (str_store_string_reg, s60, s59), (call_script, "script_coop_server_log"),
+      (try_end),
+    (try_end),
+  ]),
+
+  # Battle server: a blow of this man has just hit somebody. INPUT: who struck, who was hit
+  ("coop_swing_hit", [
+    (store_script_param, ":from", 1), (store_script_param, ":hurt", 2),
+    (try_begin),
+      (ge, ":from", 0), (agent_is_active, ":from"), (agent_is_human, ":from"), (neg|agent_is_non_player, ":from"),
+      (store_add, ":mark", ":hurt", 1), (agent_set_slot, ":from", slot_agent_coop_swing_hit, ":mark"),
+    (try_end),
+  ]),
+
+  # ti_on_order_issued on the battle server: the engine has just given the order to the men of this player, with the keys that came with
+  # his movements. Until our own message (249) was here the men were still led to the enemy, whatever he had said. Only the classes that
+  # the engine moved: the server does not know which ones he had chosen. INPUT: order, agent who gave it
+  ("coop_btl_engine_heard", [
+    (store_script_param, ":order", 1),
+    (store_script_param, ":from", 2),
+    (try_begin),
+      (this_or_next|eq, ":order", mordr_hold), (this_or_next|eq, ":order", mordr_follow), (this_or_next|eq, ":order", mordr_charge),
+      (this_or_next|eq, ":order", mordr_stand_ground), (eq, ":order", mordr_retreat),
+      (ge, ":from", 0), (agent_is_active, ":from"), (neg|agent_is_non_player, ":from"),
+      (agent_get_player_id, ":player", ":from"),
+      (call_script, "script_cf_coop_order_owner", ":player"),
+      (store_add, ":kept", ":order", 1),
+      (try_begin), (eq, ":order", mordr_charge), (assign, ":kept", 0), (try_end),
+      (assign, ":mask", 0), (assign, ":bit", 1),
+      (try_for_range, ":class", 0, 9),
+        (store_add, ":slot", slot_player_coop_btl_said, ":class"),
+        (try_begin),
+          (neg|player_slot_eq, ":player", ":slot", ":kept"),
+          (team_get_movement_order, ":now", ":player", ":class"), (eq, ":now", ":order"),
+          (val_add, ":mask", ":bit"),
+        (try_end),
+        (val_mul, ":bit", 2),
+      (try_end),
+      (store_application_time, reg4), (val_sub, reg4, "$g_coop_btl_fight_ms"),
+      (assign, reg1, ":player"), (assign, reg2, ":order"), (assign, reg3, ":mask"),
+  ] + _campaign_log("@[COOP] IZ-EMIR-MOTOR: oyuncu={reg1} emir={reg2} siniflar={reg3} savas_ms={reg4}") + [
+      (gt, ":mask", 0),
+      (call_script, "script_coop_btl_engine_order", ":player", ":order", ":mask"),
     (try_end),
   ]),
 

@@ -98,6 +98,16 @@ class Names(unittest.TestCase):
                 self.assertEqual(value.strip(), seen.setdefault(name, value.strip()), (path.name, name))
         self.assertGreater(len(seen), 1000)
 
+    def test_no_script_has_two_bodies(self):
+        """The compiler keeps both and calls one of them."""
+        import re
+        seen = {}
+        for path in sorted((ROOT / "mod/module_system").glob("module_coop_*.py")):
+            for name in re.findall(r'^ {2,8}\("((?:cf_)?coop_\w+)", ?\[', path.read_text(encoding="utf-8"), re.M):
+                self.assertNotIn(name, seen, (path.name, seen.get(name)))
+                seen[name] = path.name
+        self.assertGreater(len(seen), 1000)
+
 
 if __name__ == "__main__":
     unittest.main()

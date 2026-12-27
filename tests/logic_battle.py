@@ -1,0 +1,166 @@
+"""L16: an order of the player counts at once, and who has won stays on the field until he presses Tab. The compiled steps of the scripts
+run in memory, no game is started. Runs in the box of run_all.sh, which puts test_coop_phase_ab.py beside the module."""
+import unittest
+
+import header_common
+from header_common import reg0
+from header_mission_templates import mordr_charge, mordr_follow, mordr_hold
+from module_coop_constants import *
+import test_coop_phase_ab as campaign
+from test_coop_phase_ab import op
+
+ORDER = coop_ev_btl_c2s_engine_order
+
+
+class Field(campaign.BattleReturnTests):
+    def setUp(self):
+        campaign.BattleReturnTests.setUp(self)
+        scene, self.moves, self.logs = self.scene, {}, []
+        scene.stubs["coop_server_log"] = lambda: self.logs.append(scene.strings[header_common.s60])
+        for name in ("coop_btl_go_idle", "coop_btl_send_agents", "coop_btl_end_trace"): scene.stubs[name] = lambda *a: None
+        base = scene.extra_op
+        def extra(code, args, get, put):
+            if code == op.team_get_movement_order: put(args[0], self.moves.get((get(args[1]), get(args[2])), mordr_charge))
+            elif code == op.team_give_order: self.moves[get(args[0]), get(args[1])] = get(args[2])
+            elif code == op.agent_get_class: put(args[0], 0)
+            elif code in (op.agent_force_rethink, op.agent_clear_scripted_mode): pass
+            elif code == op.agent_set_group: scene.agents[get(args[0])]["group"] = get(args[1])
+            elif code == op.store_shl: put(args[0], get(args[1]) << get(args[2]))
+            else: return base(code, args, get, put)
+            return True
+        scene.extra_op = extra
+
+
+for name in dir(Field): # the tests of the class whose battle we borrow run in their own place
+    if name.startswith("test"): setattr(Field, name, None)
+
+
+class OrderTests(Field):
+    def may_march(self, agent):
+        self.scene.run("coop_btl_may_march", agent)
+        return self.scene.values[reg0]
+
+    def test_the_server_hears_the_order_of_the_engine_without_our_message(self):
+        scene = self.scene
+        scene.agents[100]["group"] = 5
+        self.assertEqual(1, self.may_march(100)) # nothing said: he is led to the enemy
+        self.moves[5, 0] = mordr_hold # the engine applies the keys and runs ti_on_order_issued in the same frame
+        scene.run("coop_btl_engine_heard", mordr_hold, 5)
+        self.assertEqual(0, self.may_march(100))
+        scene.run("coop_btl_first_order", 5) # does not take it back
+        self.assertEqual(mordr_hold, self.moves[5, 0])
+        self.assertTrue([line for line in self.logs if "IZ-EMIR-MOTOR" in line])
+        self.moves[5, 0] = mordr_charge
+        scene.run("coop_btl_engine_heard", mordr_charge, 5)
+        self.assertEqual(1, self.may_march(100))
+
+    def test_only_the_classes_that_the_engine_moved_and_only_players(self):
+        scene = self.scene
+        self.moves.update({(5, 0): mordr_follow, (5, 1): mordr_hold})
+        scene.run("coop_btl_engine_heard", mordr_follow, 5)
+        said = [scene.player_slots[5, slot_player_coop_btl_said + k] for k in range(3)]
+        self.assertEqual([mordr_follow + 1, 0, 0], said)
+        scene.run("coop_btl_engine_heard", mordr_follow, 100) # a man of his, not he
+        self.assertEqual([mordr_follow + 1, 0, 0], [scene.player_slots[5, slot_player_coop_btl_said + k] for k in range(3)])
+
+    def test_what_comes_from_the_client_is_in_the_log_even_when_it_is_refused(self):
+        self.scene.values["$g_coop_btl_state"] = 2
+        self.scene.message = iter([0, mordr_hold, 511])
+        self.scene.run("coop_battle_server_on_message", 5, ORDER)
+        self.assertTrue([line for line in self.logs if "IZ-EMIR-ALINDI" in line])
+
+
+class SwingTests(Field):
+    def test_every_blow_leaves_two_lines(self):
+        scene, self.lines, act = self.scene, [], [0]
+        scene.stubs["coop_btl_nearest_foe"] = lambda agent: scene.values.update({reg0: 200, header_common.reg1: 140})
+        scene.stubs["coop_metric_write"] = lambda: None
+        scene.early_op = lambda code, args, get, put: (put(args[0], act[0]), True)[1] if code == op.agent_get_attack_action else (
+            True if code in (op.agent_get_look_position, op.position_transform_position_to_local) else None)
+        for act[0] in (0, 1, 2, 2, 2, 6, 0): scene.run("coop_swing_look", 5)
+        self.assertEqual(2, len(self.logs))
+        for act[0] in (2, 2, 3):
+            scene.run("coop_swing_look", 5)
+            if act[0] == 2: scene.run("coop_swing_hit", 5, 200)
+        self.assertEqual(4, len(self.logs))
+        self.assertEqual(201, scene.agents[5][slot_agent_coop_swing_hit])
+
+
+class VictoryTests(Field):
+    def win(self):
+        for agent in (200, 201): self.scene.agents[agent]["alive"] = False
+        for key in list(self.scene.dictionaries[1]):
+            if key.startswith("@p1_") and key.endswith("_rem"): self.scene.dictionaries[1][key] = 0
+        self.scene.run("coop_btl_check_end")
+
+    def returns(self, player):
+        """The third number of every return message he got: 1 = later."""
+        return [[v[0] if isinstance(v, tuple) else v for v in packet][3] for who, event, packet in self.scene.sent
+                if who == player and event == coop_ev_btl_s2c_return]
+
+    def later(self, ms):
+        self.scene.now += ms
+        self.scene.run("coop_btl_check_end")
+        return self.scene.values["$g_coop_btl_state"]
+
+    def test_each_one_leaves_with_his_own_tab(self):
+        self.win()
+        self.assertEqual(2, self.scene.values["$g_coop_btl_state"]) # the result is out at once
+        self.assertEqual(([1], [1]), (self.returns(5), self.returns(6)))
+        self.assertEqual(2, self.later(60000))
+        self.tab(5)
+        self.assertEqual(([1, 0], [1]), (self.returns(5), self.returns(6)))
+        self.tab(5) # twice is once: he is on his way, what comes now is the old message
+        del self.scene.players[5]
+        self.assertEqual(2, self.later(60000))
+        self.tab(6)
+        self.assertEqual([1, 0], self.returns(6))
+        self.assertEqual(2, self.later(1000))
+        self.assertEqual(0, self.later(600))
+        self.assertTrue([line for line in self.logs if "CIKIS" in line] and [line for line in self.logs if "TEMIZLIK" in line])
+
+    def test_after_three_minutes_everybody_goes(self):
+        self.win()
+        self.later(coop_btl_stay_ms - coop_btl_stay_warn_ms)
+        self.assertEqual({5, 6}, {who for who, event, _ in self.scene.sent if event == coop_ev_btl_s2c_notice})
+        self.assertEqual([1], self.returns(5))
+        self.later(coop_btl_stay_warn_ms)
+        self.assertEqual(([1, 0], [1, 0]), (self.returns(5), self.returns(6)))
+        self.assertEqual(0, self.later(1600))
+
+    def test_a_lost_connection_does_not_hold_the_scene(self):
+        self.win()
+        self.tab(6); del self.scene.players[6]
+        self.scene.run("coop_btl_winner_leaves", 5, 3); del self.scene.players[5]
+        self.assertEqual(0, self.later(100))
+
+    def test_who_has_lost_goes_at_once(self):
+        for agent in list(self.scene.agents):
+            if self.scene.agents[agent]["team"] == 0: self.scene.agents[agent]["alive"] = False
+        for key in list(self.scene.dictionaries[1]):
+            if key.endswith("_rem") and not key.startswith("@p1_"): self.scene.dictionaries[1][key] = 0
+        self.scene.run("coop_btl_check_end")
+        self.assertEqual(([0], [0]), (self.returns(5), self.returns(6)))
+        self.assertEqual(0, self.later(1600))
+
+
+class AbsentTests(Field):
+    def test_the_party_of_who_is_still_on_the_field_cannot_be_met(self):
+        world, gone = self.world, []
+        def early(code, args, get, put):
+            if code == op.disable_party: gone.append(get(args[0])); world.active_parties.discard(get(args[0]))
+            elif code == op.party_get_attached_to: put(args[0], -1)
+            else: return None
+            return True
+        world.early_op = early
+        world.run("coop_server_absent_parties")
+        self.assertEqual([], gone) # in the battle: it stands on the map, a friend may join
+        for party in (self.mine, self.friend): world.parties[party, slot_party_coop_battle] = 0
+        world.parties[self.friend, slot_party_coop_player] = 3 # he is back
+        world.run("coop_server_absent_parties"); world.run("coop_server_absent_parties")
+        self.assertEqual([self.mine], gone)
+
+
+del Field
+if __name__ == "__main__":
+    unittest.main()

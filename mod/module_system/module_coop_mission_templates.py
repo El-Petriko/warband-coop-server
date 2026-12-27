@@ -50,7 +50,7 @@ coop_mission_templates = [
           (multiplayer_is_server),
           (call_script, "script_coop_btl_after_mission_start"),
         (else_try),
-          (assign, "$g_coop_btl_returning", 0),
+          (assign, "$g_coop_btl_returning", 0), (assign, "$g_coop_btl_won", 0),
           (assign, "$g_coop_film", 0),
           (assign, "$g_coop_con_phase", 0),
           (assign, "$g_coop_btl_sel_grp", 0),
@@ -116,7 +116,7 @@ coop_mission_templates = [
             (gt, "$g_coop_btl_generation", 0),
             (call_script, "script_coop_perf_log", 12, "$g_coop_btl_slot", "$g_coop_btl_id", "$g_coop_btl_generation"),
           (try_end),
-          (player_set_slot, ":player_no", slot_player_coop_btl_spawned, 0),
+          (player_set_slot, ":player_no", slot_player_coop_btl_spawned, 0), (player_set_slot, ":player_no", slot_player_coop_btl_stay, 0),
           (player_set_slot, ":player_no", slot_player_coop_btl_kills, 0),
           (player_set_slot, ":player_no", slot_player_coop_btl_bye, 0),
           (player_set_slot, ":player_no", slot_player_coop_btl_fell_ms, 0), (player_set_slot, ":player_no", slot_player_coop_btl_soldier, 0),
@@ -184,6 +184,7 @@ coop_mission_templates = [
           (agent_set_slot, ":bot", slot_agent_coop_sent, 0),
           (agent_clear_scripted_mode, ":bot"),
         (try_end),
+        (call_script, "script_coop_btl_winner_leaves", ":player_no", 3),
         # A lost connection takes the same way back as Tab.
         (call_script, "script_coop_btl_player_leaves", ":player_no"),
       ]),
@@ -221,6 +222,7 @@ coop_mission_templates = [
         (assign, ":counts", ":damage"),
         (try_begin),
           (multiplayer_is_server),
+          (call_script, "script_coop_swing_hit", ":inflictor_agent", ":damaged_agent"),
           (call_script, "script_coop_btl_blow", ":damaged_agent", ":inflictor_agent", ":damage_type"),
           (call_script, "script_coop_btl_practice", ":damaged_agent", ":inflictor_agent", ":damage", ":weapon"),
         (try_end),
@@ -314,6 +316,23 @@ coop_mission_templates = [
         (lua_get_top, ":lua"), (eq, ":lua", 0),
         (lua_push_int, ":before"), (lua_push_int, ":after"),
         (lua_call, "@coop_hitch_tick", 2), (lua_set_top, 0),
+      ]),
+
+      (0, 0, 0, [], [ # L16: every blow of a player, on both sides
+        (try_begin),
+          (multiplayer_is_server),
+          (eq, "$g_coop_btl_state", 1), (eq, "$g_coop_btl_mode", 0),
+          (try_for_players, ":p", 1),
+            (player_is_active, ":p"), (player_get_agent_id, ":mine", ":p"),
+            (ge, ":mine", 0), (agent_is_active, ":mine"), (agent_is_alive, ":mine"),
+            (call_script, "script_coop_swing_look", ":mine"),
+          (try_end),
+        (else_try),
+          (neg|multiplayer_is_server), (eq, "$g_coop_cur_battle_mode", 0),
+          (multiplayer_get_my_player, ":me"), (ge, ":me", 0), (player_get_agent_id, ":mine", ":me"),
+          (ge, ":mine", 0), (agent_is_active, ":mine"), (agent_is_alive, ":mine"),
+          (call_script, "script_coop_swing_look", ":mine"),
+        (try_end),
       ]),
 
       # Client: long frames of a battle and my own man pulled to another place (docs/l9f-lupta.md)
@@ -443,8 +462,12 @@ coop_mission_templates = [
       (ti_on_order_issued, 0, 0, [], [
         (store_trigger_param_1, ":order"),
         (store_trigger_param_2, ":from"),
-        (neg|multiplayer_is_server),
-        (call_script, "script_coop_client_engine_order", ":order", ":from"),
+        (try_begin),
+          (multiplayer_is_server),
+          (call_script, "script_coop_btl_engine_heard", ":order", ":from"),
+        (else_try),
+          (call_script, "script_coop_client_engine_order", ":order", ":from"),
+        (try_end),
       ]),
 
       # 10) Client Full Native Warband Tactical Orders: 0-9 Divisions + F1 (Movement) / F2 (Formation) / F3 (Fire & Weapon) Sub-Menus
@@ -518,7 +541,7 @@ coop_mission_templates = [
         (neg|multiplayer_is_server),
         (assign, ":do_exit", 1),
         (try_begin),
-          (eq, "$g_coop_cur_battle_mode", 0),
+          (eq, "$g_coop_cur_battle_mode", 0), (eq, "$g_coop_btl_won", 0), # won: one Tab is enough, as in Native
           (assign, ":enemy_near", 0),
           (multiplayer_get_my_player, ":me"),
           (try_begin),

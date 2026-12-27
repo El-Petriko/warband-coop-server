@@ -4781,7 +4781,7 @@ class BattleReturnTests(unittest.TestCase):
         self.assertEqual(paid, (world.gold[actor], world.troop_xp[actor]))
         self.assertEqual(1, len(self.outcome_messages(2)))
         # The battle server announces no amounts of its own.
-        self.assertTrue(all(packet[3][0] == packet[4][0] == 0 for _, event, packet in scene.sent
+        self.assertTrue(all(packet[3][0] in (0, coop_return_later) and packet[4][0] == 0 for _, event, packet in scene.sent
                             if event == coop_ev_btl_s2c_return))
 
     def test_defeat_reports_losses_and_never_holds_the_party(self):
@@ -13800,7 +13800,7 @@ class ClockTests(unittest.TestCase):
         def extra(code, args, get, put):
             if code == op.get_campaign_time: put(args[0], world.clock); return True
             if code == op.set_campaign_time: world.clock = get(args[0]); return True
-
+            if code == op.stop_time: return True
             return base(code, args, get, put)
         world.extra_op = extra
         return world
