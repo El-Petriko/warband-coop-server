@@ -132,17 +132,16 @@ shut() { local closed res xy; closed=$(cn 'client window closed') res=$(count 'C
   [[ $(last 'COOP-SPOILS player=[0-9]+ result ') =~ offered=([0-9]+)/left=([0-9]+)/given=([0-9]+)/refused=([0-9]+)/removed=([0-9]+) ]]
   SOFF=${BASH_REMATCH[1]} SLEFT=${BASH_REMATCH[2]} GIVEN=${BASH_REMATCH[3]} REF=${BASH_REMATCH[4]} REM=${BASH_REMATCH[5]}
   sees 'Victory|contribution|^Choose|^Return' && ! sees "$MAP" || fail "after the window: not in the menu of the battle"; }
-# give : men of the left list go over. The first time every gesture is tried in one opening (picture of each: $W/w-NAME.png), then the one that worked.
-GESTURE=
-rows() { local i r; for ((i=0; i<6; i++)); do r=$(c text | grep -oiE 'prisoners: *[0-9]+' | head -1); [ -n "$r" ] && { echo $r; return; }; sleep .5; done; return 1; }   # called in $( ): the caller must check
-give() { local g xy b was now; open; was=$(rows) || fail "the count of prisoners cannot be read"
-  for g in ${GESTURE:-click button ctrl double drag}; do
-    xy='165 535'   # the only row of the lower left list: a fixed place, OCR misses it every other time
-    case $g in click) click $xy;; ctrl) c ctrlclick $xy;; double) c click $xy; c click $xy;; drag) c drag $xy 850 560;;
-      button) b=$(c where '^(Take|Give|Transfer|All|One)$' | tail -1 | cut -d' ' -f1,2); [ -n "$b" ] && click $b;; esac >/dev/null
-    c move 512 400 >/dev/null; sleep 1; c shot "$W/w-$g.png" >/dev/null; now=$(rows) || fail "the count of prisoners cannot be read after '$g'"
-    [ "$now" != "$was" ] && { GESTURE=$g; say "gesture '$g': [$was] became [$now]"; break; }
-  done; [ -n "$GESTURE" ] || fail "no gesture moved a man (see $W/w-*.png)"; shut; }
+# rows : "Prisoners: N", the head of the list on the lower right, read from a cut of the picture (the whole screen is misread every other time)
+rows() { local i r; for ((i=0; i<6; i++)); do c shot "$W/rows.png" >/dev/null
+  r=$(magick "$W/rows.png" -crop 260x30+720+476 +repage -colorspace Gray -resize 400% png:- | tesseract - - -l afr --psm 7 2>/dev/null | sed -nE 's/.*risoners: *([0-9O]+) .*/\1/p' | tr O 0)
+  [ -n "$r" ] && { echo $r; return; }; sleep .5; done; return 1; }   # called in $( ): the caller must check
+# give : the only row of the lower left list, then the "Take" that appears in the middle (fixed places, seen on 28.12.2026)
+give() { local was now; open; was=$(rows) || fail "the count of prisoners cannot be read"
+  click 165 535; sleep 1; click 517 633; sleep 1; c shot "$W/w-take$((++TAKES)).png" >/dev/null
+  now=$(rows) || fail "the count of prisoners cannot be read after Take"; [ $now -gt $was ] || fail "Take moved nobody: $was, then $now (see $W/w-take$TAKES.png)"
+  say "window: prisoners $was, then $now"; shut; }
+TAKES=0
 # take : give, and the server must have given exactly what left the window, and offer exactly the rest next
 take() { local before=$n; give
   [ $SOFF = $before ] && [ $SLEFT = $left ] && [ $GIVEN = $((before-left)) ] && [ $REF = 0 ] && [ $REM = 0 ] ||
@@ -188,7 +187,7 @@ snap() { local m xy; m=$(count "$troop"); has 25 "$troop" $((m+1)) || fail "no r
   xy=$(lowest '^Party') || fail "no Party button on the map"; click $xy; sleep 1.5
   PRIS=$(rows) || fail "the count of prisoners cannot be read on the party screen"
   xy=$(lowest '^Done') && click $xy || c key 1B >/dev/null; sleep 1; sees "$MAP" || fail "party screen not closed"; }
-snap; m0=$MEN q0=$PRIS; [ "${q0//[^0-9]/}" = $TAKEN ] || fail "took $TAKEN prisoners, the party screen says $q0"
+snap; m0=$MEN q0=$PRIS; [ "$q0" = $TAKEN ] || fail "took $TAKEN prisoners, the party screen says $q0"
  sleep 30; snap
 [ "$m0" = "$MEN" ] && [ "$q0" = "$PRIS" ] || fail "changed in 30 s: $m0 [$q0] then $MEN [$PRIS]"
 say "7. same after 30 s: $MEN; $PRIS"
