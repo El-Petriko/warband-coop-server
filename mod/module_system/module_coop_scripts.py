@@ -711,7 +711,7 @@ coop_scripts = [
         (try_end),
         (call_script, "script_coop_place_leave", ":party"),
         (player_set_slot, ":player_no", slot_player_coop_rest_told, 0),
-        (player_set_slot, ":player_no", slot_player_coop_pause, 0), (player_set_slot, ":player_no", slot_player_coop_fast, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
+        (player_set_slot, ":player_no", slot_player_coop_pause, 0), (player_set_slot, ":player_no", slot_player_coop_wait, 0), (player_set_slot, ":player_no", slot_player_coop_fast, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
         (player_set_party_id, ":player_no", ":party"),
         (party_leave_cur_battle, ":party"),
         (party_set_ai_behavior, ":party", ai_bhvr_hold),
@@ -817,7 +817,7 @@ coop_scripts = [
       (player_set_slot, ":player_no", slot_player_coop_battle_side, 0),
       (player_set_slot, ":player_no", slot_player_coop_wait_slot, 0),
       (player_set_slot, ":player_no", slot_player_coop_go_ms, 0),
-      (player_set_slot, ":player_no", slot_player_coop_pause, 0), (player_set_slot, ":player_no", slot_player_coop_fast, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
+      (player_set_slot, ":player_no", slot_player_coop_pause, 0), (player_set_slot, ":player_no", slot_player_coop_wait, 0), (player_set_slot, ":player_no", slot_player_coop_fast, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
       (party_set_slot, ":party", slot_party_coop_in_post_btl, 0),
       (party_set_slot, ":party", slot_party_coop_resting, 0),
       (call_script, "script_coop_mnu_drop", ":party"),
@@ -9457,7 +9457,7 @@ coop_scripts = [
       (call_script, "script_coop_server_entry_poll"),
       (call_script, "script_coop_server_enforce_party_locks"),
       # L10b: in the poll, which comes every second time of a trigger of 200 ms, a hunter waited up to 800 ms beside his prey.
-      (try_begin), (eq, "$g_coop_native_menus", 1), (neq, "$g_coop_paused", 1), (call_script, "script_coop_def_hunt_tick"), (try_end),
+      (try_begin), (eq, "$g_coop_native_menus", 1), (neq, "$g_coop_paused", coop_time_paused), (neq, "$g_coop_paused", coop_time_stands), (call_script, "script_coop_def_hunt_tick"), (try_end),
       (call_script, "script_coop_map_bump"),
       (call_script, "script_coop_foe_watch"),
       (call_script, "script_coop_pause_tick"), # L11b
@@ -10994,6 +10994,9 @@ coop_scripts = [
     (else_try),
       (eq, ":action", 11), # L11f
       (call_script, "script_coop_fast_ask", ":player"),
+    (else_try),
+      (eq, ":action", 12), # L13
+      (call_script, "script_coop_go_ask", ":player"),
     (else_try),
       (call_script, "script_cf_coop_player_can_manage", ":player"),
       (assign, ":actor", reg0),
@@ -12624,7 +12627,7 @@ coop_scripts = [
         (call_script, "script_coop_server_mercenary_pay", ":p", ":trp"),
         (assign, ":tax_tot", 0),
         (assign, ":ent_tot", 0),
-        # v41: nobody is paid by a man who is not in the game, and nobody forgets him either. Rents still grow.
+        # v41: nobody is paid by a man who is not in the game, and nobody forgets him either.
         (assign, ":wage_tot", 0),
         (try_begin),
           (party_slot_ge, ":p", slot_party_coop_player, 1),

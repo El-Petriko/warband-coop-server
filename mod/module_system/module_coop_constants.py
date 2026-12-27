@@ -1550,6 +1550,10 @@ coop_party_reply_ms = 5000 # v52: so long the client waits for the party with th
 slot_player_coop_pause = 7632      # campaign server, L11b: 0 = he does not ask for a pause, 1 = he has just asked, 2 = the others know it
 slot_player_coop_pause_told = 7633 # campaign server, L11b: what his client knows. 0 = nothing, 1 + $g_coop_paused
 slot_player_coop_fast = 7634       # campaign server, L11f: 0 = he does not ask for speed, 1 = he has just asked, 2 = the others know it
+slot_player_coop_go_ms = 7635      # campaign server, L13: when he last moved, clicked on the map or came back to it
+slot_player_coop_wait = 7636       # campaign server, L13: 1 = he stands and lets the time pass (Space)
+coop_go_ms = 1000                  # L13: so long the world goes on after that. Whoever arrives at a party has to meet it, which took up to 800 ms
+coop_time_runs, coop_time_paused, coop_time_fast, coop_time_stands, coop_time_rests = range(5) # $g_coop_paused; rests = fast, because all of them rest
 coop_fast_times = 10               # L11f: Ctrl+Space, the world runs so many times faster. The server gets it as stop_time 1 + this, see tools/world_pause.py
 slot_player_coop_party_ack = 790 # v52: number of the last request for the party that was answered
 

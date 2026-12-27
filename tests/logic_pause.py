@@ -10,7 +10,7 @@ from test_coop_phase_ab import ID_parties, ID_troops, SCRIPTS, WarHost, header_p
 
 HOLD, TRAVEL = header_parties.ai_bhvr_hold, header_parties.ai_bhvr_travel_to_point
 TOWN = ID_parties.p_town_1
-QUIET = ("coop_server_stall_look", "coop_server_ipc_poll_tick", "coop_server_telemetry_tick", "coop_server_entry_poll",
+QUIET = ("coop_server_stall_look", "coop_server_ipc_poll_tick", "coop_server_telemetry_tick", "coop_server_entry_poll", "coop_server_v20_1_tick",
          "coop_server_enforce_party_locks", "coop_map_bump", "coop_foe_watch", "coop_trace_lock_reasons", "coop_trace_tick_end",
          "coop_server_log")
 
@@ -51,6 +51,10 @@ class World(WarHost):
         self.parties[party, slot_party_coop_owner_uid] = 1000 + player
         self.parties[party, slot_party_coop_player] = player + 1
         self.parties[party, slot_party_coop_char_created] = 1
+        self.ride(player)
+
+    def ride(self, player, rides=1):
+        self.parties[self.party(player), slot_party_coop_rides] = rides
 
     def space(self, player):
         self.message = iter((10, 0))
@@ -59,6 +63,14 @@ class World(WarHost):
     def hurry(self, player):
         self.message = iter((11, 0))
         self.run("coop_server_camp_action", player)
+
+    def click(self, player):
+        self.message = iter((12, 0))
+        self.run("coop_server_camp_action", player)
+
+    def seconds(self, count):
+        """The speeds the world had meanwhile."""
+        return [self.turn() for _ in range(count * 40)]
 
     def turn(self):
         self.now += 25
@@ -72,6 +84,98 @@ class World(WarHost):
             values = [value[0] if isinstance(value, tuple) else value for value in packet]
             if event == coop_ev_s2c_chat and values[1] == kind: found.append((who, values[2:]))
         return found
+
+
+class StandTests(unittest.TestCase):
+    """L13: the time of Native. Nobody has to press a key for the world to stand."""
+    FAST = 1 + coop_fast_times
+
+    def world(self, count=1):
+        """Everybody stands, and the second after the last step is over."""
+        world = World(count)
+        for player in range(1, count + 1): world.ride(player, 0)
+        world.seconds(2)
+        return world
+
+    def test_the_world_stands_when_he_arrives_and_goes_on_with_a_click(self):
+        world = World(1)
+        self.assertEqual({0}, set(world.seconds(2)))
+        world.ride(1, 0)
+        seen = world.seconds(2)
+        self.assertEqual([0] * 39 + [1] * 41, seen) # a second in which he meets whom he rode to
+        self.assertEqual([[0, 137, 42000], [3, 137, 42000]], [values for _, values in world.told(8)])
+        world.click(1)
+        self.assertEqual(0, world.turn())
+        world.ride(1)
+        self.assertEqual({0}, set(world.seconds(3)))
+        world.ride(1, 0)
+        self.assertEqual(1, world.seconds(2)[-1])
+
+    def test_a_click_that_leads_nowhere_ends_by_itself(self):
+        world = self.world()
+        world.click(1)
+        self.assertEqual((0, 1), (world.turn(), world.seconds(2)[-1]))
+
+    def test_standing_space_lets_the_time_pass_until_the_next_one_or_a_ride(self):
+        world = self.world()
+        world.space(1)
+        self.assertEqual({0}, set(world.seconds(5)))
+        self.assertEqual([], world.told(9)) # he asks nobody
+        world.space(1)
+        self.assertEqual(1, world.turn())
+        world.space(1); world.turn()
+        world.ride(1); world.turn(); world.ride(1, 0)
+        self.assertEqual(1, world.seconds(2)[-1])
+
+    def test_standing_control_space_waits_faster(self):
+        world = self.world()
+        world.hurry(1)
+        self.assertEqual({self.FAST}, set(world.seconds(3)))
+        world.hurry(1)
+        self.assertEqual(0, world.turn())
+        world.space(1)
+        self.assertEqual(1, world.turn())
+
+    def test_one_who_rides_is_enough_for_two(self):
+        world = self.world(2)
+        self.assertEqual(1, world.turn())
+        world.ride(2)
+        self.assertEqual({0}, set(world.seconds(3)))
+        world.space(2) # the other one only stands, nobody has to agree
+        self.assertEqual(1, world.turn())
+        self.assertEqual([], world.told(9))
+
+    def test_windows_stop_it_only_when_nobody_rides(self):
+        for slot in (slot_party_coop_mnu_active, slot_party_coop_in_post_btl, slot_party_coop_battle):
+            world = World(1)
+            world.parties[world.party(1), slot] = 1
+            self.assertEqual(1, world.turn(), slot)
+            world.join(2)
+            self.assertEqual(0, world.turn(), slot)
+            world.parties[world.party(1), slot] = 0 # who comes back has a second to ride on
+            world.ride(1, 0); world.ride(2, 0)
+            self.assertEqual((0, 1), (world.turn(), world.seconds(2)[-1]), slot)
+
+    def test_rest_and_captivity_let_it_run_and_fast_if_all_of_them_do(self):
+        for slot in (slot_party_coop_mnu_rest_on, slot_party_coop_captive):
+            world = self.world(2)
+            world.parties[world.party(1), slot] = 1
+            self.assertEqual(0, world.turn())
+            world.parties[world.party(2), slot_party_coop_mnu_rest_on] = 1
+            self.assertEqual(self.FAST, world.turn())
+            self.assertEqual(4, world.told(8)[-1][1][0])
+            world.parties[world.party(1), slot_party_coop_mnu_active] = 1 # something happened
+            self.assertEqual(0, world.turn())
+            world.parties[world.party(2), slot_party_coop_mnu_active] = 1
+            self.assertEqual(1, world.turn())
+
+    def test_the_menus_and_what_was_left_open_live_while_it_stands(self):
+        world, ticks = self.world(), []
+        world.stubs["coop_server_v20_1_tick"] = lambda: ticks.append(world.now)
+        world.polls = 0
+        world.seconds(9)
+        self.assertEqual(360, world.polls)
+        self.assertIn(len(ticks), (4, 5))
 
 
 class ServerTests(unittest.TestCase):
@@ -161,7 +265,7 @@ class ServerTests(unittest.TestCase):
         alone = World(1)
         alone.hurry(1); alone.turn()
         alone.parties[alone.party(1), slot_party_coop_mnu_active] = 1 # somebody caught him
-        self.assertEqual(0, alone.turn())
+        self.assertEqual(1, alone.turn())
         alone.parties[alone.party(1), slot_party_coop_mnu_active] = 0
         self.assertEqual(0, alone.turn())
 
@@ -197,7 +301,7 @@ class ServerTests(unittest.TestCase):
     def test_who_is_not_on_the_map_does_not_count(self):
         party = lambda slot, value: lambda world: world.parties.__setitem__((world.party(2), slot), value)
         player = lambda slot, value: lambda world: world.player_slots.__setitem__((2, slot), value)
-        for busy in (party(slot_party_coop_battle, 1), party(slot_party_coop_captive, 1), party(slot_party_coop_mnu_rest_on, 1),
+        for busy in (party(slot_party_coop_battle, 1),
                      party(slot_party_coop_mnu_active, 1), party(slot_party_coop_char_created, 0), party(slot_party_coop_in_post_btl, 1),
                      player(slot_player_coop_center, TOWN + 1), player(slot_player_coop_table, 1), player(slot_player_coop_state, 0)):
             world = World(2)

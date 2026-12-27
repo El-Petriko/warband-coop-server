@@ -560,7 +560,7 @@ _clock = [
     (get_campaign_time, ":mine"), (store_sub, ":off", ":time", ":mine"),
     (assign, ":late", ":off"), (val_abs, ":off"),
     (try_begin),
-      (eq, "$g_coop_paused", 1), (assign, "$g_coop_pause_time", ":time"), # L11b: coop_clock_ease holds it
+      (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused), (assign, "$g_coop_pause_time", ":time"), # L11b: coop_clock_ease holds it
     (else_try),
       (ge, ":off", coop_clock_leap), (set_campaign_time, ":time"), (assign, "$g_coop_clock_off", 0), (assign, "$g_coop_clock_last", ":time"),
       (call_script, "script_coop_link_client_log", 141, ":late"), # L10b: every leap, below zero = back
@@ -581,11 +581,11 @@ _clock = [
   # Client, every frame of the map: a small difference is made up for bit by bit. The clock never goes back.
   ("coop_clock_ease", [
     (try_begin),
-      (eq, "$g_coop_paused", 1), (set_campaign_time, "$g_coop_pause_time"), # L11b: the engine of the client goes on counting
+      (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused), (set_campaign_time, "$g_coop_pause_time"), # L11b: the engine of the client goes on counting
     (else_try),
       (get_campaign_time, ":time"), (assign, ":more", 0),
       (try_begin),
-        (eq, "$g_coop_paused", 2), # L11f: the engine of the client counts at the usual speed
+        (this_or_next|eq, "$g_coop_paused", coop_time_rests), (eq, "$g_coop_paused", coop_time_fast), # L11f: the engine of the client counts at the usual speed
         (store_sub, ":more", ":time", "$g_coop_clock_last"),
         (val_clamp, ":more", 0, coop_clock_leap), (val_mul, ":more", coop_fast_times - 1),
       (try_end),
@@ -1012,7 +1012,8 @@ _pause = [
     (assign, reg0, ":here"),
   ]),
 
-  # Campaign server: he pressed Space, and asks for a pause or takes it back. His last click stays: he rides on when the world does. INPUT: player
+  # Campaign server: he pressed Space. Riding, he asks for a pause or takes it back, and his last click stays: he rides on when the
+  # world does. Standing, he lets the time pass until he presses it again or rides off. INPUT: player
   ("coop_pause_ask", [
     (store_script_param_1, ":player"),
     (try_begin),
@@ -1022,9 +1023,29 @@ _pause = [
       (try_begin),
         (player_slot_ge, ":player", slot_player_coop_pause, 1),
         (player_set_slot, ":player", slot_player_coop_pause, 0),
+        (store_application_time, ":now"), (player_set_slot, ":player", slot_player_coop_go_ms, ":now"),
       (else_try),
+        (player_slot_eq, ":player", slot_player_coop_wait, 1),
+        (player_set_slot, ":player", slot_player_coop_wait, 0),
+        (player_set_slot, ":player", slot_player_coop_go_ms, 0),
+      (else_try),
+        (player_get_party_id, ":pp", ":player"), (party_slot_eq, ":pp", slot_party_coop_rides, 1),
         (player_set_slot, ":player", slot_player_coop_pause, 1),
+      (else_try),
+        (player_set_slot, ":player", slot_player_coop_wait, 1),
       (try_end),
+    (try_end),
+  ]),
+
+  # L13, campaign server: he clicked on the map while the world stood. The order comes from the engine, and it cannot be seen before he
+  # moves. During his own pause a click only says where he will go. INPUT: player
+  ("coop_go_ask", [
+    (store_script_param_1, ":player"),
+    (try_begin),
+      (call_script, "script_cf_coop_player_owns_party", ":player"),
+      (call_script, "script_coop_on_map", ":player"), (eq, reg0, 1),
+      (player_slot_eq, ":player", slot_player_coop_pause, 0),
+      (store_application_time, ":now"), (player_set_slot, ":player", slot_player_coop_go_ms, ":now"),
     (try_end),
   ]),
 
@@ -1041,34 +1062,69 @@ _pause = [
         (player_set_slot, ":player", slot_player_coop_fast, 0),
       (else_try),
         (player_set_slot, ":player", slot_player_coop_fast, 1),
+        (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused),
+        (player_set_slot, ":player", slot_player_coop_wait, 1), # nobody rides: he waits, only faster
       (try_end),
     (try_end),
   ]),
 
-  # Campaign server, every turn: the world stands still while everybody who is on the map asks for it, and runs faster while
-  # they all ask for that and nobody fights.
+  # Campaign server, every turn. L13, as in Native: the world goes on while somebody rides, waits (Space), rests or is a prisoner, and
+  # stands while they all stand or have a window open. Who rides may ask for a pause: it begins when all who ride have asked.
+  # It runs faster while everybody on the map asks for that and nobody fights, or while all of them rest.
   ("coop_pause_tick", [
     (assign, ":on_map", 0), (assign, ":asks", 0), (assign, ":hurries", 0), (assign, ":fights", 0),
+    (assign, ":all", 0), (assign, ":goes", 0), (assign, ":rests", 0),
+    (store_application_time, ":now"),
     (try_for_players, ":player", 1),
       (call_script, "script_coop_on_map", ":player"), (assign, ":here", reg0),
       (try_begin),
         (eq, ":here", 0),
         (player_set_slot, ":player", slot_player_coop_pause, 0), (player_set_slot, ":player", slot_player_coop_fast, 0),
+        (player_set_slot, ":player", slot_player_coop_wait, 0), (player_set_slot, ":player", slot_player_coop_go_ms, ":now"),
         (player_is_active, ":player"), (player_slot_ge, ":player", slot_player_coop_state, coop_state_hello_ok),
+        (val_add, ":all", 1),
         (player_get_party_id, ":pp", ":player"), (ge, ":pp", 0), (party_is_active, ":pp"),
-        (neg|party_slot_eq, ":pp", slot_party_coop_battle, 0),
-        (assign, ":fights", 1),
+        (try_begin),
+          (neg|party_slot_eq, ":pp", slot_party_coop_battle, 0),
+          (assign, ":fights", 1),
+        (else_try),
+          (this_or_next|party_slot_eq, ":pp", slot_party_coop_mnu_rest_on, 1), (neg|party_slot_eq, ":pp", slot_party_coop_captive, 0),
+          (party_slot_eq, ":pp", slot_party_coop_mnu_active, 0), # a menu came up: he has to answer first
+          (val_add, ":rests", 1),
+        (else_try), # the old raids and sieges, which only wait for their hour
+          (party_slot_eq, ":pp", slot_party_coop_mnu_active, 0),
+          (this_or_next|party_slot_ge, ":pp", slot_party_coop_raid_center, 1), (party_slot_ge, ":pp", slot_party_coop_siege_center, 1),
+          (assign, ":goes", 1),
+        (try_end),
       (try_end),
       (eq, ":here", 1),
-      (val_add, ":on_map", 1),
-      (try_begin), (player_slot_ge, ":player", slot_player_coop_pause, 1), (val_add, ":asks", 1), (try_end),
+      (val_add, ":on_map", 1), (val_add, ":all", 1),
+      (player_get_party_id, ":pp", ":player"),
+      (try_begin),
+        (party_slot_eq, ":pp", slot_party_coop_rides, 1),
+        (player_set_slot, ":player", slot_player_coop_go_ms, ":now"), (player_set_slot, ":player", slot_player_coop_wait, 0),
+      (try_end),
+      (try_begin),
+        (player_slot_ge, ":player", slot_player_coop_pause, 1), (val_add, ":asks", 1),
+      (else_try),
+        (player_get_slot, ":since", ":player", slot_player_coop_go_ms), (val_sub, ":since", ":now"), (val_mul, ":since", -1),
+        (this_or_next|player_slot_eq, ":player", slot_player_coop_wait, 1),
+        (this_or_next|party_slot_ge, ":pp", slot_party_coop_raid_center, 1), (this_or_next|party_slot_ge, ":pp", slot_party_coop_siege_center, 1),
+        (is_between, ":since", 0, coop_go_ms),
+        (assign, ":goes", 1),
+      (try_end),
       (try_begin), (player_slot_ge, ":player", slot_player_coop_fast, 1), (val_add, ":hurries", 1), (try_end),
     (try_end),
-    (assign, ":paused", 0), (assign, ":speed", 0), # what stop_time gets, see tools/world_pause.py
+    (assign, ":paused", coop_time_runs), (assign, ":speed", 0), # what stop_time gets, see tools/world_pause.py
     (try_begin),
-      (gt, ":on_map", 0), (eq, ":asks", ":on_map"), (assign, ":paused", 1), (assign, ":speed", 1),
+      (eq, ":all", 0), # nobody is here
     (else_try),
-      (gt, ":on_map", 0), (eq, ":hurries", ":on_map"), (eq, ":fights", 0), (assign, ":paused", 2), (assign, ":speed", 1 + coop_fast_times),
+      (eq, ":goes", 0), (eq, ":rests", 0), (assign, ":speed", 1), (assign, ":paused", coop_time_stands),
+      (try_begin), (gt, ":asks", 0), (assign, ":paused", coop_time_paused), (try_end),
+    (else_try),
+      (eq, ":rests", ":all"), (assign, ":paused", coop_time_rests), (assign, ":speed", 1 + coop_fast_times),
+    (else_try),
+      (gt, ":on_map", 0), (eq, ":hurries", ":on_map"), (eq, ":fights", 0), (assign, ":paused", coop_time_fast), (assign, ":speed", 1 + coop_fast_times),
     (try_end),
     (stop_time, ":speed"),
     # Whoever ended the speed ended it for all: no old request brings it back
@@ -1086,7 +1142,7 @@ _pause = [
         (neg|player_slot_eq, ":player", slot_player_coop_pause_told, ":told"),
         (player_set_slot, ":player", slot_player_coop_pause_told, ":told"),
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
-        (multiplayer_message_put_int, coop_msg_reg, 8, 4), (multiplayer_message_put_int, coop_msg_reg, ":paused", 2),
+        (multiplayer_message_put_int, coop_msg_reg, 8, 4), (multiplayer_message_put_int, coop_msg_reg, ":paused", 3),
         (multiplayer_message_put_int, coop_msg_reg, ":hours", 20), (multiplayer_message_put_int, coop_msg_reg, ":rest", 17),
         (multiplayer_send_composite_message_to_player, ":player", coop_ev_s2c_chat, coop_msg_reg),
       (try_end),
@@ -1097,7 +1153,7 @@ _pause = [
       (else_try),
         (player_slot_eq, ":player", slot_player_coop_fast, 1), (player_set_slot, ":player", slot_player_coop_fast, 2), (assign, ":kind", 10),
       (try_end),
-      (gt, ":kind", 0), (eq, ":paused", 0),
+      (gt, ":kind", 0), (eq, ":paused", coop_time_runs),
       (player_get_party_id, ":pp", ":player"), (str_store_party_name, s55, ":pp"),
       (try_for_players, ":other", 1),
         (player_is_active, ":other"), (player_slot_ge, ":other", slot_player_coop_state, coop_state_hello_ok),
@@ -1106,24 +1162,33 @@ _pause = [
         (multiplayer_send_composite_message_to_player, ":other", coop_ev_s2c_chat, coop_msg_reg),
       (try_end),
     (try_end),
-    # The poll hangs on the hours of the campaign, and whoever is in a town needs his menu now too. It has its own limit of 250 ms.
-    (try_begin), (eq, ":paused", 1), (call_script, "script_coop_server_center_poll_tick"), (try_end),
+    # These hang on the hours of the campaign, and whoever is in a town needs his menu now too. The poll has its own limit of 250 ms;
+    # the other one closes talks that were left open and sends the state of the world.
+    (try_begin),
+      (eq, ":speed", 1),
+      (call_script, "script_coop_server_center_poll_tick"),
+      (store_sub, ":since", ":now", "$g_coop_stand_tick_ms"), (neg|is_between, ":since", 0, 2000),
+      (assign, "$g_coop_stand_tick_ms", ":now"),
+      (call_script, "script_coop_server_v20_1_tick"),
+    (try_end),
   ]),
 
-  # Client: the world goes on (0), stands still (1) or runs faster (2). Each begins at the hour of the server.
+  # Client: coop_time_*. Each begins at the hour of the server. Only what somebody asked for is told, the rest is as in Native.
   ("coop_pause_recv", [
-    (multiplayer_cur_message_get_int, ":paused", 2),
+    (multiplayer_cur_message_get_int, ":paused", 3),
     (multiplayer_cur_message_get_int, ":hours", 20), (multiplayer_cur_message_get_int, ":rest", 17),
     (store_mul, "$g_coop_pause_time", ":hours", 100000), (val_add, "$g_coop_pause_time", ":rest"),
     (set_campaign_time, "$g_coop_pause_time"), (assign, "$g_coop_clock_off", 0), (assign, "$g_coop_clock_last", "$g_coop_pause_time"),
     (try_begin),
       (neq, ":paused", "$g_coop_paused"),
+      (assign, ":old", "$g_coop_paused"),
       (assign, "$g_coop_paused", ":paused"),
       (try_begin),
         (eq, ":paused", 1), (display_message, "str_coop_l11_pause_on", 0xFFFFE680),
       (else_try),
         (eq, ":paused", 2), (display_message, "str_coop_l11_fast_on", 0xFFFFE680),
       (else_try),
+        (eq, ":paused", coop_time_runs), (is_between, ":old", coop_time_paused, coop_time_stands),
         (display_message, "str_coop_l11_pause_off", 0xFFFFE680),
       (try_end),
     (try_end),
@@ -1466,7 +1531,7 @@ coop_v49_strings = [
   ("coop_v50_worn", "{s1} (worn)"),
   ("coop_l11_pause_on", "The world stands still. You may click where you want to go. Press Space to go on."),
   ("coop_l11_pause_off", "The world goes on."),
-  ("coop_l11_pause_asks", "{s55} asks for a pause. The world stops when everybody on the map has pressed Space."),
+  ("coop_l11_pause_asks", "{s55} asks for a pause. The world stops when everybody who rides has pressed Space."),
   ("coop_l11_fast_on", "The world runs faster. Ctrl+Space ends it, Space stops the world."),
   ("coop_l11_fast_asks", "{s55} wants the world to run faster. It does when everybody on the map has pressed Ctrl+Space and nobody fights."),
   ("coop_l11_talk_over", "This talk is over. Click any answer to close the window."),
