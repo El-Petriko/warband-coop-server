@@ -916,6 +916,11 @@ def _bridge_scripts(a, menus):
         (call_script, "script_coop_dlg_ctx_enter", ":pt", 0),
         (assign, "$talk_context", 0),
         (store_faction_of_party, "$g_coop_mnu_fac", ":pp"),
+        (try_begin,), # a prisoner's party is neutral on the map: his side still decides who holds him
+          (party_slot_ge, ":pp", slot_party_coop_captive, 1),
+          (call_script, "script_coop_party_home_faction", ":pp"),
+          (assign, "$g_coop_mnu_fac", reg0),
+        (try_end,),
         (call_script, "script_coop_dlg_lua_clear"),
         (assign, "$g_coop_mnu_next", -1),
         (assign, "$g_coop_mnu_rest", -1),
