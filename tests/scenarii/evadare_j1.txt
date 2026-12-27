@@ -1,0 +1,22 @@
+# J1 breaks into the cells, falls and is a prisoner there; J2 breaks in after him, wins and lets him out (coop_break_fight, coop_break_free)
+trec 1
+1 sparge castle_1
+1 infrangere
+trec 3
+astept 1.meniu=captivity_castle_taken_prisoner
+1 alege continue
+trec 1
+astept 1.loc=captiv 1.aur=1000 1.obiecte=3 2.loc=harta
+2 sparge castle_1
+2 victorie
+trec 3
+2 ia
+2 inchide
+trec 3
+2 alege continue
+# the poll of the server shows the prisoner that he is free
+trec 3
+astept 1.meniu=captivity_end_exchanged_with_prisoner
+1 alege continue
+trec 3
+astept 1.loc=harta 1.aur=1000 1.obiecte=3 1.trupa>0 2.aur>999 2.trupa=21 2.obiecte>2

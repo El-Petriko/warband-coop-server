@@ -1164,6 +1164,17 @@ def _bridge_scripts(a, menus):
       (try_end,),
     ]),
 
+    # Others opened his cell: the next menu is the one of freedom, no chance of Native's cell check. INPUT: party
+    ("coop_mnu_release", [
+      (store_script_param, ":pp", 1),
+      (party_get_slot, ":holder", ":pp", slot_party_coop_captive),
+      (val_sub, ":holder", 1),
+      (party_set_slot, ":pp", slot_party_coop_mnu_rest_on, 0),
+      (store_add, ":resume", mid["captivity_end_exchanged_with_prisoner"], 1),
+      (party_set_slot, ":pp", slot_party_coop_captive_menu, ":resume"), # also after a lost connection
+      (call_script, "script_coop_mnu_pend", ":pp", mid["captivity_end_exchanged_with_prisoner"], ":holder"),
+    ]),
+
     ("coop_mnu_set_free", [
       (store_script_param, ":pp", 1),
       (party_set_slot, ":pp", slot_party_coop_captive, 0),
