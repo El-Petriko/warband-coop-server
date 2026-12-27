@@ -11,7 +11,7 @@ EXES = {"client": ("mb_warband_wse2_x64.exe", "client_coop.exe"), "campaign": ("
 
 # Un singur program fals care joacă rolul lui wine: se poartă după numele executabilului cerut.
 FAKE_WINE = r'''#!%(python)s
-import os, re, signal, socket, sys, time
+import os, re, signal, socket, subprocess, sys, time
 from pathlib import Path
 T = Path("%(root)s"); args = sys.argv[1:]; exe = Path(args[0]).name
 mode = (T / "mode").read_text(); console = T / "console"
@@ -79,6 +79,9 @@ elif exe == "tick.exe":
 elif exe == "battle_coop.exe":
     if mode == "battle-die": sys.exit(4)
     s = bind(args[2]); time.sleep(600)
+elif exe.endswith("steam.exe"):  # ca în Proton: jocul e alt proces, cu calea lui la început; steam.exe rămâne viu după el
+    subprocess.Popen(["Z:" + args[1].replace("/", "\\"), "600"], executable="/bin/sleep")
+    time.sleep(600)
 else:
     time.sleep(600)
 '''
@@ -240,6 +243,24 @@ class LauncherTest(unittest.TestCase):
                 variables = (folder / "environ").read_bytes().split(b"\0")
                 count += mark in variables and any(v.startswith(b"COOP_SESSION=") for v in variables)
         return count
+
+    def marked(self, prefix=None):
+        """{pid: linia de comandă} pentru procesele testului, eventual doar cele dintr-un prefix."""
+        found = {}
+        for folder in Path("/proc").glob("[0-9]*"):
+            with contextlib.suppress(OSError):
+                variables = (folder / "environ").read_bytes().split(b"\0")
+                if f"TEST_ROOT={self.root}".encode() in variables and (not prefix or f"WINEPREFIX={self.work / prefix}".encode() in variables):
+                    found[int(folder.name)] = (folder / "cmdline").read_bytes().decode()
+        return found
+
+    def games(self):
+        return [pid for pid, line in self.marked().items() if line.startswith("Z:") and "client_coop.exe" in line]
+
+    def kill_game(self):
+        """Omul închide jocul: moare doar procesul lui, pornitorul rămâne."""
+        self.wait(self.games)
+        os.kill(self.games()[0], signal.SIGKILL)
 
     def steam_files(self):
         return {str(p): sha(p.read_bytes()) for p in self.steam.rglob("*") if p.is_file()}
@@ -595,7 +616,7 @@ class LauncherTest(unittest.TestCase):
             self.wait(lambda: [p["nume"] for p in self.state().get("players", [])] == list(names))
         players("Eu"), players("Eu", "Ana")
         self.wait((self.root / "told").exists)
-        os.kill(self.state()["client"], signal.SIGKILL)
+        self.kill_game()
         players("Ana", word="AYRILDI")
         time.sleep(2.5)
         self.assertIsNone(host.poll(), "prietenul încă joacă")
@@ -661,6 +682,67 @@ class LauncherTest(unittest.TestCase):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
             other.bind(("127.0.0.1", self.port + 3))
             self.assertIn("deja folosite", self.coop("host").stderr)
+
+    def test_a_closed_game_is_seen(self):
+        host = self.host()
+        self.wait(lambda: self.state().get("seen"))
+        starter = self.state()["client"]
+        self.assertNotIn(starter, self.games())
+        self.kill_game()
+        self.wait(lambda: not self.marked("pfx-client"))  # start.exe / steam.exe rămase sunt închise
+        self.wait(lambda: not self.state()["seen"])
+        self.assertIsNone(host.poll())
+        self.assertNotIn("a căzut", self.output())
+        self.assertTrue(self.marked("pfx"), "serverele nu sunt atinse")
+        (self.work / "open-game").touch()
+        self.wait(self.games)
+        self.assertEqual(self.coop("stop").returncode, 0)
+        self.assertEqual((host.wait(10), self.ours()), (0, 0))
+
+    def test_the_guest_can_join_again_after_closing_the_game(self):
+        self.assertEqual(self.coop("join", "10.0.0.1").returncode, 0)
+        self.assertTrue(self.state()["seen"])
+        self.assertIn("rulează deja", self.coop("join", "10.0.0.1").stderr)
+        self.kill_game()
+        result = self.coop("join", "10.0.0.1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(1, len(self.games()))
+        self.assertEqual(self.coop("stop").returncode, 0)
+
+    def test_only_the_game_itself_counts_as_the_game(self):
+        module, paths = self.launcher()
+        exe = str(paths.game / "client_coop.exe")
+        def process(*line, token="a"):
+            child = subprocess.Popen(list(line), executable="/bin/sleep", env={**self.env, "COOP_SESSION": token})
+            self.children.append(child)
+            self.addCleanup(child.kill)
+            return child.pid
+        games = [process("Z:" + exe.replace("/", "\\"), "60"), process(exe, "60")]
+        starter = process("start.exe", "60", "0")
+        process("Z:" + exe.replace("/", "\\"), "60", token="alta")
+        self.wait(lambda: sorted(module.game_pids(paths, "a")) == sorted(games), 5)
+        state = {"token": "b", "client": process("start.exe", "60", token="b"), "seen": False, "until": time.time() + 60}
+        self.wait(lambda: module.game_open(paths, state), 5)  # încă nu a apărut: nu înseamnă că s-a închis
+        self.assertFalse(module.game_open(paths, {**state, "until": time.time() - 1}))
+        self.assertFalse(module.game_open(paths, {**state, "seen": True}))
+        self.assertFalse(module.game_open(paths, {**state, "client": starter}), "pornitorul a murit fără joc")
+
+    def test_progress_bar(self):
+        module, _ = self.launcher()
+        for tty, wanted in ((False, "Compilez  [█████░░░░░]  15/30  pași\n"), (True, "\rCompilez  [█████░░░░░]  15/30  pași\x1b[K")):
+            out = io.StringIO()
+            out.isatty = lambda: tty
+            with contextlib.redirect_stdout(out):
+                module.progress("Compilez", 15, 30, "pași")
+            self.assertEqual(wanted, out.getvalue())
+
+    def test_long_steps_show_bars_in_the_log(self):
+        self.host()
+        for line in ("Copiez jocul  [██████████]", "Compilez modulul  [██████████]  1/1  scripturi", "Copiez modulul  [██████████]  8/8  foldere",
+                     "Pregătesc Proton  [██████████]  2/2  prefixe", "Pornesc serverele  [██████████]  5/5  servere"):
+            self.assertIn(line, self.output())
+        self.assertNotIn("\r", self.output())
+        self.assertEqual(self.coop("stop").returncode, 0)
 
     def test_real_tick_helper_source(self):
         """Ritmul adevărat stă în tick.exe; aici se verifică doar sursa lui, fără Wine."""

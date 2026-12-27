@@ -15,6 +15,7 @@ KEEP_DAYS = 7        # plus ultima copie din fiecare zi jucată
 WATCH_EVERY = 2      # secunde între verificările din supervise()
 ALONE_FOR = 60       # secunde fără nimeni în joc până la oprirea automată, dacă e aleasă
 RESTART_LIMIT, RESTART_WINDOW = 3, 15 * 60  # ca în lansatorul autorului
+GAME_WAIT = 90        # în cât trebuie să apară procesul jocului după pornire
 MARK = "COOP_SESSION"  # variabila de mediu după care recunoaștem procesele pornite de noi
 # DirectX-ul cerut de client: fișierul și arhiva .cab în care stă, în directx_Jun2010_redist.exe de la Microsoft.
 DIRECTX = {"d3dx9_43.dll": "Jun2010_d3dx9_43_x64.cab", "D3DCompiler_43.dll": "Jun2010_D3DCompiler_43_x64.cab"}
@@ -125,7 +126,6 @@ def check_work_folder(paths):
         raise CoopError(f"Folderul de lucru {work} atinge instalarea Steam; alege altul.")
 
 
-# ---------------------------------------------------------------- pregătirea copiei de joc
 def progress(label, done, total, unit):
     """Bara unei etape lungi. În terminal se redesenează pe loc; în jurnal (și în meniu) sunt rânduri întregi."""
     full = 10 * done // max(total, 1)
@@ -136,6 +136,7 @@ def progress(label, done, total, unit):
         print(line, flush=True)
 
 
+# ---------------------------------------------------------------- pregătirea copiei de joc
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
@@ -281,10 +282,10 @@ def prepare_module(paths):
         run = subprocess.run([sys.executable, str(HERE / "py2run.py"), str(build), step], capture_output=True, text=True, errors="replace")
         if run.returncode:
             raise CoopError(f"Compilarea modulului a eșuat la {step}:\n{(run.stdout + run.stderr)[-1500:]}")
-    shutil.copytree(MOD / "module_files", out, dirs_exist_ok=True)
     progress("Compilez modulul", len(steps), len(steps), "scripturi")
     copies = 1 + len(NATIVE_DIRS)  # modulul compilat, apoi fiecare folder din Native
     progress("Copiez modulul", 0, copies, "foldere")
+    shutil.copytree(MOD / "module_files", out, dirs_exist_ok=True)
     native = paths.game / "Modules/Native"
     shutil.copy2(native / "map.txt", out)
     client_settings = paths.module / "client/rgl_config.ini"
@@ -333,10 +334,10 @@ def prepare(paths):
         if new:
             progress("Pregătesc Proton", done, missing, "prefixe")
         prepare_prefix(paths, prefix)
-
         done += new
     if missing:
         progress("Pregătesc Proton", missing, missing, "prefixe")
+
 
 # ---------------------------------------------------------------- configurațiile
 
@@ -582,6 +583,36 @@ def session_pids(token):
     return found
 
 
+def game_pids(paths, token):
+    """Procesele sesiunii care SUNT jocul: linia de comandă începe cu calea executabilului. start.exe și steam.exe o au doar ca
+    argument și rămân vii după ce jocul s-a închis."""
+    exe, found = str(paths.game / patch_tables()[0][1]).lower(), []
+    for pid in session_pids(token):
+        with contextlib.suppress(OSError):
+            line = Path(f"/proc/{pid}/cmdline").read_bytes().decode(errors="replace")
+            if line.lstrip('"').replace("\\", "/").lower().removeprefix("z:").startswith(exe):
+                found.append(pid)
+    return found
+
+
+def game_open(paths, state):
+    """Jocul de pe calculatorul ăsta e deschis, sau pornește acum: procesul lui apare abia după câteva secunde."""
+    if game_pids(paths, state["token"]):
+        return True
+    return (not state.get("seen") and time.time() < state.get("until", 0)
+            and (not state.get("client") or state["client"] in session_pids(state["token"])))
+
+
+def client_pids(paths, token):
+    """Ce ține de joc în sesiune: tot ce rulează în prefixul clientului."""
+    wanted, found = f"WINEPREFIX={paths.client_prefix}".encode(), []
+    for pid in session_pids(token):
+        with contextlib.suppress(OSError):
+            if wanted in Path(f"/proc/{pid}/environ").read_bytes().split(b"\0"):
+                found.append(pid)
+    return found
+
+
 def used_udp_ports():
     lines = [line for name in ("udp", "udp6") if (p := Path("/proc/net", name)).exists() for line in p.read_text().splitlines()[1:]]
     return {int(line.split()[1].rsplit(":", 1)[1], 16) for line in lines}
@@ -636,15 +667,34 @@ def start(paths, state, name, command, env):
                                 stdout=log, stderr=log, start_new_session=True)
 
 
-def kill_session(state):
+def kill_all(find):
     end = time.monotonic() + 5
-    while pids := session_pids(state["token"]):
+    while pids := find():
         for pid in pids:
             try:
                 os.kill(pid, signal.SIGTERM if time.monotonic() < end else signal.SIGKILL)
             except ProcessLookupError:
                 pass
         time.sleep(0.2)
+
+
+def kill_session(state):
+    kill_all(lambda: session_pids(state["token"]))
+
+
+def close_client(paths, state):
+    """Închide resturile jocului (start.exe, steam.exe, wineserver-ul lui), doar cele ale sesiunii noastre."""
+    kill_all(lambda: client_pids(paths, state["token"]))
+
+
+def guest_left(paths, state):
+    """Invitatul nu are supraveghetor: dacă jocul lui s-a închis, curățăm aici ce a rămas."""
+    if not state or state.get("hosting") or not state.get("seen") or game_pids(paths, state["token"]):
+        return False
+    with locked(paths):
+        close_client(paths, state)
+        paths.state.unlink(missing_ok=True)
+    return True
 
 
 def wait_until(condition, timeout, process, what):
@@ -725,6 +775,7 @@ def start_client(paths, state, address):
 
 def new_session(paths):
     old = read_state(paths)
+    guest_left(paths, old)
     if old and session_pids(old["token"]):
         raise CoopError("O sesiune pornită de lansator rulează deja. Oprește-o cu: coop stop")
     try:
@@ -759,11 +810,12 @@ def host(paths, game=True):
     write_state(paths, state)
     try:
         servers = start_servers(paths, state)
-        client = open_game(paths, state) if game else None
+        if game:
+            open_game(paths, state)
         print("Totul e pornit. Lasă fereastra deschisă; Ctrl+C sau `coop stop` salvează și oprește.")
         while True:
             try:
-                supervise(paths, state, servers, client)
+                supervise(paths, state, servers)
             except KeyboardInterrupt:
                 print()
                 if stop(paths) == 0:
@@ -779,14 +831,17 @@ def host(paths, game=True):
                 pass
         except SessionEnded:  # procesul la care așteptam a fost oprit de `coop stop`, nu a căzut
             return 0
+        if sys.stdout.isatty():
+            print()  # să nu se lipească de bară
         stop(paths)
         raise
 
 
 def open_game(paths, state):
+    with owning(paths, state):
+        close_client(paths, state)  # ce a rămas de la jocul de dinainte
     client = start_client(paths, state, "127.0.0.1")
-    update_state(paths, state, client=client.pid)
-    return client
+    update_state(paths, state, client=client.pid, seen=False, until=time.time() + GAME_WAIT)
 
 
 def start_servers(paths, state):
@@ -799,6 +854,8 @@ def start_servers(paths, state):
         paths.tick_request.unlink(missing_ok=True)
     update_state(paths, state, display=start_display(paths, state))
     print("Pornesc serverul de campanie...", "încarc salvarea" if load else "lume nouă")
+    servers = 1 + BATTLE_SERVERS
+    progress("Pornesc serverele", 0, servers, "servere")
     campaign = start_server(paths, state, "campaign", patch_tables()[1][1], "server_config.ini", "campaign.txt",
                             *(["--load-game"] if load else []), "--save-no", "0")
     update_state(paths, state, campaign=campaign.pid)
@@ -812,9 +869,11 @@ def start_servers(paths, state):
     start_tick(paths, state)
     wait_until(lambda: logged("[COOP] Konsol IPC tetigi aktif."), 30, campaign, "Consola serverului")
     update_state(paths, state, ready=True)
+    progress("Pornesc serverele", 1, servers, "servere")
     battles = [start_battle(paths, state, slot) for slot in range(BATTLE_SERVERS)]
     for slot, battle in enumerate(battles):
         wait_until(lambda: PORT + 1 + 2 * slot in used_udp_ports(), 60, battle, f"Serverul de luptă {slot}")
+        progress("Pornesc serverele", 2 + slot, servers, "servere")
     return [campaign, battles]
 
 
@@ -854,8 +913,6 @@ class Visitors:
         if not re.search(rb"\[COOP\] (KATILDI|AYRILDI):", new):
             return
         now, (players, fights) = time.monotonic(), who(paths)
-    servers = 1 + BATTLE_SERVERS
-    progress("Pornesc serverele", 0, servers, "servere")
         for player in players:
             if not player["gazda"] and now - self.seen.get(player["om"], float("-inf")) > self.AWAY:
                 print(f"{player['nume']} a intrat în lume.")
@@ -864,16 +921,14 @@ class Visitors:
         self.seen.update(dict.fromkeys(gone | {p["om"] for p in players}, now))
         update_state(paths, state, players=players, fights=fights)
 
-    def all_gone(self, paths, client):
+    def all_gone(self, paths, state):
         """Oprirea automată: jocul gazdei e închis și de un minut nu mai e nimeni pe hartă sau în luptă. Minutul acoperă și trecerea
         prietenului de la un server la altul."""
         now = time.monotonic()
-        if not client or client.poll() is None or not paths.yes("host", "autostop", "nu"):
-    progress("Pornesc serverele", 1, servers, "servere")
+        if not state.get("client") or game_open(paths, state) or not paths.yes("host", "autostop", "nu"):
             self.alone_since = None
             return False
         if now >= self.next_question:
-        progress("Pornesc serverele", 2 + slot, servers, "servere")
             self.next_question = now + ALONE_FOR / 4
             self.alone_since = (self.alone_since or now) if who(paths) == ([], 0) else None
         return self.alone_since is not None and now - self.alone_since >= ALONE_FOR
@@ -887,7 +942,7 @@ def add_played(paths, seconds):
         file.write_text(str(before + int(seconds)))
 
 
-def supervise(paths, state, servers, client):
+def supervise(paths, state, servers):
     """Ține serverele pornite și lumea salvată, până când `coop stop` încheie sesiunea (SessionEnded)."""
     restarts, kept, relaunch, client_seen = [], None, False, float("-inf")
     next_save = time.monotonic() + (paths.save_every() if good_copies(paths) else 0)  # fără nicio copie, prima se face imediat
@@ -895,7 +950,8 @@ def supervise(paths, state, servers, client):
     while True:
         time.sleep(WATCH_EVERY)
         now = time.monotonic()
-        if client and client.poll() is None:
+        playing = game_pids(paths, state["token"])
+        if game_open(paths, state):
             client_seen = now
         campaign, battles = servers
         if campaign.poll() is not None:
@@ -920,19 +976,28 @@ def supervise(paths, state, servers, client):
             if relaunch:
                 relaunch = False
                 try:
-                    client = open_game(paths, state)
+                    open_game(paths, state)
                 except CoopError as error:
                     print(f"Serverele merg, dar jocul nu a pornit: {error}")
             next_save = time.monotonic() + paths.save_every()
             print("Lumea merge din nou. Prietenul se reconectează cu `coop join`.")
             continue
+        if playing and not state.get("seen"):
+            update_state(paths, state, seen=True)
+        elif not playing and state.get("seen"):  # jocul s-a închis; lumea merge mai departe
+            with owning(paths, state):
+                close_client(paths, state)
+            update_state(paths, state, seen=False, until=0)
+        elif not playing and state.get("until") and time.time() >= state["until"]:
+            print(f"Jocul nu a apărut în {GAME_WAIT} de secunde. Vezi {paths.logs / 'client.log'}")
+            update_state(paths, state, until=0)
         if now - played_since >= 60:
-            if client and client.poll() is None:
+            if playing:
                 add_played(paths, now - played_since)
             played_since = now
         try:
             visitors.look(paths, state)
-            finished = visitors.all_gone(paths, client)
+            finished = visitors.all_gone(paths, state)
         except (CoopError, OSError):
             finished = False  # serverul nu a răspuns acum; nu e un motiv să oprim ceva
         if finished:
@@ -941,9 +1006,9 @@ def supervise(paths, state, servers, client):
                 raise SessionEnded
         if paths.game_request.exists():
             paths.game_request.unlink()
-            if not client or client.poll() is not None:
+            if not game_open(paths, state):
                 try:
-                    client = open_game(paths, state)
+                    open_game(paths, state)
                     print("Jocul e deschis din nou.")
                 except CoopError as error:
                     print(f"Serverele merg, dar jocul nu a pornit: {error}")
@@ -988,10 +1053,16 @@ def join(paths, address):
     address = valid_address(address)
     new_session(paths)
     prepare(paths)
-    state = {"token": secrets.token_hex(16), "ready": False, "stopping": False}
+    state = {"token": secrets.token_hex(16), "ready": False, "stopping": False, "until": time.time() + GAME_WAIT}
     write_state(paths, state)
     try:
-        start_client(paths, state, address)
+        client = start_client(paths, state, address)
+        with contextlib.suppress(SessionEnded):
+            update_state(paths, state, client=client.pid)
+            # Așteptăm procesul jocului: de aici încolo, dacă nu mai e, înseamnă că l-a închis.
+            while client.poll() is None and not game_pids(paths, state["token"]) and time.time() < state["until"]:
+                time.sleep(0.2)
+            update_state(paths, state, seen=bool(game_pids(paths, state["token"])))
     except BaseException:
         stop(paths)
         raise
@@ -1096,6 +1167,8 @@ def main():
             return host(paths, not args.no_game)
         return join(paths, args.address) if args.command == "join" else stop(paths, args.force)
     except CoopError as error:
+        if sys.stdout.isatty():
+            print()  # să nu se lipească de bară
         print(f"Eroare: {error}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
