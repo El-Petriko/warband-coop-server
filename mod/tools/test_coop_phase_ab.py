@@ -6609,7 +6609,7 @@ class ConquestTests(unittest.TestCase):
         self.assertEqual("castle_besiege", self.menu(1))
         self.assertEqual(self.party(1), game.parties[self.castle, slot_center_is_besieged_by])
         self.assertEqual(svs_under_siege, game.parties[self.castle, slot_village_state])
-        self.assertEqual([1, 2], sorted(p for p, text in game.notices if "[SIEGE]" in str(text)))
+        self.assertEqual([1, 2], sorted(p for p, text in game.notices if "is laying siege to" in str(text)))
 
     def test_empty_castle_falls_from_the_menu(self):
         game = self.game
@@ -6668,7 +6668,7 @@ class ConquestTests(unittest.TestCase):
         self.assertEqual([(lord, spai_holding_center, ID_parties.p_castle_2)], self.orders)
         self.assertEqual(1, game.parties[self.party(2), slot_party_coop_captive])
         self.assertEqual([1, 2], self.fiefs)
-        self.assertEqual([1, 2], sorted(p for p, text in game.notices if "[CONQUEST]" in str(text)))
+        self.assertEqual([1, 2], sorted(p for p, text in game.notices if "has been captured by" in str(text)))
 
     def test_mercenary_wins_the_castle_for_his_king(self):
         game = self.game
