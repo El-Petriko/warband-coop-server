@@ -140,6 +140,13 @@ coop_loot_open                = 0
 coop_loot_result              = 1
 coop_reward_prisoner_rows = 12
 coop_reward_claim_rows = 72
+# The men of the reward, on coop_ev_c2s_post_battle_pris: op(1), bid, generation; with the result also
+# prisoners n(6), n x [troop, count(10)], rescued n(6), n x [troop, count(10)], coop_spoils_end(8). Those still in the window.
+coop_spoils_open   = 0
+coop_spoils_result = 1
+coop_spoils_end    = 173 # a message cut short does not carry it
+coop_gar_spoils    = -1 # $g_coop_gar_center while the exchange window shows the men of the reward
+slot_party_coop_spoils_offer = 672 # reward id of the window that awaits its result, 0 = none
 coop_ev_s2c_peer_trade = 252
 coop_trade_find = 0
 coop_trade_offer = 1
@@ -716,7 +723,8 @@ coop_ev_s2c_kingdom_name         = 227 # fac_id(16), name(str) -> tum oyunculara
 coop_ev_s2c_pvp_menu             = 228 # target, dialogue token, portrait troop, gender, name, face
 
 # ---------- Native Savas Sonu Ekranlari (Esir Alma + Ganimet Yagmalama, Katki Payli) ----------
-coop_ev_c2s_post_battle_pris   = 117 # change_screen_exchange_with_party cikisi: alinan esir yiginlari
+coop_ev_c2s_post_battle_pris   = 117 # the men of the reward: the window is asked for, or it closed
+coop_ev_s2c_spoils             = 117 # the answer: bid, generation, prisoners n(6), n x [troop, count(10)], rescued the same
 coop_ev_c2s_post_battle_loot   = 118 # change_screen_loot cikisi: alinan ganimet esyalari (envanter dogrulamali)
 coop_ev_s2c_post_battle        = 222 # zafer ozeti + gercek esir havuzu + trp_temp_troop ganimeti -> mnu_coop_post_battle
 slot_party_coop_post_btl_ready = 450 # 1 = haritaya donuste acilacak bekleyen Native savas sonu ekrani var

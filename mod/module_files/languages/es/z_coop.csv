@@ -3309,9 +3309,9 @@ mno_coop_cp_release_4|Liberar a un {s35}.
 mno_coop_cp_release_5|Liberar a un {s36}.
 mno_coop_cp_back|Atrás.
 menu_coop_post_battle|¡Victoria!^^Aportación a la batalla: {reg1}%^Oro del botín: +{reg2} denares^Experiencia: +{reg3} XP^Renombre: +{reg4}^^Toma abajo prisioneros y tropas rescatadas y saquea el campo de batalla.
-mno_coop_pb_pick|Mirar el campo de batalla y elegir.
+mno_coop_pb_pick|Elegir prisioneros y tropas rescatadas.
 mno_coop_pb_take_pris|Tomar los prisioneros y tropas rescatadas que quepan.
-mno_coop_pb_take_loot|Tomar el botín en los huecos libres del equipaje.
+mno_coop_pb_take_loot|Tomar el botín.
 mno_coop_pb_leave|Volver al mapa.
 mno_coop_market_buy_list|Ver las mercancías del mercader.
 mno_coop_market_sell_list|Ver las mercancías de tu equipaje.
@@ -3796,3 +3796,5 @@ qstr_{s10}_ready_to_promo|{s10} listos para ascender: {reg15}.
 qstr_Field_party._Choose_|Tu tropa. Elige a quién enviar a la guarnición.
 qstr_Garrison._Choose_a_s|Guarnición. Elige a quién llevar en tu tropa.
 qstr_{s10}:_{reg1}_total_|{s10}: {reg1} en total, {reg2} heridos, {reg3} listos para ascender.
+qstr_Battlefield|Campo de batalla
+qstr_There_was_no_room_fo|No hubo sitio para {reg5} de los hombres que tomaste. Siguen esperando en el campo de batalla.

@@ -15226,12 +15226,7 @@ game_menus.append((
   "Victory!^^Battle contribution: {reg1}%^Loot gold: +{reg2} denars^Experience: +{reg3} XP^Renown: +{reg4}^^Take prisoners/rescued troops and loot the battlefield below.",
   "none",
   [
-    (try_begin),
-      (eq, "$g_coop_pb_wait_pris", 1),
-      (assign, "$g_coop_pb_wait_pris", 0),
-      (assign, "$g_coop_pb_has_pris", 0),
-      (call_script, "script_coop_client_send_post_battle_pris"),
-    (try_end),
+    (call_script, "script_coop_client_send_post_battle_pris"), # a window of the men that has closed
     (try_begin),
       (eq, "$g_coop_pb_wait_loot", 1),
       (assign, "$g_coop_pb_wait_loot", 0),
@@ -15245,9 +15240,10 @@ game_menus.append((
   ],
   [
     ("coop_pb_pick", [(eq, "$g_coop_pb_has_pris", 1)], # the loot has its own window
-     "Look over the battlefield and choose.",
+     "Choose prisoners and rescued troops.",
      [
-       (call_script, "script_coop_client_table_send", 4, 0, 0, 0, 0, 0, 0),
+       (call_script, "script_coop_client_spoils_drop"),
+       (call_script, "script_coop_client_spoils_ask", 1),
      ]),
     ("coop_pb_take_pris", [(eq, "$g_coop_pb_has_pris", 1)],
      "Claim prisoners and rescued troops that fit.",
@@ -15255,13 +15251,14 @@ game_menus.append((
        (call_script, "script_coop_client_battle_claim", 0),
      ]),
     ("coop_pb_take_loot", [(eq, "$g_coop_pb_has_loot", 1)],
-     "Claim loot into available backpack slots.",
+     "Claim the loot.",
      [
        (call_script, "script_coop_client_battle_claim", 1),
      ]),
     ("coop_pb_leave", [],
      "Return to the map.",
      [
+       (call_script, "script_coop_client_spoils_drop"),
        (try_begin),
          (multiplayer_is_campaign),
          (neg|multiplayer_is_server),
