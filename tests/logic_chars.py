@@ -4,10 +4,12 @@ import sys
 import unittest
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from header_common import reg0, reg1, reg3
+from header_common import reg0, reg1, reg3, reg8
+from module_constants import slot_town_lord
+from ID_parties import p_town_1 as TOWN
 from module_coop_constants import *
 from test_coop_phase_ab import op
-from logic_quests import PA, PB, QuestWorld
+from logic_quests import A, PA, PB, QuestWorld
 
 PC, UID = PB + 1, 101
 
@@ -15,12 +17,13 @@ PC, UID = PB + 1, 101
 class CharWorld(QuestWorld):
     def __init__(self):
         QuestWorld.__init__(self)
-        self.log, self.lines = [], []
+        self.log, self.lines, self.fiefs = [], [], []
         for party in (PA, PB): self.parties[party, slot_party_coop_char_created] = 1
 
     def run(self, name, *params):
         if name == "coop_server_log":
             self.log.append(self.values.get(reg0))
+            self.fiefs.append(self.values.get(reg8))
             self.lines.append((self.values.get(reg1), self.values.get(reg3)))
             return True
         return QuestWorld.run(self, name, *params)
@@ -32,6 +35,10 @@ class CharWorld(QuestWorld):
         elif code == op.player_get_ping: put(args[0], 40)
         elif code == op.str_store_player_ip: self.strings[args[0]] = "127.0.0.1" if get(args[1]) == 1 else "10.0.0.2"
         elif code == op.str_store_player_username: self.strings[args[0]] = "P%d" % get(args[1])
+        elif code == op.str_store_party_name: self.strings[args[0]] = "Place"
+        elif code == op.str_store_faction_name: self.strings[args[0]] = "Realm"
+        elif code == op.store_distance_to_party_from_party: put(args[0], abs(get(args[1]) - TOWN - 7))
+        elif code == op.str_clear: self.strings[args[0]] = ""
         else: return QuestWorld.extra_op(self, code, args, get, put)
         return True
 
@@ -77,6 +84,13 @@ class CharTests(unittest.TestCase):
         g.parties[PC, slot_party_coop_gold_given] = 1
         self.assertEqual(0, g.use(PA, 1))
         self.assertEqual((UID, 0, 0), (g.owner(PA), g.owner(PC), g.parties[PC, slot_party_coop_gold_given]))
+
+    def test_the_list_counts_fiefs(self):
+        g = self.g
+        for center in (TOWN + 1, TOWN + 3): g.parties[center, slot_town_lord] = A
+        g.run("coop_char_list")
+        self.assertEqual(2, g.log[-1], "two characters")
+        self.assertEqual([2, 0], g.fiefs[:2])
 
     def test_who_is_playing(self):
         g = self.g
