@@ -142,9 +142,9 @@ Prima dată durează câteva minute: se copiază jocul și se pregătește modul
 
 La prima intrare fiecare își creează personajul. Data viitoare îl găsește unde l-a lăsat.
 
-- **Timpul pe hartă:** ca în jocul original, lumea stă cât stai pe loc sau ești într-un meniu și merge când călărești. În doi, merge dacă oricare dintre voi călărește sau așteaptă.
-  - Space, stând pe loc: lași timpul să treacă; încă o dată îl oprește. Space, din mers: oprești lumea; în doi, trebuie să apese toți cei care călăresc.
-  - Ctrl+Space: de zece ori mai repede; în doi, când apăsați amândoi. Dacă amândoi vă odihniți („Wait here”), timpul trece singur repede.
+- **Timpul pe hartă:** lumea merge cât călărești și stă cât stai pe loc sau ești într-un meniu. În doi, merge dacă oricare dintre voi călărește sau așteaptă.
+  - **Space** din mers: pauză; încă un Space: pornești mai departe. Stând pe loc, Space lasă timpul să treacă, iar următorul îl oprește. În doi, pauza din mers începe când apasă toți cei care călăresc.
+  - **Ctrl ținut apăsat:** lumea merge de zece ori mai repede, cât îl ții. În doi, când îl țin toți cei care călăresc sau așteaptă; cine doar stă nu contează, iar cât se luptă cineva nu se poate. Dacă amândoi vă odihniți („Wait here”), timpul trece singur repede.
 - **Regulile lumii** le alege gazda la pornire și rămân și data viitoare: `coop host --damage 50` (25, 50 sau 100), `--battle-size 300` (40–500), `--fallen privesc` (când cazi, privești lupta) sau `--fallen soldat` (continui ca unul dintre oamenii tăi, implicit).
   Cât lumea stă poți da clic unde vrei să mergi; pornești spre ultimul loc ales.
 - **Discuțiile de pe hartă** se văd în fereastra originală. Dacă ceva nu arată bine, Ctrl+D pe hartă o aduce pe cea veche.
