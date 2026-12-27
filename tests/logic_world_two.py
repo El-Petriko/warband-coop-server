@@ -55,6 +55,7 @@ class SavedVillageTests(unittest.TestCase):
             if saved: # the first wins while the second still fights
                 game.run("coop_mnu_open", 1, ID_menus.menu_village_infestation_removed, w.village, 1)
             game.run("coop_mnu_open", 2, ID_menus.menu_village_infest_bandits_result, w.village, 1)
+            self.assertEqual(saved, any("the village stands" in str(t) for t in game.strings.values()), (quest, saved))
             w.case.pick(2, "continue")
             self.assertEqual(not saved, bool(razed), (quest, saved))
             w.hour()

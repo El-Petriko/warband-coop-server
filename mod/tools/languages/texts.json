@@ -159,6 +159,14 @@
 "pl": "Powstańcie! Nadchodzi panna młoda.",
 "ru": "Встаньте! Идёт невеста."
 },
+"Try as you might, you could not defeat the bandits. But your companions have already driven the rest of them off, and the village stands.": {
+"cns": "你虽竭尽全力，仍未能击败匪徒。所幸你的同伴已经赶走了其余的匪徒，村庄安然无恙。",
+"de": "So sehr Ihr Euch auch bemüht habt, Ihr konntet die Banditen nicht besiegen. Doch Eure Gefährten haben den Rest bereits vertrieben, und das Dorf steht noch.",
+"es": "Por más que lo intentaste, no pudiste derrotar a los bandidos. Pero tus compañeros ya han ahuyentado al resto, y la aldea sigue en pie.",
+"fr": "Malgré tous vos efforts, vous n'avez pu vaincre les bandits. Mais vos compagnons ont déjà chassé les autres, et le village est toujours debout.",
+"pl": "Mimo starań nie udało ci się pokonać bandytów. Twoi towarzysze przepędzili już jednak resztę i wioska ocalała.",
+"ru": "Как вы ни старались, одолеть разбойников не удалось. Но ваши спутники уже прогнали остальных, и деревня уцелела."
+},
 "You cannot enter yet. Try again shortly.": {
 "cns": "暂时无法进入，请稍后再试。",
 "de": "Du kannst noch nicht eintreten. Versuche es gleich noch einmal.",
