@@ -11,8 +11,11 @@ Commands, 1 and 2 are the players:
   1 lupta | 1 victorie | 1 infrangere                                goes into the battle with the lord and ends it
   1 ia | 1 arunca | 1 inchide                                        the menu after the battle: takes the loot, throws a thing away, back to the map
   1 primeste village_1                                               the place is his (the script of a grant)
+  1 oaste 30                                                         so many footmen join his party
   1 pleaca | 1 revine                                                his connection
   trec 5                                                             seconds pass
+  dusman village_1 | porneste coop_tn_lists                          scenario setup: the two parties are at war with the
+                                                                     owners of the place; a script that is quiet otherwise runs
   stare | astept lumea=sta | astept 2.aur=100                        shows, checks (also != < >)
 """
 import os
@@ -158,9 +161,12 @@ class Sim(object):
         g.run("coop_server_realtime_tick")
         state = g.values["$g_coop_paused"]
         if not self.changes or self.changes[-1][1] != state: self.changes.append((g.now, state))
+        for name, every in (("coop_server_v20_1_tick", 30), ("coop_tn_lists", 60)): # their triggers of 0.5 and 1 s, once "porneste" lets them
+            if self.frames % every == 0 and name not in g.stubs: g.run(name)
         if self.speed == 1: self.told_go = 0; return
-        self.told_go += 1
-        if self.told_go > 2 and g.players and all(self.idle[p] and self.look(p) not in ("odihna", "captiv") for p in g.players):
+        excused = not all(self.idle[p] and self.look(p) not in ("odihna", "captiv", "jaf") for p in g.players)
+        self.told_go = 0 if excused else self.told_go + 1
+        if self.told_go > 2 and g.players:
             raise Wrong("lumea merge, desi nimeni nu a facut nimic")
         times = max(1, self.speed)
         g.clock += 277 * times; g.hours = g.clock // 100000
@@ -187,7 +193,7 @@ class Sim(object):
         for slot, name in ((slot_party_coop_battle, "lupta"), (slot_party_coop_in_post_btl, "dupa_lupta"), (slot_party_coop_mnu_active, "meniu")):
             if self.slot(p, slot): return name
         if self.g.player_slots[p, slot_player_coop_window]: return "fereastra"
-        for slot, name in ((slot_party_coop_captive, "captiv"), (slot_party_coop_mnu_rest_on, "odihna")):
+        for slot, name in ((slot_party_coop_captive, "captiv"), (slot_party_coop_raid_center, "jaf"), (slot_party_coop_mnu_rest_on, "odihna")):
             if self.slot(p, slot): return name
         return "loc" if self.g.player_slots[p, slot_player_coop_center] else "harta"
 
@@ -243,7 +249,7 @@ class Sim(object):
         return text
 
     def one_line(self, words):
-        if words[0] in ("trec", "stare", "astept"): return getattr(self, "all_" + words[0])(*words[1:])
+        if words[0] in ("trec", "stare", "astept", "dusman", "porneste"): return getattr(self, "all_" + words[0])(*words[1:])
         p = int(words[0]); self.need(p in (1, 2), "nu exista")
         self.need((p in self.g.players) != (words[1] == "revine"), "nu e aici" if words[1] != "revine" else "e deja aici")
         return getattr(self, "one_" + words[1])(p, *words[2:])
@@ -253,6 +259,14 @@ class Sim(object):
         for _ in range(int(float(seconds) * 1000) // FRAME): self.frame()
         for a, b, c in zip(self.changes[1:], self.changes[2:], self.changes[3:]):
             if a[1] == c[1] and c[0] - a[0] < 500: raise Wrong("lumea palpaie: %s, %s, %s in %d ms" % (WORLD[a[1]], WORLD[b[1]], WORLD[c[1]], c[0] - a[0]))
+
+    def all_dusman(self, name):
+        theirs = self.g.parties[self.places[name], "faction"]
+        for p in (1, 2): # the native "fac_player_supporters_faction" of a menu is the faction of his party
+            mine = self.g.parties[self.party(p), "faction"]
+            self.g.relations[theirs, mine] = self.g.relations[mine, theirs] = -40
+
+    def all_porneste(self, script): del self.g.stubs[script]
 
     def all_stare(self):
         s = self.state()
@@ -312,9 +326,11 @@ class Sim(object):
     def closes(self, p):
         """His client: the menu of a place is gone, so he says that he leaves the place."""
         place = self.g.player_slots[p, slot_player_coop_center]
-        if place and self.look(p) == "loc": self.send(p, coop_ev_c2s_center_leave, place - 1, self.g.gold[self.troop(p)], self.g.gold[self.troop(p)], 0)
+        if place and self.look(p) in ("loc", "jaf"): self.send(p, coop_ev_c2s_center_leave, place - 1, self.g.gold[self.troop(p)], self.g.gold[self.troop(p)], 0)
 
     def one_primeste(self, p, name): self.g.run("coop_fief_give", self.places[name], self.troop(p))
+
+    def one_oaste(self, p, n): self.g.members.setdefault(self.party(p), []).append((ID_troops.trp_swadian_footman, int(n)))
 
     def one_lupta(self, p):
         if self.look(p) != "meniu": self.one_intalneste(p)
@@ -454,7 +470,7 @@ class Sim(object):
         elif where == "lupta": its = ["victorie", "victorie", "infrangere"]
         elif where == "dupa_lupta": its = ["ia", "arunca", "inchide", "inchide"]
         elif where == "fereastra": its = ["fereastra inchide"] * 3 + ["arunca"]
-        elif where == "harta":
+        elif where in ("harta", "jaf"):
             its = ["click %d %d" % (rnd.randrange(60), rnd.randrange(30))] * 4 + ["space", "space", "arunca", "fereastra I", "ctrl " + ("sus" if p in self.ctrl else "jos")]
             its += ["intra " + rnd.choice(sorted(self.places))] * 3 + ["intalneste"] * 2
         if where != "plecat": its.append("pleaca")
