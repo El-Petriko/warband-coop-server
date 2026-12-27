@@ -72,12 +72,12 @@ _discard = [
     (assign, reg0, ":n"),
   ]),
 
-  # May he arrange his things now? The same rules for the layout (103) and for what he throws away (142).
+  # May he arrange his things now? The same rules for the layout (103) and for what he throws away (142). Battle and captivity
+  # say no in cf_coop_player_can_manage. The menu after a battle may not: its loot window ends with these very messages.
   ("cf_coop_may_arrange", [
     (store_script_param, ":player", 1), (store_script_param, ":center", 2),
     (call_script, "script_cf_coop_player_can_manage", ":player"),
     (player_get_party_id, ":party", ":player"),
-    (party_slot_eq, ":party", slot_party_coop_in_post_btl, 0),
     (party_slot_eq, ":party", slot_party_coop_raid_center, 0),
     (assign, ":ok", 0),
     (try_begin),

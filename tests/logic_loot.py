@@ -4,7 +4,7 @@ import unittest
 
 import header_common
 from header_common import reg0, s0
-from header_items import ek_food
+from header_items import ek_body, ek_food, ek_item_0, itp_type_body_armor, itp_type_goods, itp_type_one_handed_wpn
 from module_coop_constants import *
 import ID_parties, ID_troops
 import test_coop_phase_ab as campaign
@@ -33,7 +33,7 @@ class LootTests(unittest.TestCase):
             server.parties[self.party, key] = value
         self.client = client = campaign.WarHost({})
         client.is_server = False
-        client.values.update({"$g_coop_inv_known": 1, "$g_coop_reward_bid": BID, "$g_coop_reward_generation": GENERATION})
+        client.values.update({"$g_coop_inv_known": 1, "$g_coop_pb_open": 1, "$g_coop_reward_bid": BID, "$g_coop_reward_generation": GENERATION})
         for world in (server, client):
             for troop in (self.actor, MERCHANT):
                 world.inventories[troop] = [[-1, 0, 0] for _ in range(20)]
@@ -43,7 +43,8 @@ class LootTests(unittest.TestCase):
             if troop == MERCHANT: self.offers.append([tuple(x) for x in server.inventories[troop] if x[0] > 0])
         server.stubs["coop_server_send_inventory"] = offer
         server.stubs["coop_server_send_party_sync"] = lambda player: None
-        server.stubs["coop_server_notice"] = lambda player: None
+        self.notices = []
+        server.stubs["coop_server_notice"] = lambda player: self.notices.append(server.strings[header_common.s61])
         server.stubs["coop_server_log"] = lambda: server.logs.append(server.strings[header_common.s60])
         def checkpoint():
             server.values[reg0] = 1
@@ -109,6 +110,89 @@ class LootTests(unittest.TestCase):
         self.assertEqual(1, sum(x[0] != OWN[0] for x in self.bag()))
         self.open()
         self.assertEqual([list(ROWS[1:])], self.offers[1:])
+
+    def fill_bag(self):
+        bag = self.server.inventories[self.actor]
+        for slot in range(ek_food + 1, len(bag)): bag[slot] = list(OWN)
+        return bag
+
+    def tell(self, script, *values):
+        self.server.message = iter(values)
+        self.server.run(script, 5)
+
+    def discard(self, *things):
+        self.tell("coop_server_discard", 0, len(things), *[x for thing in things for x in thing])
+
+    def arrange(self, *rows):
+        self.tell("coop_server_trade", 0, 0, 0, len(rows), *[x for row in rows for x in row])
+
+    def test_the_menu_after_the_battle_is_open_and_he_makes_room_takes_and_wears(self):
+        server = self.server
+        server.parties[self.party, slot_party_coop_in_post_btl] = 1
+        server.item_types.update({ROWS[0][0]: itp_type_one_handed_wpn, OWN[0]: itp_type_goods})
+        bag = self.fill_bag()
+        bag[ek_item_0] = [4, 0, 0] # no free place for the sword but the one he makes
+        for slot in range(ek_item_0 + 1, ek_item_0 + 4): bag[slot] = [4, 0, 0]
+        self.open()
+        self.discard(OWN)
+        self.ask(ROWS[1], ROWS[2], result=1)
+        self.assertIn(ROWS[0], self.bag())
+        at = bag.index(list(ROWS[0]))
+        server.item_types[4] = itp_type_one_handed_wpn
+        self.arrange((ek_item_0, ROWS[0][0], 0, 0), (at, 4, 0, 0))
+        self.assertEqual([list(ROWS[0]), [4, 0, 0]], [bag[ek_item_0], bag[at]])
+        self.assertEqual([], self.notices)
+
+    def test_in_battle_and_in_captivity_nothing_is_arranged_or_thrown_away(self):
+        server = self.server
+        server.parties[self.party, slot_party_coop_in_post_btl] = 1
+        for slot in (slot_party_coop_battle, slot_party_coop_captive, slot_party_coop_raid_center):
+            server.parties[self.party, slot] = 1
+            before = [list(x) for x in server.inventories[self.actor]]
+            self.discard(OWN)
+            self.arrange((ek_food + 3,) + OWN)
+            self.assertEqual(before, server.inventories[self.actor])
+            server.parties[self.party, slot] = 0
+        self.arrange((ek_food + 3,) + OWN)
+        self.assertEqual(list(OWN), server.inventories[self.actor][ek_food + 3])
+
+    def test_a_full_bag_and_the_thing_goes_where_it_can_be_worn(self):
+        self.server.item_types.update({ROWS[0][0]: itp_type_body_armor, ROWS[1][0]: itp_type_body_armor, ROWS[2][0]: 0})
+        bag = self.fill_bag()
+        self.open()
+        self.ask(ROWS[2], result=1)
+        self.assertEqual(list(ROWS[0]), bag[ek_body])
+        self.assertNotIn(ROWS[1], self.bag()) # one armour is worn, there is no place for the other
+        self.assertTrue([x for x in self.notices if "no room" in x], self.notices)
+        self.assertIn("/left=", self.server.logs[-1])
+        self.assertEqual((1, 1, 1), tuple(self.server.values[k] for k in (header_common.reg3, header_common.reg6, header_common.reg7)))
+        self.assertEqual(coop_market_loot_left, self.left_message())
+        self.open()
+        self.assertEqual([list(ROWS[1:])], self.offers[1:])
+
+    def left_message(self):
+        """The server says that something he took still lies there: the last value of the message."""
+        sent = [packet for _, event, packet in self.server.sent if event == coop_ev_s2c_market_result]
+        return sent[-1][-1][0] if sent else None
+
+    def test_all_that_fits_and_no_word_of_it(self):
+        self.open()
+        self.ask(result=1)
+        self.assertIsNone(self.left_message())
+        self.assertEqual([], self.notices)
+
+    def test_the_menu_offers_the_loot_again_when_some_is_left(self):
+        client, jumps = self.client, []
+        def extra(code, args, get, put):
+            if code != op.jump_to_menu: return None
+            jumps.append(get(args[0]))
+            return True
+        client.early_op = extra
+        for open_menu in (0, 1):
+            client.values.update({"$g_coop_pb_open": open_menu, "$g_coop_pb_has_loot": 0})
+            client.message = iter((0, coop_market_loot_left))
+            client.run("coop_client_market_result")
+            self.assertEqual((open_menu, open_menu), (client.values["$g_coop_pb_has_loot"], len(jumps)))
 
     def test_the_window_closes_and_room_is_made_before_the_taking(self):
         client = self.client

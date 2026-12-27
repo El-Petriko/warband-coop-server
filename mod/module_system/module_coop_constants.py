@@ -195,6 +195,7 @@ coop_market_saved = 1
 coop_market_pending = 2
 coop_market_no_receipt = 3
 coop_market_busy = 4
+coop_market_loot_left = 5 # something he took from the loot window still lies there
 coop_bits_market_id = 30
 coop_market_id_limit = 1 << coop_bits_market_id
 coop_market_gold_limit = 15999999  # Highest balance accepted by the inventory snapshot.

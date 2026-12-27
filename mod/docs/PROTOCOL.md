@@ -34,7 +34,7 @@ IPC komutu 14 (`WITHDRAW`, iki yönlü; a = savaş kimliği, b = partinin savaş
 | 128 · Teklif isteği | Merkez (16), işlem türü (4), pazar imleci ya da bina türü (8). Tür 1 alış, 2 satış, 3 inşaat, 4 son işlem durumu. |
 | 250 · Teklif | Merkez (16), tür (4), stok yuvası/bina türü (8), teklif numarası (30), kayıt seri numarası (30), mal/bina (16), miktar/gün (8), dinar (24). Teklif numarası 0 ise işlem yapılamaz. |
 | 129 · Teklifi kabul et | Merkez (16), teklif numarası (30), kayıt seri numarası (30). |
-| 251 · İşlem sonucu | Merkez (16), durum (4). 0 kabul edilmedi, 1 kaydedildi, 2 kayıt onayı bekliyor, 3 işlem geçmişi boş, 4 ortak kayıt aralığı henüz dolmadı. |
+| 251 · İşlem sonucu | Merkez (16), durum (4). 0 kabul edilmedi, 1 kaydedildi, 2 kayıt onayı bekliyor, 3 işlem geçmişi boş, 4 ortak kayıt aralığı henüz dolmadı, 5 ganimet penceresinde alınan bir şey hâlâ yerde (menü ganimeti yeniden sunar). |
 
 Sunucu fiyatı, stoğu, kasaları ve timar sahipliğini kabul sırasında yeniden doğrular. Teklif bağlantıya bağlıdır ve 15 saniye geçerlidir. Yuva 485 son uygulanan seri numarasını kampanya kaydında tutar. Yuva 486 son doğrulanmış seriyi tutar. Kayıt doğrulanamazsa durum sorgusu aynı mutasyonu tekrar uygulamadan kayıt onayını dener. 205 ve merkez güncellemesi paketi inşaat durumunu, bitiş saatini ve bina bayraklarını da taşır. Eski 121 çağrısı emekliye ayrıldı. Kampanya kayıt şeması 1601.
 
