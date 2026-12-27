@@ -1064,6 +1064,7 @@ simple_triggers = [
 		  #but this rule should not applied for player's faction and player_supporters_faction so thats why here 1 is added to num_centers in that case.
 		  (try_begin), 
 		    (this_or_next|eq, ":faction", "$players_kingdom"),
+		    (this_or_next|is_between, ":faction", coop_kingdoms_begin, coop_kingdoms_end), # COOP L14: the realm of a player
 			(eq, ":faction", "fac_player_supporters_faction"),
 			(val_add, ":num_centers", 1),
 		  (try_end),
@@ -1099,6 +1100,7 @@ simple_triggers = [
               (str_store_faction_name_link, s2, ":new_faction"),	
               (str_store_faction_name_link, s3, ":faction"),
               (call_script, "script_change_troop_faction", ":troop_no", ":new_faction"),
+              (try_begin), (multiplayer_is_campaign), (call_script, "script_coop_lord_left", ":troop_no", ":faction", ":new_faction"), (try_end), # COOP L14
               (try_begin),
                 (ge, "$cheat_mode", 1),
                 (str_store_troop_name, s4, ":troop_no"),

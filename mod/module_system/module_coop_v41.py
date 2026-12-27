@@ -414,6 +414,22 @@ coop_v41_scripts = [
     (try_for_players, ":all", 1), (player_is_active, ":all"), (call_script, "script_coop_server_notice", ":all"), (try_end),
   ]),
 
+  # L14. A lord of a player's kingdom went over to another: Native says it in the log, the king must hear it. INPUT: lord, old, new
+  ("coop_lord_left", [
+    (store_script_param, ":lord", 1), (store_script_param, ":old", 2), (store_script_param, ":new", 3),
+    (try_begin),
+      (is_between, ":old", coop_kingdoms_begin, coop_kingdoms_end),
+      (faction_get_slot, ":king", ":old", slot_faction_coop_owner_troop),
+      (store_sub, ":party", ":king", "trp_coop_player_00"),
+      (is_between, ":party", 0, coop_max_players), (val_add, ":party", "p_coop_player_00"),
+      (party_get_slot, ":player", ":party", slot_party_coop_player), (val_sub, ":player", 1),
+      (ge, ":player", 0), (player_is_active, ":player"),
+      (str_store_troop_name, s55, ":lord"), (str_store_faction_name, s56, ":new"),
+      (str_store_string, s61, "@{s55} has left your kingdom for {s56}."),
+      (call_script, "script_coop_server_notice", ":player"),
+    (try_end),
+  ]),
+
   # "Come to me!": the party shines through the fog of the map for everybody. INPUT: party
   ("coop_beacon_on", [
     (store_script_param_1, ":party"),
@@ -822,14 +838,18 @@ coop_v41_scripts = [
       (player_get_party_id, ":party", ":player"), (player_get_troop_id, ":actor", ":player"),
       (call_script, "script_coop_ctx_load", ":actor"), (eq, reg0, 1),
       (troop_get_slot, ":own", ":actor", slot_troop_coop_own_kingdom_fac),
-      # the old king goes, the claimant sits down
+      # the old king goes, the claimant sits down. A second player who fought for him finds him seated.
       (faction_get_slot, ":usurper", ":fac", slot_faction_leader),
+      (try_begin),
+        (neq, ":usurper", ":claimant"),
+        (call_script, "script_coop_oaths_end", ":fac"), # L14: whoever served the usurper is free
       (try_begin), (is_between, ":usurper", active_npcs_begin, active_npcs_end), (troop_set_slot, ":usurper", slot_troop_change_to_faction, "fac_commoners"), (try_end),
       (faction_set_slot, ":fac", slot_faction_state, sfs_active),
       (faction_set_slot, ":fac", slot_faction_leader, ":claimant"),
       (faction_set_slot, ":fac", slot_faction_marshall, -1),
       (faction_set_slot, ":fac", slot_faction_political_issue, 0),
       (faction_set_slot, ":fac", slot_faction_ai_state, sfai_default), (faction_set_slot, ":fac", slot_faction_ai_object, -1),
+      (try_end),
       (troop_set_faction, ":claimant", ":fac"),
       (troop_set_slot, ":claimant", slot_troop_occupation, slto_kingdom_hero), (troop_set_slot, ":claimant", slot_troop_renown, 1000),
       (troop_set_slot, ":claimant", slot_troop_prisoner_of_party, -1), (troop_set_slot, ":claimant", slot_troop_cur_center, 0),
@@ -863,7 +883,7 @@ coop_v41_scripts = [
       (slot_troop_coop_dlg_tparty, ":old_target"), (slot_troop_coop_dlg_ctx, ":old_ctx"),
       (slot_troop_coop_dlg_center, ":old_center"))] + [
       (call_script, "script_coop_realm_joined", ":actor", ":own", ":fac"),
-      (call_script, "script_appoint_faction_marshall", ":fac", ":actor"),
+      (try_begin), (faction_slot_eq, ":fac", slot_faction_marshall, -1), (call_script, "script_appoint_faction_marshall", ":fac", ":actor"), (try_end),
       (assign, ":menu", "mnu_notification_rebels_switched_to_faction"), (val_add, ":menu", 1),
       (call_script, "script_coop_note_push", ":party", ":menu", ":fac", ":claimant"),
       (store_add, ":talk", ":claimant", coop_note_talk),
