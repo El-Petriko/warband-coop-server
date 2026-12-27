@@ -31,6 +31,8 @@ job fiefs box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_fiefs
 job realm box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_realm.py
 job chars box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_chars.py
 job arena box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_arena.py
+job sim timeout 300 python3 -B tests/sim.py tests/scenarii/*.txt
+job sim_random timeout 300 python3 -B tests/sim.py --random 100 --seed 1
 job ipc box python3 tools/test_coop_ipc.py
 job metrics box python3 tools/test_connection_metrics.py
 job strings box python3 tools/validate_coop_strings.py
