@@ -234,6 +234,9 @@ coop_party_scripts = [
   ("coop_client_spoils_ask", [
     (store_script_param_1, ":mode"),
     (assign, "$g_coop_spoils_asked", ":mode"),
+    (assign, "$g_coop_spoils_want", 0),
+    # The button lies under every window: one still noted as open has closed, as for the loot.
+    (try_begin), (eq, ":mode", 1), (eq, "$nr_window", window_inventory), (call_script, "script_nr_personal_finish"), (try_end),
     (multiplayer_message_init, coop_msg_reg), _put(0, coop_bits_wse2_pad), _put(coop_spoils_open, 1),
     _put("$g_coop_reward_bid", coop_bits_market_id), _put("$g_coop_reward_generation", coop_bits_market_id),
     (multiplayer_send_composite_message_to_server, coop_ev_c2s_post_battle_pris, coop_msg_reg),
@@ -262,6 +265,12 @@ coop_party_scripts = [
         (eq, "$g_coop_inv_known", 1), (gt, ":actor", 0),
         (assign, ":show", 1),
         (party_clear, "p_temp_party"),
+      (try_end),
+      # His own things have not arrived: says so, asks for them, and coop_client_loot_stock asks again.
+      (try_begin),
+        (eq, ":mode", 1), (eq, "$g_coop_inv_known", 0),
+        (assign, "$g_coop_spoils_want", 1),
+        (call_script, "script_coop_client_trade_why", 0),
       (try_end),
       (assign, ":pris", 0), (assign, ":men", 0),
       (try_for_range, ":group", 0, 2),
@@ -380,6 +389,7 @@ coop_party_scripts = [
   # Client. The menu is left or asks anew: a window that never opened is forgotten.
   ("coop_client_spoils_drop", [
     (assign, "$g_coop_spoils_asked", 0),
+    (assign, "$g_coop_spoils_want", 0),
     (try_begin),
       (eq, "$g_coop_gar_center", coop_gar_spoils),
       (assign, "$g_coop_gar_center", 0), (assign, "$g_coop_gar_wait", 0), (assign, "$g_coop_gar_own", 0),

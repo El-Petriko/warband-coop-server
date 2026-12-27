@@ -559,6 +559,17 @@ _clock = [
     (store_mul, ":time", ":hours", 100000), (val_add, ":time", ":rest"),
     (get_campaign_time, ":mine"), (store_sub, ":off", ":time", ":mine"),
     (assign, ":late", ":off"), (val_abs, ":off"),
+    # Where does a client get ahead of the server? 153 how far, each time it grows; 154 frames of the map since the last message
+    # (0 = window, scene, loading); 155 $g_coop_paused. The lines before them tell what he did.
+    (store_sub, ":ahead", 0, ":late"), (val_max, ":ahead", 0), (val_min, "$g_coop_clock_ahead", ":ahead"),
+    (try_begin),
+      (store_sub, ":grown", ":ahead", "$g_coop_clock_ahead"), (ge, ":grown", coop_clock_leap),
+      (assign, "$g_coop_clock_ahead", ":ahead"),
+      (call_script, "script_coop_link_client_log", 153, ":ahead"),
+      (call_script, "script_coop_link_client_log", 154, "$g_coop_clock_frames"),
+      (call_script, "script_coop_link_client_log", 155, "$g_coop_paused"),
+    (try_end),
+    (assign, "$g_coop_clock_frames", 0),
     (try_begin),
       (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused), (gt, ":late", 0), (set_campaign_time, ":time"), # it stands, coop_clock_ease
     (else_try),
@@ -584,7 +595,7 @@ _clock = [
   # only when the clock has reached the hour of its last run, so every step back made the map deaf to Space, clicks and Ctrl.
   # stop_time here, not with the message: a scene or a battle in between lets the engine count again. See tools/world_pause.py.
   ("coop_clock_ease", [
-    (val_add, "$g_coop_map_frames", 1),
+    (val_add, "$g_coop_map_frames", 1), (val_add, "$g_coop_clock_frames", 1),
     (try_begin),
       (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused), (stop_time, 1),
     (else_try),
@@ -903,6 +914,7 @@ _promote = [
       (call_script, "script_coop_roster_undo", ":actor", ":moves"),
       (eq, ":valid", 1), (gt, ":moves", 0),
       (assign, "$nr_window", window_party),
+      (assign, "$g_coop_window_stays", 1), # no window is open, nothing to tell
       (call_script, "script_nr_personal_finish"),
       (call_script, "script_coop_client_party_watch"),
       (assign, ":sent", 1),
@@ -1584,7 +1596,7 @@ coop_v49_strings = [
   ("coop_v49_gate_shut", "The place is besieged and its gates are shut, nobody gets in now. When the assault begins you can join the fight from outside."),
   ("coop_v49_arena_keys", "Walk up to another player and press F to challenge him to a duel. The tournament master arranges the other bouts."),
   ("coop_v50_worn", "{s1} (worn)"),
-  ("coop_l11_pause_on", "The world stands still. You may click where you want to go. Press Space to go on."),
+  ("coop_l11_pause_on", "The world stands still. It goes on when you click where you want to go, or press Space."),
   ("coop_l11_pause_off", "The world goes on."),
   ("coop_l17_pause_by", "{s55} stopped the world."),
   ("coop_l11_talk_over", "This talk is over. Click any answer to close the window."),

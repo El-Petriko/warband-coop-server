@@ -354,6 +354,10 @@ def _patched(menu):
     razed = [(try_begin), (party_slot_ge, "$g_encountered_party", slot_village_infested_by_bandits, 1), # not saved meanwhile
              (party_set_slot, "$g_encountered_party", slot_party_coop_bandits_gone, 2), (try_end)]
     menu[5] = [(o[0], o[1], o[2], razed + list(o[3])) for o in menu[5]]
+    menu[4] = list(menu[4]) + [(try_begin), (neq, "$g_battle_result", 1),
+      (neg|party_slot_ge, "$g_encountered_party", slot_village_infested_by_bandits, 1), # saved meanwhile: nothing burns
+      (str_store_string, s9, "@Try as you might, you could not defeat the bandits. But your companions have already driven the rest of them off, and the village stands."),
+      (set_background_mesh, "mesh_pic_bandits"), (try_end)]
   elif menu[0] == "captivity_rescue_lord_taken_prisoner":
     menu[4] = [(assign, "$capturer_party", "$g_encountered_party")] + list(menu[4])
   elif menu[0] == "town":

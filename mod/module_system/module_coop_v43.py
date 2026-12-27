@@ -475,7 +475,6 @@ _map = [
       (assign, ":closed", "$nr_window"),
       (call_script, "script_nr_personal_finish"),
       (assign, "$nr_window", 0),
-      (call_script, "script_coop_client_window_say", 0),
       (try_begin), (eq, ":closed", window_party), (call_script, "script_coop_client_party_watch"), (try_end), # v51
     (try_end),
     (store_application_time, ":now"), (store_sub, ":spent", ":now", "$g_coop_map_top_ms"),

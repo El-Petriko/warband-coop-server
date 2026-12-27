@@ -3376,6 +3376,13 @@ coop_scripts = [
   ("coop_client_loot_stock", [
     (store_script_param_1, ":troop"),
     (try_begin),
+      (eq, "$g_coop_spoils_want", 1),
+      (eq, "$g_coop_inv_known", 1),
+      (eq, "$g_coop_pb_open", 1),
+      (neq, ":troop", "trp_temp_troop"),
+      (call_script, "script_coop_client_spoils_ask", 1),
+    (try_end),
+    (try_begin),
       (eq, "$g_coop_loot_want", 1),
       (eq, "$g_coop_inv_known", 1),
       (eq, "$g_coop_pb_open", 1),
@@ -12408,12 +12415,13 @@ coop_scripts = [
           (call_script, "script_coop_server_notice", ":player"),
         (try_end),
       (else_try),
-        # The campaign is still being saved: the offer stays, the same answer counts a little later.
+        # The campaign is still being saved: nothing counts, the offer stays and he is told to try again.
         (party_get_slot, ":serial", ":party", slot_party_coop_market_applied),
         (neg|party_slot_eq, ":party", slot_party_coop_market_confirmed, ":serial"),
         (call_script, "script_coop_market_confirm", ":party"),
         (str_store_string, s61, "str_coop_tb_saving"),
         (call_script, "script_coop_server_notice", ":player"),
+        (call_script, "script_coop_server_send_party_sync", ":player"), # the window had already moved men in his copy
       (try_end),
     (try_end),
     (dict_free, "$g_coop_tb_file"),
@@ -19156,6 +19164,9 @@ coop_economy_scripts += [
         (call_script, "script_coop_client_party_request"),
       (try_end),
     (try_end),
+    # Every close is told to the server here; a script that goes on with the window sets $g_coop_window_stays.
+    (try_begin), (gt, ":window", 0), (neq, "$g_coop_window_stays", 1), (call_script, "script_coop_client_window_say", 0), (try_end),
+    (assign, "$g_coop_window_stays", 0),
   ]),
 ]
 
@@ -19680,6 +19691,7 @@ coop_economy_scripts += [
       (is_between, ":center", villages_begin, villages_end),
       (party_slot_ge, ":center", slot_village_infested_by_bandits, 1),
       (party_set_slot, ":center", slot_village_infested_by_bandits, 0),
+      (party_set_slot, ":center", slot_party_coop_bandits_gone, 1), # the quest holders see how it was freed
       (call_script, "script_coop_change_center_relation", ":party", ":center", 4),
       (str_store_party_name, s55, ":center"),
       (str_store_string, s61, "@{s55} has been freed from the bandits!"),
@@ -20807,6 +20819,7 @@ coop_package2b_scripts = [
     (try_end),
     (try_begin),
       (eq, ":dirty", 1),
+      (try_begin), (neq, ":window", window_inventory), (assign, "$g_coop_window_stays", 1), (try_end),
       (call_script, "script_nr_personal_finish"),
       (neq, ":window", window_inventory),
       (call_script, "script_nr_personal_begin", ":actor", ":window"),

@@ -666,7 +666,8 @@ class ClientTests(unittest.TestCase):
 
     def test_a_window_is_told_when_it_opens_and_when_the_map_is_back(self):
         client = self.client(g_coop_map_frames=0)
-        client.stubs["nr_personal_finish"] = client.stubs["coop_client_party_watch"] = lambda *a: None
+        client.stubs["nr_capture_cheat"] = client.stubs["coop_client_party_watch"] = lambda *a: None
+        client.local_player, client.players[1] = 1, (1001, ID_parties.p_coop_player_00, ID_troops.trp_coop_player_00)
         client.values["$nr_window"] = 1
         def told():
             return [[value for value, _ in packet][1:] for event, packet in client.sent if event == coop_ev_c2s_camp_action]
@@ -748,6 +749,21 @@ class ClockTests(unittest.TestCase):
                 self.frames(client, 90)
                 self.assertEqual((61 * 90, 1), (client.heard, client.stopped))
 
+    def test_the_log_tells_where_the_client_got_ahead(self):
+        client = self.client(137 * 100000)
+        lines = []
+        client.stubs["coop_link_client_log"] = lambda stage, code: lines.append((stage, code)) if stage >= 153 else None
+        self.hear(client, 8, coop_time_stands, 137, 0)
+        self.frames(client, 90)
+        self.hear(client, 6, 137, 0)
+        self.assertEqual([], lines)
+        client.clock += 40000 # counted where no frame of the map saw it
+        self.hear(client, 6, 137, 0)
+        self.assertEqual([(153, 40277), (154, 0), (155, coop_time_stands)], lines)
+        self.frames(client, 90)
+        self.hear(client, 6, 137, 0)
+        self.assertEqual(3, len(lines)) # once for each time it grows
+
     def test_the_clock_runs_with_the_fast_world(self):
         start = 137 * 100000
         client = self.client(start + 500)
@@ -805,6 +821,49 @@ class SaveTests(unittest.TestCase):
             world.run("coop_server_stall_look")
         self.assertEqual((2, 149), (world.values["$g_coop_gaps"], world.values["$g_coop_gap_max"]))
 
+
+class WindowCloseTests(unittest.TestCase):
+    """Every script that closes C, P or I tells the server; one that goes on with the window does not."""
+    def setUp(self):
+        from header_common import window_character, window_inventory, window_party
+        self.character, self.inventory, self.roster = window_character, window_inventory, window_party
+        self.client = client = WarHost({})
+        client.is_server, client.local_player = False, 1
+        client.players[1] = (1001, ID_parties.p_coop_player_00, ID_troops.trp_coop_player_00)
+        client.stubs["nr_capture_cheat"] = lambda *a: None
+
+    def says(self):
+        """1 = closed, 2 = opened: what the server was told."""
+        found = [[value for value, _ in packet][2] for event, packet in self.client.sent
+                 if event == coop_ev_c2s_camp_action and packet[1][0] == 12]
+        del self.client.sent[:]
+        return found
+
+    def test_the_close_reaches_the_server_once(self):
+        world = World(1)
+        world.window(1, 1)
+        self.client.values["$nr_window"] = self.inventory
+        self.client.run("nr_personal_finish")
+        self.client.run("nr_personal_finish") # nothing is open any more
+        self.assertEqual([1], self.says())
+        world.window(1, 0)
+        self.assertEqual(0, world.player_slots[1, slot_player_coop_window])
+
+    def test_the_map_on_top_says_it_once(self):
+        client = self.client
+        client.values["$nr_window"] = self.character
+        for frame in range(6): client.run("coop_client_map_top")
+        self.assertEqual([1], self.says())
+
+    def test_a_window_that_goes_on_stays_open(self):
+        client = self.client
+        client.values["$nr_window"] = self.character
+        client.attributes[ID_troops.trp_coop_player_00, 0] = 8 # other than the snapshot: it is sent and taken again
+        client.run("coop_client_window_tick")
+        self.assertEqual(self.character, client.values["$nr_window"])
+        self.assertEqual([], self.says())
+        client.run("nr_personal_finish")
+        self.assertEqual([1], self.says()) # the next close is told again
 
 if __name__ == "__main__":
     unittest.main()

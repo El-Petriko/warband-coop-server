@@ -159,6 +159,14 @@
 "pl": "Powstańcie! Nadchodzi panna młoda.",
 "ru": "Встаньте! Идёт невеста."
 },
+"Try as you might, you could not defeat the bandits. But your companions have already driven the rest of them off, and the village stands.": {
+"cns": "你虽竭尽全力，仍未能击败匪徒。所幸你的同伴已经赶走了其余的匪徒，村庄安然无恙。",
+"de": "So sehr Ihr Euch auch bemüht habt, Ihr konntet die Banditen nicht besiegen. Doch Eure Gefährten haben den Rest bereits vertrieben, und das Dorf steht noch.",
+"es": "Por más que lo intentaste, no pudiste derrotar a los bandidos. Pero tus compañeros ya han ahuyentado al resto, y la aldea sigue en pie.",
+"fr": "Malgré tous vos efforts, vous n'avez pu vaincre les bandits. Mais vos compagnons ont déjà chassé les autres, et le village est toujours debout.",
+"pl": "Mimo starań nie udało ci się pokonać bandytów. Twoi towarzysze przepędzili już jednak resztę i wioska ocalała.",
+"ru": "Как вы ни старались, одолеть разбойников не удалось. Но ваши спутники уже прогнали остальных, и деревня уцелела."
+},
 "You cannot enter yet. Try again shortly.": {
 "cns": "暂时无法进入，请稍后再试。",
 "de": "Du kannst noch nicht eintreten. Versuche es gleich noch einmal.",
@@ -6231,13 +6239,13 @@
 "pl": "{s1} (założone)",
 "ru": "{s1} (надето)"
 },
-"The world stands still. You may click where you want to go. Press Space to go on.": {
-"cns": "世 界 静 止 。 你 可 以 点 击 想 去 的 地 方 。 按 空 格 键 继 续 。",
-"ru": "Мир замирает. Можете щёлкнуть, куда хотите пойти. Нажмите Пробел, чтобы продолжить.",
-"de": "Die Welt steht still. Ihr dürft anklicken, wohin Ihr wollt. Drückt die Leertaste, um weiterzugehen.",
-"pl": "Świat staje w miejscu. Możesz kliknąć, dokąd chcesz pójść. Naciśnij Spację, aby kontynuować.",
-"fr": "Le monde est figé. Vous pouvez cliquer où vous voulez aller. Appuyez sur Espace pour continuer.",
-"es": "El mundo se detiene. Puedes hacer clic donde quieras ir. Pulsa Espacio para seguir."
+"The world stands still. It goes on when you click where you want to go, or press Space.": {
+"cns": "世 界 静 止 。 点 击 想 去 的 地 方 或 按 空 格 键 ， 世 界 就 会 继 续 。",
+"ru": "Мир замирает. Щёлкните, куда хотите пойти, или нажмите Пробел, и он оживёт.",
+"de": "Die Welt steht still. Klickt an, wohin Ihr wollt, oder drückt die Leertaste, dann geht es weiter.",
+"pl": "Świat staje w miejscu. Ruszy, gdy klikniesz, dokąd chcesz pójść, albo naciśniesz Spację.",
+"fr": "Le monde est figé. Il repart quand vous cliquez où vous voulez aller ou appuyez sur Espace.",
+"es": "El mundo se detiene. Sigue cuando haces clic donde quieras ir o pulsas Espacio."
 },
 "The world goes on.": {
 "cns": "世 界 继 续 运 转 。",

@@ -287,6 +287,17 @@ class SharedSiegeTests(unittest.TestCase):
             game.run("coop_def_settle", 0, 0, 1, meta)
             self.assertEqual((-1, svs_normal), (self.owner(w), self.state(w)))
 
+    def test_a_storm_lost_takes_them_prisoner_and_lifts_the_siege(self):
+        w, owner, friend = self.camp()
+        game, meta = w.game, 5000
+        game.active_parties.update((meta, w.castle))
+        game.parties[meta, slot_battle_meta_lead_1] = w.castle
+        for player in (1, 2): # as the result of the battle does it, before the sieges are looked at
+            game.run("coop_mnu_defeated", w.party(player), meta, 1, coop_outcome_defeat)
+            self.assertEqual(w.castle + 1, game.parties[w.party(player), slot_party_coop_captive])
+        game.run("coop_def_settle", 0, 0, 1, meta)
+        self.assertEqual((-1, svs_normal), (self.owner(w), self.state(w)))
+
     def test_the_second_comes_later_and_joins_the_siege(self):
         for first in (1, 2):
             second = 3 - first
