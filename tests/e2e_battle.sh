@@ -10,7 +10,7 @@ cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 C=tools/client-test.sh; S=tools/server-test.sh; L=$P/game/Logs/coop_campaign_server.log; NAME=Test$RANDOM; t0=$SECONDS; IPC=$P/game/WSE/CoopCampaign; SLOW=${COOP_SLOW:-1}
 [[ $SLOW =~ ^[1-9]$ ]] || { echo "bad COOP_SLOW"; exit 2; }
 [ -z "$(coop_pids server)$(coop_pids client1)" ] || { echo "test server or client already runs"; exit 1; }
-sync_module
+sync_module; slow_frames
 W=$(mktemp -d); catcher=
 clean() { [ -n "$catcher" ] && kill $catcher 2>/dev/null; catcher=; rm -rf "$W"; $C stop; $S stop; }
 trap 'trap - EXIT; clean' EXIT

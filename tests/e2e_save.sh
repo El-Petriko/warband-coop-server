@@ -8,6 +8,7 @@
 # Needs Steam running and UDP 7240-7247 free. Stops only what it started. About 10 minutes.
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 . tools/box.sh; . tools/spoils.sh
+. tests/e2e_common.sh
 R=$RANDOM; NAME=(x Ana$R Dan$R); t0=$SECONDS checking=   # checking: while the restored state is compared an attack on the map is no excuse
 W=${COOP_SAVE_TEST_DIR:-$HOME/Games/warband-coop-e2e-save}; WORK=$W/work; H=$W/home; COPY=$W/repo; OUT=$W/host.out
 L=$WORK/game/Logs/coop_campaign_server.log; SAVES="$WORK/pfx/drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames"
@@ -112,10 +113,11 @@ rm -rf "${W:?}/repo" "$SAVES" "$WORK/backups"; mkdir -p "$COPY"; cp -r launcher 
 ln -sfn "$HOME/.local/share/Steam" "$H/.local/share/Steam"; ln -sfn "$(readlink -f "$HOME/.steam")" "$H/.steam"
 printf '[paths]\nwork = %s\nwse2 = %s\n' "$WORK" "${COOP_WSE2_ZIP:-$P/dl/WSE2.zip}" >"$H/.config/warband-coop.ini"
 sed -i 's/^\[Coop\]\r\?$/&\ntest_world=1\ntest_uids=all\ntest_identity=1/' "$COPY/mod/module_files/server/server_config.ini"
-sed -i -e 's/^SAVE_EVERY = 300/SAVE_EVERY = 120/' -e 's/^        client = start_client(paths, state, "127.0.0.1")$/        client = None/' "$COPY/launcher/coop"
+sed -i -e 's/^SAVE_EVERY = 300/SAVE_EVERY = 120/' -e 's/^def open_game(paths, state):$/&\n    return/' "$COPY/launcher/coop"
 grep -q '^test_world=1' "$COPY/mod/module_files/server/server_config.ini" && grep -q '^test_identity=1' "$COPY/mod/module_files/server/server_config.ini" && grep -q '^SAVE_EVERY = 120' "$COPY/launcher/coop" &&
-  grep -q '^        client = None$' "$COPY/launcher/coop" || { echo "the launcher or the template changed; fix the sed lines above"; exit 1; }
+  grep -A1 '^def open_game(' "$COPY/launcher/coop" | grep -qx '    return' || { echo "the launcher or the template changed; fix the sed lines above"; exit 1; }
 [ "${COOP_E2E_SETUP_ONLY:-}" = 1 ] && { echo "setup ok"; exit 0; }
+sync_module; slow_frames
 trap 'trap - EXIT; clean' EXIT
 trap 'exit 130' INT TERM
 

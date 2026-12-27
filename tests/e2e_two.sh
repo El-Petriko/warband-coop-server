@@ -8,7 +8,7 @@ cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 . tests/e2e_common.sh
 S=tools/server-test.sh; L=$P/game/Logs/coop_campaign_server.log; R=$RANDOM; NAME1=Ana$R NAME2=Dan$R; t0=$SECONDS
 [ -z "$(coop_pids server)$(coop_pids client1)$(coop_pids client2)" ] || { echo "test server or client already runs"; exit 1; }
-sync_module
+sync_module; slow_frames
 c() { COOP_CLIENT=$1 tools/client-test.sh "${@:2}"; }
 clean() { c 2 stop; c 1 stop; $S stop; }   # client 2 lives in the Wine session of client 1
 trap 'trap - EXIT; clean' EXIT
