@@ -4340,5 +4340,6 @@ simple_triggers += [
 # COOP_CAMPAIGN END
 
 # v41: these work for every player now (module_coop_life.py).
-from module_coop_life import silence_simple
+from module_coop_life import silence_simple, tell_news
 silence_simple(simple_triggers)
+tell_news([t[1] for t in simple_triggers])

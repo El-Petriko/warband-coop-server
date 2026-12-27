@@ -301,6 +301,26 @@ def silence_simple(simple_triggers):
       _mute(t[1], marks)
 
 
+# L12: what Native tells the player about the world. The campaign server only writes it to its own window.
+_NEWS = ("str_hero_taken_prisoner_c", "str_hero_freed_c", "str_center_captured_c",
+         "@{s1} of {s3} was defeated in battle but managed to escape.", "@The village of {s1} has been looted by {s2}.",
+         "@{s3} is no longer under siege.", "@{s1} has been besieged by {s2} of {s3}.", "@{s1} has declared war against {s2}.",
+         "@{s1} and {s2} have made peace with each other.", "@{s1} of {s3} has been released from captivity.",
+         "@{s1} has won the tournament at {s2}.", "@{s1} has switched from {s2} to {s3}.")
+
+
+def tell_news(blocks):
+  """Behind each of these lines the players of the map get the same text. Returns the texts it found."""
+  found = []
+  for block in blocks:
+    for k in range(len(block) - 1, -1, -1):
+      o = block[k]
+      if isinstance(o, tuple) and o[0] in (display_message, display_log_message) and o[1] in _NEWS:
+        found.append(o[1])
+        block[k + 1:k + 1] = [(str_store_string, s66, o[1]), (call_script, "script_coop_world_news")]
+  return found
+
+
 def silence_timed(triggers):
   for t in triggers:
     for q in ("qst_incriminate_loyal_commander", "qst_bring_back_runaway_serfs", "qst_follow_spy",

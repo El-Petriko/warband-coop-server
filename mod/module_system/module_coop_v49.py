@@ -1376,6 +1376,19 @@ _talk = [
 ]
 
 _text = [
+  # Campaign server: a line about the world for everybody on the map. s66 = text
+  ("coop_world_news", [
+    (try_begin),
+      (multiplayer_is_server), (multiplayer_is_campaign),
+      (try_for_players, ":player", 1),
+        (player_is_active, ":player"), (player_slot_ge, ":player", slot_player_coop_state, coop_state_hello_ok),
+        (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+        (multiplayer_message_put_int, coop_msg_reg, 11, 4), (multiplayer_message_put_string, coop_msg_reg, s66),
+        (multiplayer_send_composite_message_to_player, ":player", coop_ev_s2c_chat, coop_msg_reg),
+      (try_end),
+    (try_end),
+  ]),
+
   # Battle server, end of ti_on_agent_hit: "Delivered 32 damage." The engine writes it only in single player (mbAgent::updateBlow),
   # so who struck and who was struck get the number. INPUT: who was hit, who hit him, damage that counts
   ("coop_btl_tell_blow", [

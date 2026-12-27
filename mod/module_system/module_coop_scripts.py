@@ -1423,6 +1423,10 @@ coop_scripts = [
           (multiplayer_cur_message_get_string, s55),
           (display_message, "str_coop_l11_fast_asks", 0xFFFFE680),
         (else_try),
+          (eq, ":kind", 11), # L12: also in the log of the game, as in Native
+          (multiplayer_cur_message_get_string, s55),
+          (display_log_message, "@{s55}"),
+        (else_try),
           (eq, ":kind", 3),
           (call_script, "script_coop_client_talk_window"),
         (else_try),
