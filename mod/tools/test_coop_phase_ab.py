@@ -5020,8 +5020,9 @@ class BattleReturnTests(unittest.TestCase):
         body = SCRIPTS["coop_dlg_map_choose"]
         load = body.index((op.troop_get_slot, "$g_leave_encounter", ":pt", slot_troop_coop_dlg_leave))
         used = body.index((op.assign, ":leave", "$g_leave_encounter"))
-        run = body.index((op.call_script, "script_coop_dlg_dk_disp", ":e"))
+        run = body.index((op.call_script, "script_coop_dlg_take", ":pt", ":e", ":nx")) # checks the answer again, then runs it
         self.assertTrue(load < run < used)
+        self.assertIn((op.call_script, "script_coop_dlg_dk_disp", ":e"), SCRIPTS["coop_dlg_take"])
         self.assertIn((op.troop_set_slot, ":pt", slot_troop_coop_dlg_leave, ":leave"), SCRIPTS["coop_dlg_map_start"])
 
     def test_only_one_order_system_is_active(self):
