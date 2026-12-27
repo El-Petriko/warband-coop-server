@@ -9,7 +9,7 @@ import test_coop_phase_ab as campaign
 from module_constants import *
 from module_coop_constants import *
 from test_coop_phase_ab import ID_factions, ID_menus, ID_parties, ID_troops, op
-from logic_quests_two import CLEAR, ENDED, Villages
+from logic_quests_two import CLEAR, DEAL, ENDED, Villages
 
 
 def menus():
