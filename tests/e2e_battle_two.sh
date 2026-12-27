@@ -139,7 +139,7 @@ battle() { local id=$1 n j y joined slot B sonu want first=(x) result=(x) out=(x
   # the loot: each takes his own, then leaves the screen
   for n in 1 2; do if [ $n = 2 ] && [ $want = 1 ]; then go 2 '^Continue' "$MAP"; continue; fi
     go $n nothing '^contribution|^Experience|^Renown'
-    [ "${things[$n]}" -eq 0 ] || take_loot $n ${things[$n]}
+    [ "${things[$n]}" -eq 0 ] || take_loot $n $([ $id = 1 ] && echo ${things[$n]} || echo 1)   # later the low slots are full: each more would throw a thing of his own away
     leave $n || fail "client $n: no map after the spoils"; done
   first=(x "${LINE[1]}" "${LINE[2]}"); sample
   for n in 1 2; do i=$(($(num esya "${LINE[$n]}") - $(num esya "${first[$n]}")))
