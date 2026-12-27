@@ -1510,6 +1510,7 @@ coop_glide_max           = 320        # cm, farther is a new picture of the chur
 slot_player_coop_btl_fell_ms = 218    # v48, savas sunucusu: ne zaman dustu, 0 = ayakta
 slot_player_coop_btl_soldier = 219    # yonettigi kendi askeri (ajan + 1), 0 = kendi karakteri
 coop_soldier_wait_ms     = 3000
+slot_agent_coop_born_ms  = 113    # battle server, body of a player: first seen (ms), -1 = settled, see coop_btl_flag_tick
 slot_agent_coop_swing    = 111    # 1 = his blow is on its way (releasing), see coop_swing_look
 slot_agent_coop_swing_hit = 112   # battle server: what this blow has hit so far
 coop_return_later        = 1      # third number of coop_ev_btl_s2c_return: his side has won, he goes home when he presses Tab
@@ -1574,6 +1575,7 @@ coop_clock_slack = 1000  # L10b: closer than this is the way of the message (40 
 coop_clock_leap  = 25000 # a second here: only then the clock of a client leaps (he joined, he was in a scene)
 coop_clock_back  = 1000000 # ten hours ahead of the server: only then it leaps back. The engine runs no trigger, and hears no key, before the clock is where it was
 coop_clock_step  = 50    # otherwise it runs so much faster or slower in every frame; a frame at 90 per second is 277
+coop_ord_flag = 31 # in the order message 249: the client has put down the order flag (no mordr_ has this number)
 coop_first_order_ms = 6000 # v51: so long after the start of a battle the first order is looked after
 coop_party_reply_ms = 5000 # v52: so long the client waits for the party with the number of his last request
 slot_player_coop_window = 7632     # campaign server, L17: 1 = his window C, P or I is open. The pause itself is $g_coop_pause_on

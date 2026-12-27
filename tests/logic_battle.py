@@ -26,6 +26,8 @@ class Field(campaign.BattleReturnTests):
             elif code in (op.agent_force_rethink, op.agent_clear_scripted_mode): pass
             elif code == op.agent_set_group: scene.agents[get(args[0])]["group"] = get(args[1])
             elif code == op.store_shl: put(args[0], get(args[1]) << get(args[2]))
+            elif code == op.team_get_order_position: pass
+            elif code in (op.position_get_x, op.position_get_y) and get(args[1]) == 57: put(args[0], 0)
             else: return base(code, args, get, put)
             return True
         scene.extra_op = extra
@@ -53,6 +55,73 @@ class OrderTests(Field):
         self.moves[5, 0] = mordr_charge
         scene.run("coop_btl_engine_heard", mordr_charge, 5)
         self.assertEqual(1, self.may_march(100))
+
+    def settled(self):
+        """Player 5 leads man 100, and the first seconds of his body are over."""
+        scene = self.scene
+        scene.agents[100]["group"] = 5
+        scene.values["$g_coop_btl_state"], scene.values["$g_coop_btl_mode"], scene.values["$g_coop_btl_fight_ms"] = 1, 0, scene.now
+        scene.run("coop_btl_flag_tick")
+        scene.now += coop_first_order_ms
+        scene.run("coop_btl_flag_tick")
+
+    def flags(self):
+        return [line for line in self.logs if "IZ-STEAG" in line]
+
+    def test_a_flag_the_server_was_never_told_of_holds_the_men(self):
+        self.settled()
+        self.moves[5, 0] = mordr_hold # the engine put the flag down: no trigger, no message
+        self.scene.run("coop_btl_flag_tick")
+        self.scene.run("coop_btl_flag_tick")
+        self.assertEqual(0, self.may_march(100))
+        self.assertEqual(mordr_hold, self.moves[5, 0])
+        self.assertEqual(1, len(self.flags()))
+
+    def test_the_hold_of_the_engine_at_the_entry_does_not_stop_the_men(self):
+        scene = self.scene
+        scene.agents[100]["group"] = 5
+        scene.values["$g_coop_btl_state"], scene.values["$g_coop_btl_mode"], scene.values["$g_coop_btl_fight_ms"] = 1, 0, scene.now
+        for _ in range(3):
+            self.moves[5, 0] = mordr_hold
+            scene.run("coop_btl_flag_tick")
+            scene.now += coop_first_order_ms // 2
+        self.assertEqual(mordr_charge, self.moves[5, 0])
+        self.assertEqual(1, self.may_march(100))
+        self.assertEqual([], self.flags())
+
+    def test_the_message_of_the_flag_counts_in_the_first_seconds_and_frees_who_marches(self):
+        scene = self.scene
+        scene.agents[100]["group"] = 5
+        scene.agents[100][slot_agent_coop_rush] = 1
+        scene.values["$g_coop_btl_state"] = 1
+        self.moves[5, 0] = mordr_hold
+        scene.message = iter([0, coop_ord_flag, 511])
+        scene.run("coop_battle_server_on_message", 5, ORDER)
+        self.assertEqual(0, self.may_march(100))
+        self.assertEqual(0, scene.agents[100][slot_agent_coop_rush])
+        self.assertEqual(0, scene.player_slots[5, slot_player_coop_btl_said + 1]) # class 1 was not on hold
+        scene.run("coop_btl_first_order", 5)
+        self.assertEqual(mordr_hold, self.moves[5, 0])
+        self.assertEqual(1, len(self.flags()))
+
+    def test_the_client_tells_once_that_the_flag_is_down(self):
+        scene, flag = self.scene, [True]
+        sent, scene.stubs["coop_panel_note"] = [], lambda *a: sent.append(a)
+        scene.stubs["coop_client_key_line"] = lambda *a: None
+        def early(code, args, get, put):
+            if code == op.order_flag_is_active: return flag[0]
+            return True if code in (op.multiplayer_message_init, op.multiplayer_message_put_int,
+                                    op.multiplayer_send_composite_message_to_server) else None
+        scene.early_op = early
+        scene.values.update({"$g_coop_cur_battle_mode": 0, "$g_coop_ord_mask": 511, "$g_coop_key_flag": 0, "$g_coop_key_menu": 0})
+        scene.run("coop_client_flag_trace")
+        flag[0] = False
+        scene.run("coop_client_flag_trace")
+        scene.run("coop_client_flag_trace")
+        self.assertEqual([(mordr_hold, 511)], sent)
+        flag[0] = True; scene.run("coop_client_flag_trace")
+        flag[0] = False; scene.now += 60000; scene.run("coop_client_flag_trace") # left over from the battle before
+        self.assertEqual(1, len(sent))
 
     def test_only_the_classes_that_the_engine_moved_and_only_players(self):
         scene = self.scene

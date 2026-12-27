@@ -41,40 +41,40 @@ vedea un călăreț care „stă”: un tur pierdut la fiecare `wtick`.
 după `IZ-KILIT … 4->0`, la fel.
 **De probat:** ieșit din luptă lângă dușmani, nu apăsa nimic câteva secunde, apoi închide prada: lumea stă până la clic. La fel la ieșirea din oraș.
 
-## 2. Ordinele în luptă
+## 2. Ordinele în luptă: steagul (F1 ținut)
 
-**Cauza nu e dovedită.** Jurnalele arată un singur ordin în fiecare din cele două lupte (15:32:05 și 15:37:20), iar clientul nu scria nimic despre taste.
-Nu se știe câte apăsări s-au pierdut, deci comportamentul ordinelor nu a fost schimbat; s-a adăugat doar urma.
+Jucătorul ține F1 intenționat, ca să pună steagul. Stare: cod și teste fără joc, nimic încercat în joc.
 
-**Dovedit**
-- După ce motorul clientului dă ordinul, drumul e bun: la ambele ordine, serverul l-a primit pe cele două căi la 1 ms distanță. Ce se pierde se pierde înainte, la taste.
-- Citit în codul motorului (`mbTacticalWindow::updateControls`), nu văzut în joc:
-  - meniul se deschide, iar ordinul pleacă, când tasta **se ridică**, nu când se apasă. Un ordin cere două taste ridicate pe rând (F1, apoi F3);
-  - F1 ținut mai mult de 0,3 s nu mai deschide meniul, ci pune steagul. Tasta F care urmează deschide un meniu nou în loc să dea ordinul;
-  - cu Ctrl ținut, tastele F nu fac nimic;
-  - o tastă de grup (0-9) închide meniul de ordine.
+**Cauza (din binar și din cod; în joc nu s-a văzut).** La ridicarea lui F1 clientul trimite motorului serverului doar locul steagului. Serverul pune grupele pe `mordr_hold`
+(`0x1401b12dd`-`0x1401b1366`), dar pe niciuna dintre părți nu rulează `ti_on_order_issued`, deci mesajul 249 nu pleacă. Modulul ținea minte „atac” și la fiecare secundă
+trimitea oamenii spre inamic, cu destinații scriptate, peste steag.
 
-**Bănuială:** F1 ținut puțin prea mult. S-ar potrivi cu „a doua oară merge”, dar numai urma poate confirma.
+**Dovada:** testul `test_a_flag_the_server_was_never_told_of_holds_the_men` pică pe codul vechi. Jurnalele partidei nu pot arăta steagul: drumul nu scria nimic.
 
-**Schimbat:** clientul scrie câte un rând la fiecare tastă F1-F6 sau de grup, apăsată și ridicată, și unul când trimite ordinul.
-Fișierul: `~/Games/warband-coop/pfx-client/drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/WSE/CoopCampaign/coop_metrics_client.log`.
+**Schimbat**
+- `coop_btl_flag` (server), locul comun: grupele din mască pe care motorul le ține pe `mordr_hold` sunt preluate ca la un ordin dat de jucător (`coop_btl_engine_order`
+  și `coop_btl_let_go`). Cine era în marș, și cel de după 30 s fără contact, e eliberat pe loc. Nu dă ordin în motor și nu mută steagul. Un al doilea steag trece
+  pe același drum; un ordin vechi din ecranul Backspace nu mai calcă steagul.
+- Client (`coop_client_flag_trace`): când steagul dispare (`order_flag_is_active`, apoi nu), spune serverului (mesajul 249 cu numărul 31). Merge și în primele 6 secunde.
+- Server, la 0,1 s (`coop_btl_flag_tick`): preia și un steag despre care nu a venit mesaj, pentru grupele despre care modulul ține minte „atac”.
+- Motorul pune singur un jucător pe `hold` la intrare (`ILK_EMIR … eski emir=0`, de două ori în primele 3 s). De aceea, în primele 6 s ale fiecărui corp al jucătorului
+  (și ale luptei), verificarea de la 0,1 s nu preia nimic; la sfârșitul lor `coop_btl_first_order` mai dă o dată atacul. Astfel cine intră târziu nu își găsește oamenii pe loc.
 
-`[ora] [COOP-KEY] t_ms= key= down= order= menu= classes= ctrl= window=`
-- `t_ms`: ceasul clientului, în milisecunde. Alt ceas decât `savas_ms` de pe server: rândurile se potrivesc după oră și numărul ordinului, iar pauzele se compară între ele.
-- `key`: 1-6 = F1-F6, 10 = toți, 11-19 = grupurile; 0 = rândul ordinului trimis. `down`: 1 apăsată, 0 ridicată. `order`: ordinul trimis sau -1.
-- `menu`: meniul deschis (1-3) sau 0. E dedus de noi din regulile de mai sus; motorul nu îl spune.
-- `ctrl`: 1 = Ctrl ținut. `window`: 0 niciuna, 1 încărcare, 2 ecranul de ordine, 3 dialog, 4 personaj, 5 chat.
+**Rămâne / presupus, nedovedit**
+- Că `order_flag_is_active` merge pe clientul WSE2. Dacă nu, rămâne verificarea de pe server, iar un steag pus în primele 6 s ale unui corp se pierde, ca înainte.
+- Că mesajul nostru ajunge după evenimentul motorului. Dacă ajunge înainte, îl prinde verificarea de pe server (după cele 6 s).
+- Un `hold` pus singur de motor după cele 6 s ar fi luat drept steag și oamenii ar sta. În jurnale nu s-a văzut; întăririle nu schimbă ordinul grupei.
+- Un steag anulat (altă tastă F cu F1 încă ținut) nu schimbă nimic, fiindcă serverul preia doar grupele ținute deja de motor.
 
-**În jurnal**, pentru fiecare ordin care nu a mers:
+**În jurnal (server):** la fiecare steag preluat `IZ-STEAG: oyuncu= siniflar= x= y= savas_ms=`, urmat de `IZ-EMIR … emir=0`. `x`, `y` = locul steagului, în cm.
+Pe client, în `coop_metrics_client.log`, `COOP-KEY … key=0 … order=31` = clientul a spus de steag.
+- `key=1` ridicat după peste 300 ms, fără `order=31`: clientul nu vede steagul.
+- `order=31` fără `IZ-STEAG`: motorul nu avea grupele pe `hold` când a ajuns mesajul.
+- `IZ-STEAG` fără să fi pus steagul: motorul a pus singur `hold`.
 
-| Ce se vede în `COOP-KEY` | Ce înseamnă |
-|---|---|
-| `key=1 down=1`, apoi `key=1 down=0` la peste 300 ms, cu `menu=0` | F1 ținut prea mult, a pus steagul |
-| nicio linie pentru o tastă apăsată | tasta nu a ajuns la joc sau a fost mai scurtă decât un cadru |
-| `ctrl=1` ori `window` diferit de 0 | Ctrl sau o fereastră a oprit tasta |
-| două taste ridicate corect, dar niciun rând `key=0 order=…` | motorul a refuzat ordinul |
-| `key=0 order=…`, fără `IZ-EMIR-ALINDI` pe server în aceeași secundă | mesajul s-a pierdut pe drum |
+**De probat:** (1) în primele 6 secunde, F1 ținut și steag: oamenii merg acolo din prima; (2) același lucru mai târziu, și după 30 s fără contact; (3) al doilea steag
+în alt loc; (4) steag după un ordin din Backspace; (5) steag doar pentru o grupă; (6) F1+F1, F1+F2, F1+F3 lovite scurt, și două ordine repede; (7) al doilea jucător
+intră târziu în luptă: oamenii lui atacă.
 
-**De probat:** o luptă cu vreo zece ordine F1+F3 și F1+F1, date firesc, câteva cu tastele lovite scurt și câteva cu F1 ținut. De notat ora la care un ordin nu a mers.
-
-**Găsit pe drum, nereparat:** rândurile `COOP-SWING` nu ajung în `coop_metrics_*`, pentru că `coop_metric_write` din `main.lua` nu le cunoaște forma; se văd doar în jurnalul serverului.
+**Urma tastelor** (`COOP-KEY`, rămâne): `[ora] [COOP-KEY] t_ms= key= down= order= menu= classes= ctrl= window=`. `key` 1-6 = F1-F6, 10 = toți, 11-19 = grupurile, 0 = ordin trimis;
+`down` 1 apăsată, 0 ridicată; `menu` e dedus de noi; `window` 0 niciuna, 1 încărcare, 2 ecranul de ordine, 3 dialog, 4 personaj, 5 chat.
