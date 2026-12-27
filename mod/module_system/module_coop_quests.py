@@ -516,6 +516,22 @@ coop_package3a_scripts = [
     (eq, ":found", 1),
   ]),
 
+  # The same, only while he has not done it yet. INPUT: quest, slot, value
+  ("cf_coop_quest_open", [
+    (store_script_param, ":q", 1), (store_script_param, ":slot", 2), (store_script_param, ":value", 3),
+    (assign, ":found", 0),
+    (store_add, ":end", "trp_coop_player_00", coop_max_players),
+    (try_for_range, ":pt", "trp_coop_player_00", ":end"),
+    ] + _record(":pt") + [
+      (store_add, ":s", ":base", slot_quest_coop_rec_state),
+      (quest_slot_eq, ":q", ":s", coop_quest_active),
+      (val_add, ":base", ":slot"),
+      (quest_slot_eq, ":q", ":base", ":value"),
+      (assign, ":found", 1),
+    (try_end),
+    (eq, ":found", 1),
+  ]),
+
   # Every day, for quests that are not the one in the engine (Native counts that one): the days until a task runs out, and the days
   # until a finished one is given again.
   ("coop_quest_daily", [

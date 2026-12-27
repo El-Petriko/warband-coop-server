@@ -9,8 +9,9 @@ import test_coop_phase_ab as campaign
 from module_constants import *
 from module_coop_constants import *
 from module_coop_life import life_blocks
-from test_coop_phase_ab import ID_menus, ID_quests, ID_troops, op
-from logic_quests import A, B, PA, PB, QuestWorld, steps
+from header_common import reg0
+from test_coop_phase_ab import ID_menus, ID_parties, ID_quests, ID_troops, op
+from logic_quests import A, B, PA, PB, QuestWorld, steps, trigger
 
 CLEAR, DEAL = ID_quests.qst_eliminate_bandits_infesting_village, ID_quests.qst_deal_with_bandits_at_lords_village
 ENDED = {CLEAR: coop_quest_none, DEAL: coop_quest_succeeded}
@@ -68,6 +69,22 @@ class FreedVillageTests(unittest.TestCase):
                 w.hour()
                 self.assertEqual([coop_quest_none] * 2, w.states(), (quest, fighter))
                 self.assertEqual(paid, w.relation())
+
+
+class NightBanditTests(unittest.TestCase):
+    def test_the_bandits_of_the_second_holder_stay(self):
+        q, town = ID_quests.qst_deal_with_night_bandits, ID_parties.p_town_1
+        for state, there in ((coop_quest_active, True), (coop_quest_succeeded, False), (coop_quest_none, False)):
+            g = QuestWorld()
+            g.parties[town, slot_party_type] = spt_town
+            g.give(A, q, target_center=ID_parties.p_town_2) # the first holder has another town
+            if state != coop_quest_none:
+                g.give(B, q, target_center=town)
+            if state == coop_quest_succeeded:
+                g.as_player(B, lambda: g.run("cf_coop_quest_op", q, 2))
+            g.random_value = 10 ** 6 # never by chance
+            g.execute(trigger((op.party_get_slot, ":has_bandits", ":center_no", slot_center_has_bandits)), {}, ())
+            self.assertEqual(there, g.parties.get((town, slot_center_has_bandits), 0) > 0, state)
 
 
 if __name__ == "__main__":

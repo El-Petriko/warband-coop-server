@@ -2771,6 +2771,9 @@ simple_triggers = [
           (quest_slot_eq, "qst_deal_with_night_bandits", slot_quest_target_center, ":center_no"),
           (neg|check_quest_succeeded, "qst_deal_with_night_bandits"),
           (assign, ":continue", 1),
+        (else_try), # COOP L19: the second holder of the quest
+          (call_script, "script_cf_coop_quest_open", "qst_deal_with_night_bandits", slot_quest_target_center, ":center_no"),
+          (assign, ":continue", 1),
         (else_try),
           (store_random_in_range, ":random_no", 0, 100),
           (lt, ":random_no", 3),
