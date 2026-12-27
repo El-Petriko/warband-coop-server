@@ -27,9 +27,9 @@ Presupus:
 ## Proba din joc
 
 1. Câștigă o luptă în care ai și prizonieri, și aliați salvați. Notează câți ai din fiecare în partidă.
-2. Alege „Choose prisoners and rescued troops.”. Trebuie să se deschidă fereastra, cu prizonierii și salvații în stânga.
+2. Alege „Continue...”. Trebuie să se deschidă fereastra, cu prizonierii și salvații în stânga.
 3. Ia un prizonier și un salvat, lasă restul, închide.
-4. Trebuie să fii tot în meniu, iar în partidă (după „Return to the map.”) să ai exact un prizonier și un om în plus.
+4. Prada se deschide singură; după ea ajungi pe hartă, iar în partidă trebuie să ai exact un prizonier și un om în plus.
 5. La altă luptă: deschide, ia o parte, închide, deschide iar. Trebuie să apară doar restul.
 6. Ia tot: opțiunea dispare.
 7. Dacă ai oameni gata de avansat, avansează unul în fereastră și ia și un salvat.

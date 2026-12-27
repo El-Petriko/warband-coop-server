@@ -35,7 +35,7 @@ Jurnale: `~/Projects/warband-coop-server/jurnale-test/` (`2026-12-27` = partide 
 | Arenă liberă, curtare, căsătorie | făcut, neîncercat | `l14-singleplayer.md` |
 | Asedii cu jucător | făcut parțial, neîncercat | jurnale: doar asedii NPC ridicate |
 | Doi oameni, de la distanță | făcut, neîncercat | `l7-distanta.md`, `l3-doi-jucatori.md` |
-| Prizonieri și trupe salvate în fereastra originală | lipsește (în lucru) | `total_victory` sărit în `module_coop_menus.py` |
+| Prizonieri și trupe salvate în fereastra originală | probat în joc | `tests/e2e_spoils.sh`, `l17-prizonieri.md` |
 | „Retire” | lipsește | `action_retire` în `_HIDE`, `module_coop_menus.py` |
 | Prologul cu negustorul | lipsește (sărit prin decizie) | niciun `meet_with_merchant` în `module_coop_*.py` |
 | Comerț/prizonieri direct din scenă | lipsește (mesaj de trimitere în meniu) | `module_coop_dialogs.py:85` |
@@ -91,7 +91,7 @@ Lista aprobată de El-Petriko pe 2026-12-27 („Ok scrie lista pana la beta ... 
 - [ ] S10: `Invalid Faction ID: 63`
 
 **C. După victorie, partea a doua** (`docs/l17-meniuri.md`, pașii 3 și 4; doar după ce fereastra de prizonieri a fost văzută mergând)
-- [ ] ferestrele se deschid una după alta, opțiunile vechi dispar
+- [x] ferestrele se deschid una după alta, opțiunile vechi dispar (văzut în joc, un jucător, 2026-12-28: `tests/e2e_spoils.sh`)
 
 **D. Mecanici jucate cap-coadă** (întâi jucătorii virtuali, cât se poate; apoi El-Petriko)
 - [ ] un asediu
