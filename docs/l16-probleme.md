@@ -47,10 +47,10 @@ Clientul nu știe `lovit`. Rândurile aceleiași lovituri se potrivesc după ord
 
 ## 7. Prada, în fereastra originală
 - „Claim loot into available backpack slots.” deschide fereastra de pradă din vanilla: tragi ce vrei, vezi ce nu încape, „Take all” e al motorului.
-- Fiecare jucător își alege din partea lui. Ce pui tu în fereastră din raniță se aruncă. Ce lași rămâne de luat până pleci din meniu.
+- Fiecare jucător își alege din partea lui. Ce pui tu în fereastră din raniță se aruncă (în `a3ea5ed` serverul refuza asta în primele 120 de secunde; reparat, vezi `docs/l17-meniuri.md`, secțiunea 3). Ce lași rămâne de luat până pleci din meniu.
 - Serverul nu crede inventarul clientului: află doar ce a rămas și dă rândurile lipsă din fișierul de recompensă, o singură dată. Dacă jocul cade, prada rămâne de luat.
 - „Look over the battlefield and choose.” e acum doar pentru oameni și prizonieri. Aurul vine ca înainte.
-- Limită: cu ranița plină, un obiect tras direct pe un loc gol de echipament rămâne în pradă (nu se pierde).
+- Cu ranița plină, un obiect tras pe un loc gol de echipament ajunge acolo, dacă îl poți purta. Ce tot nu încape rămâne în pradă, iar jocul îți spune câte.
 
 ## 2. Personaj nou
 - Ca la un joc nou din vanilla: atribute 4, plus ce dau răspunsurile, apoi 4 puncte de atribute, 4 de skill și 10 de arme de împărțit (din `mbGame::start`).
@@ -59,5 +59,5 @@ Clientul nu știe `lovit`. Rândurile aceleiași lovituri se potrivesc după ord
 
 | Punct | Unde | Ce se caută |
 |---|---|---|
-| 7 | jurnalul campaniei | `COOP-LOOT … op=0` (oferit) și `op=1 rows_offered/taken/rejected` (rezultatul). |
+| 7 | jurnalul campaniei | `COOP-LOOT … op=0` (oferit) și `op=1 rows_offered/taken/left/no_room/rejected` (rezultatul: `left` = lăsate de tine, `no_room` = nu au încăput). |
 | 2 | jurnalul campaniei | `COOP-CHAR points=a/s/p` la creare și la închiderea ferestrei. |
