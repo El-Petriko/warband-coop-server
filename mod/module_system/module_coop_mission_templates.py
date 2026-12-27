@@ -223,7 +223,7 @@ coop_mission_templates = [
         (assign, ":counts", ":damage"),
         (try_begin),
           (multiplayer_is_server),
-          (call_script, "script_coop_swing_hit", ":inflictor_agent", ":damaged_agent"),
+          (call_script, "script_coop_swing_hit", ":inflictor_agent", ":damaged_agent", ":damage"),
           (call_script, "script_coop_btl_blow", ":damaged_agent", ":inflictor_agent", ":damage_type"),
           (call_script, "script_coop_btl_practice", ":damaged_agent", ":inflictor_agent", ":damage", ":weapon"),
         (try_end),

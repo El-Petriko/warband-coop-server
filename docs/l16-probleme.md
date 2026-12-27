@@ -36,14 +36,15 @@ Numai serverul hotărăște dacă o lovitură atinge; clientul desenează oameni
 |---|---|---|
 | 5, 12 | jurnalul campaniei | `IZ-TUS` (tasta a ajuns), `IZ-ZAMAN: vechi->nou` (lumea a pornit sau a stat). O tastă apăsată fără `IZ-TUS` = clientul nu a trimis-o. |
 | 8 | jurnalele luptei | `IZ-EMIR-MOTOR` (ordinul motorului) și `IZ-EMIR-ALINDI` (mesajul nostru), cu `savas_ms`: diferența e întârzierea de dinainte. |
-| 9 | jurnalul luptei și `coop_metrics_*` al clientului | `COOP-SWING`, câte un rând la începutul (`faza=1`) și la sfârșitul (`faza=2`) loviturii. |
+| 9 | jurnalul luptei și `coop_metrics_*` al serverului și al clientului | `COOP-SWING`, câte un rând la începutul (`faza=1`) și la sfârșitul (`faza=2`) loviturii; pe server și `COOP-HIT`, la lovitura aplicată. |
 | 11 | jurnalul luptei și al campaniei | `SAVAS_BITTI … sahada_kalan`, `CIKIS`, `TEMIZLIK`; pe hartă `IZ-YOK`. |
 
 `COOP-SWING`: `cm` = distanța până la cel mai apropiat inamic, `lateral` și `inainte` = unde e față de privirea ta (cm), `lovit` = agentul atins + 1, 0 = nimeni.
-Clientul nu știe `lovit`. Rândurile aceleiași lovituri se potrivesc după ordine și `agent`; ceasurile `ms` sunt ale fiecărui proces.
+Clientul nu știe `lovit`. `lovit` e scris de obicei înainte ca serverul să aplice lovitura, deci `lovit=0` nu înseamnă că nu a atins; pentru asta e
+`COOP-HIT` (`ms= atacator= victima= damage=`), care se potrivește cu `COOP-SWING` după `agent` = `atacator` și `ms`. Rândurile aceleiași lovituri se potrivesc după ordine și `agent`; ceasurile `ms` sunt ale fiecărui proces.
 - Aproape pe client, departe pe server: pozițiile diferă; abia atunci are rost un petic de ritm.
 - Lovitură pe client fără pereche pe server: s-a pierdut tasta.
-- Aproape și în față și pe server, fără `lovit` și fără parare: coliziunea motorului.
+- Aproape și în față și pe server, `stare=0` și fără `COOP-HIT`: coliziunea motorului sau arma prea scurtă (se vede doar pe o filmare).
 
 ## 7. Prada, în fereastra originală
 - „Claim loot into available backpack slots.” deschide fereastra de pradă din vanilla: tragi ce vrei, vezi ce nu încape, „Take all” e al motorului.

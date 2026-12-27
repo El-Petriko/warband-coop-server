@@ -154,12 +154,17 @@ _server = [
     (try_end),
   ]),
 
-  # Battle server: a blow of this man has just hit somebody. INPUT: who struck, who was hit
+  # Battle server: a blow of this man has just hit somebody. Its own line: the second COOP-SWING line is often written before the
+  # server has applied the blow (docs/l17-lovituri.md). INPUT: who struck, who was hit, damage
   ("coop_swing_hit", [
-    (store_script_param, ":from", 1), (store_script_param, ":hurt", 2),
+    (store_script_param, ":from", 1), (store_script_param, ":hurt", 2), (store_script_param, ":damage", 3),
     (try_begin),
       (ge, ":from", 0), (agent_is_active, ":from"), (agent_is_human, ":from"), (neg|agent_is_non_player, ":from"),
       (store_add, ":mark", ":hurt", 1), (agent_set_slot, ":from", slot_agent_coop_swing_hit, ":mark"),
+      (store_application_time, reg1), (assign, reg2, ":from"), (assign, reg3, ":hurt"), (assign, reg4, ":damage"),
+      (str_store_string, s59, "@[COOP-HIT] ms={reg1} atacator={reg2} victima={reg3} damage={reg4}"),
+      (call_script, "script_coop_metric_write"),
+      (str_store_string_reg, s60, s59), (call_script, "script_coop_server_log"),
     (try_end),
   ]),
 

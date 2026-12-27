@@ -150,8 +150,11 @@ class SwingTests(Field):
         self.assertEqual(2, len(self.logs))
         for act[0] in (2, 2, 3):
             scene.run("coop_swing_look", 5)
-            if act[0] == 2: scene.run("coop_swing_hit", 5, 200)
-        self.assertEqual(4, len(self.logs))
+            if act[0] == 2: scene.run("coop_swing_hit", 5, 200, 17)
+        hits = [line for line in self.logs if "[COOP-HIT]" in line]
+        self.assertEqual(2, len(hits))
+        self.assertRegex(hits[0], r"ms=\S+ atacator=\S+ victima=\S+ damage=")
+        self.assertEqual(6, len(self.logs))
         self.assertEqual(201, scene.agents[5][slot_agent_coop_swing_hit])
 
 

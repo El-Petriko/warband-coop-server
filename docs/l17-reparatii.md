@@ -78,3 +78,6 @@ intră târziu în luptă: oamenii lui atacă.
 
 **Urma tastelor** (`COOP-KEY`, rămâne): `[ora] [COOP-KEY] t_ms= key= down= order= menu= classes= ctrl= window=`. `key` 1-6 = F1-F6, 10 = toți, 11-19 = grupurile, 0 = ordin trimis;
 `down` 1 apăsată, 0 ridicată; `menu` e dedus de noi; `window` 0 niciuna, 1 încărcare, 2 ecranul de ordine, 3 dialog, 4 personaj, 5 chat.
+
+**Jurnalul loviturilor** (doar măsurătoare, loviturile nu s-au schimbat): `COOP-SWING` ajunge acum și în `coop_metrics_*` (`coop_metric_write` nu îi cunoștea forma), iar serverul
+scrie `[COOP-HIT] ms= atacator= victima= damage=` când aplică lovitura unui jucător. Vezi „Cum se citesc jurnalele” din `docs/l16-probleme.md`.
