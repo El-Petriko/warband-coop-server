@@ -12408,12 +12408,13 @@ coop_scripts = [
           (call_script, "script_coop_server_notice", ":player"),
         (try_end),
       (else_try),
-        # The campaign is still being saved: the offer stays, the same answer counts a little later.
+        # The campaign is still being saved: nothing counts, the offer stays and he is told to try again.
         (party_get_slot, ":serial", ":party", slot_party_coop_market_applied),
         (neg|party_slot_eq, ":party", slot_party_coop_market_confirmed, ":serial"),
         (call_script, "script_coop_market_confirm", ":party"),
         (str_store_string, s61, "str_coop_tb_saving"),
         (call_script, "script_coop_server_notice", ":player"),
+        (call_script, "script_coop_server_send_party_sync", ":player"), # the window had already moved men in his copy
       (try_end),
     (try_end),
     (dict_free, "$g_coop_tb_file"),

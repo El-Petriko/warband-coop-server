@@ -128,6 +128,21 @@ class SpoilsTests(World):
         self.close(pris=[(PRIS, 4), (HERO, 1)], men=[(MEN, 3), (HERO, 2)])
         self.assertEqual(({}, {OWN: 5, HERO: 1}), self.have())
 
+    def test_an_answer_during_a_save_is_told_and_can_be_given_again(self):
+        self.ask()
+        self.server.parties[self.party, slot_party_coop_market_applied] = 1 # the save of the last change is not confirmed yet
+        synced = []
+        self.server.stubs["coop_server_send_party_sync"] = synced.append
+        self.server.stubs["coop_market_confirm"] = lambda party: None
+        self.close()
+        self.assertEqual({}, self.have()[0]) # nothing was given
+        self.assertEqual(1, len(self.notices)) # not in silence: "The campaign is saving. Try again in a moment."
+        self.assertEqual([5], synced) # his party as the server has it
+        self.server.parties[self.party, slot_party_coop_market_confirmed] = 1
+        self.ask()
+        self.close()
+        self.assertTrue(self.have()[0])
+
     def test_a_repeated_answer_counts_once(self):
         self.ask()
         self.close(pris=[(PRIS, 2)], men=[(MEN, 3), (OWN, 2)])
