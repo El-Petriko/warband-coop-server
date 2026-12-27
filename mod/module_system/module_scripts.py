@@ -35211,6 +35211,12 @@ scripts = [
         (this_or_next|quest_slot_eq, "qst_persuade_lords_to_make_peace", slot_quest_target_troop, ":troop_no"),
         (quest_slot_eq, "qst_persuade_lords_to_make_peace", slot_quest_object_troop, ":troop_no"),
         (assign, ":quest_target", 1),
+      (else_try), # COOP L19: the second holder of the quest
+        (call_script, "script_cf_coop_quest_record_has", "qst_persuade_lords_to_make_peace", slot_quest_target_troop, ":troop_no"),
+        (assign, ":quest_target", 1),
+      (else_try),
+        (call_script, "script_cf_coop_quest_record_has", "qst_persuade_lords_to_make_peace", slot_quest_object_troop, ":troop_no"),
+        (assign, ":quest_target", 1),
       (else_try),
         (ge, ":troop_no", "trp_sea_raider_leader"),
         (lt, ":troop_no", "trp_bandit_leaders_end"),

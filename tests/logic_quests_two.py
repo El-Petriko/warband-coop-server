@@ -87,5 +87,20 @@ class NightBanditTests(unittest.TestCase):
             self.assertEqual(there, g.parties.get((town, slot_center_has_bandits), 0) > 0, state)
 
 
+class WorldAsksEveryHolderTests(unittest.TestCase):
+    def test_the_lord_of_the_second_peace_does_not_escape(self):
+        lord, q = ID_troops.trp_knight_1_1, ID_quests.qst_persuade_lords_to_make_peace
+        for who in (None, A, B):
+            g = QuestWorld()
+            if who == B: # the first holder is in the engine, he has other lords
+                g.give(A, q, target_troop=ID_troops.trp_knight_3_1, object_troop=ID_troops.trp_knight_4_1)
+            if who is not None:
+                g.give(who, q, target_troop=lord, object_troop=ID_troops.trp_knight_2_1)
+            g.random_value = None # he gets away if he may
+            self.assertEqual(who is None, bool(g.run("cf_check_hero_can_escape_from_player", lord)), who)
+
+
+
+
 if __name__ == "__main__":
     unittest.main()
