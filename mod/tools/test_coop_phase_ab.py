@@ -4963,6 +4963,19 @@ class BattleReturnTests(unittest.TestCase):
         self.assertEqual((0, 3), (scene.dictionaries[2]["@pl_11_ret"], scene.dictionaries[1]["@pl_11_pidx"]))
         self.assertEqual(4, scene.values["$g_coop_btl_num_p"])
 
+    def test_no_lord_comes_late_when_the_window_is_shut(self):
+        world, lord = self.world, 902
+        self.deliver_withdrawals()
+        world.active_parties.add(lord)
+        world.stubs["coop_server_battle_pack_party"] = lambda *args: None
+        meta = self.base
+        world.values["$g_coop_join_cap"] = 2
+        for window, after, wanted in ((0, 5000, 0), (90, 100000, 1)): # L12: 0 = as in Native
+            world.values["$g_coop_join_window"] = window
+            world.parties[meta, slot_battle_meta_start_ms] = world.now - after
+            world.run("coop_server_battle_reinforce", self.SLOT, lord, 1, -1)
+            self.assertEqual(wanted, world.values[reg0], window)
+
     def test_party_held_by_a_talk_is_not_destroyed_by_the_world(self):
         world, outlaws, lord = self.world, 901, 902
         world.active_parties.update((outlaws, lord))
@@ -9797,7 +9810,7 @@ class V38Tests(unittest.TestCase):
             return base(code, args, get, put)
         world.extra_op = extra
         names = ("$g_coop_rule_ff", "$g_coop_rule_damage", "$g_coop_lord_help", "$g_coop_join_window", "$g_coop_join_cap")
-        for settings, wanted in (({}, (0, 100, 3, 90, 2)),
+        for settings, wanted in (({}, (0, 100, 3, 0, 2)), # L12: nobody rides in later, as in Native
                                  ({"@friendly_fire": "50", "@player_damage": "25", "@lord_help": "0"}, (50, 25, 0, 0, 0)),
                                  ({"@friendly_fire": "7", "@player_damage": "x", "@lord_help": "2"}, (0, 100, 2, 900, 4))):
             world.module_settings = settings

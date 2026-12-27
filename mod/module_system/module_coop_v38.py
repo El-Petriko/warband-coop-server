@@ -51,6 +51,9 @@ _campaign = [
       (eq, "$g_coop_lord_help", coop_lord_help_all),
       (assign, "$g_coop_join_window", coop_battle_join_window_all),
       (assign, "$g_coop_join_cap", coop_battle_max_reinf_all),
+    (else_try), # L12: as in Native, only who stands near when the battle begins is in it (coop_war_nearby), nobody rides in later
+      (eq, "$g_coop_lord_help", coop_lord_help_called),
+      (assign, "$g_coop_join_window", 0),
     (try_end),
     (assign, reg1, "$g_coop_rule_ff"), (assign, reg2, "$g_coop_rule_damage"), (assign, reg3, "$g_coop_lord_help"), (assign, reg4, "$g_coop_rule_loot"), (assign, reg5, "$g_coop_rule_soldier"),
     (str_store_string, s60, "@[COOP] Dunya kurallari: friendly_fire={reg1} player_damage={reg2} lord_help={reg3} loot={reg4} soldier={reg5}"),

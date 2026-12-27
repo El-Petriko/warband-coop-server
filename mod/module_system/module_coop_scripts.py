@@ -4433,7 +4433,7 @@ coop_scripts = [
       (store_application_time, ":now_ms"),
       (store_sub, ":el_ms", ":now_ms", ":start_ms"),
       (store_mul, ":win_ms", "$g_coop_join_window", 1000),
-      (val_add, ":win_ms", coop_war_ride_max_ms), # who set out in time may still arrive
+      (try_begin), (gt, ":win_ms", 0), (val_add, ":win_ms", coop_war_ride_max_ms), (try_end), # who set out in time may still arrive. L12: with 0 nobody does
       # Ortak sahnelerde (han/salon/meydan) ve oyuncular icin katilma suresi siniri yok
       (this_or_next|ge, ":player_no", 0),
       (this_or_next|party_slot_eq, ":meta", slot_battle_meta_mode, 1),
