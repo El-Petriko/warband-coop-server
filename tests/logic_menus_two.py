@@ -8,7 +8,7 @@ import test_coop_phase_ab as campaign
 from header_common import reg0
 from module_constants import *
 from module_coop_constants import *
-from test_coop_phase_ab import ID_troops
+from test_coop_phase_ab import ID_factions, ID_menus, ID_troops
 
 ORDERS = ((1, 2), (2, 1))
 
@@ -200,6 +200,92 @@ class PeerTradeTests(unittest.TestCase):
             self.assertEqual((270, 30), (game.gold[mine], game.gold[his]), (first, second))
             self.assertEqual(-1, game.inventories[mine][10][0])
             self.assertEqual([[w.item, 0, 50]], [row for row in game.inventories[his][10:] if row[0] > 0])
+
+
+class SharedSiegeTests(unittest.TestCase):
+    """Both camp before the same castle: the siege stands as long as one of them is there."""
+
+    def camp(self, owner=1):
+        w = world(campaign.ConquestTests)
+        game, friend = w.game, 3 - owner
+        for player in (1, 2):
+            game.run("coop_server_make_hostile", w.party(player), w.enemy)
+            game.run("coop_server_center_enter", player, w.castle)
+        for player in (owner, friend):
+            w.pick(player, "castle_start_siege")
+            self.assertEqual("castle_besiege", w.menu(player))
+        self.assertEqual(w.party(owner), self.owner(w))
+        return w, owner, friend
+
+    def owner(self, w):
+        return w.game.parties[w.castle, slot_center_is_besieged_by]
+
+    def state(self, w):
+        return w.game.parties[w.castle, slot_village_state]
+
+    def test_one_gives_up_the_other_keeps_the_siege(self):
+        for owner in (1, 2):
+            w, owner, friend = self.camp(owner)
+            w.pick(owner, "lift_siege")
+            self.assertEqual((w.party(friend), svs_under_siege), (self.owner(w), self.state(w)))
+            w.pick(friend, "lift_siege")
+            self.assertEqual((-1, svs_normal), (self.owner(w), self.state(w)))
+
+    def test_the_friend_gives_up_the_owner_keeps_the_siege(self):
+        w, owner, friend = self.camp()
+        w.pick(friend, "lift_siege")
+        self.assertEqual((w.party(owner), svs_under_siege), (self.owner(w), self.state(w)))
+
+    def test_the_owner_rides_away(self):
+        w, owner, friend = self.camp()
+        w.game.distances[w.party(owner), w.castle] = 9
+        w.game.run("coop_mnu_siege_leave", w.party(owner))
+        self.assertEqual((w.party(friend), svs_under_siege), (self.owner(w), self.state(w)))
+        w.game.distances[w.party(friend), w.castle] = 9
+        w.game.run("coop_mnu_siege_leave", w.party(friend))
+        self.assertEqual((-1, svs_normal), (self.owner(w), self.state(w)))
+
+    def test_the_owner_loses_his_connection(self):
+        w, owner, friend = self.camp()
+        w.game.active_parties.discard(w.party(owner)) # disable_party
+        w.game.run("coop_siege_step", w.castle, 5)
+        self.assertEqual((w.party(friend), svs_under_siege), (self.owner(w), self.state(w)))
+        w.game.active_parties.discard(w.party(friend))
+        w.game.run("coop_siege_step", w.castle, 6)
+        self.assertEqual((-1, svs_normal), (self.owner(w), self.state(w)))
+
+    def test_nobody_inherits_a_siege_who_does_not_camp_there(self):
+        def passes_by(w, party): w.game.parties[party, coop_menu_glob_slot("$g_player_besiege_town")] = -1
+        def far(w, party): w.game.distances[party, w.castle] = 9
+        def captive(w, party): w.game.parties[party, slot_party_coop_captive] = 1
+        def at_peace(w, party):
+            fac = w.game.parties[party, "faction"]
+            w.game.relations[fac, w.enemy] = w.game.relations[w.enemy, fac] = 0
+        for change in (passes_by, far, captive, at_peace):
+            w, owner, friend = self.camp()
+            change(w, w.party(friend))
+            w.pick(owner, "lift_siege")
+            self.assertEqual((-1, svs_normal), (self.owner(w), self.state(w)), change.__name__)
+
+    def test_an_old_menu_does_not_lift_the_siege_of_a_lord(self):
+        w, owner, friend = self.camp()
+        w.game.active_parties.add(960)
+        w.game.parties[w.castle, slot_center_is_besieged_by] = 960
+        w.pick(owner, "lift_siege")
+        self.assertEqual((960, svs_under_siege), (self.owner(w), self.state(w)))
+
+    def test_the_storm_of_one_fails_the_other_still_camps(self):
+        for loser in (1, 2):
+            w, owner, friend = self.camp()
+            game, meta = w.game, 5000
+            game.active_parties.add(meta)
+            game.parties[meta, slot_battle_meta_lead_1] = w.castle
+            game.parties[w.party(loser), slot_party_coop_captive] = w.castle + 1
+            game.run("coop_def_settle", 0, 0, 1, meta)
+            self.assertEqual((w.party(3 - loser), svs_under_siege), (self.owner(w), self.state(w)))
+            game.parties[w.party(3 - loser), slot_party_coop_captive] = w.castle + 1
+            game.run("coop_def_settle", 0, 0, 1, meta)
+            self.assertEqual((-1, svs_normal), (self.owner(w), self.state(w)))
 
 
 if __name__ == "__main__":

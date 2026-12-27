@@ -194,6 +194,48 @@ _siege = [
     (assign, reg0, ":found"),
   ]),
 
+  # The one rule for a siege of players: it stands as long as one of them camps there, and it is his then.
+  # INPUT: center, party that gives up (-1 = nobody). OUTPUT: reg0 = 1 it goes on, 0 nobody is left (the caller lifts it)
+  ("coop_siege_pass", [
+    (store_script_param, ":center", 1),
+    (store_script_param, ":leaver", 2),
+    (store_add, ":pl_end", "p_coop_player_00", coop_max_players),
+    (store_faction_of_party, ":owner", ":center"),
+    (assign, ":heir", -1),
+    (try_for_range, ":party", "p_coop_player_00", ":pl_end"),
+      (neq, ":party", ":leaver"),
+      (party_is_active, ":party"), # without a connection he is not on the map
+      (party_slot_eq, ":party", slot_party_coop_captive, 0),
+      (party_slot_eq, ":party", coop_menu_glob_slot("$g_player_besiege_town"), ":center"), # he besieges it, he does not just pass by
+      (store_distance_to_party_from_party, ":distance", ":party", ":center"),
+      (le, ":distance", coop_zone_max_dist),
+      (store_faction_of_party, ":fac", ":party"),
+      (store_relation, ":relation", ":fac", ":owner"),
+      (lt, ":relation", 0),
+      (this_or_next|lt, ":heir", 0),
+      (party_slot_eq, ":center", slot_center_is_besieged_by, ":party"), # whoever has it keeps it
+      (assign, ":heir", ":party"),
+    (try_end),
+    (assign, reg0, 0),
+    (try_begin),
+      (ge, ":heir", 0),
+      (party_set_slot, ":center", slot_center_is_besieged_by, ":heir"),
+      (assign, reg0, 1),
+    (try_end),
+  ]),
+
+  # A player stops besieging. INPUT: center, his party
+  ("coop_siege_leave", [
+    (store_script_param, ":center", 1),
+    (store_script_param, ":party", 2),
+    (try_begin),
+      (party_slot_eq, ":center", slot_center_is_besieged_by, ":party"),
+      (call_script, "script_coop_siege_pass", ":center", ":party"),
+      (eq, reg0, 0),
+      (call_script, "script_lift_siege", ":center", 0),
+    (try_end),
+  ]),
+
   # The siege is over without a conquest. INPUT: center, hours without a new one
   ("coop_siege_lift", [
     (store_script_param, ":center", 1),
@@ -636,6 +678,8 @@ _siege = [
         (assign, ":camp", 1),
       (try_end),
       (eq, ":camp", 0),
+      (call_script, "script_coop_siege_pass", ":center", ":besieger"),
+      (eq, reg0, 0),
       (call_script, "script_coop_siege_lift", ":center", 0),
     (else_try),
       (neg|is_between, ":besieger", "p_coop_player_00", ":pl_end"),

@@ -920,7 +920,7 @@ _result = [
       (assign, "$g_recalculate_ais", 1),
     (try_end),
 
-    # The besiegers are beaten: the siege is over.
+    # The besiegers are beaten: the siege is over, unless a player who was not beaten camps there.
     (party_get_slot, ":center", ":meta", slot_battle_meta_lead_1),
     (try_begin),
       (eq, ":winner", 1),
@@ -929,6 +929,8 @@ _result = [
       (party_get_slot, ":besieger", ":center", slot_center_is_besieged_by),
       (assign, ":enemy", 0),
       (try_begin), (party_is_active, ":besieger"), (store_faction_of_party, ":enemy", ":besieger"), (try_end),
+      (call_script, "script_coop_siege_pass", ":center", -1),
+      (eq, reg0, 0),
       (call_script, "script_lift_siege", ":center", 0),
       (call_script, "script_coop_siege_calm", ":center", coop_siege_quiet_hours),
       (call_script, "script_coop_siege_tell", ":center", ":enemy", coop_mail_held),

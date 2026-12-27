@@ -422,6 +422,9 @@ def _prepare(block, names, renamed, menu=None, fight=0):
       if menu == "simple_encounter" and not act:
         out += [(try_begin), (eq, "$g_enemy_surrenders", 1), (assign, "$g_coop_mnu_act", coop_menu_act_yield), (try_end)]
       continue
+    if menu == "castle_besiege" and call == "lift_siege":
+      out += [(call_script, "script_coop_siege_leave", args[1], "p_main_party"), (assign, "$g_siege_method", 0)]
+      continue
     if call == "add_notification_menu":
       out.append((call_script, "script_coop_note_own", args[1], args[2], args[3]))
       continue
@@ -1970,8 +1973,7 @@ def _bridge_scripts(a, menus):
         (eq, ":fac", ":owner"),
         (party_set_slot, ":pp", _glob("$g_player_besiege_town"), -1),
         (party_set_slot, ":pp", _glob("$g_siege_method"), 0),
-        (party_slot_eq, ":center", slot_center_is_besieged_by, ":pp"),
-        (call_script, "script_lift_siege", ":center", 0),
+        (call_script, "script_coop_siege_leave", ":center", ":pp"),
       (try_end,),
     ]),
 
