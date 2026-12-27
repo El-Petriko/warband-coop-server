@@ -126,6 +126,16 @@ def check_work_folder(paths):
 
 
 # ---------------------------------------------------------------- pregătirea copiei de joc
+def progress(label, done, total, unit):
+    """Bara unei etape lungi. În terminal se redesenează pe loc; în jurnal (și în meniu) sunt rânduri întregi."""
+    full = 10 * done // max(total, 1)
+    line = f"{label}  [{'█' * full}{'░' * (10 - full)}]  {done}/{total}  {unit}"
+    if sys.stdout.isatty():
+        print(f"\r{line}\x1b[K", end="\n" if done >= total else "", flush=True)
+    else:
+        print(line, flush=True)
+
+
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
@@ -193,7 +203,20 @@ def copy_game(paths):
             return [name for name in names if name != "Native"]
         return [name for name in names if name.lower() == "dinput8.dll"]  # încărcător de moduri pe 32 de biți
 
-    shutil.copytree(source, partial, ignore=skip)
+    total, done = 0, 0
+    for folder, folders, files in os.walk(source):
+        ignored = set(skip(folder, folders + files))
+        folders[:] = [name for name in folders if name not in ignored]
+        total += len(set(files) - ignored)
+
+    def copy(origin, target):
+        nonlocal done
+        shutil.copy2(origin, target)
+        done += 1
+        if 10 * done // total != 10 * (done - 1) // total:  # zece rânduri, nu unul de fiecare fișier
+            progress("Copiez jocul", done, total, "fișiere")
+
+    shutil.copytree(source, partial, ignore=skip, copy_function=copy)
     partial.rename(paths.game)
 
 
@@ -253,22 +276,29 @@ def prepare_module(paths):
     out.mkdir()
     (build / "module_info.py").write_text(f'export_dir = "{out}/"\n', encoding="utf-8")
     steps = re.search(r'set "STEPS=(.*?)"', (build / "build_module.bat").read_text(encoding="utf-8")).group(1).split()
-    for step in steps:
+    for number, step in enumerate(steps):
+        progress("Compilez modulul", number, len(steps), "scripturi")
         run = subprocess.run([sys.executable, str(HERE / "py2run.py"), str(build), step], capture_output=True, text=True, errors="replace")
         if run.returncode:
             raise CoopError(f"Compilarea modulului a eșuat la {step}:\n{(run.stdout + run.stderr)[-1500:]}")
     shutil.copytree(MOD / "module_files", out, dirs_exist_ok=True)
+    progress("Compilez modulul", len(steps), len(steps), "scripturi")
+    copies = 1 + len(NATIVE_DIRS)  # modulul compilat, apoi fiecare folder din Native
+    progress("Copiez modulul", 0, copies, "foldere")
     native = paths.game / "Modules/Native"
     shutil.copy2(native / "map.txt", out)
     client_settings = paths.module / "client/rgl_config.ini"
     if client_settings.exists():  # aici stau setările grafice ale jucătorului
         shutil.copy2(client_settings, out / "client/rgl_config.ini")
     shutil.copytree(out, paths.module, dirs_exist_ok=True)
-    for source in (path for name in NATIVE_DIRS for path in (native / name).rglob("*") if path.is_file()):
-        target = paths.module / source.relative_to(native)
-        if not target.exists():
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
+    for number, name in enumerate(NATIVE_DIRS, 1):
+        progress("Copiez modulul", number, copies, "foldere")
+        for source in (path for path in (native / name).rglob("*") if path.is_file()):
+            target = paths.module / source.relative_to(native)
+            if not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
+    progress("Copiez modulul", copies, copies, "foldere")
     stamp.write_text(fingerprint)
 
 
@@ -296,9 +326,17 @@ def prepare(paths):
     prepare_directx(paths)
     paths.server_log.parent.mkdir(exist_ok=True)  # serverul nu îl creează, iar fără el nu scrie jurnal
     prepare_module(paths)
-    for prefix in (paths.prefix, paths.client_prefix):
+    prefixes = (paths.prefix, paths.client_prefix)
+    missing, done = sum(not (prefix / ".coop-ready").exists() for prefix in prefixes), 0
+    for prefix in prefixes:
+        new = not (prefix / ".coop-ready").exists()
+        if new:
+            progress("Pregătesc Proton", done, missing, "prefixe")
         prepare_prefix(paths, prefix)
 
+        done += new
+    if missing:
+        progress("Pregătesc Proton", missing, missing, "prefixe")
 
 # ---------------------------------------------------------------- configurațiile
 
@@ -816,6 +854,8 @@ class Visitors:
         if not re.search(rb"\[COOP\] (KATILDI|AYRILDI):", new):
             return
         now, (players, fights) = time.monotonic(), who(paths)
+    servers = 1 + BATTLE_SERVERS
+    progress("Pornesc serverele", 0, servers, "servere")
         for player in players:
             if not player["gazda"] and now - self.seen.get(player["om"], float("-inf")) > self.AWAY:
                 print(f"{player['nume']} a intrat în lume.")
@@ -829,9 +869,11 @@ class Visitors:
         prietenului de la un server la altul."""
         now = time.monotonic()
         if not client or client.poll() is None or not paths.yes("host", "autostop", "nu"):
+    progress("Pornesc serverele", 1, servers, "servere")
             self.alone_since = None
             return False
         if now >= self.next_question:
+        progress("Pornesc serverele", 2 + slot, servers, "servere")
             self.next_question = now + ALONE_FOR / 4
             self.alone_since = (self.alone_since or now) if who(paths) == ([], 0) else None
         return self.alone_since is not None and now - self.alone_since >= ALONE_FOR
