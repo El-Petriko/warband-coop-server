@@ -124,7 +124,7 @@ open() { local asked opened i xy; asked=$(cn 'client window asked') opened=$(cn 
   cwait 10 'client window opened' $((opened+1)) || fail "asked, but the window did not open in 10 s"; sleep 2; }
 # shut : "Done" of the window, then the server must answer, unless nothing was taken and it has nothing to say
 shut() { local closed res xy; closed=$(cn 'client window closed') res=$(count 'COOP-SPOILS player=[0-9]+ result ')
-  xy=$(lowest '^Done') && click $xy || c key 1B >/dev/null
+  click 596 721   # "Done", a fixed place: OCR needed 40 s and Esc closed it in the end
   cwait 15 'client window closed' $((closed+1)) || fail "the window did not close"
   [[ $(cm 'client window closed' | tail -1) =~ left.prisoners=([0-9]+)\ left.rescued=([0-9]+) ]] || fail "window closed, nothing sent"
   left=$((BASH_REMATCH[1]+BASH_REMATCH[2]))
@@ -170,13 +170,13 @@ say "5. one thing of the loot taken, on the map"
 sleep 2; z=$(last 'IZ-ZAMAN: '); [[ $z == *'->0 '* ]] && fail "the world runs before any click: $z"
 runs=$(count 'IZ-ZAMAN: [0-9]+->0 ')
 pos="-> #[0-9]+ $PROFILE .*konum=\((-?[0-9]+),(-?[0-9]+)\)"; [[ $(last "$pos") =~ $pos ]] || fail "no position"; p0=${BASH_REMATCH[1]},${BASH_REMATCH[2]}
-[[ $(last 'TELEMETRI: ') =~ kampanya_saati=([0-9]+) ]] || fail "no campaign hour"; h0=${BASH_REMATCH[1]}
+[[ $(last 'TELEMETRI: ') =~ kampanya.saati=([0-9]+) ]] || fail "no campaign hour"; h0=${BASH_REMATCH[1]}
 tel=$(count 'TELEMETRI: ') reps=$(count "$pos")
 click 60 600
 has 5 'IZ-ZAMAN: [0-9]+->0 ' $((runs+1)) || fail "5 s after the click the world still does not run: $(last 'IZ-ZAMAN: ')"
 has 35 'TELEMETRI: ' $((tel+2)) && has 20 "$pos" $((reps+1)) || fail "no new report of the server"
 [[ $(last "$pos") =~ $pos ]]; p1=${BASH_REMATCH[1]},${BASH_REMATCH[2]}
-[[ $(last 'TELEMETRI: ') =~ kampanya_saati=([0-9]+) ]]; h1=${BASH_REMATCH[1]}
+[[ $(last 'TELEMETRI: ') =~ kampanya.saati=([0-9]+) ]]; h1=${BASH_REMATCH[1]}
 [ $p1 != $p0 ] && [ $h1 -gt $h0 ] || fail "party $p0 -> $p1, hour $h0 -> $h1"
 say "6. one click: party $p0 -> $p1, hour $h0 -> $h1"
 
