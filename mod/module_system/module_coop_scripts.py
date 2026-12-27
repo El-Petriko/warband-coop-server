@@ -19156,6 +19156,9 @@ coop_economy_scripts += [
         (call_script, "script_coop_client_party_request"),
       (try_end),
     (try_end),
+    # Every close is told to the server here; a script that goes on with the window sets $g_coop_window_stays.
+    (try_begin), (gt, ":window", 0), (neq, "$g_coop_window_stays", 1), (call_script, "script_coop_client_window_say", 0), (try_end),
+    (assign, "$g_coop_window_stays", 0),
   ]),
 ]
 
@@ -20807,6 +20810,7 @@ coop_package2b_scripts = [
     (try_end),
     (try_begin),
       (eq, ":dirty", 1),
+      (try_begin), (neq, ":window", window_inventory), (assign, "$g_coop_window_stays", 1), (try_end),
       (call_script, "script_nr_personal_finish"),
       (neq, ":window", window_inventory),
       (call_script, "script_nr_personal_begin", ":actor", ":window"),

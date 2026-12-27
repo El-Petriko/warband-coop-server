@@ -903,6 +903,7 @@ _promote = [
       (call_script, "script_coop_roster_undo", ":actor", ":moves"),
       (eq, ":valid", 1), (gt, ":moves", 0),
       (assign, "$nr_window", window_party),
+      (assign, "$g_coop_window_stays", 1), # no window is open, nothing to tell
       (call_script, "script_nr_personal_finish"),
       (call_script, "script_coop_client_party_watch"),
       (assign, ":sent", 1),
