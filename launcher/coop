@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lansatorul campaniei coop: coop host | coop join <adresă> | coop stop. Explicații: docs/l4-lansator.md"""
+"""Lansatorul campaniei coop: coop (meniul) | coop host | coop join <adresă> | coop stop. Explicații: docs/l4-lansator.md, docs/l15-meniu.md"""
 import argparse, configparser, contextlib, fcntl, hashlib, ipaddress, json, os, re, secrets, shutil, signal, struct, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 
@@ -45,13 +45,28 @@ class Paths:
         self.client_prefix = self.work / "pfx-client"  # jocul: cheia serială și profilul
         self.logs = self.work / "logs"
         self.state = self.work / "state.json"
-        self.rules = self.work / "rules.json"  # ce a ales gazda la `coop host`
         self.lock, self.lock_depth = self.work / "lock", 0
-        self.backups = self.work / "backups"
         self.tick_request = self.work / "console-command"
+        self.game_request = self.work / "open-game"  # meniul cere gazdei să deschidă din nou jocul
+        self.worlds = self.work / "worlds"
         self.module = self.game / "Modules/CoopCampaign"
         self.server_log = self.game / "Logs/coop_campaign_server.log"
         self.saves = self.prefix / "drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames"
+
+    @property
+    def world(self):
+        """Folderul lumii alese. Cât există una singură, totul stă la locul de la început; după aceea Savegames e o legătură spre
+        worlds/<nume>/Savegames, iar copiile și regulile stau lângă ea. Legătura e singurul loc care spune ce lume e aleasă."""
+        return Path(os.readlink(self.saves)).parent if self.saves.is_symlink() else self.work
+
+    @property
+    def backups(self):
+        return self.world / "backups"
+
+    @property
+    def rules(self):
+        """Ce a ales gazda la `coop host`."""
+        return self.world / "rules.json"
 
     def _custom(self, name):
         return Path(self.custom[name]).expanduser() if name in self.custom else None
@@ -451,7 +466,7 @@ def choose_save(paths):
             aside = paths.backups / f"pusa-deoparte-{time.time_ns()}.sav"
             save.rename(aside)
             print(f"Fișierul înlocuit e păstrat: {aside}")
-        paths.saves.mkdir(parents=True, exist_ok=True)
+        paths.saves.resolve().mkdir(parents=True, exist_ok=True)
         write_safely(save, good)
         return True
     if data is not None:
@@ -648,18 +663,19 @@ def survive_closed_terminal(paths):
     signal.signal(signal.SIGHUP, hangup)
 
 
-def host(paths):
+def host(paths, game=True):
     new_session(paths)
     if busy := server_ports() & used_udp_ports():
         raise CoopError(f"Porturi UDP deja folosite de alt program: {sorted(busy)}")
     prepare(paths)
     survive_closed_terminal(paths)
     signal.signal(signal.SIGTERM, signal.default_int_handler)  # la fel ca Ctrl+C: salvează și oprește
-    state = {"token": secrets.token_hex(16), "ready": False, "stopping": False}
+    paths.game_request.unlink(missing_ok=True)
+    state = {"token": secrets.token_hex(16), "ready": False, "stopping": False, "hosting": True}
     write_state(paths, state)
     try:
         servers = start_servers(paths, state)
-        client = start_client(paths, state, "127.0.0.1")
+        client = open_game(paths, state) if game else None
         print("Totul e pornit. Lasă fereastra deschisă; Ctrl+C sau `coop stop` salvează și oprește.")
         while True:
             try:
@@ -681,6 +697,12 @@ def host(paths):
             return 0
         stop(paths)
         raise
+
+
+def open_game(paths, state):
+    client = start_client(paths, state, "127.0.0.1")
+    update_state(paths, state, client=client.pid)
+    return client
 
 
 def start_servers(paths, state):
@@ -743,12 +765,20 @@ def supervise(paths, state, servers, client):
             if relaunch:
                 relaunch = False
                 try:
-                    client = start_client(paths, state, "127.0.0.1")
+                    client = open_game(paths, state)
                 except CoopError as error:
                     print(f"Serverele merg, dar jocul nu a pornit: {error}")
             next_save = time.monotonic() + SAVE_EVERY
             print("Lumea merge din nou. Prietenul se reconectează cu `coop join`.")
             continue
+        if paths.game_request.exists():
+            paths.game_request.unlink()
+            if not client or client.poll() is not None:
+                try:
+                    client = open_game(paths, state)
+                    print("Jocul e deschis din nou.")
+                except CoopError as error:
+                    print(f"Serverele merg, dar jocul nu a pornit: {error}")
         with owning(paths, state):
             if state["tick"] not in session_pids(state["token"]):
                 start_tick(paths, state)
@@ -798,6 +828,25 @@ def join(paths, address):
         raise
     print(f"Clientul a pornit spre {address}.")
     return 0
+
+
+def ask_server(paths, command, answer, timeout=10):
+    """Scrie o comandă în consola campaniei și întoarce jurnalul apărut de atunci, până la rândul așteptat (inclusiv)."""
+    with locked(paths):
+        state = read_state(paths)
+        if not state or not state["ready"] or state["stopping"] or state["campaign"] not in session_pids(state["token"]):
+            raise CoopError("Lumea nu e pornită pe calculatorul ăsta.")
+        before = len(log_text(paths))
+        temporary = paths.tick_request.with_suffix(".tmp")
+        temporary.write_text(command)
+        temporary.replace(paths.tick_request)
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if found := re.search(answer + r".*\n", text := log_text(paths)[before:]):
+                return text[:found.end()]
+            time.sleep(0.1)
+        paths.tick_request.unlink(missing_ok=True)
+    raise CoopError("Serverul nu a răspuns. Mai încearcă o dată.")
 
 
 def save_world(paths, state):
@@ -854,12 +903,13 @@ def stop(paths, force=False):
 
 def main():
     parser = argparse.ArgumentParser(prog="coop", description="Campanie Warband pentru doi jucători.")
-    commands = parser.add_subparsers(dest="command", required=True)
+    commands = parser.add_subparsers(dest="command", required=not (sys.stdin.isatty() and sys.stdout.isatty()))
     hosting = commands.add_parser("host", help="pornește serverele și jocul gazdei",
                                   description="Pornește serverele și jocul gazdei. Regulile alese rămân și la pornirile următoare.")
     hosting.add_argument("--damage", choices=RULES["damage"][1], help="cât din damage primesc jucătorii, în procente (implicit 100)")
     hosting.add_argument("--battle-size", type=battle_size, metavar="40-500", help="câți oameni stau deodată pe teren (implicit 200)")
     hosting.add_argument("--fallen", choices=RULES["fallen"][1], help="când cazi: continui ca unul dintre soldații tăi (implicit) sau privești lupta")
+    hosting.add_argument("--no-game", action="store_true", help="pornește doar lumea, fără jocul tău")
     commands.add_parser("join", help="intră în campania gazdei").add_argument("address", help="adresa ZeroTier a gazdei")
     commands.add_parser("stop", help="salvează și oprește").add_argument("--force", action="store_true", help="oprește fără salvare")
     args = parser.parse_args()
@@ -867,9 +917,13 @@ def main():
     # Pornit în fundal dintr-un script, procesul moștenește SIGINT ignorat și Python nu mai instalează KeyboardInterrupt.
     signal.signal(signal.SIGINT, signal.default_int_handler)
     try:
+        if not args.command:
+            sys.path.insert(0, str(HERE))
+            import menu
+            return menu.run(sys.modules[__name__], paths)
         if args.command == "host":
             choose_rules(paths, args)
-            return host(paths)
+            return host(paths, not args.no_game)
         return join(paths, args.address) if args.command == "join" else stop(paths, args.force)
     except CoopError as error:
         print(f"Eroare: {error}", file=sys.stderr)

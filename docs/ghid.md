@@ -122,7 +122,23 @@ Numele profilului nu este numele personajului: pe acela îl alegi când îți cr
 
 ## 6. Jocul
 
-Porniți amândoi Steam și lăsați-l deschis.
+**Cel mai simplu, amândoi:** meniul.
+
+```bash
+~/Games/warband-coop/coop
+```
+
+Alegi cu săgețile și Enter sau cu cifra; `q` te duce înapoi. Meniul pornește și Steam, dacă e nevoie.
+
+- **Joacă** pornește lumea și jocul tău (gazda). **Intră la un prieten** ține minte adresele. Adresa pe care i-o dai prietenului scrie sus.
+- Meniul se poate închide: lumea merge mai departe în fundal. Se oprește din meniu, cu „Salvează și oprește lumea”, sau cu `coop stop`.
+- **Personaje** (doar gazda, cu lumea pornită): vezi personajele tuturor, pui unul deoparte ca să faci altul nou sau revii la unul vechi, în aceeași lume.
+  Jucătorul acelui personaj trebuie să fie ieșit din joc. Cel pus deoparte păstrează tot ce are. Încap 16 personaje într-o lume, cu tot cu ale prietenilor.
+- **Lumi:** campanii separate, fiecare cu salvările, personajele și regulile ei. Le poți redenumi, copia sau scoate din listă; nimic nu se șterge.
+- **Salvări:** te întorci la una dintre ultimele 5 copii sau păstrezi salvarea într-un fișier. Prietenul poate aduce fișierul la el, din Lumi, ca să fie el gazdă.
+- **Regulile lumii**, **Setările jocului** (vsync, mărimea ferestrei), **Verifică totul** (ce lipsește și cum repari), **Jurnale și ajutor**.
+
+Mai jos sunt aceleași lucruri, prin comenzi. Porniți amândoi Steam și lăsați-l deschis.
 
 **Gazda:**
 

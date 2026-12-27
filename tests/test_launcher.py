@@ -37,7 +37,7 @@ elif exe == "campaign_coop.exe":
     log("[COOP] Kampanya sunucusu kayit yuklendi" if "--load-game" in args else "[COOP] Campaign server world initialized")
     time.sleep(0.3)
     if mode == "hang": event("hanging"); time.sleep(600)
-    event("ready"); log("[COOP] HAZIR: dunya calisiyor"); seen = 0; ticks = 0
+    event("ready"); log("[COOP] HAZIR: dunya calisiyor"); seen = 0; ticks = 0; chosen = {3: 1, 5: 0}
     while True:
         lines = console.read_text().split("\n")[:-1] if console.exists() else []
         for line in lines[seen:]:
@@ -45,6 +45,12 @@ elif exe == "campaign_coop.exe":
                 ticks += 1
                 if ticks == 1: log("[COOP] Konsol IPC tetigi aktif.")
                 if ticks == 5: event("ticked")
+            if line == "wchars":  # two characters of one player, as coop_char_list writes them
+                for nr, on in chosen.items(): log(f"[COOP] PERSONAJ nr={nr} om=77 ales={on} intrat=0 nivel=4 faima=20 bani=300 oameni=12 nume=Erou {nr}")
+                log("[COOP] PERSONAJE: 2")
+            for nr in chosen:
+                if line in (f"wchar{nr}", f"wnew{nr}"):
+                    event(line); chosen = {k: int(k == nr and line.startswith("wchar")) for k in chosen}; log("[COOP] PERSONAJ SCHIMBAT: 0"); break
             if line not in ("wsave", "wauto"): continue  # wauto: salvarea făcută de joc, fără cererea lansatorului
             mode = (T / "mode").read_text()
             if mode == "mute": event("muted"); continue
@@ -117,7 +123,8 @@ class LauncherTest(unittest.TestCase):
         self.assertIn("\nPORT = 7240 ", code)
         write(self.root / "launcher/coop", code.replace("\nPORT = 7240 ", f"\nPORT = {self.port} "))
         self.constant("WATCH_EVERY", 0.2)
-        write(self.root / "launcher/py2run.py", (REPO / "launcher/py2run.py").read_bytes())
+        for name in ("py2run.py", "menu.py"):
+            write(self.root / "launcher" / name, (REPO / "launcher" / name).read_bytes())
         mod, go = self.root / "mod", []
         for kind, (before, after) in EXES.items():
             old = f"{kind} AAAA".encode()

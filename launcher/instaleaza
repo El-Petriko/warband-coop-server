@@ -152,6 +152,7 @@ def main():
     print(f"\nInstalat în {target}, versiunea {version}. Gazda și prietenul trebuie să aibă aceeași versiune.")
     if missing:
         print("Mai trebuie:\n" + "\n".join(f"  - {line}" for line in missing))
+    print(f"Meniul, cu tot ce trebuie: {target}/coop")
     print(f"Gazda pornește cu:      {target}/coop host\nPrietenul intră cu:     {target}/coop join <adresa ZeroTier a gazdei>\n"
           f"Pașii întregi sunt în:  {target}/program/docs/ghid.md")
     return 0
