@@ -358,5 +358,33 @@ class SharedRaidTests(unittest.TestCase):
                 self.assertEqual((state, w.party(raider)), self.raid(w, village)[:2], answer)
 
 
+class OldQuestionTests(unittest.TestCase):
+    """The menu stays open on the screen while the clock or somebody else decides."""
+
+    def fief(self):
+        from module_constants import slot_faction_leader, sfs_active
+        w = world(campaign.RealmTests)
+        g, fac = w.game, w.faction(1)
+        g.factions[fac, slot_faction_state], g.factions[fac, slot_faction_leader] = sfs_active, w.a
+        g.factions[fac, slot_faction_coop_owner_troop] = w.a
+        w.swear(w.b, w.pb, fac)
+        w.take(w.pb)
+        g.run("coop_note_open", 1, w.pa)
+        self.assertEqual("coop_fief_ask", w.menu(1))
+        return w
+
+    def test_the_fief_was_given_when_the_time_ran_out(self):
+        for answer in ("give", "keep", "later"):
+            w = self.fief()
+            w.game.hours += 73
+            w.game.run("coop_claim_tick")
+            self.assertEqual(w.a, w.game.parties[w.castle, slot_town_lord])
+            w.game.parties[w.castle, slot_town_lord] = 77 # he has given it to somebody since
+            notes = w.notes(w.pb)
+            w.pick(1, answer)
+            self.assertEqual((77, notes), (w.game.parties[w.castle, slot_town_lord], w.notes(w.pb)), answer)
+            self.assertIsNone(w.menu(1))
+
+
 if __name__ == "__main__":
     unittest.main()

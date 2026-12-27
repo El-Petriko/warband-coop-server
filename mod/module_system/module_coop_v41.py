@@ -22,6 +22,8 @@ def _talk_start():
   return module_coop_dialogs._analyze()["states"]["start"]
 
 
+_FIEF_OPEN = [(party_slot_eq, "$g_notification_menu_var1", slot_center_coop_claim, "$g_notification_menu_var2"),
+              (neg|party_slot_ge, "$g_notification_menu_var1", slot_town_lord, 1)]
 coop_v41_server_menus = [
   ("coop_budget", 0, "{s1}", "none", [
     (call_script, "script_coop_budget_lines", "p_main_party", "trp_player"),
@@ -39,7 +41,7 @@ coop_v41_server_menus = [
     ("no_claim", [], "Ask no rewards.", [(change_screen_return)]),
   ]),
 
-  # The king is a player. var1 = place, var2 = who took it
+  # The king is a player. var1 = place, var2 = who took it. After three days an open menu decides nothing any more.
   ("coop_fief_ask", 0, "{s4} has taken {s3} for your kingdom. Who shall hold it?^^Without an answer it will be yours in three days.", "none", [
     (str_store_party_name, s3, "$g_notification_menu_var1"), (str_store_troop_name, s4, "$g_notification_menu_var2"),
     (try_begin),
@@ -48,12 +50,12 @@ coop_v41_server_menus = [
       (change_screen_return),
     (try_end),
   ], [
-    ("give", [(neq, "$g_notification_menu_var2", "trp_player")], "{s4} shall hold {s3}.", [
+    ("give", _FIEF_OPEN + [(neq, "$g_notification_menu_var2", "trp_player")], "{s4} shall hold {s3}.", [
       (call_script, "script_coop_fief_give", "$g_notification_menu_var1", "$g_notification_menu_var2"),
       (store_sub, ":party", "$g_notification_menu_var2", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
       (call_script, "script_coop_note_push", ":party", _OWN_FIEF_GOT, "$g_notification_menu_var1", 0),
       (change_screen_return)]),
-    ("keep", [], "I will hold {s3} myself.", [
+    ("keep", _FIEF_OPEN, "I will hold {s3} myself.", [
       (call_script, "script_coop_fief_give", "$g_notification_menu_var1", "trp_player"),
       (try_begin), (neq, "$g_notification_menu_var2", "trp_player"),
         (store_sub, ":party", "$g_notification_menu_var2", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
@@ -61,9 +63,9 @@ coop_v41_server_menus = [
       (try_end),
       (change_screen_return)]),
     # Native award_fief_to_vassal: a lord of his kingdom
-    ("lords", [(call_script, "script_coop_fief_lord", "$g_notification_menu_var1", "$g_notification_menu_var2", 0), (ge, reg0, 0)],
+    ("lords", _FIEF_OPEN + [(call_script, "script_coop_fief_lord", "$g_notification_menu_var1", "$g_notification_menu_var2", 0), (ge, reg0, 0)],
      "One of my lords shall hold it.", [(party_set_slot, "$g_notification_menu_var1", slot_center_coop_claim_as, 2), (jump_to_menu, "mnu_coop_fief_lords")]),
-    ("later", [], "I will speak with my minister about it.", [
+    ("later", _FIEF_OPEN, "I will speak with my minister about it.", [
       (party_set_slot, "$g_notification_menu_var1", slot_center_coop_claim, 0), (change_screen_return)]),
   ]),
 
@@ -171,7 +173,7 @@ def _lord_option(k):
   at = _LORD_AT + [(val_add, ":page", k),
                    (call_script, "script_coop_fief_lord", "$g_notification_menu_var1", "$g_notification_menu_var2", ":page"),
                    (assign, ":lord", reg0), (ge, ":lord", 0)]
-  return ("lord_%d" % k, at + [(str_store_troop_name, s5, ":lord"), (call_script, "script_coop_fief_points", ":lord")],
+  return ("lord_%d" % k, _FIEF_OPEN + at + [(str_store_troop_name, s5, ":lord"), (call_script, "script_coop_fief_points", ":lord")],
           "{s5} (estates: {reg0})", at + [
             (call_script, "script_give_center_to_lord", "$g_notification_menu_var1", ":lord", 0),
             (call_script, "script_coop_fief_given", "$g_notification_menu_var1", ":lord", "$g_notification_menu_var2"),
@@ -187,11 +189,11 @@ coop_v41_server_menus += [ # append only
       (change_screen_return),
     (try_end),
   ], [_lord_option(k) for k in range(_LORDS)] + [
-    ("more", _LORD_AT + [(val_add, ":page", _LORDS),
+    ("more", _FIEF_OPEN + _LORD_AT + [(val_add, ":page", _LORDS),
               (call_script, "script_coop_fief_lord", "$g_notification_menu_var1", "$g_notification_menu_var2", ":page"), (ge, reg0, 0)],
      "Other lords.", [(party_get_slot, ":page", "$g_notification_menu_var1", slot_center_coop_claim_as), (val_add, ":page", 1),
                       (party_set_slot, "$g_notification_menu_var1", slot_center_coop_claim_as, ":page"), (jump_to_menu, "mnu_coop_fief_lords")]),
-    ("first", [(neg|party_slot_eq, "$g_notification_menu_var1", slot_center_coop_claim_as, 2)], "Back to the first ones.",
+    ("first", _FIEF_OPEN + [(neg|party_slot_eq, "$g_notification_menu_var1", slot_center_coop_claim_as, 2)], "Back to the first ones.",
      [(party_set_slot, "$g_notification_menu_var1", slot_center_coop_claim_as, 2), (jump_to_menu, "mnu_coop_fief_lords")]),
     ("think", [], "Let me think again.", [(jump_to_menu, "mnu_coop_fief_ask")]),
   ]),
