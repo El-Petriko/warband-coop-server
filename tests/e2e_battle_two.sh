@@ -82,7 +82,9 @@ take_loot() { local k t given shown; given=$(count 'COOP-LOOT .*op=1') shown=$(c
   [ $t -lt 5 ] || fail "client $1: the server did not offer the loot"; sleep 4
   for ((k=0; k<$2 && k<9; k++)); do c $1 click $((68+90*(k%3))) $((100+90*(k/3))) >/dev/null; sleep .4; c $1 click $((750+90*(k%3))) $((460+90*(k/3))) >/dev/null; sleep .4; done
   c $1 move 900 300 >/dev/null; sleep .5; c $1 shot "$W/loot$1.png" >/dev/null
-  click $1 586 718   # "Return", a fixed place: OCR reads the words of this window differently each time
+  # "Return", a fixed place: OCR reads the words of this window differently each time. It does nothing while a thing hangs on the mouse
+  # (a full slot gives its own thing in exchange), so then that thing goes into the next slot, until an empty one takes it.
+  for ((k=0; k<12; k++)); do click $1 586 718; has 3 'COOP-LOOT .*op=1' $((given+1)) && break; click $1 $((750+90*(k%3))) $((100+90*(k/3))); done
   has 20 'COOP-LOOT .*op=1' $((given+1)) || fail "client $1: the server did not get the loot choice"
   [[ $(grep -E 'COOP-LOOT .*op=1' "$L" | tail -1) =~ taken=[1-9] ]] || fail "client $1: nothing taken from the loot window"; }
 
