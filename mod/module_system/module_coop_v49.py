@@ -559,6 +559,17 @@ _clock = [
     (store_mul, ":time", ":hours", 100000), (val_add, ":time", ":rest"),
     (get_campaign_time, ":mine"), (store_sub, ":off", ":time", ":mine"),
     (assign, ":late", ":off"), (val_abs, ":off"),
+    # Where does a client get ahead of the server? 153 how far, each time it grows; 154 frames of the map since the last message
+    # (0 = window, scene, loading); 155 $g_coop_paused. The lines before them tell what he did.
+    (store_sub, ":ahead", 0, ":late"), (val_max, ":ahead", 0), (val_min, "$g_coop_clock_ahead", ":ahead"),
+    (try_begin),
+      (store_sub, ":grown", ":ahead", "$g_coop_clock_ahead"), (ge, ":grown", coop_clock_leap),
+      (assign, "$g_coop_clock_ahead", ":ahead"),
+      (call_script, "script_coop_link_client_log", 153, ":ahead"),
+      (call_script, "script_coop_link_client_log", 154, "$g_coop_clock_frames"),
+      (call_script, "script_coop_link_client_log", 155, "$g_coop_paused"),
+    (try_end),
+    (assign, "$g_coop_clock_frames", 0),
     (try_begin),
       (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused), (gt, ":late", 0), (set_campaign_time, ":time"), # it stands, coop_clock_ease
     (else_try),
@@ -584,7 +595,7 @@ _clock = [
   # only when the clock has reached the hour of its last run, so every step back made the map deaf to Space, clicks and Ctrl.
   # stop_time here, not with the message: a scene or a battle in between lets the engine count again. See tools/world_pause.py.
   ("coop_clock_ease", [
-    (val_add, "$g_coop_map_frames", 1),
+    (val_add, "$g_coop_map_frames", 1), (val_add, "$g_coop_clock_frames", 1),
     (try_begin),
       (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused), (stop_time, 1),
     (else_try),

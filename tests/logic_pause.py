@@ -748,6 +748,21 @@ class ClockTests(unittest.TestCase):
                 self.frames(client, 90)
                 self.assertEqual((61 * 90, 1), (client.heard, client.stopped))
 
+    def test_the_log_tells_where_the_client_got_ahead(self):
+        client = self.client(137 * 100000)
+        lines = []
+        client.stubs["coop_link_client_log"] = lambda stage, code: lines.append((stage, code)) if stage >= 153 else None
+        self.hear(client, 8, coop_time_stands, 137, 0)
+        self.frames(client, 90)
+        self.hear(client, 6, 137, 0)
+        self.assertEqual([], lines)
+        client.clock += 40000 # counted where no frame of the map saw it
+        self.hear(client, 6, 137, 0)
+        self.assertEqual([(153, 40277), (154, 0), (155, coop_time_stands)], lines)
+        self.frames(client, 90)
+        self.hear(client, 6, 137, 0)
+        self.assertEqual(3, len(lines)) # once for each time it grows
+
     def test_the_clock_runs_with_the_fast_world(self):
         start = 137 * 100000
         client = self.client(start + 500)
