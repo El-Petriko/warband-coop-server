@@ -11,7 +11,7 @@ tap() { cc $1 click $2 $3 >/dev/null; cc $1 move 900 300 >/dev/null; }
 said() { grep -cE -- "$1" "$L"; }
 client_said() { cat "$P"/pfx$1/drive_c/users/steamuser/Documents/*/WSE/CoopCampaign/coop_metrics_client.log 2>/dev/null | grep -cE -- "$2"; }
 VICTORY='contribution|Experience|Renown'   # the menu after a won battle; its "Continue..." is at 342 513
-LOOT_SHOWN='COOP-LOOT .*op=0 rows_offered=[1-9]' LOOT_CLOSED='COOP-LOOT .*op=1'
+LOOT_SHOWN='COOP-LOOT .*op=0 rows.offered=[1-9]' LOOT_CLOSED='COOP-LOOT .*op=1'
 loot_open() { [ "$(said "$LOOT_SHOWN")" -gt "$(said "$LOOT_CLOSED")" ]; }
 men_open() { [ "$(client_said $1 'client window opened')" -gt "$(client_said $1 'client window closed')" ]; }
 # onmap CLIENT : the map is there within 15 s, with no click
