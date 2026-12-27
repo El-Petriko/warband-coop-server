@@ -349,8 +349,15 @@ coop_packageb_scripts = [
 
       # A king holds what he took. A vassal asks for it (v41, mnu_castle_taken_2). Until then the lords guard it.
       (party_set_slot, ":center", slot_center_coop_claim, 0),
+      # Native castle_taken: the king with lords under him says who holds it.
+      (assign, ":alone", 0),
       (try_begin),
         (eq, ":king", 1),
+        (call_script, "script_coop_fief_lord", ":center", ":actor", 0), (lt, reg0, 0),
+        (assign, ":alone", 1),
+      (try_end),
+      (try_begin),
+        (eq, ":alone", 1),
         (party_set_slot, ":center", slot_town_lord, ":actor"),
         (troop_get_slot, ":banner", ":actor", slot_troop_banner_scene_prop),
         (try_begin),
@@ -741,6 +748,11 @@ coop_packageb_scripts = [
       (str_store_party_name, s4, ":center"),
       (str_store_string, s61, "@Building of {s0} in {s4} has been completed."),
       (call_script, "script_coop_server_notice", ":holder"),
+    (else_try),
+      (is_between, ":owner", "trp_coop_player_00", ":end"), # away: it waits for him
+      (store_sub, ":party", ":owner", "trp_coop_player_00"),
+      (val_add, ":party", "p_coop_player_00"),
+      (call_script, "script_coop_built_note", ":party", ":center", ":project"),
     (try_end),
   ]),
 ]

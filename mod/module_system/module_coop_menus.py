@@ -39,12 +39,12 @@ training_ground_training_result captivity_rescue_lord_taken_prisoner""".split() 
 _SKIP = frozenset("""battle_debrief siege_started_defender siege_join_defense town_tournament total_victory castle_taken
 siege_attack_meets_sally castle_besiege_inner_battle castle_attack_walls_simulate retirement_verify end_game
 camp_cheat cheat_find_item cheat_change_weather
-castle_meeting castle_meeting_selected center_reports price_and_production camp_action_read_book
+castle_meeting castle_meeting_selected camp_action_read_book
 camp_action_read_book_start enter_your_own_castle
 join_order_attack order_attack_2""".split())
 _HIDE = frozenset("""join_tournament town_dungeon town_enterprise town_merchant town_alley
 action_retire action_rename_kingdom
-action_modify_banner village_reports""".split())
+action_modify_banner""".split())
 _CLIENT = {
   ("village", "village_buy_food"): (coop_menu_do_market, coop_market_goods),
   ("town_trade", "trade_with_goods_merchant"): (coop_menu_do_market, coop_market_goods),
@@ -244,9 +244,40 @@ _cache = {}
 _OWN = 1000
 
 
+_GOODS = 6 # trade goods on one page of the price report
+
+
+def _price_pages():
+  """Native price_and_production, cut in pages: one menu for all goods is too long for the window."""
+  from module_game_menus import coop_native_menus
+  from module_items import items
+  ids = ["itm_" + i[0] for i in items]
+  count = (ids.index(trade_goods_end) - ids.index(trade_goods_begin) + _GOODS - 1) // _GOODS
+  native = [m for m in coop_native_menus if m[0] == "price_and_production"][0]
+  name = lambda k: "price_and_production" if k == 0 else "coop_prices_%d" % k
+  pages = []
+  for k in range(count):
+    block = list(native[4])
+    at = block.index((try_for_range, ":cur_good", trade_goods_begin, trade_goods_end)) + 1
+    block[at:at] = [(store_sub, ":page", ":cur_good", trade_goods_begin), (val_div, ":page", _GOODS), (eq, ":page", k)]
+    options = list(native[5])
+    if k + 1 < count:
+      options = [("more_goods", [], "More goods.", [(jump_to_menu, "mnu_" + name(k + 1))])] + options
+    pages.append((name(k), native[1], native[2].replace("^^Price factors are:^{s2}", ""), native[3], block, options))
+  return pages
+
+
 def _own_menus():
   from module_coop_v41 import coop_v41_server_menus
-  return coop_v41_server_menus
+  if "own" not in _cache:
+    _cache["own"] = coop_v41_server_menus + _price_pages()[1:]
+  return _cache["own"]
+
+
+def _reports(menu):
+  """Native shows the reports of a place only with cheats. Here its lord reads them."""
+  menu[5] = [(o[0], [(party_slot_eq, "$current_town", slot_town_lord, "trp_player")], "Show reports.", o[3])
+             if o[0] in ("center_reports", "village_reports") else o for o in menu[5]]
 
 
 def _mine_only(block):
@@ -264,7 +295,14 @@ def _mine_only(block):
 def _patched(menu):
   """Native menus with one line changed for the bridge."""
   menu = list(menu)
-  if menu[0] == "reports":
+  if menu[0] in ("town", "village"):
+    _reports(menu)
+  if menu[0] == "price_and_production":
+    return _price_pages()[0]
+  elif menu[0] == "center_reports": # castles have no market
+    menu[5] = [(o[0], [(neg|is_between, "$g_encountered_party", castles_begin, castles_end)], o[2], o[3])
+               if o[0] == "to_price_and_productions" else o for o in menu[5]]
+  elif menu[0] == "reports":
     menu[5] = [(o[0], o[1], o[2], [(jump_to_menu, "mnu_coop_budget")]) if o[0] == "view_weekly_budget_report" else o for o in menu[5]]
   elif menu[0] == "simple_encounter": # v49: who left the battle with Tab attacks again or surrenders
     menu[4] = list(menu[4]) + [(try_begin,), (party_slot_eq, "p_main_party", slot_party_coop_fled_hard, 1), (assign, "$cant_leave_encounter", 1), (try_end,)]

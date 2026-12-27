@@ -15,11 +15,12 @@ names=(); pids=()
 job() { local n=$1; shift; "$@" >"$W/$n.log" 2>&1 & names+=("$n"); pids+=($!); }
 grep -oP '^class \K\w+(?=\(.*Test)' mod/tools/test_coop_phase_ab.py | awk -v w="$W" '{print > (w "/part" NR%6)}'
 for i in 0 1 2 3 4 5; do job logic$i box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/test_coop_phase_ab.py $(cat "$W/part$i"); done
-cp mod/tools/test_coop_phase_ab.py "$W/mod/module_system/"; cp tests/logic_pause.py tests/logic_talk.py tests/logic_text.py tests/logic_quests.py "$W/mod/tools/" # it takes the campaign in memory from there
+cp mod/tools/test_coop_phase_ab.py "$W/mod/module_system/"; cp tests/logic_pause.py tests/logic_talk.py tests/logic_text.py tests/logic_quests.py tests/logic_fiefs.py "$W/mod/tools/" # it takes the campaign in memory from there
 job pause box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_pause.py
 job talk box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_talk.py
 job text box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_text.py
 job quests box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_quests.py
+job fiefs box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_fiefs.py
 job ipc box python3 tools/test_coop_ipc.py
 job metrics box python3 tools/test_connection_metrics.py
 job strings box python3 tools/validate_coop_strings.py

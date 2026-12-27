@@ -48,16 +48,21 @@ coop_v41_server_menus = [
       (change_screen_return),
     (try_end),
   ], [
-    ("give", [], "{s4} shall hold {s3}.", [
+    ("give", [(neq, "$g_notification_menu_var2", "trp_player")], "{s4} shall hold {s3}.", [
       (call_script, "script_coop_fief_give", "$g_notification_menu_var1", "$g_notification_menu_var2"),
       (store_sub, ":party", "$g_notification_menu_var2", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
       (call_script, "script_coop_note_push", ":party", _OWN_FIEF_GOT, "$g_notification_menu_var1", 0),
       (change_screen_return)]),
     ("keep", [], "I will hold {s3} myself.", [
       (call_script, "script_coop_fief_give", "$g_notification_menu_var1", "trp_player"),
-      (store_sub, ":party", "$g_notification_menu_var2", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
-      (call_script, "script_coop_note_push", ":party", _OWN_FIEF_OTHER, "$g_notification_menu_var1", 0),
+      (try_begin), (neq, "$g_notification_menu_var2", "trp_player"),
+        (store_sub, ":party", "$g_notification_menu_var2", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
+        (call_script, "script_coop_note_push", ":party", _OWN_FIEF_OTHER, "$g_notification_menu_var1", 0),
+      (try_end),
       (change_screen_return)]),
+    # Native award_fief_to_vassal: a lord of his kingdom
+    ("lords", [(call_script, "script_coop_fief_lord", "$g_notification_menu_var1", "$g_notification_menu_var2", 0), (ge, reg0, 0)],
+     "One of my lords shall hold it.", [(party_set_slot, "$g_notification_menu_var1", slot_center_coop_claim_as, 2), (jump_to_menu, "mnu_coop_fief_lords")]),
     ("later", [], "I will speak with my minister about it.", [
       (party_set_slot, "$g_notification_menu_var1", slot_center_coop_claim, 0), (change_screen_return)]),
   ]),
@@ -157,6 +162,44 @@ coop_v41_server_menus += [
 
 from module_coop_v48_menus import coop_v48_server_menus # v48: append only
 coop_v41_server_menus += coop_v48_server_menus
+
+_LORDS = 8 # lords on one page
+_LORD_AT = [(party_get_slot, ":page", "$g_notification_menu_var1", slot_center_coop_claim_as), (val_sub, ":page", 2), (val_mul, ":page", _LORDS)]
+
+
+def _lord_option(k):
+  at = _LORD_AT + [(val_add, ":page", k),
+                   (call_script, "script_coop_fief_lord", "$g_notification_menu_var1", "$g_notification_menu_var2", ":page"),
+                   (assign, ":lord", reg0), (ge, ":lord", 0)]
+  return ("lord_%d" % k, at + [(str_store_troop_name, s5, ":lord"), (call_script, "script_coop_fief_points", ":lord")],
+          "{s5} (estates: {reg0})", at + [
+            (call_script, "script_give_center_to_lord", "$g_notification_menu_var1", ":lord", 0),
+            (call_script, "script_coop_fief_given", "$g_notification_menu_var1", ":lord", "$g_notification_menu_var2"),
+            (change_screen_return)])
+
+
+coop_v41_server_menus += [ # append only
+  ("coop_fief_lords", 0, "Which of your lords shall hold {s3}?", "none", [
+    (str_store_party_name, s3, "$g_notification_menu_var1"),
+    (try_begin),
+      (this_or_next|neg|party_slot_eq, "$g_notification_menu_var1", slot_center_coop_claim, "$g_notification_menu_var2"),
+      (party_slot_ge, "$g_notification_menu_var1", slot_town_lord, 1),
+      (change_screen_return),
+    (try_end),
+  ], [_lord_option(k) for k in range(_LORDS)] + [
+    ("more", _LORD_AT + [(val_add, ":page", _LORDS),
+              (call_script, "script_coop_fief_lord", "$g_notification_menu_var1", "$g_notification_menu_var2", ":page"), (ge, reg0, 0)],
+     "Other lords.", [(party_get_slot, ":page", "$g_notification_menu_var1", slot_center_coop_claim_as), (val_add, ":page", 1),
+                      (party_set_slot, "$g_notification_menu_var1", slot_center_coop_claim_as, ":page"), (jump_to_menu, "mnu_coop_fief_lords")]),
+    ("first", [(neg|party_slot_eq, "$g_notification_menu_var1", slot_center_coop_claim_as, 2)], "Back to the first ones.",
+     [(party_set_slot, "$g_notification_menu_var1", slot_center_coop_claim_as, 2), (jump_to_menu, "mnu_coop_fief_lords")]),
+    ("think", [], "Let me think again.", [(jump_to_menu, "mnu_coop_fief_ask")]),
+  ]),
+  ("coop_built", 0, "Building of {s0} in {s4} has been completed.", "none", [
+    (call_script, "script_get_improvement_details", "$g_notification_menu_var2"),
+    (str_store_party_name, s4, "$g_notification_menu_var1"),
+  ], [("continue", [], "Continue...", [(change_screen_return)])]),
+]
 
 _OWN_MENU = dict((m[0], 1000 + i) for i, m in enumerate(coop_v41_server_menus)) # _OWN in module_coop_menus.py
 assert _OWN_MENU["coop_fief_got"] + 1 == _OWN_FIEF_GOT and _OWN_MENU["coop_fief_other"] + 1 == _OWN_FIEF_OTHER and _OWN_MENU["coop_break_won"] == _OWN_BREAK
@@ -1326,6 +1369,56 @@ coop_v41_scripts = [
     (try_end),
   ]),
 
+  # The lords of the kingdom who may get the place, the players last. INPUT: center, troop who took it (has his own answer), index
+  # OUTPUT: reg0 = troop or -1
+  ("coop_fief_lord", [
+    (store_script_param, ":center", 1), (store_script_param, ":taker", 2), (store_script_param, ":index", 3),
+    (store_faction_of_party, ":fac", ":center"),
+    (faction_get_slot, ":king", ":fac", slot_faction_leader),
+    (assign, ":found", -1),
+    (try_for_range, ":lord", active_npcs_begin, active_npcs_end),
+      (lt, ":found", 0), (neq, ":lord", ":king"), (neq, ":lord", ":taker"),
+      (troop_slot_eq, ":lord", slot_troop_occupation, slto_kingdom_hero),
+      (store_troop_faction, ":his", ":lord"), (eq, ":his", ":fac"),
+      (try_begin), (eq, ":index", 0), (assign, ":found", ":lord"), (try_end),
+      (val_sub, ":index", 1),
+    (try_end),
+    (try_for_range, ":k", 0, coop_max_players),
+      (store_add, ":lord", "trp_coop_player_00", ":k"),
+      (lt, ":found", 0), (neq, ":lord", ":king"), (neq, ":lord", ":taker"),
+      (troop_slot_eq, ":lord", slot_troop_coop_kingdom, ":fac"), (troop_slot_eq, ":lord", slot_troop_coop_has_homage, 1),
+      (try_begin), (eq, ":index", 0), (assign, ":found", ":lord"), (try_end),
+      (val_sub, ":index", 1),
+    (try_end),
+    (assign, reg0, ":found"),
+  ]),
+
+  # The king gave it to a lord, with what Native does: thanks, jealousy, the villages. INPUT: center, troop, troop who took it
+  # (the menu calls script_give_center_to_lord itself: only there it runs in the name of the king)
+  ("coop_fief_given", [
+    (store_script_param, ":center", 1), (store_script_param, ":lord", 2), (store_script_param, ":taker", 3),
+    (call_script, "script_coop_fief_give", ":center", ":lord"),
+    (store_faction_of_party, ":fac", ":center"),
+    (faction_get_slot, ":king", ":fac", slot_faction_leader),
+    (store_add, ":end", "trp_coop_player_00", coop_max_players),
+    (try_begin),
+      (is_between, ":lord", "trp_coop_player_00", ":end"),
+      (store_sub, ":party", ":lord", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
+      (call_script, "script_coop_note_push", ":party", _OWN_FIEF_GOT, ":center", 0),
+    (try_end),
+    (try_begin),
+      (neq, ":taker", ":king"),
+      (store_sub, ":party", ":taker", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
+      (call_script, "script_coop_note_push", ":party", _OWN_FIEF_OTHER, ":center", 0),
+    (try_end),
+  ]),
+
+  # A building is ready and its lord is not at the game. INPUT: party, center, improvement
+  ("coop_built_note", [
+    (store_script_param, ":party", 1), (store_script_param, ":center", 2), (store_script_param, ":project", 3),
+    (call_script, "script_coop_note_push", ":party", _OWN_MENU["coop_built"] + 1, ":center", ":project"),
+  ]),
+
   # The place gets its lord. INPUT: center, troop
   ("coop_fief_give", [
     (store_script_param, ":center", 1), (store_script_param, ":lord", 2),
@@ -1358,11 +1451,13 @@ coop_v41_scripts = [
           (neg|troop_slot_eq, ":actor", slot_troop_coop_kingdom, ":fac"),
           (party_set_slot, ":center", slot_center_coop_claim, 0),
         (else_try),
-          (party_slot_eq, ":center", slot_center_coop_claim_as, 2),
+          (party_slot_ge, ":center", slot_center_coop_claim_as, 2), # 2 + page of the list of lords
           (ge, ":age", 72), # no answer is a no: the king keeps it
           (faction_get_slot, ":king", ":fac", slot_faction_leader), (gt, ":king", 0),
           (call_script, "script_coop_fief_give", ":center", ":king"),
-          (call_script, "script_coop_note_push", ":party", _OWN_MENU["coop_fief_other"] + 1, ":center", 0),
+          (try_begin), (neq, ":king", ":actor"),
+            (call_script, "script_coop_note_push", ":party", _OWN_MENU["coop_fief_other"] + 1, ":center", 0),
+          (try_end),
         (else_try),
           (party_slot_eq, ":center", slot_center_coop_claim_as, 1),
           (ge, ":age", 48),

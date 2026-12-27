@@ -486,6 +486,9 @@ simple_triggers = [
          #If non-player center, adding income to wealth
          (neg|party_slot_eq, ":center_no", slot_town_lord, "trp_player"), #center does not belong to player.
          (party_slot_ge, ":center_no", slot_town_lord, 1), #center belongs to someone.
+         (party_get_slot, ":coop_lord", ":center_no", slot_town_lord), # COOP: nor to one of the players
+         (store_add, ":coop_end", "trp_coop_player_00", coop_max_players),
+         (neg|is_between, ":coop_lord", "trp_coop_player_00", ":coop_end"),
          (party_get_slot, ":cur_wealth", ":center_no", slot_town_wealth),
          (party_get_slot, ":prosperity", ":center_no", slot_town_prosperity),
          (store_mul, ":added_wealth", ":prosperity", 15),
@@ -786,6 +789,8 @@ simple_triggers = [
        (try_for_range, ":center_no", walled_centers_begin, walled_centers_end),         
          (party_get_slot, ":center_lord", ":center_no", slot_town_lord),
          (neq, ":center_lord", "trp_player"),
+         (store_add, ":coop_end", "trp_coop_player_00", coop_max_players), # COOP: nor one of the players
+         (neg|is_between, ":center_lord", "trp_coop_player_00", ":coop_end"),
          
          (assign, ":xp_gain", 3000), #xp gain in two days of period for each center, average : 3000.
          
@@ -1111,6 +1116,8 @@ simple_triggers = [
 			(try_end),
           (else_try),	
             (neq, ":faction_leader", "trp_player"),
+			(store_add, ":coop_end", "trp_coop_player_00", coop_max_players), # COOP L14: a player who is king decides himself
+			(neg|is_between, ":faction_leader", "trp_coop_player_00", ":coop_end"),
 			(call_script, "script_troop_get_relation_with_troop", ":troop_no", ":faction_leader"),
 			(le, reg0, -50), #was -75
             (call_script, "script_indict_lord_for_treason", ":troop_no", ":faction"),
@@ -2643,6 +2650,8 @@ simple_triggers = [
     (try_for_range, ":center_no", walled_centers_begin, walled_centers_end),
       (party_get_slot, ":town_lord", ":center_no", slot_town_lord),
       (gt, ":town_lord", 0),
+      (store_add, ":coop_end", "trp_coop_player_00", coop_max_players), # COOP: nor one of the players
+      (neg|is_between, ":town_lord", "trp_coop_player_00", ":coop_end"),
       (party_get_num_prisoner_stacks, ":num_stacks", ":center_no"),
       (try_for_range_backwards, ":i_stack", 0, ":num_stacks"),
         (party_prisoner_stack_get_troop_id, ":stack_troop", ":center_no", ":i_stack"),
