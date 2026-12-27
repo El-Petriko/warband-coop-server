@@ -351,7 +351,9 @@ def _patched(menu):
   elif menu[0] == "village_infestation_removed": # module_coop_life.py ends the quest of those who did not fight
     menu[4] = [(party_set_slot, "$g_encountered_party", slot_party_coop_bandits_gone, 1)] + list(menu[4])
   elif menu[0] == "village_infest_bandits_result":
-    menu[5] = [(o[0], o[1], o[2], [(party_set_slot, "$g_encountered_party", slot_party_coop_bandits_gone, 2)] + list(o[3])) for o in menu[5]]
+    razed = [(try_begin), (party_slot_ge, "$g_encountered_party", slot_village_infested_by_bandits, 1), # not saved meanwhile
+             (party_set_slot, "$g_encountered_party", slot_party_coop_bandits_gone, 2), (try_end)]
+    menu[5] = [(o[0], o[1], o[2], razed + list(o[3])) for o in menu[5]]
   elif menu[0] == "captivity_rescue_lord_taken_prisoner":
     menu[4] = [(assign, "$capturer_party", "$g_encountered_party")] + list(menu[4])
   elif menu[0] == "town":
@@ -916,6 +918,11 @@ def _bridge_scripts(a, menus):
         (call_script, "script_coop_dlg_ctx_enter", ":pt", 0),
         (assign, "$talk_context", 0),
         (store_faction_of_party, "$g_coop_mnu_fac", ":pp"),
+        (try_begin,), # a prisoner's party is neutral on the map: his side still decides who holds him
+          (party_slot_ge, ":pp", slot_party_coop_captive, 1),
+          (call_script, "script_coop_party_home_faction", ":pp"),
+          (assign, "$g_coop_mnu_fac", reg0),
+        (try_end,),
         (call_script, "script_coop_dlg_lua_clear"),
         (assign, "$g_coop_mnu_next", -1),
         (assign, "$g_coop_mnu_rest", -1),
