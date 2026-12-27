@@ -22459,6 +22459,13 @@ scripts = [
                (ge, ":reln", 0),
                (assign, ":siege_lifted", 1),
              (try_end),
+             # A player who camps there takes it over first
+             (try_begin),
+               (eq, ":siege_lifted", 1),
+               (call_script, "script_coop_siege_pass", ":center_no", ":besieger_party"),
+               (eq, reg0, 1),
+               (assign, ":siege_lifted", 0),
+             (try_end),
 			 
 			 
              (eq, ":siege_lifted", 1),
@@ -25427,6 +25434,8 @@ scripts = [
         (store_faction_of_party, ":besieger_party_faction_no", ":besieger_party"),
         (this_or_next|eq, ":besieger_party_faction_no", ":kingdom_a"),
         (eq, ":besieger_party_faction_no", ":kingdom_b"),
+        (call_script, "script_coop_siege_pass", ":cur_center", ":besieger_party"), # a friend still at war keeps it
+        (eq, reg0, 0),
         (call_script, "script_lift_siege", ":cur_center", 0),
       (try_end),
       
@@ -25442,7 +25451,11 @@ scripts = [
         (this_or_next|eq, ":besieged_center_faction_no", ":kingdom_a"),
         (eq, ":besieged_center_faction_no", ":kingdom_b"),
 
-        (call_script, "script_lift_siege", "$g_player_besiege_town", 0),
+        (try_begin),
+          (call_script, "script_coop_siege_pass", "$g_player_besiege_town", -1),
+          (eq, reg0, 0),
+          (call_script, "script_lift_siege", "$g_player_besiege_town", 0),
+        (try_end),
         (assign, "$g_player_besiege_town", -1),
       (try_end),
 

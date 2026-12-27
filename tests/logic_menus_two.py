@@ -287,6 +287,63 @@ class SharedSiegeTests(unittest.TestCase):
             game.run("coop_def_settle", 0, 0, 1, meta)
             self.assertEqual((-1, svs_normal), (self.owner(w), self.state(w)))
 
+    def test_the_second_comes_later_and_joins_the_siege(self):
+        for first in (1, 2):
+            second = 3 - first
+            w = world(campaign.ConquestTests)
+            game = w.game
+            for player in (1, 2):
+                game.run("coop_server_make_hostile", w.party(player), w.enemy)
+            for player in (first, second):
+                game.run("coop_server_center_enter", player, w.castle)
+                self.assertIn("castle_start_siege", w.ids(player), (first, player))
+                w.pick(player, "castle_start_siege")
+                self.assertEqual("castle_besiege", w.menu(player))
+                self.assertEqual(w.party(first), self.owner(w))
+            w.pick(first, "lift_siege")
+            self.assertEqual((w.party(second), svs_under_siege), (self.owner(w), self.state(w)))
+
+    def test_nobody_joins_the_siege_of_a_lord(self):
+        w = world(campaign.ConquestTests)
+        game = w.game
+        game.run("coop_server_make_hostile", w.party(1), w.enemy)
+        game.active_parties.add(960)
+        game.parties[w.castle, slot_center_is_besieged_by] = 960
+        game.run("coop_server_center_enter", 1, w.castle)
+        self.assertNotIn("castle_start_siege", w.ids(1))
+
+    def peace(self, w, player):
+        for name in ("exchange_prisoners_between_factions", "set_player_relation_with_faction",
+                     "event_kingdom_make_peace_with_kingdom"):
+            w.game.stubs[name] = lambda *a: None
+        w.game.run("diplomacy_start_peace_between_kingdoms", w.faction(player), w.enemy, 0)
+
+    def test_the_peace_of_the_owner_leaves_the_siege_to_the_friend_at_war(self):
+        for own_kingdom in (False, True): # the second also goes through the block for $g_player_besiege_town
+            w, owner, friend = self.camp()
+            if own_kingdom:
+                w.game.values["$players_kingdom"] = w.faction(owner)
+                w.game.values["$g_player_besiege_town"] = w.castle
+            self.peace(w, owner)
+            self.assertEqual((w.party(friend), svs_under_siege), (self.owner(w), self.state(w)), own_kingdom)
+            self.peace(w, friend)
+            self.assertEqual((-1, svs_normal), (self.owner(w), self.state(w)), own_kingdom)
+
+    def test_the_daily_pass_leaves_the_siege_to_the_friend(self):
+        w, owner, friend = self.camp()
+        game = w.game
+        for center in range(getattr(campaign.ID_parties, walled_centers_begin), getattr(campaign.ID_parties, walled_centers_end)):
+            if center != w.castle:
+                game.parties[center, slot_center_is_besieged_by] = -1
+        game.stubs["change_center_prosperity"] = game.stubs["party_wound_all_members"] = lambda *a: None
+        game.stubs["center_get_food_store_limit"] = lambda *a: game.values.__setitem__(reg0, 1000)
+        game.active_parties.discard(w.party(owner)) # he lost his connection less than an hour ago
+        game.run("process_sieges")
+        self.assertEqual((w.party(friend), svs_under_siege), (self.owner(w), self.state(w)))
+        game.active_parties.discard(w.party(friend))
+        game.run("process_sieges")
+        self.assertEqual((-1, svs_normal), (self.owner(w), self.state(w)))
+
 
 class RecheckTests(unittest.TestCase):
     """The server asks the condition of an option again when it is chosen."""
