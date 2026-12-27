@@ -134,5 +134,73 @@ class PrisonBreakTests(unittest.TestCase):
             self.assertEqual([(looter, 6)], game.prisoners[w.castle], order)
 
 
+class EncounterTests(unittest.TestCase):
+    """Both have the menu of the same hostile lord in front of them."""
+
+    def meet(self):
+        w = world(campaign.DefenceTests)
+        game = w.game
+        for player in (1, 2):
+            game.run("coop_server_make_hostile", w.party(player), w.enemy)
+        battles, joined = w.real_battles(), []
+        def reinforce(slot, party, side, player):
+            joined.append((party, side, player))
+            game.values[reg0] = 1
+        game.stubs["coop_server_battle_reinforce"] = reinforce # the scene server is not there
+        for player in (1, 2):
+            game.run("coop_mnu_open_enemy", player, w.lord)
+            self.assertEqual("simple_encounter", w.menu(player))
+        return w, battles, joined
+
+    def test_both_attack_the_second_steps_into_the_battle_of_the_first(self):
+        for first, second in ORDERS:
+            w, battles, joined = self.meet()
+            w.pick(first, "encounter_attack")
+            w.pick(second, "encounter_attack")
+            self.assertEqual(1, len(battles))
+            self.assertIn((w.party(first), 0), w.roster(battles[0]))
+            self.assertEqual([(w.party(second), 0, second)], joined)
+            self.assertEqual((None, None), (w.menu(1), w.menu(2)))
+
+    def test_one_attacks_and_the_other_leaves_only_with_his_own_party(self):
+        for attacker, leaver in ORDERS:
+            for leaves_first in (False, True):
+                w, battles, joined = self.meet()
+                turns = [(attacker, "encounter_attack"), (leaver, "encounter_leave")]
+                for player, option in turns[::-1] if leaves_first else turns:
+                    w.pick(player, option)
+                self.assertEqual(1, len(battles))
+                self.assertIn(w.party(attacker), [party for party, _ in w.roster(battles[0])])
+                self.assertNotIn(w.party(leaver), [party for party, _ in w.roster(battles[0])])
+                self.assertEqual([], joined)
+                self.assertEqual(0, w.game.parties[w.party(leaver), slot_party_coop_battle])
+                self.assertIsNone(w.menu(leaver))
+
+
+class PeerTradeTests(unittest.TestCase):
+    """Each of the two offers something at the same moment and each accepts."""
+
+    def test_both_offers_and_both_answers_nothing_is_doubled_or_lost(self):
+        for first, second in ORDERS:
+            w = world(campaign.NativeMarketTests)
+            game, mine, his = w.game, w.actor, w.actor + 1
+            w.bind(2, w.party + 1, his)
+            for player in (1, 2):
+                game.player_slots[player, slot_player_coop_center] = 0
+            game.inventories[his] = w.empty_pack()
+            game.gold[his] = 100
+            game.inventories[mine][10] = [w.item, 0, 50]
+            # 1 sells his grain for 40, 2 gives 30 away
+            w.peer_action(1, coop_trade_offer, w.party + 1, 10, w.item, 50, 40 + coop_trade_balance_limit)
+            w.peer_action(2, coop_trade_offer, w.party, coop_trade_no_item, 0, 0, coop_trade_balance_limit - 30)
+            nonce = dict((p, game.player_slots[p, slot_player_coop_trade_nonce]) for p in (1, 2))
+            for player in (first, second, first, second): # each answer twice
+                w.peer_action(player, coop_trade_accept, nonce[player])
+                game.now += coop_market_save_interval_ms
+            self.assertEqual((270, 30), (game.gold[mine], game.gold[his]), (first, second))
+            self.assertEqual(-1, game.inventories[mine][10][0])
+            self.assertEqual([[w.item, 0, 50]], [row for row in game.inventories[his][10:] if row[0] > 0])
+
+
 if __name__ == "__main__":
     unittest.main()
