@@ -4,7 +4,7 @@ import unittest
 
 import header_common
 from module_coop_constants import *
-from header_triggers import key_left_control, key_right_control, key_space, key_u
+from header_triggers import key_d, key_left_control, key_right_control, key_space, key_u
 from module_triggers import triggers
 from test_coop_phase_ab import ID_parties, ID_troops, SCRIPTS, WarHost, header_parties, op, parse_block
 
@@ -393,6 +393,62 @@ class ServerTests(unittest.TestCase):
         self.assertIn(2, polls)
 
 
+class EngineTests(unittest.TestCase):
+    """L17: the turn of the server has two sources, the engine (60 a second, each moves the parties once) and the "wtick" of the launcher
+    (20 a second, moves nothing). The real coop_meet_watch looks whether he rides."""
+    FAST = 1 + coop_fast_times
+
+    def world(self):
+        world = World(1)
+        world.place, world.riding, world.frames = 5000, True, 0
+        base = world.extra_op
+        def extra(code, args, get, put):
+            if code == op.party_get_position: return True
+            if code == op.position_get_x: put(args[0], world.place)
+            elif code == op.position_get_y: put(args[0], 5000)
+            else: return base(code, args, get, put)
+            return True
+        world.extra_op = extra
+        world.stubs["coop_server_enforce_party_locks"] = lambda: world.run("coop_meet_watch", 1, world.party(1))
+        world.stubs["coop_trace_tick_end"] = lambda *a: world.values.__setitem__("$g_coop_tr_src", 0) # as the real one
+        world.strings[header_common.s0] = "wtick"
+        return world
+
+    def frames(self, world, count):
+        """The speed of each frame in which the engine moves the parties."""
+        seen = []
+        for _ in range(count):
+            world.frames += 1; world.now += 17
+            if world.frames % 3 == 0: world.run("coop_console_command", 0, 1)
+            world.run("coop_server_realtime_tick")
+            seen.append(world.stopped)
+            if world.riding and world.stopped != 1: world.place += 25
+        return seen
+
+    def test_the_fast_world_does_not_flicker(self):
+        world = self.world()
+        self.frames(world, 10); world.hurry(1); del world.sent[:]
+        self.assertEqual([self.FAST] * 60, self.frames(world, 60))
+        self.assertEqual(1, len(world.told(8))) # his client hears of it once
+        world.hurry(1, 0)
+        self.assertEqual([0] * 60, self.frames(world, 60))
+
+    def test_space_in_mid_ride_always_pauses(self):
+        for before in range(10, 16):
+            world = self.world()
+            self.frames(world, before); world.space(1)
+            self.assertEqual([1] * 10, self.frames(world, 10), before)
+            world.space(1)
+            self.assertEqual([0] * 10, self.frames(world, 10), before)
+
+    def test_who_has_arrived_stands(self):
+        world = self.world()
+        self.frames(world, 10); world.riding = False
+        self.frames(world, 2)
+        self.assertEqual(0, world.parties[world.party(1), slot_party_coop_rides])
+        self.assertEqual(1, self.frames(world, 90)[-1])
+
+
 class ClientTests(unittest.TestCase):
     def client(self, **values):
         client = WarHost({})
@@ -435,7 +491,7 @@ class ClientTests(unittest.TestCase):
         for control in (key_left_control, key_right_control): # L11f
             client = self.client()
             client.keys = {key_space, control}
-            self.assertEqual([[10, 0]], self.frame(client))
+            self.assertEqual([[10, 0], [11, 1]], self.frame(client))
 
     def test_ctrl_is_told_while_it_is_held(self):
         for control in (key_left_control, key_right_control):
@@ -445,17 +501,33 @@ class ClientTests(unittest.TestCase):
             for _ in range(60):
                 seen += [(client.now, sent) for sent in self.frame(client)]
                 client.now += 25
-            self.assertEqual([(at, [11, 1]) for at in (5200, 5700, 6200)], seen)
+            self.assertEqual([(at, [11, 1]) for at in (5000, 5500, 6000)], seen) # L17: at once
             client.keys = set()
             self.assertEqual([[11, 0]], self.frame(client))
             self.assertEqual([], self.frame(client))
-            client.keys = {control} # a short press, as in Ctrl+D
-            self.assertEqual([], self.frame(client)); client.keys = set(); self.assertEqual([], self.frame(client))
             client.keys = {control}
-            self.frame(client); client.now += 200
             self.assertEqual([[11, 1]], self.frame(client))
             client.values["$nr_window"] = 1
             self.assertEqual([[11, 0]], self.frame(client))
+
+    def test_ctrl_with_a_letter_is_no_wish_for_speed(self):
+        for letter, orders in ((key_d, []), (key_u, [[6, 999]])):
+            client = self.client()
+            client.keys, client.now = {key_left_control, letter}, 5000 # both in one frame
+            self.assertEqual(orders, self.frame(client))
+            client.keys = set()
+            self.assertEqual([], self.frame(client))
+            client.keys = {key_left_control}
+            self.assertEqual([[11, 1]], self.frame(client))
+            client.keys = {key_left_control, letter}
+            self.assertEqual([[11, 0]] + orders, self.frame(client))
+            client.keys = {key_left_control} # the letter is up again, Ctrl is not
+            for _ in range(60):
+                client.now += 25
+                self.assertEqual([], self.frame(client))
+            client.keys = set(); self.assertEqual([], self.frame(client))
+            client.keys = {key_left_control}
+            self.assertEqual([[11, 1]], self.frame(client))
 
     def test_space_that_ends_a_rest_is_not_a_pause_too(self):
         client, picks = self.client(g_coop_resting=1), []

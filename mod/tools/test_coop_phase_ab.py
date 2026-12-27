@@ -9415,9 +9415,10 @@ class MapSightTests(unittest.TestCase):
             keys = set(held)
             if client.execute(parse_block(trigger[3])[0], {}, []):
                 client.execute(parse_block(trigger[4])[0], {}, [])
-        self.assertEqual(2, len(client.sent))
+        asked = [(event, payload) for event, payload in client.sent if payload[1][0] == 6] # L17: Ctrl alone is told at once
+        self.assertEqual(2, len(asked))
         self.assertEqual(1, client.values["$g_coop_pb_open"])
-        event, payload = client.sent[0]
+        event, payload = asked[0]
         self.assertEqual(coop_ev_c2s_camp_action, event)
         self.assertEqual([0, 6, 999], [v for v, bits in payload])
         self.prepare_recovery()
