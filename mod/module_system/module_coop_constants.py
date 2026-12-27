@@ -1550,5 +1550,5 @@ coop_party_reply_ms = 5000 # v52: so long the client waits for the party with th
 slot_player_coop_pause = 7632      # campaign server, L11b: 0 = he does not ask for a pause, 1 = he has just asked, 2 = the others know it
 slot_player_coop_pause_told = 7633 # campaign server, L11b: what his client knows. 0 = nothing, 1 + $g_coop_paused
 slot_player_coop_fast = 7634       # campaign server, L11f: 0 = he does not ask for speed, 1 = he has just asked, 2 = the others know it
-coop_fast_times = 3                # L11f: Ctrl+Space, the world runs so many times faster. The server gets it as stop_time 1 + this, see tools/world_pause.py
+coop_fast_times = 10               # L11f: Ctrl+Space, the world runs so many times faster. The server gets it as stop_time 1 + this, see tools/world_pause.py
 slot_player_coop_party_ack = 790 # v52: number of the last request for the party that was answered

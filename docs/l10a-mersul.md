@@ -8,7 +8,7 @@ Ramura `l10-mers`, neunită în `main` și neinstalată.
 Clientul desena iconița exact pe poziția primită, iar pozițiile vin de cel mult 30 de ori pe secundă. Acum, la fiecare cadru, iconița parcurge
 o parte din drumul rămas până la poziția primită: `desenat + (primit - desenat) * timp cadru / T`. Se schimbă doar desenul, nu poziția partidei.
 
-- **T = 0,1 s** și **pragul = 2 unități de hartă**: peste prag, saltul e socotit teleportare și se desenează direct. Ambele stau în `tools/map_smoothing.py`.
+- **T = 0,1 s** și **pragul = 6 unități de hartă** (2 până la L12): peste prag, saltul e socotit teleportare și se desenează direct. Ambele stau în `tools/map_smoothing.py`.
 - Netezirea lucrează doar în starea de rețea 4 (client legat la un server). Un timp de cadru peste T sau nevalid duce la poziția primită.
 - În `patches`: salt la `1c3ccf` (fișier `0x1c30cf`), 136 de octeți la `0x140515942` (fișier `0x514d42`, loc de 190) și mărimea secțiunii `.text`
   de la `0x250`, crescută la `0x514a00` ca să cuprindă codul. `patchedSHA` nou: `132b4b01…a4c50245`.
@@ -33,6 +33,8 @@ Tabelul întreg: `python3 tests/test_map_smoothing.py --table`.
 | 0,15 s | 90 | 1,5 | 0% | 1,26 | 139 ms | 328 ms |
 
 **De ce 0,1 s:** peste el, pasul scade puțin, dar întârzierea și alunecarea cresc repede. La viteza 1,5 iconița rămâne în urmă cu ~0,13 unități.
+
+**De la L12 pragul e 6**, pentru Ctrl+Space ×10 (`l12-vanilla.md`). Ce urmează explică pragul vechi, la viteza normală.
 
 **De ce 2 unități:** viteza pe hartă, în unități pe secundă, este viteza calculată de `mbParty::calculateSpeed` × 0,25. Din constantele ei, cu abilitățile
 la 10, maximul e ~14 (3,5 unități pe secundă); am folosit 3,8 ca rezervă. Un grup obișnuit, estimat din aceeași formulă, are 1–2 unități pe secundă.
@@ -62,7 +64,7 @@ Pragul ține deci și la o pauză de o jumătate de secundă, la viteza maximă.
 - Camera urmărește poziția primită, cu un arc propriu (`11f3b2`–`11f60e`), și nu e în simulare. Cifrele sunt pentru iconița pe hartă, nu pentru
   iconița față de cameră.
 - Umbrele și ce valoare are timpul cadrului la revenirea din scenă. Dacă e peste 0,1 s, iconița sare direct la locul ei.
-- O partidă ascunsă nu își actualizează poziția desenată (`1c3052`). Când reapare la sub 2 unități, alunecă scurt din locul vechi.
+- O partidă ascunsă nu își actualizează poziția desenată (`1c3052`). Când reapare la sub 6 unități, alunecă scurt din locul vechi.
 
 ## Fapte despre loc
 

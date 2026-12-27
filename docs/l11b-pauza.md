@@ -70,14 +70,16 @@ Serverul nu mai atinge ordinul și nici urmărirea unui prieten; cererea de pauz
 
 ## L11f: Ctrl+Space
 
-- **Octeții** (`tools/world_pause.py`): pasul se înmulțește cu (numărul − 1), iar `stop_time` scrie numărul primit, nu 0 sau 1. 0 = normal, 1 = stă, 4 = de trei ori mai repede.
+- **Octeții** (`tools/world_pause.py`): pasul se înmulțește cu (numărul − 1), iar `stop_time` scrie numărul primit, nu 0 sau 1. 0 = normal, 1 = stă, 11 = de zece ori mai repede.
   Factorul e `coop_fast_times`; executabilul acceptă orice număr, deci se schimbă doar constanta.
 - **Serverul:** acțiunea 11 (`coop_fast_ask`), slotul `slot_player_coop_fast` 7634. `$g_coop_paused`: 0 normal, 1 stă, 2 repede. Pornește când toți de pe hartă cer și niciun jucător nu e în luptă.
   Ctrl+Space de la oricine o oprește, Space de la oricine de pe hartă la fel. O discuție, un meniu sau o luptă o încheie și nu revine singură.
 - **Mesajele:** tipul 8 are acum 2 biți pentru stare; tipul 10 = cine cere viteză. Clientul și serverul trebuie să fie din același pachet.
 - **Ceasul clientului** adaugă la fiecare cadru de (factor − 1) ori cât a numărat motorul; diferențele rămase le prinde din urmă ca înainte.
 
-**Presupus:** de trei ori se simte bine; mersul rămâne lin (iconița urmărește poziția primită, pașii sunt de trei ori mai lungi); un clic în pauză pe un grup lipit de tine poate deschide discuția imediat, ceea ce încheie pauza.
+**De ce 10 (L12):** `mbGame::frameMove` înmulțește pasul cu 10 la Ctrl+Space (`0x1400dca0e`), la o viteză de bază de 0,25 ore pe secundă, ca serverul.
+
+**Presupus:** mersul rămâne lin (iconița urmărește poziția primită, pașii sunt de zece ori mai lungi); un clic în pauză pe un grup lipit de tine poate deschide discuția imediat, ceea ce încheie pauza.
 
 ## De încercat în joc
 

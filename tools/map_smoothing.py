@@ -10,7 +10,7 @@ from pathlib import Path
 
 T = 0.1       # seconds: how far behind the received position the icon is drawn
 T_OWN = 0.06  # the same, for the party of the player at this computer: the server puts it in every packet
-LIMIT = 2.0   # map units: a longer jump is a teleport and is drawn at once
+LIMIT = 6.0   # map units: a longer jump is a teleport and is drawn at once. With Ctrl+Space (x10) the icon is up to 5 behind
 
 HOOK, BACK, CAVE = 0x1401C3CCF, 0x1401C3CD6, 0x140515942   # mbParty::frameMove; free space at the end of .text
 ROOM = 162
