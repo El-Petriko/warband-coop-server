@@ -46,7 +46,7 @@ elif exe == "campaign_coop.exe":
                 if ticks == 1: log("[COOP] Konsol IPC tetigi aktif.")
                 if ticks == 5: event("ticked")
             if line == "wchars":  # two characters of one player, as coop_char_list writes them
-                for nr, on in chosen.items(): log(f"[COOP] PERSONAJ nr={nr} om=77 ales={on} intrat=0 nivel=4 faima=20 bani=300 oameni=12 nume=Erou {nr}")
+                for nr, on in chosen.items(): log(f"[COOP] PERSONAJ nr={nr} om=77 ales={on} intrat=0 nivel=4 faima=20 bani=300 oameni=12 feude={nr // 5} loc=(Praven) regat=() nume=Erou {nr}")
                 log("[COOP] PERSONAJE: 2")
             if line == "wwho":  # the players of the file "players", as coop_who writes them
                 players = [p for p in ((T / "players").read_text().splitlines() if (T / "players").exists() else []) if p]

@@ -428,6 +428,26 @@ def good_copies(paths):
     return [path for path in all_copies(paths) if good(path)]
 
 
+CHARACTER = re.compile(r"PERSONAJ nr=(\d+) om=(\d+) ales=(\d) intrat=(\d) nivel=(-?\d+) faima=(-?\d+) bani=(-?\d+) oameni=(-?\d+) "
+                       r"feude=(\d+) loc=\((.*?)\) regat=\((.*?)\) nume=(.*)")
+
+
+def character_list(paths, timeout=10):
+    """Personajele din lumea pornită, cum le scrie `coop_char_list`."""
+    rows = CHARACTER.findall(ask_server(paths, "wchars", r"\[COOP\] PERSONAJE:", timeout).replace("_", " "))
+    keys = ("nr", "owner", "chosen", "inside", "level", "renown", "gold", "men", "fiefs")
+    return [{**dict(zip(keys, map(int, row))), "near": row[9].strip(), "kingdom": row[10].strip(), "name": row[11].strip()} for row in rows]
+
+
+def describe_save(paths):
+    """Scrie lângă copia cea mai nouă cine era în lume, ca meniul să arate salvarea fără să o pornească. Fișierul .sav nu se atinge;
+    fără detalii salvarea e la fel de bună, deci o problemă aici nu oprește nimic."""
+    with contextlib.suppress(CoopError, OSError):
+        copies = all_copies(paths)
+        if copies and not copies[0].with_suffix(".json").exists():
+            write_safely(copies[0].with_suffix(".json"), json.dumps({"characters": character_list(paths, 3)}, ensure_ascii=False).encode())
+
+
 def keep_save(paths):
     """Pune sg00.sav între copii, dacă e scrisă până la capăt. Păstrează ultimele KEEP_SAVES bune și ultima din fiecare dintre cele
     KEEP_DAYS zile jucate. Întoarce motivul refuzului sau None."""
@@ -463,6 +483,7 @@ def keep_save(paths):
             days.setdefault(copy.name.split("-")[2][:8], copy)
         for old in set(copies[KEEP_SAVES:]) - set(list(days.values())[:KEEP_DAYS]):
             old.unlink()
+            old.with_suffix(".json").unlink(missing_ok=True)
     except OSError as error:
         return f"nu se poate copia: {error}"
     return None
@@ -898,6 +919,7 @@ def supervise(paths, state, servers, client):
                 if problem != NOT_FINISHED:
                     kept = stamp
                 if not problem:
+                    describe_save(paths)
                     next_save = now + paths.save_every()
                 elif problem != NOT_FINISHED:
                     print(f"Atenție: salvarea nouă {problem}; păstrez copiile vechi.")
@@ -974,6 +996,7 @@ def save_world(paths, state):
             return False
         if results[-1].strip() == "verified slot=0":
             if not (problem := keep_save(paths)):
+                describe_save(paths)
                 return True
             print(f"Serverul a salvat, dar salvarea {problem}.", file=sys.stderr)
     return False

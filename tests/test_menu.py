@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Testele meniului: lumile, salvările și prietenii direct, iar drumul întreg printr-un terminal fals, pe calculatorul fals din test_launcher.py."""
-import contextlib, fcntl, io, os, pty, re, select, struct, subprocess, sys, termios, time, unittest
+import contextlib, fcntl, io, json, os, pty, re, select, struct, subprocess, sys, termios, time, unittest
 from pathlib import Path
 from unittest import mock
 
@@ -30,11 +30,11 @@ class WorldTests(Base):
 
     def answer(self, action, *choices, texts=()):
         """Rulează un ecran cu alegerile date; după ele omul iese."""
-        given, typed = iter(choices), iter(texts)
+        given, typed, self.shown = iter(choices), iter(texts), []
 
         def pick(title, status, items, start=0):
             choice = next(given, None)
-            status()
+            self.shown += [title, *status(), *(row[1] for row in items())]
             if choice is not None:
                 self.assertIn(choice, [row[0] for row in items()], title)
             return choice
@@ -90,7 +90,7 @@ class WorldTests(Base):
     def test_going_back_keeps_what_was_played(self):
         self.game_saves(self.coop, self.p, self.save_file("doi"))
         old = self.coop.good_copies(self.p)[-1]
-        self.answer(menu.saves, old, "da")
+        self.answer(menu.saves, old, "back", "da", "nu")
         self.assertEqual("unu", self.saved())
         self.assertTrue(self.coop.choose_save(self.p))
         self.assertIn("doi", [self.world(f) for f in self.p.backups.glob("pusa-deoparte-*.sav")])
@@ -99,7 +99,7 @@ class WorldTests(Base):
 
     def test_nothing_is_swapped_while_the_world_runs(self):
         with mock.patch.object(menu, "running", lambda p: {"hosting": True, "ready": True, "open": True}):
-            for action, choices in ((menu.worlds, ["new"]), (menu.saves, [self.coop.good_copies(self.p)[0]])):
+            for action, choices in ((menu.worlds, ["new"]), (menu.saves, [self.coop.good_copies(self.p)[0], "back"])):
                 with self.assertRaisesRegex(self.coop.CoopError, "Oprește"):
                     self.answer(action, *choices)
         self.assertFalse(self.p.saves.is_symlink())
@@ -120,6 +120,75 @@ class WorldTests(Base):
         write(config, "[Graphics]\nbWindowed=true\niWindowedDisplayWidth=1600\niWindowedDisplayHeight=900\n")
         self.answer(menu.settings, "size", "1920x1080")
         self.assertRegex(config.read_text(), r"iWindowedDisplayWidth=1920(.|\n)*bWindowed=true|bWindowed=true(.|\n)*iWindowedDisplayWidth=1920")
+
+    def dated(self, name, hours):
+        """O salvare cu antetul adevărat: două texte, un număr și timpul."""
+        text = lambda t: len(t).to_bytes(4, "little") + t
+        return self.save_file("", 0) + text(b"Eu") + text(b"Eu") + (1).to_bytes(4, "little") + menu.struct.pack("<f", hours) + name.encode() + b"." * 1000
+
+    HERO = {"nr": 0, "owner": 77, "chosen": 1, "inside": 0, "level": 9, "renown": 120, "gold": 450, "men": 31, "fiefs": 2, "near": "Praven",
+            "kingdom": "Kingdom of Swadia", "name": "Alaric"}
+
+    def test_a_save_says_what_is_in_it(self):
+        p, other = self.p, {**self.HERO, "nr": 1, "chosen": 0, "name": "Berta", "fiefs": 0, "kingdom": "", "near": ""}
+        with mock.patch.object(self.coop, "character_list", lambda *a: [self.HERO, other]):
+            self.game_saves(self.coop, p, self.dated("unu", 520.6))
+            self.coop.describe_save(p)
+        old = self.coop.good_copies(p)[0]
+        self.game_saves(self.coop, p, self.dated("doi", 568.6))  # fără detalii, ca o salvare veche
+        self.assertEqual(("ziua 22", "ziua 24"), (menu.day(old), menu.day(p.saves / "sg00.sav")))
+        self.answer(menu.saves, old)
+        text = "\n".join(self.shown)
+        for words in ("ziua 22, Alaric (nivel 9)", "● Alaric  nivel 9, faimă 120, 450 dinari, 31 oameni, 2 feude, Kingdom of Swadia, lângă Praven",
+                      "○ Berta  nivel 9, faimă 120, 450 dinari, 31 oameni", "te întorci cu 2.0 zile de joc"):
+            self.assertIn(words, text)
+        self.answer(menu.saves, "point", old, "back", "da", "nu", texts=["Aici"])
+        self.assertEqual("ziua 22", menu.day(p.saves / "sg00.sav"))
+        self.answer(menu.saves, "point", texts=["Detalii"])
+        self.assertEqual(["Alaric", "Berta"], [c["name"] for c in menu.people_in(p.world / "puncte/Detalii.sav")])
+        self.answer(menu.worlds, p.work)
+        self.assertIn("● Alaric", "\n".join(self.shown))
+        for bad in (b"", b"[]", b'{"characters": [{"name": 3}]}', b"\xff"):
+            old.with_suffix(".json").write_bytes(bad)
+            self.assertEqual([], menu.people_in(old))
+        old.write_bytes(b"WRDR" + b"\xff" * 30)
+        self.assertEqual("", menu.day(old))
+
+    def test_details_go_away_with_their_copy(self):
+        with mock.patch.object(self.coop, "character_list", lambda *a: [self.HERO]):
+            for k in range(9):
+                self.game_saves(self.coop, self.p, self.save_file(f"z{k}"))
+                self.coop.describe_save(self.p)
+        self.assertEqual({f.stem for f in self.p.backups.glob("*.sav")}, {f.stem for f in self.p.backups.glob("*.json")})
+
+    def test_new_game_keeps_the_old_one(self):
+        with mock.patch.object(menu, "play") as play:
+            self.answer(menu.new_game, "play", texts=["Campania a doua"])
+            play.assert_called_once()
+            self.assertEqual("Campania a doua", menu.world_name(self.p))
+            self.assertEqual({"damage": 50}, self.coop.saved_rules(self.p), "pornește cu regulile de până acum")
+            self.assertFalse(self.coop.choose_save(self.p))
+            self.answer(menu.worlds, self.p.worlds / menu.FIRST_WORLD, "play")
+            self.assertEqual((2, "unu"), (play.call_count, self.saved()))
+
+    def test_new_character_takes_only_mine(self):
+        p, asked = self.p, []
+        friend = {**self.HERO, "nr": 4, "owner": 88, "name": "Al Anei"}
+        menu.remember(p, names={"77": "Eu (tu)", "88": "Ana"})
+        state = {"hosting": True, "ready": True, "open": False}
+        with mock.patch.object(menu, "running", lambda p: state), mock.patch.object(menu, "open_again") as opened, \
+             mock.patch.object(self.coop, "character_list", lambda *a: [friend, self.HERO]), \
+             mock.patch.object(menu, "switch", lambda p, c, aside: asked.append((c["nr"], aside))):
+            self.answer(menu.new_character, "da")
+            self.assertEqual([(0, True)], asked)
+            opened.assert_called_once()
+            (p.work / "menu.json").unlink()  # încă nu știe care e al gazdei: întreabă
+            self.answer(menu.new_character, "da", 0)
+            self.answer(menu.new_character, "da")
+            self.assertEqual(([(0, True)] * 2, 2), (asked, opened.call_count))
+            state["open"] = True
+            with self.assertRaisesRegex(self.coop.CoopError, "Închide întâi"):
+                self.answer(menu.new_character)
 
     def test_points_stay_until_dropped(self):
         p = self.p
@@ -257,7 +326,7 @@ class TerminalTests(Base):
     def test_from_start_to_stop(self):
         self.see("Joacă: pornește lumea")
         self.press("1")
-        self.see("Personaje", 60)
+        self.see("Cine e în joc", 60)
         self.see("Salvează și oprește lumea")
         self.assertEqual(1, sum("client_coop.exe" in e for e in self.events()), self.events())
         write(self.root / "players", "Eu\nAna")
@@ -266,8 +335,9 @@ class TerminalTests(Base):
         self.see("întârziere 41 ms")
         self.press("q")
         self.see("Salvează și oprește lumea")
-        self.press("2")
+        self.press("3")
         self.see("Erou 5")
+        self.see("lângă Praven")
         self.press("2")
         self.see("Joacă de acum cu el")
         self.press("\r")
@@ -277,8 +347,13 @@ class TerminalTests(Base):
         self.see("Salvează și oprește lumea")
         os.kill(self.state()["client"], 9)  # jocul se închide; lumea merge mai departe
         self.see("jocul tău e închis")
-        self.press("1")
+        self.press("3")
+        self.see("Îți faci un personaj nou")
+        self.press("2")
         self.wait(lambda: sum("client_coop.exe" in e for e in self.events()) == 2)
+        self.assertIn("wnew5", self.events())
+        saved = json.loads(sorted((self.work / "backups").glob("sg00-*.json"))[-1].read_text())
+        self.assertEqual([0, 0], [c["chosen"] for c in saved["characters"]])
         self.see("jocul tău e deschis")
         self.press("q")
         self.assertEqual(0, self.menu.wait(10))

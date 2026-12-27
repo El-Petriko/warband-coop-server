@@ -15,6 +15,8 @@ Comanda `warband-coop` (legătură în `~/.local/bin`, pusă de `instaleaza`) sa
   și numele jucătorilor (`menu.json`).
 - **Oprirea automată** (implicit oprită): jocul gazdei e închis și timp de un minut nu e nimeni pe hartă și niciun personaj în luptă. Salvează; dacă salvarea nu reușește, nu oprește.
 - **Puncte de revenire:** `puncte/` în folderul lumii; lansatorul nu le șterge. Copiile automate: ultimele 5 și ultima din fiecare dintre ultimele 7 zile jucate.
+- **Detaliile unei salvări:** ziua se citește din antetul `.sav` (după trei numere și două texte: un număr, apoi orele de campanie). Personajele le scrie lansatorul,
+  după fiecare copie, într-un `.json` cu același nume (`describe_save`, din răspunsul la `wchars`). Fără el salvarea e la fel de bună; fișierul merge cu copia, punctul sau exportul.
 - **Setările** stau în `~/.config/warband-coop.ini`: `[client]` `vsync`, `fps`, `mangohud`; `[host]` `save_minutes`, `notify`, `autostop`.
 - **Pachetul pentru prieten** e folderul `program/` împachetat din nou, fără proprietar. La actualizare se acceptă doar un pachet întreg și se face întâi un punct de revenire.
 

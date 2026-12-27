@@ -7,9 +7,9 @@ from pathlib import Path
 with contextlib.suppress(ImportError):
     import readline  # săgeți și istoric la întrebările scrise
 
+MAX_CHARACTERS = 16  # coop_max_players din modul
 NAME = re.compile(r"[^\W_][\w .'-]{0,39}")  # numele unei lumi e și numele folderului ei
 FIRST_WORLD = "Lumea principală"
-ONE = re.compile(r"PERSONAJ nr=(\d+) om=(\d+) ales=(\d) intrat=(\d) nivel=(-?\d+) faima=(-?\d+) bani=(-?\d+) oameni=(-?\d+) nume=(.*)")
 SIZES = ("1280x720", "1600x900", "1920x1080", "2560x1440")
 DAMAGE = {25: "25%", 50: "50%", 100: "100%, ca în vanilla"}
 LANGUAGES = {"en": "English", "de": "Deutsch", "es": "Español", "fr": "Français", "pl": "Polski", "ru": "Русский", "tr": "Türkçe", "cns": "简体中文"}
@@ -127,6 +127,69 @@ def ago(stamp):
     return f"acum {minutes // 1440} zile"
 
 
+# ---------------------------------------------------------------- ce e într-o salvare
+
+def game_hours(save):
+    """Orele trecute în joc, din antetul .sav: după cele trei numere vin două texte, un număr și timpul."""
+    try:
+        with open(save, "rb") as file:
+            head = file.read(1024)
+        at = 12
+        for _ in range(2):
+            at += 4 + struct.unpack_from("<I", head, at)[0]
+        hours = struct.unpack_from("<f", head, at + 4)[0]
+        return hours if 0 <= hours < 1e6 else None
+    except (OSError, struct.error):
+        return None
+
+
+def day(save):
+    hours = game_hours(save)
+    return "" if hours is None else f"ziua {int(hours // 24) + 1}"
+
+
+def people_in(save):
+    """Personajele scrise de lansator lângă salvare. O salvare mai veche sau adusă fără detalii nu le are."""
+    try:
+        found = json.loads(save.with_suffix(".json").read_text(encoding="utf-8"))["characters"]
+        return [c for c in found if about(c)]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def about(c):
+    """Un personaj, pe un rând."""
+    fiefs = {0: "", 1: ", un feud"}.get(c["fiefs"], f", {c['fiefs']} feude")
+    return (f"{c['name']}  nivel {c['level']}, faimă {c['renown']}, {c['gold']} dinari, {c['men']} oameni{fiefs}"
+            + (f", {c['kingdom']}" if c["kingdom"] else "") + (f", lângă {c['near']}" if c["near"] else ""))
+
+
+def short(save):
+    """Ziua și personajele folosite, pentru liste."""
+    names = [f"{c['name']} (nivel {c['level']})" for c in people_in(save) if c["chosen"]]
+    return ", ".join(filter(None, [day(save), *names]))
+
+
+def details(p, save):
+    """Rândurile arătate înainte de încărcare."""
+    known, lines = player_names(p), []
+    hours = game_hours(save)
+    if hours is not None:
+        lines.append(f"În joc: {day(save)}, după {int(hours)} de ore de campanie.")
+    people = people_in(save)
+    lines += [f"{'●' if c['chosen'] else '○'} {known[str(c['owner'])] + ': ' if str(c['owner']) in known else ''}{about(c)}" for c in people]
+    return lines if people else [*lines, "Personajele apar doar la salvările făcute de la versiunea asta încolo."]
+
+
+def current(p, folder):
+    """Salvarea cu care pornește lumea: copia cu același conținut, care are și detaliile, sau chiar sg00.sav."""
+    save = (p.saves if folder == p.work else folder / "Savegames") / "sg00.sav"
+    if save.exists():
+        digest = coop.sha256(save.read_bytes())[:16]
+        return next((folder / "backups").glob(f"sg00-*-{digest}.sav"), save)
+    return save
+
+
 # ---------------------------------------------------------------- lumile
 
 def world_name(p):
@@ -193,39 +256,67 @@ def last_save(folder, p):
     except (OSError, ValueError):
         minutes = 0
     played = f", jucată {minutes // 60} h {minutes % 60} min" if minutes else ""
-    return f"salvată {ago(save.stat().st_mtime)}{played}"
+    return ", ".join(filter(None, [day(save), f"salvată {ago(save.stat().st_mtime)}"])) + played
+
+
+def make_world(p, name):
+    """O lume goală, aleasă de acum. Cea de până acum rămâne în listă."""
+    with coop.locked(p):
+        make_folders(p)
+        (p.worlds / name / "Savegames").mkdir(parents=True)
+        point_to(p, p.worlds / name)
+
+
+def new_game(p):
+    """Campanie de la zero: nume, reguli, apoi jocul, care deschide singur crearea personajului."""
+    idle(p)
+    print("Un joc nou are lumea, salvările și personajele lui. Cel de acum rămâne la „Încarcă un joc”.\n")
+    name = new_name(p, "Numele jocului nou")
+    old_rules = p.rules.read_bytes() if p.rules.exists() else None
+    make_world(p, name)
+    if old_rules:
+        coop.write_safely(p.rules, old_rules)
+    while True:
+        choice = simple(f"Joc nou: „{name}”", [("play", "Pornește-l", "Îți faci personajul în joc, la prima intrare."),
+                                               ("rules", "Schimbă întâi regulile", "Damage, mărimea bătăliei, ce se întâmplă când cazi.")],
+                        ["Prietenul își face și el personaj nou când intră."])
+        if choice == "rules":
+            rules(p)
+        else:
+            return play(p) if choice else None
 
 
 def worlds(p):
     while True:
-        rows = [(f, f"{'●' if f == p.world else '○'} {world_name(p) if f == p.work else f.name}  ({last_save(f, p)})") for f in world_folders(p)]
-        choice = simple("Lumi", [*rows, ("new", "+ Lume nouă"), ("import", "+ Lume dintr-un fișier .sav (de la prieten sau dintr-o copie)")],
-                        ["Fiecare lume are salvările, copiile, personajele și regulile ei. ● e cea care pornește."])
+        rows = [(f, f"{'●' if f == p.world else '○'} {world_name(p) if f == p.work else f.name}  ({last_save(f, p)})",
+                 ", ".join(c["name"] for c in people_in(current(p, f))) or "Enter pentru detalii.") for f in world_folders(p)]
+        choice = simple("Încarcă un joc", [*rows, ("new", "+ Joc nou, gol"), ("import", "+ Joc dintr-un fișier .sav (de la prieten sau dintr-o copie)")],
+                        ["Fiecare joc e o lume cu salvările, personajele și regulile ei. ● e cea aleasă acum."])
         if choice is None:
             return
         idle(p)
         if choice == "new":
-            name = new_name(p, "Numele lumii noi")
-            with coop.locked(p):
-                make_folders(p)
-                (p.worlds / name / "Savegames").mkdir(parents=True)
-                point_to(p, p.worlds / name)
+            make_world(p, new_name(p, "Numele jocului nou"))
         elif choice == "import":
-            data = read_save(p, ask("Fișierul .sav"))
+            source = ask("Fișierul .sav").strip("'\"")
+            data, beside = read_save(p, source), Path(source).expanduser()
             name = new_name(p, "Numele lumii")
             with coop.locked(p):
                 make_folders(p)
                 (p.worlds / name / "Savegames").mkdir(parents=True)
-                put_save(p.worlds / name / "backups", p.worlds / name / "Savegames/sg00.sav", data)
+                put_save(p.worlds / name / "backups", p.worlds / name / "Savegames/sg00.sav", data, beside)
                 point_to(p, p.worlds / name)
         else:
-            one_world(p, choice)
+            if one_world(p, choice):
+                return
 
 
 def one_world(p, folder):
     name, chosen = world_name(p) if folder == p.work else folder.name, folder == p.world
-    action = simple(f"Lumea „{name}”", [*([] if chosen else [("use", "Alege lumea asta")]), ("rename", "Schimbă numele"), ("copy", "Fă o copie a ei"),
-                                       *([] if chosen else [("drop", "Scoate-o din listă (rămâne pe disc)")])], [last_save(folder, p)])
+    save = current(p, folder)
+    action = simple(f"Lumea „{name}”", [("play", "Încarcă și joacă"), *([] if chosen else [("use", "Doar alege-o, fără să pornească")]), ("rename", "Schimbă numele"), ("copy", "Fă o copie a ei"),
+                                       *([] if chosen else [("drop", "Scoate-o din listă (rămâne pe disc)")])],
+                    [last_save(folder, p).capitalize() + ".", *(details(p, save) if save.exists() else [])])
     if not action:
         return
     with_name = {"rename": "Numele nou", "copy": "Numele copiei"}.get(action)
@@ -233,7 +324,7 @@ def one_world(p, folder):
     with coop.locked(p):
         make_folders(p)
         folder = p.worlds / name
-        if action == "use":
+        if action in ("use", "play"):
             point_to(p, folder)
         elif action == "rename":
             target = p.worlds / wanted
@@ -251,12 +342,15 @@ def one_world(p, folder):
             folder.rename(away / f"{time.strftime('%Y%m%d-%H%M%S')} {name}")
             print(f"Lumea e în {away}. Se poate șterge de acolo cu mâna.")
             pause()
+    if action == "play":
+        play(p)
+        return True
 
 
 # ---------------------------------------------------------------- salvările
 
 def read_save(p, text):
-    path = Path(text.strip("'\"")).expanduser()
+    path = Path(text).expanduser()
     if not path.is_file():
         raise coop.CoopError(f"Nu găsesc fișierul {path}.")
     if not (p.module / "module.ini").exists():
@@ -267,13 +361,20 @@ def read_save(p, text):
     return data
 
 
-def put_save(copies, save, data):
+def copy_details(source, target):
+    if source.with_suffix(".json").exists():
+        shutil.copy2(source.with_suffix(".json"), target.with_suffix(".json"))
+
+
+def put_save(copies, save, data, source):
     """Salvarea aleasă intră și între copii: lansatorul are încredere doar într-o salvare care e și acolo."""
     copies.mkdir(parents=True, exist_ok=True)
     digest = coop.sha256(data)[:16]
     if not any(copies.glob(f"sg00-*-{digest}.sav")):
         number = max((int(f.name.split("-")[1]) for f in copies.glob("sg00-[0-9]*-*.sav")), default=0) + 1
-        coop.write_safely(copies / f"sg00-{number:06}-{time.strftime('%Y%m%d.%H%M%S')}-{digest}.sav", data)
+        target = copies / f"sg00-{number:06}-{time.strftime('%Y%m%d.%H%M%S')}-{digest}.sav"
+        coop.write_safely(target, data)
+        copy_details(source, target)
     coop.write_safely(save, data)
 
 
@@ -302,6 +403,7 @@ def keep_point(p, name, data):
     folder = p.world / "puncte"
     folder.mkdir(parents=True, exist_ok=True)
     coop.write_safely(folder / f"{name}.sav", data)
+    copy_details(current(p, p.world), folder / f"{name}.sav")
 
 
 def go_back(p, source):
@@ -310,21 +412,24 @@ def go_back(p, source):
     if problem := coop.save_problem(p, data):
         raise coop.CoopError(f"Copia {problem}.")
     with coop.locked(p):
-        current = p.saves / "sg00.sav"
-        if current.exists() and current.read_bytes() != data:
+        now = p.saves / "sg00.sav"
+        if now.exists() and now.read_bytes() != data:
             p.backups.mkdir(exist_ok=True)
-            shutil.copy2(current, p.backups / f"pusa-deoparte-{time.time_ns()}.sav")
-        put_save(p.backups, current, data)
+            aside = p.backups / f"pusa-deoparte-{time.time_ns()}.sav"
+            shutil.copy2(now, aside)
+            copy_details(current(p, p.world), aside)
+        put_save(p.backups, now, data, source)
 
 
 def saves(p):
     while True:
         rows = [("point", "+ Punct de revenire, cu nume", "Rămâne până îl ștergi tu. Bun înainte de un asediu sau de un război."),
-                ("export", "+ Fișier separat, de păstrat sau de dat prietenului", "Prietenul îl aduce la el din Lumi și poate fi el gazda.")]
-        rows += [(f, f"Punct: {f.stem}  ({ago(f.stat().st_mtime)})", "Întoarce-te la el sau șterge-l.") for f in points(p)]
+                ("export", "+ Fișier separat, de păstrat sau de dat prietenului", "Prietenul îl aduce la el din „Încarcă un joc” și poate fi el gazda.")]
+        rows += [(f, f"Punct: {f.stem}  ({ago(f.stat().st_mtime)})  {short(f)}", "Enter: detalii, apoi îl încarci sau îl ștergi.") for f in points(p)]
         for copy in coop.good_copies(p):
             when = time.mktime(time.strptime(copy.name.split("-")[2], "%Y%m%d.%H%M%S"))
-            rows.append((copy, f"Copie automată: {time.strftime('%d.%m.%Y %H:%M', time.localtime(when))}  ({ago(when)})", "Întoarce-te la ea."))
+            rows.append((copy,
+                         f"Copie automată: {time.strftime('%d.%m.%Y %H:%M', time.localtime(when))}  ({ago(when)})  {short(copy)}", "Enter: detalii, apoi o încarci."))
         choice = simple(f"Salvările lumii „{world_name(p)}”", rows,
                         [f"Lumea e {last_save(p.world, p)}.", f"Automat rămân ultimele {coop.KEEP_SAVES} copii și ultima din fiecare zi jucată ({coop.KEEP_DAYS} zile)."])
         if choice is None:
@@ -342,20 +447,26 @@ def saves(p):
             folder.mkdir(exist_ok=True)
             target = folder / f"{world_name(p)} {time.strftime('%Y-%m-%d %H.%M.%S')}.sav"
             coop.write_safely(target, data)
-            print(f"Păstrată: {target}\nPrietenul o poate aduce la el din Lumi, „Lume dintr-un fișier .sav”.")
+            copy_details(current(p, p.world), target)
+            print(f"Păstrată: {target}\nPrietenul o poate aduce la el din „Încarcă un joc”, „Joc dintr-un fișier .sav”. Dă-i și fișierul .json, dacă e: are detaliile.")
             pause()
         else:
-            action = "back"
-            if choice.parent.name == "puncte":
-                action = simple(f"Punctul „{choice.stem}”", [("back", "Întoarce-te aici"), ("drop", "Șterge punctul")])
+            point, lines = choice.parent.name == "puncte", details(p, choice)
+            then, now = game_hours(choice), game_hours(p.saves / "sg00.sav")
+            if then is not None and now is not None and now - then >= 1:
+                lines.append(f"Față de salvarea de acum te întorci cu {(now - then) / 24:.1f} zile de joc.")
+            action = simple(f"Punctul „{choice.stem}”" if point else "Copie automată",
+                            [("back", "Încarcă salvarea asta"), *([("drop", "Șterge punctul")] if point else [])], lines)
             if action == "drop" and sure(f"Ștergi punctul „{choice.stem}”? Nu se mai poate aduce înapoi."):
                 choice.unlink()
+                choice.with_suffix(".json").unlink(missing_ok=True)
             elif action == "back":
                 idle(p)
-                if sure("Te întorci aici? Ce ai jucat după se pune deoparte, nu se șterge."):
+                if sure("Încarci salvarea asta? Ce ai jucat după ea se pune deoparte, nu se șterge."):
                     go_back(p, choice)
-                    print("Gata. Lumea pornește de acolo.")
-                    pause()
+                    if simple("Salvarea e încărcată.", [("play", "Joacă acum"), ("nu", "Înapoi")]) == "play":
+                        play(p)
+                        return
 
 
 # ---------------------------------------------------------------- pornirea și oprirea
@@ -527,9 +638,43 @@ def friends(p):
 
 def people(p):
     """Personajele din lumea pornită, după jucător. Jucătorul e doar un număr al jocului; îl numim după personajul ales."""
-    rows = ONE.findall(coop.ask_server(p, "wchars", r"\[COOP\] PERSONAJE:").replace("_", " "))
-    keys = ("nr", "owner", "chosen", "inside", "level", "renown", "gold", "men")
-    return sorted(({**dict(zip(keys, map(int, row))), "name": row[8].strip()} for row in rows), key=lambda c: (c["owner"], -c["chosen"], c["nr"]))
+    return sorted(coop.character_list(p), key=lambda c: (c["owner"], -c["chosen"], c["nr"]))
+
+
+def switch(p, c, aside):
+    """Pune personajul deoparte sau îl face cel activ, apoi salvează lumea."""
+    log = coop.ask_server(p, f"{'wnew' if aside else 'wchar'}{c['nr']}", r"\[COOP\] PERSONAJ[ _]SCHIMBAT:")
+    result = re.findall(r"SCHIMBAT: (\d)", log)[-1]
+    if result != "0":
+        raise coop.CoopError("Personajul nu s-a putut schimba: jucătorul e în joc." if result == "2" else "Personajul nu mai există.")
+    with coop.locked(p):
+        if not coop.save_world(p, coop.read_state(p)):
+            raise coop.CoopError("Personajul e schimbat, dar salvarea nu a fost confirmată. Alege „Salvează acum” din meniu.")
+
+
+def new_character(p):
+    """Alt personaj pentru gazdă, în lumea aleasă: cel de acum stă deoparte, apoi jocul deschide crearea personajului."""
+    state = running(p)
+    if state and (not state["hosting"] or state["open"]):
+        raise coop.CoopError("Închide întâi jocul (doar jocul, lumea poate rămâne pornită), apoi alege din nou."
+                             if state["hosting"] else "Personajul ți-l schimbă gazda, din meniul ei, cât tu nu ești în joc.")
+    if not (p.saves / "sg00.sav").exists():
+        return play(p) if not state else open_again(p)  # o lume nouă cere oricum un personaj
+    if not sure("Îți faci un personaj nou în lumea asta? Cel de acum stă deoparte, cu tot ce are.") or not state and not play(p, game=False):
+        return
+    everybody, known = people(p), player_names(p)
+    if len(everybody) >= MAX_CHARACTERS:
+        raise coop.CoopError(f"Lumea are deja {MAX_CHARACTERS} personaje, cât încap. Folosește unul vechi sau începe un joc nou.")
+    mine = {c["owner"] for c in everybody if known.get(str(c["owner"]), "").endswith(" (tu)")}
+    playing = [c for c in everybody if c["chosen"] and (not mine or c["owner"] in mine)]
+    if len(playing) > 1 or playing and not mine and len({c["owner"] for c in everybody}) > 1:
+        nr = simple("Care e personajul tău de acum?", [(c["nr"], about(c)) for c in playing])
+        playing = [c for c in playing if c["nr"] == nr]
+        if not playing:
+            return
+    for c in playing:  # gol: e deja pus deoparte și încă nu ai făcut altul
+        switch(p, c, aside=True)
+    open_again(p)
 
 
 def characters(p):
@@ -543,8 +688,7 @@ def characters(p):
         everybody, known = people(p), player_names(p, coop.who(p)[0])
         owners = list(dict.fromkeys(c["owner"] for c in everybody))
         called = {owner: known.get(str(owner), f"jucătorul {k}") for k, owner in enumerate(owners, 1)}
-        rows = [(c["nr"], f"{'●' if c['chosen'] else '○'} {called[c['owner']]}: {c['name']}  nivel {c['level']}, faimă {c['renown']}, "
-                          f"{c['gold']} dinari, {c['men']} oameni{'  (în joc)' if c['inside'] else ''}") for c in everybody]
+        rows = [(c["nr"], f"{'●' if c['chosen'] else '○'} {called[c['owner']]}: {about(c)}{'  (în joc)' if c['inside'] else ''}") for c in everybody]
         lines = ["● e personajul cu care intră jucătorul. ○ stă deoparte, cu tot ce are, ca un jucător plecat."]
         for owner in owners:
             if not any(c["chosen"] for c in everybody if c["owner"] == owner):
@@ -560,13 +704,7 @@ def characters(p):
         action = simple(who["name"], [("new", "Pune-l deoparte și fă unul nou la următoarea intrare")] if who["chosen"] else [("use", "Joacă de acum cu el")])
         if not action:
             continue
-        log = coop.ask_server(p, f"{'wnew' if action == 'new' else 'wchar'}{nr}", r"\[COOP\] PERSONAJ[ _]SCHIMBAT:")
-        result = re.findall(r"SCHIMBAT: (\d)", log)[-1]
-        if result != "0":
-            raise coop.CoopError("Personajul nu s-a putut schimba: jucătorul e în joc." if result == "2" else "Personajul nu mai există.")
-        with coop.locked(p):
-            if not coop.save_world(p, coop.read_state(p)):
-                raise coop.CoopError("Personajul e schimbat, dar salvarea nu a fost confirmată. Alege „Salvează acum” din meniu.")
+        switch(p, who, aside=action == "new")
 
 
 # ---------------------------------------------------------------- regulile și setările
@@ -898,6 +1036,8 @@ def tools(p):
 
 def status(p):
     state = running(p)
+    if state and state.get("players"):
+        player_names(p, state["players"])  # așa află meniul care număr ești tu
     if not state:
         line = "Nu rulează nimic."
     elif not state["hosting"]:
@@ -921,17 +1061,21 @@ def main_items(p):
         play_row = ("play", f"Joacă: pornește lumea „{world_name(p)}”", "Pornește serverele și jocul tău; prietenul intră după aceea.")
         again = [("again", f"Intră din nou la {f['name']}", f["address"]) for f in notes(p)[:1]]
         first = [*again, play_row] if memory(p).get("last") == "friend" else [play_row, *again]  # ce ai făcut ultima dată e primul
-        return [*first, ("friends", "Intră la un prieten", "Adresele ținute minte sau una nouă."),
-                ("characters", "Personaje", "Alt personaj în aceeași lume, sau înapoi la unul vechi."),
-                ("worlds", "Lumi", "Campanii separate, fiecare cu salvările ei."), ("saves", "Salvări", "Puncte de revenire, copii automate, fișiere."),
+        return [*first, ("newgame", "Joc nou", "O campanie de la zero, cu alt nume. Cea de acum rămâne."),
+                ("worlds", "Încarcă un joc", "Toate campaniile tale, cu ziua și personajele din fiecare."),
+                ("saves", "Salvări mai vechi", "Copiile și punctele de revenire ale lumii alese."),
+                ("newchar", "Personaj nou", "În aceeași lume; cel de acum stă deoparte, cu tot ce are."),
+                ("characters", "Schimbă personajul", "Înapoi la unul vechi, al tău sau al prietenului."),
+                ("friends", "Intră la un prieten", "Adresele ținute minte sau una nouă."),
                 ("rules", "Regulile lumii", "Damage, mărimea bătăliei, ce se întâmplă când cazi."),
                 ("settings", "Setări", "Limbă, fereastră, cadre pe secundă, salvare, notificări."), *ending, ("quit", "Ieși")]
     if not state["hosting"]:
         return [("stop", "Închide jocul"), ("settings", "Setări"), *ending, ("quit", "Ieși din meniu", "Jocul rămâne deschis.")]
     return [*([] if state["open"] or not state["ready"] else [("open", "Deschide jocul")]),
-            *([("online", "Cine e în joc", "Jucătorii și întârzierea lor."), ("characters", "Personaje", "Alt personaj în aceeași lume, sau înapoi la unul vechi."),
+            *([("online", "Cine e în joc", "Jucătorii și întârzierea lor."), ("newchar", "Personaj nou", "Cu jocul tău închis; cel de acum stă deoparte, cu tot ce are."),
+               ("characters", "Schimbă personajul", "Înapoi la unul vechi, al tău sau al prietenului."),
                ("save", "Salvează acum")] if state["ready"] else []),
-            ("stop", "Salvează și oprește lumea", "Iese și prietenul din joc."), ("saves", "Salvări", "Puncte de revenire, copii automate, fișiere."),
+            ("stop", "Salvează și oprește lumea", "Iese și prietenul din joc."), ("saves", "Salvări mai vechi", "Copiile și punctele de revenire ale lumii alese."),
             ("rules", "Regulile lumii", "Se aplică la următoarea pornire."), ("settings", "Setări"), *ending,
             ("force", "Oprește forțat, fără salvare", "Doar când serverul e blocat."), ("quit", "Ieși din meniu", "Lumea merge mai departe.")]
 
@@ -961,8 +1105,8 @@ def force(p):
         stop_all(p, True)
 
 
-ACTIONS = {"play": play, "server": lambda p: play(p, False), "friends": friends, "again": lambda p: enter(p, notes(p)[0]), "characters": characters,
-           "worlds": worlds, "saves": saves, "rules": rules, "settings": settings, "doctor": doctor, "logs": logs, "open": open_again,
+ACTIONS = {"play": play, "server": lambda p: play(p, False), "friends": friends, "again": lambda p: enter(p, notes(p)[0]), "characters": characters, "newgame": new_game,
+           "newchar": new_character, "worlds": worlds, "saves": saves, "rules": rules, "settings": settings, "doctor": doctor, "logs": logs, "open": open_again,
            "save": save_now, "online": online, "tools": tools, "connection": connection, "package": make_package, "update": update, "shortcut": shortcut,
            "stop": stop_all, "force": force, "guide": lambda p: show(coop.HERE.parent / "docs/ghid.md")}
 

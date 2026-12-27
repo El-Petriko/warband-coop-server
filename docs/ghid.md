@@ -134,11 +134,14 @@ Alegi cu săgețile și Enter sau cu cifra; `q` te duce înapoi. Meniul porneșt
 
 - **Joacă** pornește lumea și jocul tău (gazda). **Intră la un prieten** ține minte adresele. Adresa pe care i-o dai prietenului scrie sus.
 - Meniul se poate închide: lumea merge mai departe în fundal. Se oprește din meniu, cu „Salvează și oprește lumea”, sau cu `coop stop`.
-- **Personaje** (doar gazda, cu lumea pornită): vezi personajele tuturor, pui unul deoparte ca să faci altul nou sau revii la unul vechi, în aceeași lume.
-  Jucătorul acelui personaj trebuie să fie ieșit din joc. Cel pus deoparte păstrează tot ce are. Încap 16 personaje într-o lume, cu tot cu ale prietenilor.
-- **Lumi:** campanii separate, fiecare cu salvările, personajele și regulile ei. Le poți redenumi, copia sau scoate din listă; nimic nu se șterge.
-- **Salvări:** faci un punct de revenire cu nume, care rămâne până îl ștergi, sau te întorci la o copie automată: ultimele 5 și ultima din fiecare zi jucată (7 zile).
-  Poți păstra salvarea și într-un fișier. Prietenul îl poate aduce la el, din Lumi, ca să fie el gazdă.
+- **Joc nou:** o campanie de la zero, cu numele ei. Cea de acum rămâne. Personajul ți-l faci în joc, la prima intrare.
+- **Încarcă un joc:** toate campaniile, cu ziua din joc și personajele fiecăreia. Le poți redenumi, copia sau scoate din listă; nimic nu se șterge.
+  Tot aici se aduce un fișier .sav de la prieten.
+- **Salvări mai vechi:** copiile automate ale lumii alese (ultimele 5 și ultima din fiecare zi jucată, 7 zile) și punctele de revenire cu nume, care rămân până le ștergi.
+  Înainte de încărcare vezi ziua, personajele (nivel, faimă, bani, oameni, feude, regat, locul) și cu câte zile de joc te întorci.
+  Salvările făcute înainte de versiunea cu detalii arată doar ziua.
+- **Personaj nou** (doar gazda, cu jocul ei închis): în aceeași lume; cel de acum stă deoparte, cu tot ce are. **Schimbă personajul** te duce înapoi la unul vechi.
+  Tot de acolo se schimbă și ale prietenului, cât el nu e în joc. Încap 16 personaje într-o lume.
 - **Cine e în joc** (gazda): jucătorii de pe hartă și întârzierea lor. O notificare apare când intră prietenul sau când cade serverul.
 - **Regulile lumii:** damage, mărimea bătăliei, ce se întâmplă când cazi.
 - **Setări:** limba jocului, fereastra, limita de cadre, vsync, MangoHud, cât de des se salvează, notificările și oprirea lumii când nu mai e nimeni în joc.
