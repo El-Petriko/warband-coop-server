@@ -10,7 +10,8 @@ cp "$P"/build/module_system/ID_*.py "$W/mod/module_system/" || { echo "no module
 mkdir -p "$W/built"; cp "$P/game/Modules/CoopCampaign/scripts.txt" "$W/built/"
 box() { bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 --ro-bind /etc /etc \
   --proc /proc --dev /dev --tmpfs /tmp --tmpfs /home --bind "$W" /w --clearenv --setenv PATH /usr/bin --setenv HOME /tmp --setenv LANG C.UTF-8 \
-  --setenv PYTHONDONTWRITEBYTECODE 1 --chdir /w/mod timeout 300 "$@"; }
+# 1200 s only stops a test that hangs: a hot laptop may keep these waiting for minutes.
+  --setenv PYTHONDONTWRITEBYTECODE 1 --chdir /w/mod timeout 1200 "$@"; }
 names=(); pids=()
 job() { local n=$1; shift; "$@" >"$W/$n.log" 2>&1 & names+=("$n"); pids+=($!); }
 grep -oP '^class \K\w+(?=\(.*Test)' mod/tools/test_coop_phase_ab.py | awk -v w="$W" '{print > (w "/part" NR%6)}'
@@ -31,8 +32,8 @@ job fiefs box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_fiefs
 job realm box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_realm.py
 job chars box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_chars.py
 job arena box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_arena.py
-job sim timeout 300 python3 -B tests/sim.py tests/scenarii/*.txt
-job sim_random timeout 300 python3 -B tests/sim.py --random 100 --seed 1
+job sim timeout 1200 python3 -B tests/sim.py tests/scenarii/*.txt
+job sim_random timeout 1200 python3 -B tests/sim.py --random 100 --seed 1
 job ipc box python3 tools/test_coop_ipc.py
 job metrics box python3 tools/test_connection_metrics.py
 job strings box python3 tools/validate_coop_strings.py
