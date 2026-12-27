@@ -84,8 +84,7 @@ click 341 472; sleep .7; click 341 472; sleep .7
 c stop; has 40 "AYRILDI: .*parti=#$PARTY," || fail "server did not see the client leave"
 c start && has 40 'KATILDI: .*yeni=0' && has 10 'HELLO OK' 2 || fail "client did not enter again"
 # fixed places on the 1024x768 screen: OCR does not read the small rows. "+" of Prisoner Management twice (7 Charisma allow 2 points)
-xy=$(lowest '^Charact') || fail "no Character button on the map"; click $xy
-for ((i=0; i<20; i++)); do sees 'Ironf|Athletics|Tactics' && break; sleep .5; done; [ $i -lt 20 ] || fail "character screen not open"
+for ((i=0; i<12; i++)); do sees 'Ironf|Athletics|Tactics|Riding|Trainer' && break; sees "$MAP" && click 637 750; sleep 1; done; [ $i -lt 12 ] || fail "character screen not open"
 click 660 637; sleep .5; click 660 637; sleep .5
 c shot "$W/char.png" >/dev/null
 click 940 731   # Done
@@ -184,9 +183,9 @@ say "6. one click: party $p0 -> $p1, hour $h0 -> $h1"
 troop="TEST TRUPA: parti=#$PARTY id=#0 "
 snap() { local m xy; m=$(count "$troop"); has 25 "$troop" $((m+1)) || fail "no report of the party"
   MEN=$(last "$troop" | sed -E 's#.*(toplam=.*)#\1#; s#/[0-9]*##g')
-  xy=$(lowest '^Party') || fail "no Party button on the map"; click $xy; sleep 1.5
+  click 756 750; sleep 2   # Party
   PRIS=$(rows) || fail "the count of prisoners cannot be read on the party screen"
-  xy=$(lowest '^Done') && click $xy || c key 1B >/dev/null; sleep 1; sees "$MAP" || fail "party screen not closed"; }
+  click 596 721; sleep 1; sees "$MAP" || fail "party screen not closed"; }
 snap; m0=$MEN q0=$PRIS; [ "$q0" = $TAKEN ] || fail "took $TAKEN prisoners, the party screen says $q0"
  sleep 30; snap
 [ "$m0" = "$MEN" ] && [ "$q0" = "$PRIS" ] || fail "changed in 30 s: $m0 [$q0] then $MEN [$PRIS]"
