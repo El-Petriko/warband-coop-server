@@ -647,7 +647,18 @@ class LauncherTest(unittest.TestCase):
                     clock.return_value = f"202601{day:02}.{hour}0000"
                     self.assertIsNone(self.game_saves(module, paths, self.save_file(f"z{day}o{hour}")))
         left = [self.world(p) for p in module.good_copies(paths)]
-        self.assertEqual(["z10o20", "z10o10", "z9o20", "z9o10", "z8o20", "z7o20", "z6o20", "z5o20", "z4o20"], left)
+        # ultima din 7 zile (z4 e a șaptea) și ultima din fiecare dintre ultimele 12 ore jucate (z5..z10)
+        self.assertEqual([f"z{day}o{hour}" for day in range(10, 4, -1) for hour in (20, 10)] + ["z4o20"], left)
+
+    def test_one_copy_of_each_of_the_last_hours_stays(self):
+        module, paths = self.launcher()
+        with mock.patch.object(module.time, "strftime") as clock:
+            for hour in range(14):
+                for minute in (10, 50):
+                    clock.return_value = f"20260101.{hour:02}{minute}00"
+                    self.assertIsNone(self.game_saves(module, paths, self.save_file(f"o{hour}m{minute}")))
+        left = [self.world(p) for p in module.good_copies(paths)]
+        self.assertEqual(["o13m50", "o13m10", "o12m50", "o12m10", "o11m50"] + [f"o{hour}m50" for hour in range(10, 1, -1)], left)
 
     def test_restart_limit(self):
         host = self.host()
