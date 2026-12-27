@@ -86,9 +86,13 @@ take_loot() { local k t given shown; given=$(count 'COOP-LOOT .*op=1') shown=$(c
   has 20 'COOP-LOOT .*op=1' $((given+1)) || fail "client $1: the server did not get the loot choice"
   [[ $(grep -E 'COOP-LOOT .*op=1' "$L" | tail -1) =~ taken=[1-9] ]] || fail "client $1: nothing taken from the loot window"; }
 
+# ride N : client 1 rides to and fro, the wounded heal only while the world goes on and it stands when nobody moves
+ride() { local k xy='60 600'; [ $(($1 % 2)) = 0 ] || xy='960 120'
+  for k in 1 2 3 4 5; do c 1 click $xy >/dev/null; sleep 3; sees 1 '^Wait$' && click 1 340 717; done; c 1 move 900 300 >/dev/null; }
+
 # battle ID [kill] : both in one battle, checked, spoils taken; with "kill" client 2 dies in it and rides back. Sets FELL and BACK
 battle() { local id=$1 n j y joined slot B sonu want first=(x) result=(x) out=(x) i pid dead wounded gold share things; BACK= FELL=0
-  for ((i=0; i<20; i++)); do sample; [[ "${LINE[1]#*birlik=} ${LINE[2]#*birlik=}" =~ /[1-9] ]] || break; done; [ $i -lt 20 ] || fail "still wounded after 5 minutes"
+  for ((i=0; i<20; i++)); do sample; [[ "${LINE[1]#*birlik=} ${LINE[2]#*birlik=}" =~ /[1-9] ]] || break; ride $i; done; [ $i -lt 20 ] || fail "still wounded after 20 rides"
   for n in 1 2; do sees $n "$MAP" || fail "client $n is not on the map"; done
   joined=$(count 'KATILDI: .*yeni=0')
   rm -rf "$FILES"; mkdir "$FILES"
