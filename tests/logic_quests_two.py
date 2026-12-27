@@ -88,6 +88,16 @@ class NightBanditTests(unittest.TestCase):
 
 
 class WorldAsksEveryHolderTests(unittest.TestCase):
+    def test_the_farmer_waits_for_the_player_without_the_quest(self):
+        farmer, town = ID_troops.trp_farmer_from_bandit_village, ID_parties.p_town_1
+        for holders, there in (((A,), True), ((B,), True), ((A, B), False)):
+            g = QuestWorld()
+            g.parties[ID_parties.p_village_1, slot_village_bound_center] = town
+            g.parties[ID_parties.p_village_1, slot_village_infested_by_bandits] = ID_troops.trp_looter
+            for who in holders:
+                g.give(who, CLEAR, target_center=ID_parties.p_village_1)
+            self.assertEqual(there, bool(g.run("cf_coop_scene_speaker", farmer, town, coop_scene_tavern)), holders)
+
     def test_the_lord_of_the_second_peace_does_not_escape(self):
         lord, q = ID_troops.trp_knight_1_1, ID_quests.qst_persuade_lords_to_make_peace
         for who in (None, A, B):

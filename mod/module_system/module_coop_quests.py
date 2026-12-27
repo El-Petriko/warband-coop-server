@@ -532,6 +532,22 @@ coop_package3a_scripts = [
     (eq, ":found", 1),
   ]),
 
+  # The farmer of a bandit village is in the tavern while some player could still take his task
+  ("cf_coop_farmer_wanted", [
+    (assign, ":found", 0),
+    (store_add, ":end", "p_coop_player_00", coop_max_players),
+    (try_for_range, ":party", "p_coop_player_00", ":end"),
+      (party_slot_ge, ":party", slot_party_coop_owner_uid, 1),
+      (store_sub, ":pt", ":party", "p_coop_player_00"), (val_add, ":pt", "trp_coop_player_00"),
+      (call_script, "script_coop_quest_state", "qst_eliminate_bandits_infesting_village", ":pt"),
+      (eq, "$g_coop_q_state", coop_quest_none),
+      (call_script, "script_coop_quest_state", "qst_deal_with_bandits_at_lords_village", ":pt"),
+      (eq, "$g_coop_q_state", coop_quest_none),
+      (assign, ":found", 1),
+    (try_end),
+    (eq, ":found", 1),
+  ]),
+
   # Every day, for quests that are not the one in the engine (Native counts that one): the days until a task runs out, and the days
   # until a finished one is given again.
   ("coop_quest_daily", [
