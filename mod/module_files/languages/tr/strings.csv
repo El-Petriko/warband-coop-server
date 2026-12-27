@@ -3505,7 +3505,7 @@ str_coop_mt_1016|Savaşa sırtını döndün ama {s1} seni bırakmıyor. Senin t
 str_coop_mt_1016_0|Savaşa geri dön.
 str_coop_mt_1016_1|Teslim ol.
 str_coop_v50_worn|{s1} (üstünde)
-str_coop_l11_pause_on|Dünya duruyor. İstediğin yere tıklayabilirsin. Devam etmek için Boşluk'a bas.
+str_coop_l11_pause_on|Dünya duruyor. İstediğin yere tıklayınca ya da Boşluk'a basınca devam eder.
 str_coop_l11_pause_off|Dünya devam ediyor.
 str_coop_l17_pause_by|{s55} dünyayı durdurdu.
 str_coop_l11_talk_over|Bu konuşma bitti. Pencereyi kapatmak için herhangi bir cevaba tıkla.

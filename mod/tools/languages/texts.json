@@ -6231,13 +6231,13 @@
 "pl": "{s1} (założone)",
 "ru": "{s1} (надето)"
 },
-"The world stands still. You may click where you want to go. Press Space to go on.": {
-"cns": "世 界 静 止 。 你 可 以 点 击 想 去 的 地 方 。 按 空 格 键 继 续 。",
-"ru": "Мир замирает. Можете щёлкнуть, куда хотите пойти. Нажмите Пробел, чтобы продолжить.",
-"de": "Die Welt steht still. Ihr dürft anklicken, wohin Ihr wollt. Drückt die Leertaste, um weiterzugehen.",
-"pl": "Świat staje w miejscu. Możesz kliknąć, dokąd chcesz pójść. Naciśnij Spację, aby kontynuować.",
-"fr": "Le monde est figé. Vous pouvez cliquer où vous voulez aller. Appuyez sur Espace pour continuer.",
-"es": "El mundo se detiene. Puedes hacer clic donde quieras ir. Pulsa Espacio para seguir."
+"The world stands still. It goes on when you click where you want to go, or press Space.": {
+"cns": "世 界 静 止 。 点 击 想 去 的 地 方 或 按 空 格 键 ， 世 界 就 会 继 续 。",
+"ru": "Мир замирает. Щёлкните, куда хотите пойти, или нажмите Пробел, и он оживёт.",
+"de": "Die Welt steht still. Klickt an, wohin Ihr wollt, oder drückt die Leertaste, dann geht es weiter.",
+"pl": "Świat staje w miejscu. Ruszy, gdy klikniesz, dokąd chcesz pójść, albo naciśniesz Spację.",
+"fr": "Le monde est figé. Il repart quand vous cliquez où vous voulez aller ou appuyez sur Espace.",
+"es": "El mundo se detiene. Sigue cuando haces clic donde quieras ir o pulsas Espacio."
 },
 "The world goes on.": {
 "cns": "世 界 继 续 运 转 。",
