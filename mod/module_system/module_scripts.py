@@ -18292,6 +18292,7 @@ scripts = [
 				(try_end),
 
 				(ge, ":cur_object_troop", 0),
+				(call_script, "script_cf_coop_lord_quest_free", ":quest_no", ":cur_object_troop"), # COOP L19
 							
 				(troop_get_slot, ":giver_troop_confirm", ":cur_object_troop", slot_troop_father),  # just to make sure
 				(eq, ":giver_troop", ":giver_troop_confirm"), # just to make sure

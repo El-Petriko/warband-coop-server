@@ -9,9 +9,9 @@ import test_coop_phase_ab as campaign
 from module_constants import *
 from module_coop_constants import *
 from module_coop_life import life_blocks
-from header_common import reg0
 from test_coop_phase_ab import ID_menus, ID_parties, ID_quests, ID_troops, op
 from logic_quests import A, B, PA, PB, QuestWorld, steps, trigger
+from module_dialogs import dialogs
 from module_scripts import scripts
 
 CLEAR, DEAL = ID_quests.qst_eliminate_bandits_infesting_village, ID_quests.qst_deal_with_bandits_at_lords_village
@@ -70,6 +70,22 @@ class FreedVillageTests(unittest.TestCase):
                 w.hour()
                 self.assertEqual([coop_quest_none] * 2, w.states(), (quest, fighter))
                 self.assertEqual(paid, w.relation())
+
+
+class EscortTests(unittest.TestCase):
+    def test_a_lady_on_the_road_with_one_player_is_not_offered_to_the_other(self):
+        lady, q = ID_troops.trp_kingdom_1_lady_1, ID_quests.qst_escort_lady
+        for party, free in ((None, True), (PA, False), (PB, False)):
+            g = QuestWorld()
+            if party is not None:
+                g.members[party] = [(lady, 1)]
+            self.assertEqual(free, bool(g.run("cf_coop_lord_quest_free", q, lady)), party)
+            self.assertTrue(g.run("cf_coop_lord_quest_free", ID_quests.qst_raise_troops, lady))
+        # both places that hand the quest out ask it: the choice of the lord, and the "yes" of a player offered it earlier
+        by_name = dict((s[0], s[1]) for s in scripts)
+        self.assertIn((op.call_script, "script_cf_coop_lord_quest_free", ":quest_no", ":cur_object_troop"), steps(by_name["get_quest"]))
+        yes = [d for d in dialogs if d[1] == "lord_mission_told" and d[4] == "lord_mission_accepted"]
+        self.assertIn((op.call_script, "script_cf_coop_lord_quest_free", "$random_quest_no", ":lady"), steps(yes[0][2]))
 
 
 class NightBanditTests(unittest.TestCase):

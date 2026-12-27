@@ -548,6 +548,22 @@ coop_package3a_scripts = [
     (eq, ":found", 1),
   ]),
 
+  # A lady on the road with one player cannot be escorted by another. INPUT: quest, its object troop
+  ("cf_coop_lord_quest_free", [
+    (store_script_param, ":q", 1), (store_script_param, ":lady", 2),
+    (assign, ":taken", 0),
+    (try_begin),
+      (eq, ":q", "qst_escort_lady"),
+      (store_add, ":end", "p_coop_player_00", coop_max_players),
+      (try_for_range, ":party", "p_coop_player_00", ":end"),
+        (party_count_members_of_type, ":n", ":party", ":lady"),
+        (gt, ":n", 0),
+        (assign, ":taken", 1),
+      (try_end),
+    (try_end),
+    (eq, ":taken", 0),
+  ]),
+
   # Every day, for quests that are not the one in the engine (Native counts that one): the days until a task runs out, and the days
   # until a finished one is given again.
   ("coop_quest_daily", [

@@ -15612,7 +15612,10 @@ I suppose there are plenty of bounty hunters around to get the job done . . .", 
   [anyone,"lord_tell_mission", [], "No {playername}. I do not need your help at this time.", "lord_pretalk",[]],
 
 
-  [anyone|plyr,"lord_mission_told", [], "You can count on me, {s65}.", "lord_mission_accepted",[]],
+  [anyone|plyr,"lord_mission_told", [
+      (quest_get_slot, ":lady", "$random_quest_no", slot_quest_object_troop), # COOP L19: offered to two, taken by one
+      (call_script, "script_cf_coop_lord_quest_free", "$random_quest_no", ":lady"),
+    ], "You can count on me, {s65}.", "lord_mission_accepted",[]],
   [anyone|plyr,"lord_mission_told", [], "I fear I cannot accept such a mission at the moment.", "lord_mission_rejected",[]],
 
   [anyone,"lord_mission_accepted", [], "Excellent, {playername}, excellent. I have every confidence in you.", "close_window",
