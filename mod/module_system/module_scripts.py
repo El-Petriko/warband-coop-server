@@ -13879,6 +13879,7 @@ scripts = [
       #if player has level of 0 then ideal limit will be exactly same, if player has level of 80 then ideal limit will be multiplied by 2 ((80 + 80) / 80)
       #below code will increase limits a little as the game progresses and player gains level
       (store_character_level, ":level", "trp_player"),
+      (try_begin), (gt, "$g_coop_level", 0), (assign, ":level", "$g_coop_level"), (try_end), # COOP L13: the best of those who play now
       (val_min, ":level", 80),
       (store_add, ":level_factor", 80, ":level"),
       (val_mul, ":limit", ":level_factor"),
@@ -14144,6 +14145,7 @@ scripts = [
   ("update_party_creation_random_limits",
     [
       (store_character_level, ":player_level", "trp_player"),
+      (try_begin), (gt, "$g_coop_level", 0), (assign, ":player_level", "$g_coop_level"), (try_end), # COOP L13: the best of those who play now
       (store_mul, ":upper_limit", ":player_level", 3),
       (val_add, ":upper_limit", 25),
       (val_min, ":upper_limit", 100),
@@ -33811,6 +33813,7 @@ scripts = [
          (store_troop_faction, ":faction_no", ":troop_no"),
          (faction_get_slot, ":tier_1_troop", ":faction_no", slot_faction_tier_1_troop),
          (store_character_level, ":level", "trp_player"),
+         (try_begin), (gt, "$g_coop_level", 0), (assign, ":level", "$g_coop_level"), (try_end), # COOP L13: the best of those who play now
          (store_mul, ":max_number_to_add", ":level", 2),
          (val_add, ":max_number_to_add", 11),
          (store_random_in_range, ":number_to_add", 10, ":max_number_to_add"),

@@ -12615,6 +12615,17 @@ coop_scripts = [
   # ===================== FAZ 4 & 5: HAFTALIK BUTCE, BINA, 16-DUKKAN, SANCAK, KRALLIK ADI, PVP =====================
 
   # Faz 4: 7 kampanya gununde bir (168 saat) her oyuncu icin vergi + 16-dukkan geliri - ordu/garnizon maasi
+  # L13: once an hour of the campaign. A battle or a visit is no absence.
+  ("coop_away_hour", [
+    (store_add, ":end", "p_coop_player_00", coop_max_players),
+    (try_for_range, ":p", "p_coop_player_00", ":end"),
+      (party_slot_ge, ":p", slot_party_coop_owner_uid, 1),
+      (party_slot_eq, ":p", slot_party_coop_player, 0), (party_slot_eq, ":p", slot_party_coop_battle, 0),
+      (party_get_slot, ":away", ":p", slot_party_coop_away_h), (val_add, ":away", 1),
+      (party_set_slot, ":p", slot_party_coop_away_h, ":away"),
+    (try_end),
+  ]),
+
   ("coop_server_weekly_budget_tick", [
     (try_begin),
       (multiplayer_is_server),
@@ -12624,13 +12635,16 @@ coop_scripts = [
         (store_add, ":trp", "trp_coop_player_00", ":k"),
         (party_get_slot, ":uid", ":p", slot_party_coop_owner_uid),
         (gt, ":uid", 0),
-        (call_script, "script_coop_server_mercenary_pay", ":p", ":trp"),
+        # L13: whoever was away for a part of the week neither earns nor pays for it.
+        (party_get_slot, ":here_h", ":p", slot_party_coop_away_h), (party_set_slot, ":p", slot_party_coop_away_h, 0),
+        (val_clamp, ":here_h", 0, coop_week_h + 1), (val_sub, ":here_h", coop_week_h), (val_mul, ":here_h", -1),
+        (try_begin), (gt, ":here_h", 0), (call_script, "script_coop_server_mercenary_pay", ":p", ":trp"), (try_end),
         (assign, ":tax_tot", 0),
         (assign, ":ent_tot", 0),
         # v41: nobody is paid by a man who is not in the game, and nobody forgets him either.
         (assign, ":wage_tot", 0),
         (try_begin),
-          (party_slot_ge, ":p", slot_party_coop_player, 1),
+          (gt, ":here_h", 0),
           (call_script, "script_coop_field_wages", ":p"),
           (assign, ":wage_tot", reg0),
           (call_script, "script_coop_renown_fades", ":trp"),
@@ -12642,7 +12656,7 @@ coop_scripts = [
           (try_begin),
             (party_slot_eq, ":c", slot_town_lord, ":trp"),
           (is_between, ":c", walled_centers_begin, walled_centers_end),
-          (party_slot_ge, ":p", slot_party_coop_player, 1),
+          (gt, ":here_h", 0),
           (call_script, "script_coop_party_native_wages", ":c"),
           (store_div, ":garrison_wages", reg0, 2),
           (val_add, ":wage_tot", ":garrison_wages"),
@@ -12651,6 +12665,9 @@ coop_scripts = [
           (call_script, "script_coop_enterprise_settle", ":c", ":p"),
           (val_add, ":ent_tot", reg0),
         (try_end),
+        (val_mul, ":tax_tot", ":here_h"), (val_div, ":tax_tot", coop_week_h),
+        (val_mul, ":ent_tot", ":here_h"), (val_div, ":ent_tot", coop_week_h),
+        (val_mul, ":wage_tot", ":here_h"), (val_div, ":wage_tot", coop_week_h),
         # Connection state controls report delivery, not the shared world's pay cycle.
         (party_get_slot, ":in_use", ":p", slot_party_coop_player),
         (store_add, ":inc", ":tax_tot", ":ent_tot"),

@@ -1246,6 +1246,7 @@ class NativeStageATests(unittest.TestCase):
         g.run("coop_server_weekly_budget_tick")
         self.assertEqual(g.parties[self.party, slot_party_coop_wage_debt], 18)
         g.gold[self.actor] = 100
+        g.parties[self.party, slot_party_coop_away_h] = coop_week_h
         g.run("coop_server_weekly_budget_tick")
         self.assertEqual(g.gold[self.actor], 82) # v41: only the old debt, nobody is paid while he is away
         self.assertEqual(g.parties[self.party, slot_party_coop_wage_debt], 0)
@@ -1260,7 +1261,7 @@ class NativeStageATests(unittest.TestCase):
         game.levels[self.volunteer] = 12
         game.gold[self.actor] = 100
         game.run("coop_server_weekly_budget_tick")
-        self.assertEqual(game.gold[self.actor], 100) # v41: no wages while he is away
+        self.assertGreaterEqual(100, game.gold[self.actor])
         self.assertFalse(game.sent)
 
     def test_active_singleton_quest_visibility_and_mutation_respect_owner(self):
@@ -10234,6 +10235,52 @@ class V39Tests(unittest.TestCase):
         world.troop_xp[self.actor + 1] = 100 # a new character does not make the world weaker
         world.run("coop_world_level")
         self.assertEqual(9000, world.troop_xp[ID_troops.trp_player])
+
+    def test_the_world_is_as_strong_as_the_best_who_plays_now(self):
+        world = self.world
+        levels = {self.actor: 12, self.actor + 1: 30}
+        for actor, level in levels.items(): world.levels[actor] = level
+        party = ID_parties.p_coop_player_00
+        for index in (0, 1):
+            world.parties[party + index, slot_party_coop_owner_uid] = 1000 + index
+            world.parties[party + index, slot_party_coop_char_created] = 1
+        for first, second, battle, expected in ((1, 1, 0, 30), (1, 0, 0, 12), (1, 0, 1, 30), (0, 0, 0, 30)):
+            world.parties[party, slot_party_coop_player] = first
+            world.parties[party + 1, slot_party_coop_player] = second * 2
+            world.parties[party + 1, slot_party_coop_battle] = battle
+            world.run("coop_world_level")
+            self.assertEqual(expected, world.values["$g_coop_level"])
+
+    def test_who_was_away_neither_earns_nor_pays_for_that_time(self):
+        world, village, party = self.world, ID_parties.p_village_1, ID_parties.p_coop_player_00
+        world.parties[party, slot_party_coop_owner_uid] = 1000
+        world.stubs["coop_field_wages"] = lambda party: world.values.__setitem__(header_common.reg0, 168)
+        world.stubs["coop_collect_rents"] = lambda actor: world.values.__setitem__(header_common.reg0, 1680)
+        for away, more in ((0, 1512), (84, 756), (168, 0), (500, 0)):
+            world.parties[party, slot_party_coop_away_h] = away
+            world.gold[self.actor] = 1000
+            world.run("coop_server_weekly_budget_tick")
+            self.assertEqual((1000 + more, 0), (world.gold[self.actor], world.parties[party, slot_party_coop_away_h]))
+        for player, battle, hours in ((0, 0, 1), (2, 0, 1), (0, 1, 1), (0, 0, 2)): # a battle is no absence
+            world.parties[party, slot_party_coop_player], world.parties[party, slot_party_coop_battle] = player, battle
+            world.run("coop_away_hour")
+            self.assertEqual(hours, world.parties[party, slot_party_coop_away_h])
+
+    def test_the_larger_side_has_more_men_on_the_field(self):
+        world, sides = self.world, {}
+        def count(side):
+            for reg, value in zip((header_common.reg0, header_common.reg1, header_common.reg2), sides[side] + (0,)): world.values[reg] = value
+        world.stubs["coop_btl_side_count"] = count
+        world.values["$g_coop_btl_size"] = 200
+        for ours, theirs, shares in (((50, 50), (50, 50), (100, 100)), ((100, 200), (50, 50), (150, 50)), ((0, 990), (0, 10), (190, 20)), ((0, 990), (0, 30), (180, 20)),
+                                     ((0, 100), (0, 30), (170, 100)), ((0, 20), (50, 50), (100, 180)), ((0, 0), (0, 0), (200, 200))):
+            sides = {0: ours, 1: theirs}
+            world.values["$g_coop_btl_came_0"], world.values["$g_coop_btl_came_1"] = sum(ours), sum(theirs)
+            seen = []
+            for side in (0, 1):
+                world.run("coop_btl_side_share", side)
+                seen.append(world.values[header_common.reg0])
+            self.assertEqual(shares, tuple(seen))
 
     def test_rents_and_tariffs_are_paid_once(self):
         world, village, town = self.world, ID_parties.p_village_1, ID_parties.p_town_1

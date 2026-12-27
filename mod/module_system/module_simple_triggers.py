@@ -4281,6 +4281,7 @@ simple_triggers += [
   (1.0, [
     (multiplayer_is_server),
     (multiplayer_is_campaign),
+    (call_script, "script_coop_away_hour"), # L13
   ]),
   # Native eats every fourteen campaign hours.
   (14.0, [
