@@ -223,7 +223,7 @@ coop_mission_templates = [
         (assign, ":counts", ":damage"),
         (try_begin),
           (multiplayer_is_server),
-          (call_script, "script_coop_swing_hit", ":inflictor_agent", ":damaged_agent"),
+          (call_script, "script_coop_swing_hit", ":inflictor_agent", ":damaged_agent", ":damage"),
           (call_script, "script_coop_btl_blow", ":damaged_agent", ":inflictor_agent", ":damage_type"),
           (call_script, "script_coop_btl_practice", ":damaged_agent", ":inflictor_agent", ":damage", ":weapon"),
         (try_end),
@@ -434,6 +434,7 @@ coop_mission_templates = [
       (0.1, 0, 0, [], [
         (multiplayer_is_server),
         (call_script, "script_coop_btl_spawn_wave"),
+        (call_script, "script_coop_btl_flag_tick"),
       ]),
 
       # 9) Victory / defeat / empty social scene check (0.4s)
@@ -454,6 +455,7 @@ coop_mission_templates = [
         (neg|multiplayer_is_server),
         (call_script, "script_coop_client_order_classes"),
         (call_script, "script_coop_client_key_trace"),
+        (call_script, "script_coop_client_flag_trace"),
         (game_key_clicked, gk_view_orders),
         (call_script, "script_coop_panel_open"),
       ]),
