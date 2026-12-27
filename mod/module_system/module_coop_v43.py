@@ -483,6 +483,7 @@ _map = [
       (assign, "$g_coop_map_top_ms", ":now"),
       (try_begin), (neq, "$g_coop_music", -3), (call_script, "script_coop_client_music", -3, 0), (call_script, "script_coop_close_grounds"), (try_end), # v44: the music of the map again
       (call_script, "script_coop_client_talk_tick"),
+      (call_script, "script_coop_client_new_sheet_tick"),
       (call_script, "script_coop_client_party_late"), # v51
       (call_script, "script_coop_client_give_tick"), # v46
       (call_script, "script_coop_client_nm_poll"), # a menu that is open on the server and nowhere here comes back

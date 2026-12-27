@@ -8248,6 +8248,21 @@ coop_scripts = [
       # Giris gorevi yok: secilen krallik sehrinin onunde dogar
       (party_relocate_near_party, ":party", ":town", 2),
       (call_script, "script_coop_profile_save_history", ":party", ":bg", ":a2", ":a3", ":a4", ":town"),
+      # The engine spreads free points over every troop but the player of a new game: these start like trp_player.
+      (try_for_range, ":att", ca_strength, ca_charisma + 1),
+        (store_attribute_level, ":now", ":troop", ":att"),
+        (store_sub, ":d", coop_start_attribute, ":now"),
+        (troop_raise_attribute, ":troop", ":att", ":d"),
+      (try_end),
+      (try_for_range, ":skill", 0, 42), # every skill of the engine
+        (store_skill_level, ":now", ":skill", ":troop"),
+        (val_mul, ":now", -1),
+        (troop_raise_skill, ":troop", ":skill", ":now"),
+      (try_end),
+      # The free points of a new game (mbGame::start). Before the Native effects: a raised intelligence adds its skill point.
+      (troop_set_attribute_points, ":troop", coop_start_attribute_points),
+      (troop_set_skill_points, ":troop", coop_start_skill_points),
+      (troop_set_proficiency_points, ":troop", coop_start_proficiency_points),
       (party_set_slot, ":party", slot_party_coop_banner_selected, 0),
       (party_set_slot, ":party", slot_party_coop_char_created, 1),
       (call_script, "script_coop_player_named", ":party"), # v46
@@ -8310,6 +8325,36 @@ coop_scripts = [
   ("coop_start_phase_2_5", [
     (try_begin),
       (multiplayer_is_campaign),
+    (try_begin),
+      (eq, ":ok", 1),
+      (call_script, "script_coop_log_char_points", ":troop"),
+    (try_end),
+  ]),
+
+  ("coop_log_char_points", [
+    (store_script_param_1, ":troop"),
+    (troop_get_attribute_points, reg1, ":troop"),
+    (troop_get_skill_points, reg2, ":troop"),
+    (troop_get_proficiency_points, reg3, ":troop"),
+    (str_store_string, s60, "@[COOP] COOP-CHAR points={reg1}/{reg2}/{reg3}"),
+    (call_script, "script_coop_server_log"),
+  ]),
+
+  # The character window of the game, once, after the server has made the character and said what is free.
+  # $g_coop_new_sheet: 1 sent, 2 the points are here, 3 the window is asked for
+  ("coop_client_new_sheet_tick", [
+    (try_begin),
+      (eq, "$g_coop_new_sheet", 2),
+      (eq, "$g_coop_inv_known", 1),
+      (map_free),
+      (eq, "$g_coop_nm_active", 0), (eq, "$nr_window", 0), (eq, "$g_coop_in_center", 0),
+      (neg|is_presentation_active, "prsnt_coop_dialog"),
+      (neg|is_presentation_active, "prsnt_coop_loading"),
+      (neg|is_presentation_active, "prsnt_coop_battle_join"),
+      (neg|is_presentation_active, "prsnt_coop_chat"),
+      (assign, "$g_coop_new_sheet", 3),
+      (change_screen_view_character),
+    (try_end),
       (neg|multiplayer_is_server),
       (jump_to_menu, "mnu_auto_return"),
       (start_presentation, "prsnt_coop_char_name"),
@@ -8354,6 +8399,7 @@ coop_scripts = [
     (store_script_param, ":player_no", 1),
     (store_script_param, ":center", 2),
     (try_begin),
+    (assign, "$g_coop_new_sheet", 1),
       (player_is_active, ":player_no"),
       (is_between, ":center", centers_begin, centers_end),
       (player_get_party_id, ":party", ":player_no"),
@@ -11590,6 +11636,11 @@ coop_scripts = [
       (store_attribute_level, ":csum_n", ":my_troop", ca_strength),
       (store_attribute_level, ":v_n", ":my_troop", ca_agility), (val_add, ":csum_n", ":v_n"),
       (store_attribute_level, ":v_n", ":my_troop", ca_intelligence), (val_add, ":csum_n", ":v_n"),
+      (try_begin),
+        (eq, "$g_coop_new_sheet", 1),
+        (gt, ":attr_points", 0),
+        (assign, "$g_coop_new_sheet", 2),
+      (try_end),
       (store_attribute_level, ":v_n", ":my_troop", ca_charisma), (val_add, ":csum_n", ":v_n"),
     ] + [
       op for _sk in coop_sync_skills for op in (
@@ -15548,6 +15599,7 @@ coop_economy_scripts += [
     (eq, ":verified", 2),
   ]),
 
+        (call_script, "script_coop_log_char_points", ":actor"), # one batch is one closed window
   ("coop_write_inventory_entry", [
     (store_script_param, ":actor", 1),
     (store_script_param, ":slot", 2),

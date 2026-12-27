@@ -615,6 +615,11 @@ slot_troop_coop_rtr            = 463 # oyuncunun kalici Hak Iddia Etme (Right to
 slot_troop_coop_init_attr      = 464 # karakter olusturma sonrasindaki baslangic 4 nitelik toplami (C ekrani tavan kontrolu)
 
 # ---------- Alt Faz A: Oyuncu Baglam Izolasyonu (Context Swap) & Sayisal Delta ----------
+# A new game of the engine (mbGame::start): attributes of trp_player, then his free points.
+coop_start_attribute          = 4
+coop_start_attribute_points   = 4
+coop_start_skill_points       = 4
+coop_start_proficiency_points = 10
 slot_troop_coop_kingdom         = 465 # oyuncunun bagli oldugu faction ID (bagimsizsa 0)
 slot_troop_coop_has_homage      = 466 # derebeylik yemini (0 veya 1)
 slot_troop_coop_merc_end_day    = 467 # parali askerlik bitis gunu
