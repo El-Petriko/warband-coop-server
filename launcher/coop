@@ -11,7 +11,9 @@ READY_TIMEOUT = 150
 SAVE_TIMEOUT = 30
 SAVE_EVERY = 300     # secunde între salvările cerute de lansator; o salvare făcută de joc amână următoarea
 KEEP_SAVES = 5
+KEEP_DAYS = 7        # plus ultima copie din fiecare zi jucată
 WATCH_EVERY = 2      # secunde între verificările din supervise()
+ALONE_FOR = 60       # secunde fără nimeni în joc până la oprirea automată, dacă e aleasă
 RESTART_LIMIT, RESTART_WINDOW = 3, 15 * 60  # ca în lansatorul autorului
 MARK = "COOP_SESSION"  # variabila de mediu după care recunoaștem procesele pornite de noi
 # DirectX-ul cerut de client: fișierul și arhiva .cab în care stă, în directx_Jun2010_redist.exe de la Microsoft.
@@ -52,6 +54,22 @@ class Paths:
         self.module = self.game / "Modules/CoopCampaign"
         self.server_log = self.game / "Logs/coop_campaign_server.log"
         self.saves = self.prefix / "drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/CoopCampaign/Savegames"
+
+    def option(self, section, key, fallback):
+        """O setare a meniului, citită din fișier de fiecare dată: lumea pornită o vede și ea imediat."""
+        config = configparser.ConfigParser(interpolation=None)
+        try:
+            config.read(Path.home() / ".config/warband-coop.ini", encoding="utf-8")
+        except (configparser.Error, OSError, UnicodeError):
+            return fallback
+        return config.get(section, key, fallback=fallback).strip()
+
+    def yes(self, section, key, fallback):
+        return self.option(section, key, fallback).lower() == "da"
+
+    def save_every(self):
+        minutes = self.option("host", "save_minutes", "")
+        return int(minutes) * 60 if minutes.isdecimal() and 1 <= int(minutes) <= 30 else SAVE_EVERY
 
     @property
     def world(self):
@@ -411,8 +429,8 @@ def good_copies(paths):
 
 
 def keep_save(paths):
-    """Pune sg00.sav între copii, dacă e scrisă până la capăt, și păstrează ultimele KEEP_SAVES bune. Întoarce motivul refuzului sau None."""
-    # ponytail: ultimele 5 salvări pot acoperi doar câteva minute; de rărit dacă e nevoie de copii mai vechi.
+    """Pune sg00.sav între copii, dacă e scrisă până la capăt. Păstrează ultimele KEEP_SAVES bune și ultima din fiecare dintre cele
+    KEEP_DAYS zile jucate. Întoarce motivul refuzului sau None."""
     save = paths.saves / "sg00.sav"
 
     def confirmed():
@@ -440,7 +458,10 @@ def keep_save(paths):
         copies = good_copies(paths)
         if target not in copies:
             return f"nu s-a copiat corect în {target}"
-        for old in copies[KEEP_SAVES:]:
+        days = {}
+        for copy in copies:  # cea mai nouă prima
+            days.setdefault(copy.name.split("-")[2][:8], copy)
+        for old in set(copies[KEEP_SAVES:]) - set(list(days.values())[:KEEP_DAYS]):
             old.unlink()
     except OSError as error:
         return f"nu se poate copia: {error}"
@@ -627,6 +648,10 @@ def start_client(paths, state, address):
     # Executabilul WSE2 își adaugă singur opțiunile (customVendorId) la capătul lui DXVK_CONFIG, nu îl înlocuiește.
     if paths.vsync and "presentInterval" not in env.get("DXVK_CONFIG", ""):
         env["DXVK_CONFIG"] = "; ".join(filter(None, (env.get("DXVK_CONFIG"), "d3d9.presentInterval = 1")))
+    if (limit := paths.option("client", "fps", "0")).isdecimal() and int(limit):
+        env["DXVK_FRAME_RATE"] = limit
+    if paths.yes("client", "mangohud", "nu"):
+        env["MANGOHUD"] = "1"
     command = [wine(paths), "c:\\windows\\system32\\steam.exe", str(paths.game / patch_tables()[0][1]), "--config-path",
                "Modules\\CoopCampaign\\client\\rgl_config.ini", "--module", "CoopCampaign", "--no-intro", *address_for_client(paths, address)]
     process = start(paths, state, "client", command, env)
@@ -734,10 +759,76 @@ def start_servers(paths, state):
     return [campaign, battles]
 
 
+def who(paths):
+    """([{om, ping, gazda, nume}], câte personaje sunt în luptă), din consola campaniei."""
+    log = ask_server(paths, "wwho", r"\[COOP\] JUCATORI:").replace("_", " ")
+    players = [{"om": int(om), "ping": int(ping), "gazda": host == "1", "nume": name.strip()}
+               for om, ping, host, name in re.findall(r"JUCATOR om=(\d+) ping=(-?\d+) gazda=(\d) nume=(.*)", log)]
+    return players, int(re.findall(r"JUCATORI: \d+ lupte=(\d+)", log)[-1])
+
+
+def notify(paths, text):
+    if paths.yes("host", "notify", "da") and shutil.which("notify-send"):
+        with contextlib.suppress(OSError):
+            subprocess.Popen(["notify-send", "-a", "Warband coop", "Warband coop", text], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+class Visitors:
+    """Urmărește în jurnal intrările și ieșirile. Ține numele celor din joc în state.json, pentru meniu, și anunță prietenii care intră."""
+    AWAY = 30 * 60  # o luptă scoate jucătorul de pe hartă; cine lipsește mai puțin de atât nu e anunțat din nou
+
+    def __init__(self):
+        self.read, self.seen, self.alone_since, self.next_question = 0, {}, None, 0
+
+    def look(self, paths, state):
+        size = paths.server_log.stat().st_size if paths.server_log.exists() else 0
+        if size < self.read:
+            self.read = 0
+        if size == self.read:
+            return
+        with open(paths.server_log, "rb") as file:
+            file.seek(self.read)
+            new = file.read()
+        new = new[:new.rfind(b"\n") + 1]
+        self.read += len(new)
+        if not re.search(rb"\[COOP\] (KATILDI|AYRILDI):", new):
+            return
+        now, (players, fights) = time.monotonic(), who(paths)
+        for player in players:
+            if not player["gazda"] and now - self.seen.get(player["om"], float("-inf")) > self.AWAY:
+                print(f"{player['nume']} a intrat în lume.")
+                notify(paths, f"{player['nume']} a intrat în lume.")
+        gone = set(self.seen) & {p["om"] for p in state.get("players", [])}
+        self.seen.update(dict.fromkeys(gone | {p["om"] for p in players}, now))
+        update_state(paths, state, players=players, fights=fights)
+
+    def all_gone(self, paths, client):
+        """Oprirea automată: jocul gazdei e închis și de un minut nu mai e nimeni pe hartă sau în luptă. Minutul acoperă și trecerea
+        prietenului de la un server la altul."""
+        now = time.monotonic()
+        if not client or client.poll() is None or not paths.yes("host", "autostop", "nu"):
+            self.alone_since = None
+            return False
+        if now >= self.next_question:
+            self.next_question = now + ALONE_FOR / 4
+            self.alone_since = (self.alone_since or now) if who(paths) == ([], 0) else None
+        return self.alone_since is not None and now - self.alone_since >= ALONE_FOR
+
+
+def add_played(paths, seconds):
+    """Timpul jucat în lumea asta, în secunde; doar pentru meniu."""
+    file = paths.world / "jucat"
+    with contextlib.suppress(OSError, ValueError):
+        before = int(file.read_text()) if file.exists() else 0
+        file.write_text(str(before + int(seconds)))
+
+
 def supervise(paths, state, servers, client):
     """Ține serverele pornite și lumea salvată, până când `coop stop` încheie sesiunea (SessionEnded)."""
     restarts, kept, relaunch, client_seen = [], None, False, float("-inf")
-    next_save = time.monotonic() + (SAVE_EVERY if good_copies(paths) else 0)  # fără nicio copie, prima se face imediat
+    next_save = time.monotonic() + (paths.save_every() if good_copies(paths) else 0)  # fără nicio copie, prima se face imediat
+    visitors, played_since = Visitors(), time.monotonic()
     while True:
         time.sleep(WATCH_EVERY)
         now = time.monotonic()
@@ -752,6 +843,7 @@ def supervise(paths, state, servers, client):
             if len(restarts) >= RESTART_LIMIT:
                 raise CoopError(f"Serverul de campanie a căzut iar după {RESTART_LIMIT} reporniri; mă opresc. Salvările bune sunt în {paths.backups}")
             restarts.append(now)
+            notify(paths, "Serverul campaniei a căzut; îl repornesc din ultima salvare.")
             # Jocul gazdei era deschis: pornește din nou, ca în lansatorul autorului. Se poate închide singur puțin înainte să aflăm de cădere.
             relaunch = relaunch or now - client_seen < 90
             print(f"Serverul de campanie a căzut; îl repornesc din ultima salvare bună (încercarea {len(restarts)} din {RESTART_LIMIT}).")
@@ -768,9 +860,22 @@ def supervise(paths, state, servers, client):
                     client = open_game(paths, state)
                 except CoopError as error:
                     print(f"Serverele merg, dar jocul nu a pornit: {error}")
-            next_save = time.monotonic() + SAVE_EVERY
+            next_save = time.monotonic() + paths.save_every()
             print("Lumea merge din nou. Prietenul se reconectează cu `coop join`.")
             continue
+        if now - played_since >= 60:
+            if client and client.poll() is None:
+                add_played(paths, now - played_since)
+            played_since = now
+        try:
+            visitors.look(paths, state)
+            finished = visitors.all_gone(paths, client)
+        except (CoopError, OSError):
+            finished = False  # serverul nu a răspuns acum; nu e un motiv să oprim ceva
+        if finished:
+            print("Nu mai e nimeni în joc; salvez și opresc lumea.")
+            if stop(paths) == 0:
+                raise SessionEnded
         if paths.game_request.exists():
             paths.game_request.unlink()
             if not client or client.poll() is not None:
@@ -793,14 +898,14 @@ def supervise(paths, state, servers, client):
                 if problem != NOT_FINISHED:
                     kept = stamp
                 if not problem:
-                    next_save = now + SAVE_EVERY
+                    next_save = now + paths.save_every()
                 elif problem != NOT_FINISHED:
                     print(f"Atenție: salvarea nouă {problem}; păstrez copiile vechi.")
             if now >= next_save:
                 saved = save_world(paths, state)
                 if not saved:
                     print("Salvarea periodică nu a fost confirmată; mai încerc.")
-                next_save = time.monotonic() + (SAVE_EVERY if saved else min(60, SAVE_EVERY))
+                next_save = time.monotonic() + (paths.save_every() if saved else min(60, paths.save_every()))
 
 
 def restart(paths, state, servers):

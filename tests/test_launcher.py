@@ -48,6 +48,10 @@ elif exe == "campaign_coop.exe":
             if line == "wchars":  # two characters of one player, as coop_char_list writes them
                 for nr, on in chosen.items(): log(f"[COOP] PERSONAJ nr={nr} om=77 ales={on} intrat=0 nivel=4 faima=20 bani=300 oameni=12 nume=Erou {nr}")
                 log("[COOP] PERSONAJE: 2")
+            if line == "wwho":  # the players of the file "players", as coop_who writes them
+                players = [p for p in ((T / "players").read_text().splitlines() if (T / "players").exists() else []) if p]
+                for k, p in enumerate(players): log(f"[COOP] JUCATOR om={77 + k} ping=4{k} gazda={int(k == 0)} nume={p}")
+                log(f"[COOP] JUCATORI: {len(players)} lupte={int((T / 'mode').read_text() == 'fight')}")
             for nr in chosen:
                 if line in (f"wchar{nr}", f"wnew{nr}"):
                     event(line); chosen = {k: int(k == nr and line.startswith("wchar")) for k in chosen}; log("[COOP] PERSONAJ SCHIMBAT: 0"); break
@@ -577,6 +581,42 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(sum("client_coop.exe" in e for e in self.events()), 3, "jocul gazdei pornește din nou")
         self.assertEqual(self.coop("stop").returncode, 0)
         self.assertEqual((host.wait(10), self.ours()), (0, 0))
+
+    def test_a_friend_comes_and_the_world_stops_after_everybody(self):
+        self.constant("ALONE_FOR", 1)
+        write(self.root / "bin/notify-send", f'#!/bin/sh\necho "$4" >> "{self.root}/told"\n')
+        (self.root / "bin/notify-send").chmod(0o755)
+        write(self.home / ".config/warband-coop.ini", "[host]\nautostop = da\n")
+        host = self.host()
+        def players(*names, word="KATILDI"):
+            write(self.root / "players", "\n".join(names))
+            with open(self.work / "game/Logs/coop_campaign_server.log", "a") as log:
+                log.write(f"12:00:00 - [COOP] {word}: player_no=1\n")
+            self.wait(lambda: [p["nume"] for p in self.state().get("players", [])] == list(names))
+        players("Eu"), players("Eu", "Ana")
+        self.wait((self.root / "told").exists)
+        os.kill(self.state()["client"], signal.SIGKILL)
+        players("Ana", word="AYRILDI")
+        time.sleep(2.5)
+        self.assertIsNone(host.poll(), "prietenul încă joacă")
+        write(self.root / "mode", "fight")
+        players(word="AYRILDI")
+        time.sleep(2.5)
+        self.assertIsNone(host.poll(), "prietenul e în luptă")
+        write(self.root / "mode", "ok")
+        self.assertEqual((host.wait(20), self.ours()), (0, 0), self.output())
+        self.assertIn("Lumea e salvată", self.output())
+        self.assertEqual("Ana a intrat în lume.\n", (self.root / "told").read_text(), "o singură dată, și nu despre gazdă")
+
+    def test_last_copy_of_each_day_stays(self):
+        module, paths = self.launcher()
+        with mock.patch.object(module.time, "strftime") as clock:
+            for day in range(1, 11):
+                for hour in (10, 20):
+                    clock.return_value = f"202601{day:02}.{hour}0000"
+                    self.assertIsNone(self.game_saves(module, paths, self.save_file(f"z{day}o{hour}")))
+        left = [self.world(p) for p in module.good_copies(paths)]
+        self.assertEqual(["z10o20", "z10o10", "z9o20", "z9o10", "z8o20", "z7o20", "z6o20", "z5o20", "z4o20"], left)
 
     def test_restart_limit(self):
         host = self.host()

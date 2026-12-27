@@ -22,6 +22,9 @@ class WorldTests(Base):
         test_launcher.LauncherTest.setUp(self)
         self.coop, self.p = self.launcher()
         menu.coop = self.coop
+        home = mock.patch.object(menu.Path, "home", lambda: self.home)  # nimic din acasa adevărată
+        home.start()
+        self.addCleanup(home.stop)
         self.game_saves(self.coop, self.p, self.save_file("unu"))
         self.coop.write_safely(self.p.rules, b'{"damage": 50}')
 
@@ -33,7 +36,7 @@ class WorldTests(Base):
             choice = next(given, None)
             status()
             if choice is not None:
-                self.assertIn(choice, [key for key, _ in items()], title)
+                self.assertIn(choice, [row[0] for row in items()], title)
             return choice
 
         with mock.patch.object(menu, "pick", pick), mock.patch("builtins.input", lambda *_: next(typed, "")), contextlib.redirect_stdout(io.StringIO()) as out:
@@ -118,6 +121,93 @@ class WorldTests(Base):
         self.answer(menu.settings, "size", "1920x1080")
         self.assertRegex(config.read_text(), r"iWindowedDisplayWidth=1920(.|\n)*bWindowed=true|bWindowed=true(.|\n)*iWindowedDisplayWidth=1920")
 
+    def test_points_stay_until_dropped(self):
+        p = self.p
+        self.answer(menu.saves, "point", texts=["Înainte de asediu"])
+        with self.assertRaisesRegex(self.coop.CoopError, "Există deja"):
+            self.answer(menu.saves, "point", texts=["Înainte de asediu"])
+        with self.assertRaises(self.coop.CoopError):
+            self.answer(menu.saves, "point", texts=["../afara"])
+        point = p.world / "puncte/Înainte de asediu.sav"
+        for k in range(8):
+            self.game_saves(self.coop, p, self.save_file(f"alt{k}"))
+        self.assertEqual("unu", self.world(point))
+        self.answer(menu.saves, point, "back", "da")
+        self.assertEqual("unu", self.saved())
+        self.assertTrue(self.coop.choose_save(p))
+        self.answer(menu.worlds, "new", texts=["A doua"])  # punctele merg cu lumea lor
+        self.assertEqual([], menu.points(p))
+        first = p.worlds / menu.FIRST_WORLD
+        self.answer(menu.worlds, first, "use")
+        self.answer(menu.saves, first / "puncte" / point.name, "drop", "da")
+        self.assertEqual([], menu.points(p))
+
+    def test_new_settings_reach_the_launcher(self):
+        p, config = self.p, Path.home() / ".config/warband-coop.ini"
+        self.assertTrue(str(config).startswith(str(self.home)))
+        write(config, "[paths]\nwork = /undeva\n")
+        self.assertEqual((300, True, False), (p.save_every(), p.yes("host", "notify", "da"), p.yes("host", "autostop", "nu")))
+        self.answer(menu.settings, "save", "10", "notify", "autostop", "fps", "60", "language", "de")
+        self.assertEqual((600, False, True), (p.save_every(), p.yes("host", "notify", "da"), p.yes("host", "autostop", "nu")))
+        self.assertEqual(("60", "/undeva"), (p.option("client", "fps", "0"), p.option("paths", "work", "")))
+        self.assertEqual(["de"], [f.read_text() for f in p.client_prefix.rglob("language.txt")])
+        config.write_text("stricat")
+        self.assertEqual(300, p.save_every())
+
+    def test_connection_verdict(self):
+        reply = lambda times, sent: "\n".join(f"64 bytes: time={t} ms" for t in times) + f"\n{sent} packets transmitted, {len(times)} received"
+        self.assertIn("Nu răspunde", menu.verdict("20 packets transmitted, 0 received"))
+        self.assertIn("Bună", menu.verdict(reply([20, 25] * 10, 20)))
+        self.assertIn("Se poate juca", menu.verdict(reply([100, 110] * 10, 20)))
+        bad = menu.verdict(reply([40] * 15, 20))
+        self.assertTrue("Slabă" in bad and "pierdute 25%" in bad, bad)
+
+    def test_last_thing_done_is_first(self):
+        p = self.p
+        self.assertEqual("play", menu.main_items(p)[0][0])
+        menu.keep_notes(p, [{"name": "Ana", "address": "10.147.17.5"}])
+        menu.remember(p, last="friend")
+        self.assertEqual(["again", "play"], [row[0] for row in menu.main_items(p)[:2]])
+        self.assertEqual("Ana", menu.notes(p)[0]["name"])
+        self.assertEqual("Ana (tu)", menu.player_names(p, [{"om": 7, "nume": "Ana", "gazda": True}])["7"])
+        self.assertEqual("Ana (tu)", menu.player_names(p)["7"])
+        for rows in [menu.main_items(p)]:
+            self.assertFalse([row[0] for row in rows if row[0] not in menu.ACTIONS and row[0] != "quit"])
+
+    def test_package_goes_to_the_friend_and_back(self):
+        p, program = self.p, self.root / "instalat"
+        installer = "import sys, pathlib\npathlib.Path(sys.argv[1], 'instalat').write_text(pathlib.Path(__file__).with_name('VERSIUNE').read_text())\n"
+        for name, text in {"VERSIUNE": "2.0", "instaleaza": installer, "launcher/coop": "x", "launcher/__pycache__/a.pyc": "x"}.items():
+            write(program / name, text)
+        (self.home / "Downloads").mkdir(exist_ok=True)
+        with mock.patch.object(self.coop, "HERE", program / "launcher"), mock.patch.object(menu.os, "execv") as again:
+            self.answer(menu.make_package)
+            pack = self.home / "Downloads/warband-coop-2.0.tar.gz"
+            with menu.tarfile.open(pack) as tar:
+                self.assertEqual({(0, "")}, {(m.uid, m.uname) for m in tar})
+                self.assertFalse([n for n in tar.getnames() if "pycache" in n])
+            self.answer(menu.update, pack, "da")
+            self.assertEqual("2.0", (p.work / "instalat").read_text())
+            self.assertEqual(["înainte de 2.0"], [f.stem for f in menu.points(p)])
+            again.assert_called_once()
+            pack.write_bytes(b"rupt")
+            with self.assertRaisesRegex(self.coop.CoopError, "nu e un pachet întreg"):
+                self.answer(menu.update, pack, "da")
+            evil = self.root / "rau.tar.gz"
+            with menu.tarfile.open(evil, "w:gz") as tar:
+                info = menu.tarfile.TarInfo("../../scapat")
+                tar.addfile(info, io.BytesIO())
+            with self.assertRaisesRegex(self.coop.CoopError, "nu e un pachet întreg"):
+                self.answer(menu.update, "other", "da", texts=[str(evil)])
+
+    def test_shortcut_on_and_off(self):
+        write(self.p.work / "coop", "x")
+        entry = self.home / ".local/share/applications/warband-coop.desktop"
+        self.answer(menu.shortcut)
+        self.assertIn(f'Exec="{self.p.work}/coop"', entry.read_text())
+        self.answer(menu.shortcut, "da")
+        self.assertFalse(entry.exists())
+
     def test_checks_and_help_file(self):
         out = self.answer(menu.doctor)
         self.assertIn("✓ Warband instalat din Steam", out)
@@ -170,13 +260,19 @@ class TerminalTests(Base):
         self.see("Personaje", 60)
         self.see("Salvează și oprește lumea")
         self.assertEqual(1, sum("client_coop.exe" in e for e in self.events()), self.events())
+        write(self.root / "players", "Eu\nAna")
         self.press("1")
+        self.see("Ana")
+        self.see("întârziere 41 ms")
+        self.press("q")
+        self.see("Salvează și oprește lumea")
+        self.press("2")
         self.see("Erou 5")
         self.press("2")
         self.see("Joacă de acum cu el")
         self.press("\r")
         self.wait(lambda: "wchar5" in self.events())
-        self.see("jucătorul 1: Erou 3")
+        self.see("Eu (tu): Erou 3")
         self.press("q")
         self.see("Salvează și oprește lumea")
         os.kill(self.state()["client"], 9)  # jocul se închide; lumea merge mai departe
