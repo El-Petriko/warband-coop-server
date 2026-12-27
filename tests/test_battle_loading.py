@@ -60,6 +60,25 @@ class TakeOver(unittest.TestCase):
         self.work(3, "battle_poll()")
         self.assertEqual((" 0",), worker.evaluate("return signs[#signs]"))
 
+    def test_result_waits_when_the_database_cannot_be_read(self):
+        generation = self.start(1, 70)
+        self.work(1, "battle_poll()")
+        self.assertEqual((1,), self.work(1, "battle_send_ready(70,%d)" % generation))
+        ready = self.campaign.evaluate("return ipc.campaign_poll()")
+        self.assertEqual(1, self.ask("campaign_ack(%d,1,70,%d)" % (ready[5], generation)))
+        self.assertEqual((1,), self.work(1, "battle_send_end(70,1,%d)" % generation))
+        self.campaign.evaluate("""logged = {}; print = function(text) logged[#logged + 1] = text end
+          real = ipc.db.prepare
+          ipc.db.prepare = function(db, sql) if sql:find("FROM slots WHERE slot=", 1, true) then return nil end return real(db, sql) end""")
+        self.assertEqual(0, self.campaign.evaluate("return ipc.campaign_poll()")[0])
+        self.assertEqual(("yes",), self.campaign.evaluate("return tostring(logged[1]):find('read failed') and 'yes' or 'no'"))
+        self.campaign.evaluate("ipc.db.prepare = real")
+        end = self.campaign.evaluate("return ipc.campaign_poll()")
+        self.assertEqual((3, 1, 70, 1), end[:4])
+        self.assertEqual(1, self.ask("campaign_ack(%d,1,70,%d)" % (end[5], generation)))
+        self.assertEqual(0, self.ask("campaign_ack(%d,1,70,%d)" % (end[5], generation)))  # settled once
+        self.assertEqual(0, self.campaign.evaluate("return ipc.campaign_poll()")[0])
+
     def test_battle_takes_the_server_that_loads_its_scene(self):
         self.assertEqual(3, self.find())
         self.assertEqual((15, WANTED), self.work(3, "battle_poll()")[:2])  # it began before the answer in the talk
