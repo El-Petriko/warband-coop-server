@@ -325,10 +325,9 @@ coop_packageb_scripts = [
         (party_remove_prisoners, ":center", ":troop", 1),
       (try_end),
       (store_add, ":mark", ":center", 1),
-      (store_current_hours, ":now"),
       (try_for_range, ":p", "p_coop_player_00", ":end"),
         (party_slot_eq, ":p", slot_party_coop_captive, ":mark"),
-        (call_script, "script_coop_mnu_release", ":p", ":now"),
+        (call_script, "script_coop_mnu_release", ":p"),
       (try_end),
 
       (party_clear, ":center"),
@@ -415,14 +414,6 @@ coop_packageb_scripts = [
       (neg|is_between, ":winner", "p_coop_player_00", ":end"),
       (call_script, "script_coop_conquest_ai", ":center", ":winner"),
     (try_end),
-  ]),
-
-  # The prison door is open. INPUT: party, hour
-  ("coop_mnu_release", [
-    (store_script_param, ":p", 1),
-    (store_script_param, ":now", 2),
-    (party_set_slot, ":p", slot_party_coop_captive, 1),
-    (party_set_slot, ":p", slot_party_coop_mnu_rest_until, ":now"),
   ]),
 
   # An empty fortress falls without a fight. INPUT: player, center

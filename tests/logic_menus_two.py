@@ -134,6 +134,24 @@ class PrisonBreakTests(unittest.TestCase):
             self.assertEqual([(looter, 6)], game.prisoners[w.castle], order)
 
 
+    def test_a_captive_friend_of_those_cells_goes_free_without_a_throw_of_the_dice(self):
+        w = world(campaign.RealmTests)
+        game, op = w.game, campaign.op
+        base = game.extra_op
+        def extra(code, args, get, put):
+            if code != op.party_get_num_prisoner_stacks: return base(code, args, get, put)
+            put(args[0], 0)
+            return True
+        game.extra_op = extra
+        friend = w.party(2)
+        game.parties[friend, slot_party_coop_captive] = w.castle + 1
+        game.parties[friend, slot_party_coop_mnu_rest_on] = 1
+        game.run("coop_break_free", w.party(1), w.castle)
+        free = ID_menus.menu_captivity_end_exchanged_with_prisoner + 1
+        self.assertEqual(1, game.values[reg0])
+        self.assertEqual([free, free, 0], [game.parties[friend, s] for s in (slot_party_coop_mnu_pending, slot_party_coop_captive_menu, slot_party_coop_mnu_rest_on)])
+
+
 class EncounterTests(unittest.TestCase):
     """Both have the menu of the same hostile lord in front of them."""
 
