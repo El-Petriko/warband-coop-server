@@ -35,7 +35,7 @@ count() { grep -cE -- "$1" "$L"; }
 has() { local i; for ((i=0; i<$1*2; i++)); do [ "$(count "$2")" -ge "${3:-1}" ] && return; sleep .5; done; return 1; }
 last() { grep -E -- "$1" "$L" | tail -1 | tr -d '\r'; }
 # cm REGEX : lines of the client's own log; cn REGEX : how many; cwait SECONDS REGEX COUNT
-cm() { cat "$P"/game/WSE/CoopCampaign/coop_metrics_client*.log 2>/dev/null | grep -E -- "$1" | tr -d '\r'; }
+cm() { cat "$P"/pfx1/drive_c/users/steamuser/Documents/*/WSE/CoopCampaign/coop_metrics_client.log 2>/dev/null | grep -E -- "$1" | tr -d '\r'; }
 cn() { cm "$1" | wc -l; }
 cwait() { local end=$((SECONDS+$1)); while [ "$(cn "$2")" -lt $3 ]; do [ $SECONDS -lt $end ] || return 1; sleep .5; done; }
 sees() { [ -n "$(c where "$1")" ]; }
@@ -126,20 +126,23 @@ open() { local asked opened i xy; asked=$(cn 'client window asked') opened=$(cn 
 shut() { local closed res xy; closed=$(cn 'client window closed') res=$(count 'COOP-SPOILS player=[0-9]+ result ')
   xy=$(lowest '^Done') && click $xy || c key 1B >/dev/null
   cwait 15 'client window closed' $((closed+1)) || fail "the window did not close"
-  [[ $(cm 'client window closed' | tail -1) =~ left_prisoners=([0-9]+)\ left_rescued=([0-9]+) ]] || fail "window closed, nothing sent"
+  [[ $(cm 'client window closed' | tail -1) =~ left.prisoners=([0-9]+)\ left.rescued=([0-9]+) ]] || fail "window closed, nothing sent"
   left=$((BASH_REMATCH[1]+BASH_REMATCH[2]))
   has 20 'COOP-SPOILS player=[0-9]+ result ' $((res+1)) || fail "the server did not get the result"
   [[ $(last 'COOP-SPOILS player=[0-9]+ result ') =~ offered=([0-9]+)/left=([0-9]+)/given=([0-9]+)/refused=([0-9]+)/removed=([0-9]+) ]]
   SOFF=${BASH_REMATCH[1]} SLEFT=${BASH_REMATCH[2]} GIVEN=${BASH_REMATCH[3]} REF=${BASH_REMATCH[4]} REM=${BASH_REMATCH[5]}
   sees 'Victory|contribution|^Choose|^Return' && ! sees "$MAP" || fail "after the window: not in the menu of the battle"; }
-# give : one man of the left list goes over. Which gesture does it is not proven, so three are tried until the client says fewer are left.
-give() { local g xy; for g in click double arrow; do
-  open; xy=$(c where '^Looter' | awk '$1<400' | sort -k2n | tail -1 | cut -d' ' -f1,2); [ -n "$xy" ] || fail "no Looter on the left of the window"
-  click $xy; sleep .5; [ $g = double ] && { c click $xy; c click $xy; c move 900 300; } >/dev/null
-  [ $g = arrow ] && { xy=$(lowest '^(Transfer|Take|>)') && click $xy; }
-  sleep .5; c shot "$W/window.png" >/dev/null; shut
-  [ $left -lt $SOFF ] && return; say "gesture '$g' moved nobody"; done
-  fail "no gesture moved a man (see $W/window.png)"; }
+# give : men of the left list go over. The first time every gesture is tried in one opening (picture of each: $W/w-NAME.png), then the one that worked.
+GESTURE=
+rows() { c text | grep -iE 'looter|prisoners' | sort | tr '\n' ' '; }
+give() { local g xy b was now; open; was=$(rows)
+  for g in ${GESTURE:-click button ctrl double drag}; do
+    xy=$(c where '^Looter' | awk '$1<400' | sort -k2n | tail -1 | cut -d' ' -f1,2); [ -n "$xy" ] || fail "no Looter on the left of the window"
+    case $g in click) click $xy;; ctrl) c ctrlclick $xy;; double) c click $xy; c click $xy;; drag) c drag $xy 850 560;;
+      button) b=$(c where '^(Take|Give|Transfer|All|One)$' | tail -1 | cut -d' ' -f1,2); [ -n "$b" ] && click $b;; esac >/dev/null
+    c move 512 400 >/dev/null; sleep 1; c shot "$W/w-$g.png" >/dev/null; now=$(rows)
+    [ "$now" != "$was" ] && { GESTURE=$g; say "gesture '$g': [$was] became [$now]"; break; }
+  done; [ -n "$GESTURE" ] || fail "no gesture moved a man (see $W/w-*.png)"; shut; }
 # take : give, and the server must have given exactly what left the window, and offer exactly the rest next
 take() { local before=$n; give
   [ $SOFF = $before ] && [ $SLEFT = $left ] && [ $GIVEN = $((before-left)) ] && [ $REF = 0 ] && [ $REM = 0 ] ||

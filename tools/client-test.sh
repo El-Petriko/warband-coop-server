@@ -1,6 +1,6 @@
 #!/bin/bash
 # client-test.sh : starts, stops and controls the TEST client only (own copy of the game, hidden screen, running Steam).
-#   start [debug] | stop | status | text | shot FILE.png | click X Y | move X Y | key HEX [TIMES] | type TEXT | where REGEX
+#   start [debug] | stop | status | text | shot FILE.png | click X Y | ctrlclick X Y | drag X Y X2 Y2 | move X Y | key HEX [TIMES] | type TEXT | where REGEX
 # The client number comes from COOP_CLIENT (1 or 2, default 1). Client 2 joins the Wine session of client 1, so it starts after
 # it and stops before it. Its profile is called CoopTest2: it can enter only with `server-test.sh start --two`.
 # Nothing here runs caller-supplied commands.
@@ -38,6 +38,8 @@ case $1 in
   where) ocr tsv | awk -F'\t' -v r="$2" '$12 ~ r {printf "%d %d %s\n",($7+$9/2)/2,($8+$10/2)/2,$12}';;
   shot) [[ $2 == *.png ]] || die "shot FILE.png"; shot; cp "$SHOT" "$2";;
   click|move) num "$2"; num "$3"; input $1 $2 $3;;
+  ctrlclick) num "$2"; num "$3"; input down 11 click $2 $3 up 11;;
+  drag) num "$2"; num "$3"; num "$4"; num "$5"; input drag $2 $3 $4 $5;;
   key) [[ $2 =~ ^[0-9A-Fa-f]{1,2}$ ]] || die "key HEX [TIMES]"; num "${3:-1}"; k=(); for ((i=0; i<${3:-1}; i++)); do k+=(key $2); done; input "${k[@]}";;
   type) [[ $2 =~ ^[A-Za-z0-9\ ]{1,32}$ ]] || die "letters, digits and spaces only"; input text "$2";;
   *) sed -n '2,4p' "$0"; exit 2;;
