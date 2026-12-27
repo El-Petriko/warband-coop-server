@@ -352,7 +352,7 @@ class TerminalTests(Base):
         self.press("q")
 
     def test_from_start_to_stop(self):
-        self.see("WARBAND COOP · Alpha 1.0")
+        self.see("WARBAND COOP · Alpha 1.1")
         self.see("Intră la un prieten")
         self.press("1")
         self.see("Salvează și oprește lumea", 60)
