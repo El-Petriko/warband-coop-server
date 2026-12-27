@@ -3054,6 +3054,8 @@ class NativeMarketTests(unittest.TestCase):
         g.attributes[self.actor, ca_strength] = 8
         g.run("nr_personal_finish")
         # One packet for the whole window: the raised stat plus unchanged rows.
+        close = (coop_ev_c2s_camp_action, [0, 12, 1]) # the server is told that the window closed
+        self.assertEqual(close, (g.sent[-1][0], [v for v, _ in g.sent.pop()[1]]))
         event, packet = g.sent.pop(0)
         self.assertEqual(event, coop_ev_c2s_spend_progress_point)
         self.assertFalse(g.sent)
@@ -3069,6 +3071,7 @@ class NativeMarketTests(unittest.TestCase):
         g.run("nr_personal_begin", self.actor, window_party)
         g.members[self.party] = [(recruit, 2), (militia, 1)]
         g.run("nr_personal_finish")
+        self.assertEqual(close, (g.sent[-1][0], [v for v, _ in g.sent.pop()[1]]))
         self.assertEqual([event for event, _ in g.sent],
                          [coop_ev_c2s_party_upgrade, coop_ev_c2s_camp_action, coop_ev_c2s_party_upgrade])
         self.assertEqual([v for v, _ in g.sent[0][1]], [0, recruit, 0, 1, 3])
@@ -3692,7 +3695,7 @@ class NativeMarketTests(unittest.TestCase):
                                     ([(recruit, 4)], 5, 10)):                  # paid, but nothing to show for it
             client, server = self.roster_pair([(recruit, 5)], {recruit: ready}, {(recruit, 0): militia})
             events = self.close_party(client, server, final, spent)
-            self.assertEqual(events, [coop_ev_c2s_party_upgrade])  # only the refresh request
+            self.assertEqual(events, [coop_ev_c2s_party_upgrade, coop_ev_c2s_camp_action])  # only the refresh request and the close
             self.assertEqual(server.members[self.party], [(self.actor, 1), (recruit, 5)])
             self.assertEqual(server.gold[self.actor], 5000)
 
@@ -3909,7 +3912,7 @@ class NativeMarketTests(unittest.TestCase):
         client.skills[self.actor, ID_skills.skl_weapon_master] = 1
         client.proficiencies[self.actor, 0] = 62
         client.run("nr_personal_finish")
-        self.assertEqual(len(client.sent), 1)
+        self.assertEqual([coop_ev_c2s_spend_progress_point, coop_ev_c2s_camp_action], [e for e, _ in client.sent]) # and the close
         event, packet = client.sent[0]
         for _ in range(2):  # a replay finds other current values and spends nothing
             server.message = iter(value for value, _ in packet)
@@ -12045,7 +12048,7 @@ class V43Tests(unittest.TestCase):
             mine[1], mine[12] = [arrows, 0, 30], [-1, 0, 0] # and put into his hand
             server.inventories[self.actor][13][2] -= lost_food
             client.run("nr_personal_finish")
-            self.assertEqual([coop_ev_c2s_discard, coop_ev_c2s_trade], [event for event, _ in client.sent])
+            self.assertEqual([coop_ev_c2s_discard, coop_ev_c2s_trade, coop_ev_c2s_camp_action], [event for event, _ in client.sent])
             self.deliver(client, server)
             his = server.inventories[self.actor]
             self.assertEqual([[sword, 0, 0], [arrows, 0, 30], [sword, 3, 0]], [his[0], his[1], his[11]])
@@ -12065,7 +12068,7 @@ class V43Tests(unittest.TestCase):
         mine[11][2] = 5
         server.inventories[self.actor][12] = [sword, 0, 0] # a friend gave it to him meanwhile
         client.run("nr_personal_finish")
-        self.assertEqual([coop_ev_c2s_trade], [event for event, _ in client.sent])
+        self.assertEqual([coop_ev_c2s_trade, coop_ev_c2s_camp_action], [event for event, _ in client.sent])
         self.deliver(client, server)
         self.assertEqual(2, sum(row[0] == sword for row in server.inventories[self.actor]))
         # Nobody can throw away what he does not have, or while he may not touch his things.

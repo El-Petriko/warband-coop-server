@@ -3272,7 +3272,7 @@ str_coop_v49_lord_asks_later|{s55}离 开 了 他 的 国 王 ， 请 求 为 �
 str_coop_v49_gate_shut|此 地 正 被 围 攻 ， 城 门 紧 闭 ， 现 在 谁 也 进 不 去 。 攻 城 开 始 后 ， 你 可 以 从 城 外 加 入 战 斗 。
 str_coop_v49_arena_keys|走 到 另 一 名 玩 家 身 边 按 F键 即 可 发 起 决 斗 。 其 他 比 赛 由 竞 技 场 主 管 安 排 。
 str_coop_v50_worn|{s1}（ 已 装 备 ）
-str_coop_l11_pause_on|世 界 静 止 。 你 可 以 点 击 想 去 的 地 方 。 按 空 格 键 继 续 。
+str_coop_l11_pause_on|世 界 静 止 。 点 击 想 去 的 地 方 或 按 空 格 键 ， 世 界 就 会 继 续 。
 str_coop_l11_pause_off|世 界 继 续 运 转 。
 str_coop_l17_pause_by|{s55} 让 世 界 静 止 。
 str_coop_l11_talk_over|对 话 结 束 。 点 击 任 一 回 答 以 关 闭 窗 口 。

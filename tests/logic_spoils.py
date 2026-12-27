@@ -128,6 +128,21 @@ class SpoilsTests(World):
         self.close(pris=[(PRIS, 4), (HERO, 1)], men=[(MEN, 3), (HERO, 2)])
         self.assertEqual(({}, {OWN: 5, HERO: 1}), self.have())
 
+    def test_an_answer_during_a_save_is_told_and_can_be_given_again(self):
+        self.ask()
+        self.server.parties[self.party, slot_party_coop_market_applied] = 1 # the save of the last change is not confirmed yet
+        synced = []
+        self.server.stubs["coop_server_send_party_sync"] = synced.append
+        self.server.stubs["coop_market_confirm"] = lambda party: None
+        self.close()
+        self.assertEqual({}, self.have()[0]) # nothing was given
+        self.assertEqual(1, len(self.notices)) # not in silence: "The campaign is saving. Try again in a moment."
+        self.assertEqual([5], synced) # his party as the server has it
+        self.server.parties[self.party, slot_party_coop_market_confirmed] = 1
+        self.ask()
+        self.close()
+        self.assertTrue(self.have()[0])
+
     def test_a_repeated_answer_counts_once(self):
         self.ask()
         self.close(pris=[(PRIS, 2)], men=[(MEN, 3), (OWN, 2)])
@@ -213,6 +228,20 @@ class WindowTests(World):
 
     def results(self):
         return [p for e, p in self.client.sent if e == coop_ev_c2s_post_battle_pris and p[1][0] == coop_spoils_result]
+
+    def test_without_his_things_the_window_comes_when_they_arrive(self):
+        client, asked = self.client, []
+        client.stubs["coop_client_trade_why"] = asked.append
+        client.values["$g_coop_inv_known"] = 0
+        self.choose()
+        self.assertEqual([0], asked)
+        self.assertNotEqual(1, client.values["$g_coop_gar_wait"])
+        client.values["$g_coop_inv_known"] = 1
+        client.run("coop_client_loot_stock", self.actor)
+        self.deliver()
+        self.assertEqual(1, client.values["$g_coop_gar_wait"]) # the window is open
+        client.run("coop_client_loot_stock", self.actor)
+        self.assertFalse(client.sent) # asked for once
 
     def test_the_rest_of_the_window_is_what_is_sent(self):
         self.choose()

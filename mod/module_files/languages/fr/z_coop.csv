@@ -2983,7 +2983,7 @@ str_coop_v49_lord_asks_later|{s55} a quitté son roi et demande à vous servir. 
 str_coop_v49_gate_shut|La place est assiégée et ses portes sont fermées, personne n'entre maintenant. Quand l'assaut commencera, vous pourrez rejoindre le combat de l'extérieur.
 str_coop_v49_arena_keys|Approchez-vous d'un autre joueur et appuyez sur F pour le défier en duel. Le maître du tournoi organise les autres combats.
 str_coop_v50_worn|{s1} (porté)
-str_coop_l11_pause_on|Le monde est figé. Vous pouvez cliquer où vous voulez aller. Appuyez sur Espace pour continuer.
+str_coop_l11_pause_on|Le monde est figé. Il repart quand vous cliquez où vous voulez aller ou appuyez sur Espace.
 str_coop_l11_pause_off|Le monde reprend son cours.
 str_coop_l17_pause_by|{s55} a arrêté le monde.
 str_coop_l11_talk_over|Cette discussion est terminée. Cliquez sur une réponse pour fermer la fenêtre.

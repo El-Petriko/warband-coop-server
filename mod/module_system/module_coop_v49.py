@@ -914,6 +914,7 @@ _promote = [
       (call_script, "script_coop_roster_undo", ":actor", ":moves"),
       (eq, ":valid", 1), (gt, ":moves", 0),
       (assign, "$nr_window", window_party),
+      (assign, "$g_coop_window_stays", 1), # no window is open, nothing to tell
       (call_script, "script_nr_personal_finish"),
       (call_script, "script_coop_client_party_watch"),
       (assign, ":sent", 1),
@@ -1595,7 +1596,7 @@ coop_v49_strings = [
   ("coop_v49_gate_shut", "The place is besieged and its gates are shut, nobody gets in now. When the assault begins you can join the fight from outside."),
   ("coop_v49_arena_keys", "Walk up to another player and press F to challenge him to a duel. The tournament master arranges the other bouts."),
   ("coop_v50_worn", "{s1} (worn)"),
-  ("coop_l11_pause_on", "The world stands still. You may click where you want to go. Press Space to go on."),
+  ("coop_l11_pause_on", "The world stands still. It goes on when you click where you want to go, or press Space."),
   ("coop_l11_pause_off", "The world goes on."),
   ("coop_l17_pause_by", "{s55} stopped the world."),
   ("coop_l11_talk_over", "This talk is over. Click any answer to close the window."),

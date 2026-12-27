@@ -3259,7 +3259,7 @@ str_coop_v49_lord_asks_later|{s55} opuścił swego króla i prosi o przyjęcie n
 str_coop_v49_gate_shut|Miejsce jest oblężone, a bramy zamknięte, nikt teraz nie wejdzie. Gdy zacznie się szturm, możesz dołączyć do walki z zewnątrz.
 str_coop_v49_arena_keys|Podejdź do innego gracza i naciśnij F, aby wyzwać go na pojedynek. Pozostałe walki organizuje mistrz turnieju.
 str_coop_v50_worn|{s1} (założone)
-str_coop_l11_pause_on|Świat staje w miejscu. Możesz kliknąć, dokąd chcesz pójść. Naciśnij Spację, aby kontynuować.
+str_coop_l11_pause_on|Świat staje w miejscu. Ruszy, gdy klikniesz, dokąd chcesz pójść, albo naciśniesz Spację.
 str_coop_l11_pause_off|Świat rusza dalej.
 str_coop_l17_pause_by|{s55} zatrzymuje świat.
 str_coop_l11_talk_over|Ta rozmowa dobiegła końca. Kliknij dowolną odpowiedź, aby zamknąć okno.

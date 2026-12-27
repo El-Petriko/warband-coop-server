@@ -263,7 +263,7 @@ class LootTests(unittest.TestCase):
         sent = len(client.sent)
         client.run("coop_client_battle_claim", 1)
         self.assertEqual(coop_loot_open, client.sent[-1][1][1][0])
-        self.assertEqual(sent + 2, len(client.sent)) # what was left is reported, then the window is asked again
+        self.assertEqual(sent + 3, len(client.sent)) # what was left and the close are reported, then the window is asked again
 
     def test_a_refused_claim_is_written_down(self):
         for slot, value in ((slot_party_coop_battle, 1), (slot_party_coop_post_btl_ready, 0), (slot_party_coop_reward_bid, BID + 1)):
