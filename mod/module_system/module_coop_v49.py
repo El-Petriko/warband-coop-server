@@ -1013,7 +1013,7 @@ _pause = [
     (assign, ":here", 0),
     (try_begin),
       (player_is_active, ":player"), (player_slot_ge, ":player", slot_player_coop_state, coop_state_hello_ok),
-      (player_slot_eq, ":player", slot_player_coop_table, 0),
+      (player_slot_eq, ":player", slot_player_coop_table, 0), (player_slot_eq, ":player", slot_player_coop_window, 0),
       (player_get_party_id, ":pp", ":player"), (ge, ":pp", 0), (party_is_active, ":pp"),
       (party_slot_eq, ":pp", slot_party_coop_char_created, 1),
       (party_slot_eq, ":pp", slot_party_coop_battle, 0), (party_slot_eq, ":pp", slot_party_coop_captive, 0),
@@ -1024,40 +1024,47 @@ _pause = [
     (assign, reg0, ":here"),
   ]),
 
-  # Campaign server: he pressed Space. Riding, he asks for a pause or takes it back, and his last click stays: he rides on when the
-  # world does. Standing, he lets the time pass until he presses it again or rides off. INPUT: player
+  # L17, campaign server: he pressed Space. The pause belongs to the world, not to a player: anybody stops it for all, anybody lets it go
+  # on (docs/l17-timp.md). His client says what he wants, by what it shows, so two who press at once want the same. Where the world stood
+  # by itself, Space lets the time pass until somebody stops it or he rides off. INPUT: player, 1 = go on, 2 = stop
   ("coop_pause_ask", [
-    (store_script_param_1, ":player"),
+    (store_script_param_1, ":player"), (store_script_param_2, ":what"),
     (try_begin),
       (call_script, "script_cf_coop_player_owns_party", ":player"),
+      (player_set_slot, ":player", slot_player_coop_window, 0), # only the open map sends this
       (call_script, "script_coop_on_map", ":player"), (eq, reg0, 1),
       (player_get_party_id, ":pp", ":player"), (party_set_slot, ":pp", slot_party_coop_fresh, 0),
       (try_begin),
-        (player_slot_ge, ":player", slot_player_coop_pause, 1),
-        (player_set_slot, ":player", slot_player_coop_pause, 0),
-        (store_application_time, ":now"), (player_set_slot, ":player", slot_player_coop_go_ms, ":now"),
+        (eq, ":what", 1),
+        (try_begin),
+          (eq, "$g_coop_paused", coop_time_stands), (player_set_slot, ":player", slot_player_coop_wait, 1),
+        (try_end),
+        (call_script, "script_coop_go_ask", ":player"),
       (else_try),
-        (player_slot_eq, ":player", slot_player_coop_wait, 1),
-        (player_set_slot, ":player", slot_player_coop_wait, 0),
-        (player_set_slot, ":player", slot_player_coop_go_ms, 0),
-      (else_try),
-        (party_slot_eq, ":pp", slot_party_coop_rides, 1),
-        (player_set_slot, ":player", slot_player_coop_pause, 1),
-      (else_try),
-        (player_set_slot, ":player", slot_player_coop_wait, 1),
+        (eq, "$g_coop_pause_on", 0), (neq, "$g_coop_paused", coop_time_stands),
+        (assign, "$g_coop_pause_on", 1),
+        (str_store_party_name, s55, ":pp"),
+        (try_for_players, ":other", 1),
+          (neq, ":other", ":player"),
+          (player_is_active, ":other"), (player_slot_ge, ":other", slot_player_coop_state, coop_state_hello_ok),
+          (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+          (multiplayer_message_put_int, coop_msg_reg, 9, 4), (multiplayer_message_put_string, coop_msg_reg, s55),
+          (multiplayer_send_composite_message_to_player, ":other", coop_ev_s2c_chat, coop_msg_reg),
+        (try_end),
       (try_end),
     (try_end),
   ]),
 
   # L13, campaign server: he clicked on the map while the world stood. The order comes from the engine, and it cannot be seen before he
-  # moves. During his own pause a click only says where he will go. INPUT: player
+  # moves. L17: it ends the pause too, whoever began it. INPUT: player
   ("coop_go_ask", [
     (store_script_param_1, ":player"),
     (try_begin),
       (call_script, "script_cf_coop_player_owns_party", ":player"),
+      (player_set_slot, ":player", slot_player_coop_window, 0),
       (call_script, "script_coop_on_map", ":player"), (eq, reg0, 1),
       (player_get_party_id, ":pp", ":player"), (party_set_slot, ":pp", slot_party_coop_fresh, 0),
-      (player_slot_eq, ":player", slot_player_coop_pause, 0),
+      (assign, "$g_coop_pause_on", 0),
       (store_application_time, ":now"), (player_set_slot, ":player", slot_player_coop_go_ms, ":now"),
     (try_end),
   ]),
@@ -1079,12 +1086,12 @@ _pause = [
   ]),
 
   # Campaign server, every turn. L13, as in Native: the world goes on while somebody rides, waits (Space), rests or is a prisoner, and
-  # stands while they all stand or have a window open. Who rides may ask for a pause: it begins when all who ride have asked.
-  # It runs faster while all who ride or wait hold Ctrl and nobody fights, or while all of them rest.
+  # stands while they all stand or have a window open. L17: a pause ($g_coop_pause_on) stops it for all, while anybody is on the map.
+  # Where it goes on, one who holds Ctrl is enough to make it faster while nobody fights; it is faster too while all of them rest.
   # L17: it waits for who still loads the map, but he does not stop the others. Who comes back to the map, or closes a window, does not
   # set it going: the second of coop_go_ms is for who rode or clicked.
   ("coop_pause_tick", [
-    (assign, ":movers", 0), (assign, ":asks", 0), (assign, ":hurries", 0), (assign, ":fights", 0),
+    (assign, ":movers", 0), (assign, ":heres", 0), (assign, ":hurries", 0), (assign, ":fights", 0),
     (assign, ":all", 0), (assign, ":goes", 0), (assign, ":rests", 0), (assign, ":loads", 0),
     (store_application_time, ":now"),
     (try_for_players, ":player", 1),
@@ -1098,7 +1105,7 @@ _pause = [
       (try_end),
       (try_begin),
         (eq, ":here", 0),
-        (player_set_slot, ":player", slot_player_coop_pause, 0), (player_set_slot, ":player", slot_player_coop_fast, 0),
+        (player_set_slot, ":player", slot_player_coop_fast, 0),
         (player_set_slot, ":player", slot_player_coop_wait, 0), (player_set_slot, ":player", slot_player_coop_go_ms, -1),
         (player_is_active, ":player"),
         (try_begin), (player_slot_eq, ":player", slot_player_coop_state, coop_state_joined), (val_add, ":loads", 1), (try_end),
@@ -1119,7 +1126,7 @@ _pause = [
         (try_end),
       (try_end),
       (eq, ":here", 1),
-      (val_add, ":all", 1),
+      (val_add, ":all", 1), (val_add, ":heres", 1),
       (player_get_party_id, ":pp", ":player"), (party_get_slot, ":rides", ":pp", slot_party_coop_rides),
       (try_begin), # the first turn back on the map: he was put where he is, that was no ride. Only the turn of the engine knows, see coop_meet_watch
         (player_slot_eq, ":player", slot_player_coop_go_ms, -1),
@@ -1131,8 +1138,6 @@ _pause = [
         (party_set_slot, ":pp", slot_party_coop_fresh, 0),
       (try_end),
       (try_begin),
-        (player_slot_ge, ":player", slot_player_coop_pause, 1), (val_add, ":asks", 1),
-      (else_try),
         (player_get_slot, ":since", ":player", slot_player_coop_go_ms), (val_sub, ":since", ":now"), (val_mul, ":since", -1),
         (this_or_next|player_slot_eq, ":player", slot_player_coop_wait, 1),
         (this_or_next|party_slot_ge, ":pp", slot_party_coop_raid_center, 1), (this_or_next|party_slot_ge, ":pp", slot_party_coop_siege_center, 1),
@@ -1142,30 +1147,31 @@ _pause = [
       (try_begin),
         (player_slot_ge, ":player", slot_player_coop_fast, 1),
         (player_get_slot, ":since", ":player", slot_player_coop_fast_ms), (val_sub, ":since", ":now"), (val_mul, ":since", -1),
-        (neg|is_between, ":since", 0, coop_fast_hold_ms), (player_set_slot, ":player", slot_player_coop_fast, 0),
+        (try_begin), (is_between, ":since", 0, coop_fast_hold_ms), (val_add, ":hurries", 1), (else_try), (player_set_slot, ":player", slot_player_coop_fast, 0), (try_end),
       (try_end),
       (try_begin),
         (this_or_next|eq, ":rides", 1), (player_slot_eq, ":player", slot_player_coop_wait, 1),
         (val_add, ":movers", 1),
-        (player_slot_ge, ":player", slot_player_coop_fast, 1), (player_slot_eq, ":player", slot_player_coop_pause, 0), (val_add, ":hurries", 1),
       (try_end),
     (try_end),
     (assign, ":paused", coop_time_runs), (assign, ":speed", 0), # what stop_time gets, see tools/world_pause.py
+    (try_begin), (eq, ":heres", 0), (assign, "$g_coop_pause_on", 0), (try_end), # nobody could end it
     (try_begin),
       (eq, ":all", 0), (eq, ":loads", 0), # nobody is here
     (else_try),
+      (eq, "$g_coop_pause_on", 1), (assign, ":speed", 1), (assign, ":paused", coop_time_paused),
+    (else_try),
       (eq, ":goes", 0), (eq, ":rests", 0), (assign, ":speed", 1), (assign, ":paused", coop_time_stands),
-      (try_begin), (gt, ":asks", 0), (assign, ":paused", coop_time_paused), (try_end),
     (else_try),
       (eq, ":rests", ":all"), (assign, ":paused", coop_time_rests), (assign, ":speed", 1 + coop_fast_times),
     (else_try),
-      (gt, ":movers", 0), (eq, ":hurries", ":movers"), (eq, ":fights", 0), (assign, ":paused", coop_time_fast), (assign, ":speed", 1 + coop_fast_times),
+      (gt, ":hurries", 0), (eq, ":fights", 0), (assign, ":paused", coop_time_fast), (assign, ":speed", 1 + coop_fast_times),
     (try_end),
     (stop_time, ":speed"),
     (try_begin),
       (neq, ":paused", "$g_coop_paused"),
       (assign, reg1, "$g_coop_paused"), (assign, reg2, ":paused"), (assign, reg3, ":all"), (assign, reg4, ":movers"), (assign, reg5, ":goes"),
-      (assign, reg6, ":asks"), (assign, reg7, ":rests"), (assign, reg8, ":hurries"), (assign, reg9, ":loads"),
+      (assign, reg6, "$g_coop_pause_on"), (assign, reg7, ":rests"), (assign, reg8, ":hurries"), (assign, reg9, ":loads"),
       (str_store_string, s60, "@[COOP] IZ-ZAMAN: {reg1}->{reg2} oyuncu={reg3} yolda={reg4} gider={reg5} durak={reg6} dinlenen={reg7} hizli={reg8} yuklenen={reg9} (0 runs, 1 paused, 2 fast, 3 stands, 4 rests)"),
       (call_script, "script_coop_server_log"),
     (try_end),
@@ -1182,21 +1188,6 @@ _pause = [
         (multiplayer_message_put_int, coop_msg_reg, 8, 4), (multiplayer_message_put_int, coop_msg_reg, ":paused", 3),
         (multiplayer_message_put_int, coop_msg_reg, ":hours", 20), (multiplayer_message_put_int, coop_msg_reg, ":rest", 17),
         (multiplayer_send_composite_message_to_player, ":player", coop_ev_s2c_chat, coop_msg_reg),
-      (try_end),
-      # A new request: tell everybody that he waits, unless he got it
-      (assign, ":kind", 0),
-      (try_begin),
-        (player_slot_eq, ":player", slot_player_coop_pause, 1), (player_set_slot, ":player", slot_player_coop_pause, 2), (assign, ":kind", 9),
-      (else_try),
-        (player_slot_eq, ":player", slot_player_coop_fast, 1), (player_set_slot, ":player", slot_player_coop_fast, 2), (assign, ":kind", 10),
-      (try_end),
-      (gt, ":kind", 0), (eq, ":paused", coop_time_runs),
-      (player_get_party_id, ":pp", ":player"), (str_store_party_name, s55, ":pp"),
-      (try_for_players, ":other", 1),
-        (player_is_active, ":other"), (player_slot_ge, ":other", slot_player_coop_state, coop_state_hello_ok),
-        (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
-        (multiplayer_message_put_int, coop_msg_reg, ":kind", 4), (multiplayer_message_put_string, coop_msg_reg, s55),
-        (multiplayer_send_composite_message_to_player, ":other", coop_ev_s2c_chat, coop_msg_reg),
       (try_end),
     (try_end),
     # These hang on the hours of the campaign, and whoever is in a town needs his menu now too. The poll has its own limit of 250 ms;
@@ -1595,8 +1586,7 @@ coop_v49_strings = [
   ("coop_v50_worn", "{s1} (worn)"),
   ("coop_l11_pause_on", "The world stands still. You may click where you want to go. Press Space to go on."),
   ("coop_l11_pause_off", "The world goes on."),
-  ("coop_l11_pause_asks", "{s55} asks for a pause. The world stops when everybody who rides has pressed Space."),
-  ("coop_l11_fast_asks", "{s55} wants the world to run faster. It does while everybody who rides holds Ctrl and nobody fights."),
+  ("coop_l17_pause_by", "{s55} stopped the world."),
   ("coop_l11_talk_over", "This talk is over. Click any answer to close the window."),
   ("coop_l11_talk_new", "Talks on the map: original window. Ctrl+D goes back to the usual one."),
   ("coop_l11_talk_old", "Talks on the map: usual window."),

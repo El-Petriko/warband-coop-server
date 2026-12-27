@@ -14,6 +14,7 @@ Aprobate de El-Petriko pe 2026-12-27 (raportul `l13-raport.md`). Neîncercat în
 În plus, din raport: relația sau moralul în fereastra de dialog (V2, `coop_talk_info`) și odihna rapidă (V4).
 
 ## D1, cum merge
+**Pauza și viteza în doi: valabil e `l17-timp.md`** (pauză comună; un clic o pornește).
 - `$g_coop_paused`: 0 merge, 1 pauză cerută, 2 repede la cerere, 3 stă fiindcă nu se mișcă nimeni, 4 repede fiindcă toți se odihnesc sau sunt prizonieri. 3 și 4 nu scriu nimic pe ecran.
 - **Clicul nu se vede pe server** cât lumea stă. Clientul trimite acțiunea 12 la clic, iar lumea merge o secundă (`coop_go_ms`); dacă jucătorul pornește, merge mai departe.
 - **Secunda de după oprire** e voită: o întâlnire s-a deschis și după 800 ms de la contact. Costă ~0,3 ore de joc la fiecare oprire.

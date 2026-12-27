@@ -4,7 +4,8 @@ import unittest
 
 import header_common
 from module_coop_constants import *
-from header_triggers import key_d, key_left_control, key_right_control, key_space, key_u
+from header_triggers import key_d, key_left_control, key_left_mouse_button, key_right_control, key_space, key_u
+from module_constants import slot_center_is_besieged_by
 from module_triggers import triggers
 from test_coop_phase_ab import ID_parties, ID_troops, SCRIPTS, WarHost, header_parties, op, parse_block
 
@@ -56,8 +57,10 @@ class World(WarHost):
     def ride(self, player, rides=1):
         self.parties[self.party(player), slot_party_coop_rides] = rides
 
-    def space(self, player):
-        self.message = iter((10, 0))
+    def space(self, player, what=None):
+        """What his client asks for: 1 = go on, 2 = stop, by the state it was told last."""
+        if what is None: what = 1 if self.values.get("$g_coop_paused", 0) in (coop_time_stands, coop_time_paused) else 2
+        self.message = iter((10, what))
         self.run("coop_server_camp_action", player)
 
     def hurry(self, player, held=1):
@@ -66,6 +69,10 @@ class World(WarHost):
 
     def click(self, player):
         self.message = iter((12, 0))
+        self.run("coop_server_camp_action", player)
+
+    def window(self, player, is_open):
+        self.message = iter((12, 1 + is_open))
         self.run("coop_server_camp_action", player)
 
     def seconds(self, count):
@@ -154,9 +161,9 @@ class StandTests(unittest.TestCase):
         self.assertEqual(1, world.turn())
         world.ride(2)
         self.assertEqual({0}, set(world.seconds(3)))
-        world.space(2) # the other one only stands, nobody has to agree
+        world.space(1) # he only stands, and stops it all the same
         self.assertEqual(1, world.turn())
-        self.assertEqual([], world.told(9))
+        self.assertEqual([(2, ["Player1"])], world.told(9))
 
     def test_windows_stop_it_only_when_nobody_rides(self):
         for slot in (slot_party_coop_mnu_active, slot_party_coop_in_post_btl, slot_party_coop_battle):
@@ -204,24 +211,36 @@ class ServerTests(unittest.TestCase):
         # each change once, with the hour of the server
         self.assertEqual([(1, [state, 137, 42000]) for state in (0, 1, 0)], world.told(8))
 
-    def test_one_of_two_is_not_enough_and_the_others_hear_of_it_once(self):
-        world = World(2)
-        world.space(1)
-        self.assertEqual([0, 0], [world.turn(), world.turn()])
-        self.assertEqual([(1, ["Player1"]), (2, ["Player1"])], world.told(9))
-        world.space(2)
-        self.assertEqual(1, world.turn())
-        self.assertEqual(2, len(world.told(9)))
-        world.space(2)
-        self.assertEqual(0, world.turn())
+    def test_space_of_either_stops_the_world_for_both_and_space_of_either_lets_it_go(self):
+        for stops in (1, 2):
+            for goes in (1, 2):
+                world = World(2)
+                world.turn()
+                world.space(stops)
+                self.assertEqual({1}, set(world.seconds(3)))
+                self.assertEqual([(3 - stops, ["Player%d" % stops])], world.told(9)) # the other one hears once who it was
+                world.space(goes)
+                self.assertEqual({0}, set(world.seconds(3)))
 
-    def test_a_click_does_not_end_the_pause(self):
+    def test_two_who_press_space_at_once_want_the_same(self):
         world = World(2)
-        world.space(1); world.space(2)
-        for order in (TRAVEL, HOLD, TRAVEL):
-            world.order[world.party(2)] = order
+        world.turn()
+        world.space(1, 2); world.space(2, 2)
+        self.assertEqual({1}, set(world.seconds(3)))
+        self.assertEqual(1, len(world.told(9)))
+        world.space(1, 1); world.space(2, 1)
+        self.assertEqual({0}, set(world.seconds(3)))
+        world.ride(1, 0); world.ride(2, 0) # nobody was left waiting
+        self.assertEqual(1, world.seconds(2)[-1])
+
+    def test_a_click_of_anybody_ends_the_pause(self):
+        for count, who in ((1, 1), (2, 1), (2, 2)):
+            world = World(count)
+            world.turn(); world.space(1)
+            world.order[world.party(who)] = HOLD # an order alone does nothing, his client tells of the click
             self.assertEqual(1, world.turn())
-        self.assertEqual(TRAVEL, world.order[world.party(2)]) # nobody touched it
+            world.click(who)
+            self.assertEqual({0}, set(world.seconds(3)))
 
     def test_the_pause_ends_no_ride_behind_a_friend(self):
         world = World(2)
@@ -258,20 +277,29 @@ class ServerTests(unittest.TestCase):
         world.space(1)
         self.assertEqual(self.FAST, world.turn())
 
-    def test_two_who_ride_have_to_hold_it_and_either_ends_it(self):
-        for who in (1, 2):
+    def test_one_who_holds_ctrl_is_enough_whatever_the_other_does(self):
+        party = lambda slot: lambda world: world.parties.__setitem__((world.party(2), slot), 1)
+        for name, other in (("rides", lambda world: None), ("stands", lambda world: world.ride(2, 0)), ("menu", party(slot_party_coop_mnu_active)),
+                            ("town", lambda world: world.player_slots.__setitem__((2, slot_player_coop_center), TOWN + 1)),
+                            ("window", lambda world: world.window(2, 1)), ("rests", party(slot_party_coop_mnu_rest_on))):
             world = World(2)
+            other(world); world.turn()
             world.hurry(1)
-            self.assertEqual([0, 0], [world.turn(), world.turn()])
-            self.assertEqual([(1, ["Player1"]), (2, ["Player1"])], world.told(10))
-            world.hurry(2)
-            self.assertEqual(self.FAST, world.turn())
-            world.hurry(who, 0)
-            self.assertEqual(0, world.turn())
-            world.hurry(who)
-            self.assertEqual(self.FAST, world.turn())
-            world.space(who)
-            self.assertEqual(0, world.turn())
+            self.assertEqual([self.FAST] * 2, [world.turn(), world.turn()], name)
+            world.hurry(1, 0)
+            self.assertEqual(0, world.turn(), name)
+        world.hurry(1); world.hurry(2); world.turn()
+        world.hurry(1, 0)
+
+    def test_ctrl_of_who_stands_hurries_the_ride_of_his_friend_and_no_pause(self):
+        world = World(2)
+        world.ride(1, 0); world.seconds(2)
+        world.hurry(1)
+        self.assertEqual(self.FAST, world.turn())
+        world.space(2)
+        self.assertEqual(1, world.turn())
+        world.hurry(1)
+        self.assertEqual(1, world.turn())
 
     def test_who_only_stands_does_not_hold_the_speed_back(self):
         world = World(2)
@@ -286,9 +314,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(0, world.turn())
         world.parties[world.party(2), slot_party_coop_battle] = 0
         world.turn(); world.ride(2) # the first turn back is no ride yet
-        self.assertEqual(0, world.turn()) # the other one is back on the map and has not asked
-        world.hurry(2)
-        self.assertEqual(self.FAST, world.turn())
+        self.assertEqual(self.FAST, world.turn()) # the battle is over and Ctrl still held
         world.parties[world.party(2), slot_party_coop_battle] = 1
         self.assertEqual(0, world.turn())
         alone = World(1)
@@ -300,17 +326,70 @@ class ServerTests(unittest.TestCase):
         alone.ride(1)
         self.assertEqual(0, alone.turn())
 
-    def test_who_leaves_does_not_hold_the_world(self):
+    def test_the_pause_of_who_leaves_waits_for_the_other_one(self):
+        """He goes into a battle, a menu or away: the one who is left on the map ends it. With nobody on the map it is over."""
+        gone = lambda world: world.players.pop(1)
+        party = lambda slot: lambda world: world.parties.__setitem__((world.party(1), slot), 1)
+        for leaves in (gone, party(slot_party_coop_battle), party(slot_party_coop_mnu_active), lambda world: world.window(1, 1)):
+            world = World(2)
+            world.turn(); world.space(1); world.turn()
+            leaves(world)
+            self.assertEqual({1}, set(world.seconds(2)))
+            world.space(2)
+            self.assertEqual({0}, set(world.seconds(2)))
+            world.space(2); world.turn()
+            world.parties[world.party(2), slot_party_coop_mnu_rest_on] = 1 # nobody is on the map any more
+            self.assertNotEqual(1, world.turn())
+
+    def test_one_fights_and_the_world_goes_on_for_the_other(self):
         world = World(2)
+        world.parties[world.party(2), slot_party_coop_battle] = 1
+        world.hurry(1)
+        self.assertEqual({0}, set(world.seconds(1)))
         world.space(1)
-        self.assertEqual(0, world.turn())
-        gone = world.players.pop(2) # the one who did not ask
         self.assertEqual(1, world.turn())
-        world.players[2] = gone
-        world.players.pop(1) # the one who asked
+        world.click(1)
         self.assertEqual(0, world.turn())
-        world.players.clear()
+        world.ride(1, 0)
+        self.assertEqual(1, world.seconds(2)[-1])
+
+    def test_the_windows_c_p_and_i_are_a_menu(self):
+        world = World(1)
+        world.turn(); world.window(1, 1)
+        self.assertEqual({1}, set(world.seconds(2)))
+        world.window(1, 0)
+        self.assertEqual({1}, set(world.seconds(2))) # as after any window
+        world.click(1)
         self.assertEqual(0, world.turn())
+        world.window(1, 1); world.turn()
+        world.click(1) # the word that it closed was lost: only the open map sends a click
+        self.assertEqual(0, world.turn())
+        world.join(2); world.window(1, 1) # his friend rides on
+        self.assertEqual({0}, set(world.seconds(2)))
+
+    def test_who_has_a_menu_or_a_window_open_is_no_prey(self):
+        def prey(world):
+            world.stubs["cf_coop_player_can_manage"] = lambda *a: True
+            return bool(world.run("cf_coop_def_prey", 1))
+        def world():
+            world = World(1)
+            world.now = 100000
+            return world
+        self.assertTrue(prey(world()))
+        busy = world(); busy.window(1, 1)
+        self.assertFalse(prey(busy))
+        busy.window(1, 0)
+        self.assertTrue(prey(busy))
+        for place in (0, TOWN + 1): # also in front of the town he besieges
+            busy = world()
+            busy.player_slots[1, slot_player_coop_center] = place
+            busy.parties[TOWN, slot_center_is_besieged_by] = busy.party(1)
+            busy.parties[busy.party(1), slot_party_coop_mnu_active] = 1
+            self.assertFalse(prey(busy), place)
+        for opened in (0, 1): # whoever hunts him already and touches him opens no meeting
+            busy = world(); busy.window(1, opened)
+            busy.stubs["coop_rides_at"] = lambda *a: busy.values.__setitem__(header_common.reg0, 0)
+            self.assertEqual(not opened, bool(busy.run("cf_coop_may_meet", busy.party(1), 900)))
 
     def test_the_last_one_leaves_during_the_pause(self):
         world = World(1)
@@ -322,11 +401,11 @@ class ServerTests(unittest.TestCase):
     def test_both_places_that_begin_and_end_a_visit_forget_the_request(self):
         for name in ("coop_server_player_left",):
             text = repr(SCRIPTS[name])
-            for slot in (slot_player_coop_pause, slot_player_coop_fast, slot_player_coop_pause_told):
+            for slot in (slot_player_coop_window, slot_player_coop_fast, slot_player_coop_pause_told):
                 self.assertIn(repr((op.player_set_slot, ":player_no", slot, 0)), text)
         joins = [name for name, ops in SCRIPTS.items() if repr((op.player_set_slot, ":player_no", slot_player_coop_rest_told, 0)) in repr(ops)]
         self.assertEqual(1, len(joins))
-        for slot in (slot_player_coop_pause, slot_player_coop_fast, slot_player_coop_pause_told):
+        for slot in (slot_player_coop_window, slot_player_coop_fast, slot_player_coop_pause_told):
             self.assertIn(repr((op.player_set_slot, ":player_no", slot, 0)), repr(SCRIPTS[joins[0]]))
 
     def test_who_is_not_on_the_map_does_not_count(self):
@@ -336,22 +415,11 @@ class ServerTests(unittest.TestCase):
                      party(slot_party_coop_mnu_active, 1), party(slot_party_coop_char_created, 0), party(slot_party_coop_in_post_btl, 1),
                      player(slot_player_coop_center, TOWN + 1), player(slot_player_coop_table, 1), player(slot_player_coop_state, 0)):
             world = World(2)
-            world.space(1)
-            self.assertEqual(0, world.turn())
             busy(world)
+            world.turn(); world.space(2) # he cannot stop it
+            self.assertEqual(0, world.turn())
+            world.space(1); world.turn(); world.space(2) # nor let it go
             self.assertEqual(1, world.turn())
-            world.space(2) # and he cannot ask
-            self.assertEqual(0, world.player_slots[2, slot_player_coop_pause])
-
-    def test_who_goes_into_a_battle_during_the_pause_loses_his_request(self):
-        world = World(2)
-        world.space(1); world.space(2)
-        self.assertEqual(1, world.turn())
-        world.parties[world.party(2), slot_party_coop_battle] = 1
-        self.assertEqual(1, world.turn())
-        world.parties[world.party(2), slot_party_coop_battle] = 0 # he is back and has not asked again
-        world.turn(); world.ride(2) # the first turn back is no ride yet
-        self.assertEqual(0, world.turn())
 
     def test_who_comes_later_hears_how_it_stands(self):
         world = World(1)
@@ -531,7 +599,13 @@ class ClientTests(unittest.TestCase):
 
     def test_space_on_the_map_asks(self):
         client = self.client()
-        self.assertEqual([[10, 0]], self.frame(client))
+        for state, wish in ((coop_time_runs, 2), (coop_time_fast, 2), (coop_time_paused, 1), (coop_time_stands, 1)):
+            client.values["$g_coop_paused"] = state
+            self.assertEqual([[10, wish]], self.frame(client))
+        client.keys = {key_left_mouse_button}
+        self.assertEqual([[12, 0]], self.frame(client)) # a click counts only where the world stands
+        client.values["$g_coop_paused"] = coop_time_runs
+        self.assertEqual([], self.frame(client))
         client.keys = set()
         self.assertEqual([], self.frame(client))
         client.keys = {key_left_control, key_u} # the recovery is as before
@@ -552,7 +626,7 @@ class ClientTests(unittest.TestCase):
         for control in (key_left_control, key_right_control): # L11f
             client = self.client()
             client.keys = {key_space, control}
-            self.assertEqual([[10, 0], [11, 1]], self.frame(client))
+            self.assertEqual([[10, 2], [11, 1]], self.frame(client))
 
     def test_ctrl_is_told_while_it_is_held(self):
         for control in (key_left_control, key_right_control):
@@ -589,6 +663,17 @@ class ClientTests(unittest.TestCase):
             client.keys = set(); self.assertEqual([], self.frame(client))
             client.keys = {key_left_control}
             self.assertEqual([[11, 1]], self.frame(client))
+
+    def test_a_window_is_told_when_it_opens_and_when_the_map_is_back(self):
+        client = self.client(g_coop_map_frames=0)
+        client.stubs["nr_personal_finish"] = client.stubs["coop_client_party_watch"] = lambda *a: None
+        client.values["$nr_window"] = 1
+        def told():
+            return [[value for value, _ in packet][1:] for event, packet in client.sent if event == coop_ev_c2s_camp_action]
+        for _ in range(5): client.run("coop_client_map_top")
+        self.assertEqual([[12, 1]], told())
+        self.assertEqual(1, [name for name, ops in SCRIPTS.items() if repr((op.call_script, "script_coop_client_window_say", 1)) in repr(ops)].count("wse_window_opened"))
+
 
     def test_space_that_ends_a_rest_is_not_a_pause_too(self):
         client, picks = self.client(g_coop_resting=1), []

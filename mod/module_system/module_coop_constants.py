@@ -1575,9 +1575,9 @@ coop_clock_back  = 1000000 # ten hours ahead of the server: only then it leaps b
 coop_clock_step  = 50    # otherwise it runs so much faster or slower in every frame; a frame at 90 per second is 277
 coop_first_order_ms = 6000 # v51: so long after the start of a battle the first order is looked after
 coop_party_reply_ms = 5000 # v52: so long the client waits for the party with the number of his last request
-slot_player_coop_pause = 7632      # campaign server, L11b: 0 = he does not ask for a pause, 1 = he has just asked, 2 = the others know it
+slot_player_coop_window = 7632     # campaign server, L17: 1 = his window C, P or I is open. The pause itself is $g_coop_pause_on
 slot_player_coop_pause_told = 7633 # campaign server, L11b: what his client knows. 0 = nothing, 1 + $g_coop_paused
-slot_player_coop_fast = 7634       # campaign server, L11f: 0 = he does not ask for speed, 1 = he has just asked, 2 = the others know it
+slot_player_coop_fast = 7634       # campaign server, L11f: 1 = he holds Ctrl
 slot_player_coop_go_ms = 7635      # campaign server, L13: when he last moved or clicked on the map. L17: -1 = he was not on the map in the last turn
 slot_player_coop_fast_ms = 7637    # campaign server, L14: when he last said that he holds Ctrl
 slot_player_coop_wait = 7636       # campaign server, L13: 1 = he stands and lets the time pass (Space)

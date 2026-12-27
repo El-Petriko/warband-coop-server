@@ -3,6 +3,8 @@
 Plan: `l14-plan-singleplayer.md` (aprobat de El-Petriko pe 2026-12-27). Testat fără joc; **neîncercat în joc**.
 
 ## Timpul pe hartă
+**Înlocuit de `l17-timp.md`.** Regula veche:
+
 Lumea merge cât călărești. Space din mers cere pauză; stând, Space o ia și o oprește. Ctrl ținut apăsat în mers = repede.
 În doi, repede merge doar dacă țin Ctrl toți cei care călăresc sau așteaptă. Cine doar stă nu contează.
 

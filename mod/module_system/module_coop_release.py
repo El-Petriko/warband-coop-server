@@ -259,9 +259,19 @@ _moves = [
     (try_end),
   ]),
 
+  # Client: C, P or I opened (1) or closed (0). The server cannot see it, and he is in a menu like any other.
+  ("coop_client_window_say", [
+    (store_script_param_1, ":open"),
+    (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+    (multiplayer_message_put_int, coop_msg_reg, 12, coop_bits_order),
+    (val_add, ":open", 1),
+    (multiplayer_message_put_int, coop_msg_reg, ":open", coop_bits_troop),
+    (multiplayer_send_composite_message_to_server, coop_ev_c2s_camp_action, coop_msg_reg),
+  ]),
+
   # Every frame on the map of the client. Native: a click, Esc or space ends the rest.
   ("coop_client_rest_frame", [
-    # L11b: Space on the open map asks the server for a pause, or takes the request back. Before the rest, so that one key does not do both.
+    # L11b: Space on the open map stops the world or lets it go on. Before the rest, so that one key does not do both.
     (try_begin),
       (multiplayer_is_campaign),
       (neg|multiplayer_is_server),
@@ -274,14 +284,15 @@ _moves = [
       (neg|is_presentation_active, "prsnt_coop_loading"),
       (neg|is_presentation_active, "prsnt_coop_battle_join"),
       (neg|is_presentation_active, "prsnt_coop_chat"),
-      (assign, ":what", 10),
+      (assign, ":what", 10), (assign, ":arg", 1), # L17: what he wants, by what he sees: 1 = go on, 2 = stop
+      (try_begin), (neq, "$g_coop_paused", coop_time_stands), (neq, "$g_coop_paused", coop_time_paused), (assign, ":arg", 2), (try_end),
       (try_begin),
-        (neg|key_clicked, key_space), (assign, ":what", 12), # L13: a click, the world may stand and has to go on
+        (neg|key_clicked, key_space), (assign, ":what", 12), (assign, ":arg", 0), # L13: a click, the world may stand and has to go on
       (try_end),
       (this_or_next|neq, ":what", 12), (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused),
       (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
       (multiplayer_message_put_int, coop_msg_reg, ":what", coop_bits_order),
-      (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_troop),
+      (multiplayer_message_put_int, coop_msg_reg, ":arg", coop_bits_troop),
       (multiplayer_send_composite_message_to_server, coop_ev_c2s_camp_action, coop_msg_reg),
     (try_end),
     # L14: Ctrl held on the open map asks for speed, again and again; letting go or a window ends it.

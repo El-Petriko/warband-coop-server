@@ -1160,6 +1160,10 @@ def _bridge_scripts(a, menus):
       (party_get_slot, ":free", ":pp", slot_party_coop_free_ms),
       (val_max, ":quiet", ":free"),
       (try_begin), (party_slot_eq, ":pp", slot_party_coop_fresh, 1), (store_add, ":quiet", ":now", 1), (try_end), # L17: he has just come to the map
+      (try_begin), # L17: C, P or I is open
+        (party_get_slot, ":player", ":pp", slot_party_coop_player), (val_sub, ":player", 1), (ge, ":player", 0),
+        (player_slot_eq, ":player", slot_player_coop_window, 1), (store_add, ":quiet", ":now", 1),
+      (try_end),
       (this_or_next|eq, ":wants", 1),
       (ge, ":now", ":quiet"),
     ]),

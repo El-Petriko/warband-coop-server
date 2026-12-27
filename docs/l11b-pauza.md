@@ -1,5 +1,7 @@
 # L11b: Space oprește toată lumea
 
+**Regulile de acum (cine oprește, cine pornește, Ctrl, ferestrele C, P, I) sunt în `l17-timp.md`.** Aici rămâne cum lucrează motorul.
+
 Stare 2026-12-26: pauza (L11b) e confirmată de El-Petriko. **L11f (Ctrl+Space) și L11g (clicul în pauză) sunt scrise și testate fără joc, neîncercate în joc**; descrierea lor e la sfârșit.
 Regulile din „Ce s-a schimbat” despre clicul care anulează pauza și despre oprirea grupului la Space **nu mai sunt valabile**.
 Adresele: serverul `mb_warband_wse2_dedicated_campaign_x64_coop.exe` (suma `9cdcc5eb…`), clientul `mb_warband_wse2_x64_coop5.exe`.

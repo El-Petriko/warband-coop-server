@@ -3246,8 +3246,7 @@ str_coop_v49_arena_keys|Acércate a otro jugador y pulsa F para retarlo a un due
 str_coop_v50_worn|{s1} (puesto)
 str_coop_l11_pause_on|El mundo se detiene. Puedes hacer clic donde quieras ir. Pulsa Espacio para seguir.
 str_coop_l11_pause_off|El mundo sigue su curso.
-str_coop_l11_pause_asks|{s55} pide una pausa. El mundo se detiene cuando todos en el mapa han pulsado Espacio.
-str_coop_l11_fast_asks|{s55} quiere que el mundo vaya más rápido. Ocurrirá mientras todos los que cabalgan mantengan pulsado Ctrl y nadie luche.
+str_coop_l17_pause_by|{s55} ha detenido el mundo.
 str_coop_l11_talk_over|Esta conversación ha terminado. Haz clic en cualquier respuesta para cerrar la ventana.
 str_coop_l11_talk_new|Conversaciones en el mapa: ventana original. Ctrl+D vuelve a la ventana habitual.
 str_coop_l11_talk_old|Conversaciones en el mapa: ventana habitual.

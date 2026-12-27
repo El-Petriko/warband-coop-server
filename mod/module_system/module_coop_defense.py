@@ -1109,6 +1109,8 @@ _hunt = [
     (player_get_party_id, ":pp", ":player"),
     (party_slot_eq, ":pp", slot_party_coop_interact_with, 0),
     (party_slot_eq, ":pp", slot_party_coop_fresh, 0), # L17: he has just come to the map
+    (party_slot_eq, ":pp", slot_party_coop_mnu_active, 0), (player_slot_eq, ":player", slot_player_coop_window, 0), # L17: he has a menu or C, P, I open
+    (player_slot_eq, ":player", slot_player_coop_table, 0),
     (party_slot_eq, ":pp", slot_party_coop_in_post_btl, 0),
     (party_slot_eq, ":pp", slot_party_coop_post_btl_ready, 0),
     (party_slot_eq, ":pp", slot_party_coop_mnu_pending, 0),

@@ -3103,8 +3103,7 @@ str_coop_v49_arena_keys|Geht zu einem anderen Spieler und drückt F, um ihn zum 
 str_coop_v50_worn|{s1} (angelegt)
 str_coop_l11_pause_on|Die Welt steht still. Ihr dürft anklicken, wohin Ihr wollt. Drückt die Leertaste, um weiterzugehen.
 str_coop_l11_pause_off|Die Welt geht weiter.
-str_coop_l11_pause_asks|{s55} bittet um eine Pause. Die Welt hält an, wenn alle auf der Karte die Leertaste gedrückt haben.
-str_coop_l11_fast_asks|{s55} möchte, dass die Welt schneller läuft. Das geschieht, solange alle, die reiten, Strg gedrückt halten und niemand kämpft.
+str_coop_l17_pause_by|{s55} hat die Welt angehalten.
 str_coop_l11_talk_over|Dieses Gespräch ist vorbei. Klickt auf eine Antwort, um das Fenster zu schließen.
 str_coop_l11_talk_new|Gespräche auf der Karte: Originalfenster. Strg+D wechselt zurück zum gewohnten Fenster.
 str_coop_l11_talk_old|Gespräche auf der Karte: gewohntes Fenster.

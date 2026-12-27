@@ -3274,8 +3274,7 @@ str_coop_v49_arena_keys|走 到 另 一 名 玩 家 身 边 按 F键 即 可 发
 str_coop_v50_worn|{s1}（ 已 装 备 ）
 str_coop_l11_pause_on|世 界 静 止 。 你 可 以 点 击 想 去 的 地 方 。 按 空 格 键 继 续 。
 str_coop_l11_pause_off|世 界 继 续 运 转 。
-str_coop_l11_pause_asks|{s55} 请 求 暂 停 。 当 地 图 上 所 有 人 都 按 下 空 格 键 时 ， 世 界 停 止 。
-str_coop_l11_fast_asks|{s55} 想 让 世 界 加 速 。 当 所 有 行 进 中 的 人 都 按 住 Ctrl 且 无 人 战 斗 时 ， 世 界 便 会 加 速 。
+str_coop_l17_pause_by|{s55} 让 世 界 静 止 。
 str_coop_l11_talk_over|对 话 结 束 。 点 击 任 一 回 答 以 关 闭 窗 口 。
 str_coop_l11_talk_new|地 图 上 的 对 话 ： 原 版 窗 口 。 Ctrl+D 切 回 常 用 窗 口 。
 str_coop_l11_talk_old|地 图 上 的 对 话 ： 常 用 窗 口 。

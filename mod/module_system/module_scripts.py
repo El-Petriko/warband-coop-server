@@ -51278,6 +51278,7 @@ scripts += [
 			(eq, ":window_param_2", ":actor"),
 			(call_script, "script_nr_personal_begin", ":actor", ":window_no"),
 		(try_end),
+		(try_begin), (gt, "$nr_window", 0), (call_script, "script_coop_client_window_say", 1), (try_end),
 		(set_trigger_result, ":replacement"),
 	(else_try),
 		(set_trigger_result, -1),

@@ -7988,10 +7988,15 @@ class DefenceTests(unittest.TestCase):
         self.assertEqual([], caught)
         game.run("game_check_party_sees_party", lord, me)
         self.assertEqual(0, game.trigger_result)
-        # In front of a castle he besieges the player is fair game, whatever menu is open.
+        # In front of a castle he besieges the player is fair game, but not while a menu is open (L17).
         game.player_slots[1, slot_player_coop_center] = self.castle + 1
         game.parties[self.castle, slot_center_is_besieged_by] = me
         game.parties[me, slot_party_coop_mnu_active] = 5
+        game.run("game_check_party_sees_party", lord, me)
+        self.assertEqual(0, game.trigger_result)
+        self.tick("coop_def_hunt_tick", coop_hunt_tick_ms)
+        self.assertEqual([], caught)
+        game.parties[me, slot_party_coop_mnu_active] = 0
         game.run("game_check_party_sees_party", lord, me)
         self.assertEqual(1, game.trigger_result)
         self.tick("coop_def_hunt_tick", coop_hunt_tick_ms)
