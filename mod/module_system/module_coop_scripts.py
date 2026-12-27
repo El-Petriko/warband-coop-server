@@ -816,7 +816,7 @@ coop_scripts = [
       (player_set_slot, ":player_no", slot_player_coop_battle, 0),
       (player_set_slot, ":player_no", slot_player_coop_battle_side, 0),
       (player_set_slot, ":player_no", slot_player_coop_wait_slot, 0),
-      (player_set_slot, ":player_no", slot_player_coop_go_ms, 0),
+      (player_set_slot, ":player_no", slot_player_coop_call_ms, 0), (player_set_slot, ":player_no", slot_player_coop_go_ms, 0),
       (player_set_slot, ":player_no", slot_player_coop_pause, 0), (player_set_slot, ":player_no", slot_player_coop_wait, 0), (player_set_slot, ":player_no", slot_player_coop_fast, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
       (party_set_slot, ":party", slot_party_coop_in_post_btl, 0),
       (party_set_slot, ":party", slot_party_coop_resting, 0),
@@ -11030,12 +11030,14 @@ coop_scripts = [
       (call_script, "script_coop_server_notice", ":player"),
     (else_try),
       (eq, ":action", 10), # L11b
+      (assign, reg1, ":player"), (str_store_string, s60, "@[COOP] IZ-TUS: oyuncu={reg1} space"), (call_script, "script_coop_server_log"),
       (call_script, "script_coop_pause_ask", ":player"),
     (else_try),
       (eq, ":action", 11), # L11f
       (call_script, "script_coop_fast_ask", ":player", ":arg"),
     (else_try),
       (eq, ":action", 12), # L13
+      (assign, reg1, ":player"), (str_store_string, s60, "@[COOP] IZ-TUS: oyuncu={reg1} tik"), (call_script, "script_coop_server_log"),
       (call_script, "script_coop_go_ask", ":player"),
     (else_try),
       (call_script, "script_cf_coop_player_can_manage", ":player"),

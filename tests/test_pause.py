@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The bytes of the pause and the speed: tools/world_pause.py, files.go and the original program must agree. No game is started."""
+"""The bytes of the pause, the speed and the way out: tools/world_pause.py, files.go and the original program must agree. No game is started."""
 import sys
 import unittest
 from importlib.machinery import SourceFileLoader
@@ -40,6 +40,41 @@ class PauseBytes(unittest.TestCase):
         game = lambda number: b"\1" * 0x40C + bytes([number]) + b"\xff" * 8
         self.assertEqual([0, 1, 3], [run(game(number), 0.5) / 0.5 for number in (1, 2, 4)])
 
+    def engine(self, at, rdi=0):
+        """Runs client bytes at their own place in an empty image. Returns (image, run): run(seconds) = which of `ends` was reached."""
+        import ctypes, mmap, platform
+        if platform.machine() != "x86_64": self.skipTest("x86-64 only")
+        image = mmap.mmap(-1, 0x700000, prot=mmap.PROT_READ | mmap.PROT_WRITE | mmap.PROT_EXEC)
+        here = ctypes.addressof(ctypes.c_char.from_buffer(image))
+        new = next(bytes.fromhex(new) for place, _, new in pause.CLIENT if place == at)
+        image[at + 0xC00:at + 0xC00 + len(new)] = new
+        def run(ends, seconds=0.0):
+            for number, end in enumerate(ends): image[end:end + 7] = b"\xb8" + number.to_bytes(4, "little") + b"\x5b\xc3" # eax = number; pop rbx; ret
+            # push rbx; xor ebx, ebx; movaps xmm6, xmm0; jmp to the bytes
+            image[0:11] = b"\x53\x31\xdb\x0f\x28\xf0\xe9" + (at + 0xC00 - 11).to_bytes(4, "little")
+            return ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_float)(here)(here + rdi, seconds)
+        return image, here, run
+
+    def test_the_clock_of_the_client_stands_and_its_triggers_run(self):
+        import struct
+        GAME, STATE, FACTOR = 0x6A0000, 0x680C08, 0x630920
+        TURN, USUAL, LEAVE = 0xDCBB9, 0xDC975, 0xDD00C
+        image, _, run = self.engine(0xDBD37, GAME)
+        for state, stopped, end, step in ((4, 0, 0, 0.125), (4, 1, 0, 0.0), (0, 1, 2, 0.0), (0, 0, 1, 0.0)): # 4 = client of a server
+            image[STATE:STATE + 4] = struct.pack("<i", state)
+            image[FACTOR:FACTOR + 4] = struct.pack("<f", 0.25)
+            image[GAME + 0x434] = stopped
+            image[GAME + 0x15EBC:GAME + 0x15EC0] = struct.pack("<f", 9)
+            self.assertEqual(end, run((TURN, USUAL, LEAVE), 0.5), (state, stopped))
+            self.assertEqual(step, struct.unpack("<f", image[GAME + 0x15EBC:GAME + 0x15EC0])[0])
+
+    def test_quit_asks_the_engine_to_close(self):
+        import struct
+        image, here, run = self.engine(0xbe050)
+        image[0x637f90:0x637f90 + 8] = struct.pack("<Q", here + 0x6F0000)
+        self.assertEqual(0, run((0xBEE96,)))
+        self.assertEqual(1, image[0x6F0000])
+
     def test_changes_do_not_overlap(self):
         spans = sorted((at, at + len(old)) for at, old, _ in CHANGES)
         for (_, end), (start, _) in zip(spans, spans[1:]):
@@ -50,6 +85,18 @@ class PauseBytes(unittest.TestCase):
         for name, _, before, after, changes in launcher.patch_tables()[:2]:
             data = (FILES[0].parent / name).read_bytes()
             self.assertEqual(after, launcher.sha256(launcher.patched(data, name, before, after, changes)))
+
+
+class Names(unittest.TestCase):
+    def test_no_constant_has_two_values(self):
+        """slot_player_coop_go_ms was 299 and 7635: the last one won, and two features wrote over each other."""
+        import re
+        seen = {}
+        for path in sorted((ROOT / "mod/module_system").glob("module_coop_*.py")):
+            for name, value in re.findall(r"^((?:slot|coop)_\w+)[ \t]*=[ \t]*([^#\n]+)", path.read_text(encoding="utf-8"), re.M):
+                if name.endswith("scripts") or value.strip()[0] in "[({": continue
+                self.assertEqual(value.strip(), seen.setdefault(name, value.strip()), (path.name, name))
+        self.assertGreater(len(seen), 1000)
 
 
 if __name__ == "__main__":

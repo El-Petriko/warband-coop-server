@@ -592,7 +592,7 @@ func copyTree(src, dst string) {
 
 const (
 	origSHA    = "deee000a11e534acbc8d768896b3dbb8df14041759568c51b14f8317748bfeda"
-	patchedSHA = "dad5e37a0626777a4f9739b8acd269b5f1d5ee5e8449179b025460c2d4123230"
+	patchedSHA = "b062e3dc2725b2bf502f3d372c8b8929ebe283e066d98dbb4cf3c713a1ce0d11"
 	clientExe  = "mb_warband_wse2_x64_coop5.exe"
 	origExe    = "mb_warband_wse2_x64.exe"
 	serverExe  = "mb_warband_wse2_dedicated_campaign_x64.exe"
@@ -709,6 +709,10 @@ var patches = []patch{
 	{0x15bdf0, "48894c2408", "e90199fbff"},
 	// Space gave the own party the order to stay, and the click was gone. The server stops the world now. Printed by tools/world_pause.py.
 	{0x11d5f2, "0f85fa000000", "e9fb00000090"},
+	// While the world stood, the client counted on and the module put its clock back: the triggers that read the keys no longer ran.
+	{0xdbd37, "389f340400007414833dc2425a00047414899fbc5e0100e9b9060000833dae425a00047519f30f1005bc3f5500f30f59c6f30f1187bc5e0100e944020000", "8a8f34040000899fbc5e0100833dbe425a0004751d84c97514f30f1005c83f5500f30f59c6f30f1187bc5e0100e95002000084c90f859b06000090909090"},
+	// "Quit without saving" on the map opened the empty list of servers. Now it closes the game the way the engine does.
+	{0xbe050, "c605a6c8640000660f1f8400000000", "488b0539935700c60001e937020000"},
 }
 
 func sha(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }

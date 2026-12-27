@@ -1266,7 +1266,7 @@ coop_ev_s2c_chat          = 255      # tur(4): 0 yazi, 1 "yanima gel"; ad(str), 
 coop_chat_max             = 160      # bayt
 coop_chat_gap_ms          = 700
 slot_player_coop_chat_ms  = 298
-slot_player_coop_go_ms       = 299 # savasa "baglan" mesaji ne zaman gitti (0 = beklemiyor). Haritada kalirsa yeniden gider
+slot_player_coop_call_ms     = 299 # savasa "baglan" mesaji ne zaman gitti (0 = beklemiyor). Haritada kalirsa yeniden gider
 coop_go_again_ms             = 4000
 slot_party_coop_wp_new    = 2032     # 2032..2037: savasta artan silah ustaligi, oyuncuya haritada soylenecek yeni deger
 slot_party_coop_wp_tell   = 2038     # 1: soylenecek ustalik var
@@ -1556,6 +1556,7 @@ coop_menu_act_fled_yield  = 38
 
 coop_clock_slack = 1000  # L10b: closer than this is the way of the message (40 ms here)
 coop_clock_leap  = 25000 # a second here: only then the clock of a client leaps (he joined, he was in a scene)
+coop_clock_back  = 1000000 # ten hours ahead of the server: only then it leaps back. The engine runs no trigger, and hears no key, before the clock is where it was
 coop_clock_step  = 50    # otherwise it runs so much faster or slower in every frame; a frame at 90 per second is 277
 coop_first_order_ms = 6000 # v51: so long after the start of a battle the first order is looked after
 coop_party_reply_ms = 5000 # v52: so long the client waits for the party with the number of his last request

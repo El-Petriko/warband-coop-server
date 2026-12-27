@@ -560,9 +560,10 @@ _clock = [
     (get_campaign_time, ":mine"), (store_sub, ":off", ":time", ":mine"),
     (assign, ":late", ":off"), (val_abs, ":off"),
     (try_begin),
-      (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused), (assign, "$g_coop_pause_time", ":time"), # L11b: coop_clock_ease holds it
+      (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused), (gt, ":late", 0), (set_campaign_time, ":time"), # it stands, coop_clock_ease
     (else_try),
-      (ge, ":off", coop_clock_leap), (set_campaign_time, ":time"), (assign, "$g_coop_clock_off", 0), (assign, "$g_coop_clock_last", ":time"),
+      (neq, "$g_coop_paused", coop_time_stands), (neq, "$g_coop_paused", coop_time_paused),
+      (this_or_next|ge, ":late", coop_clock_leap), (le, ":late", -coop_clock_back), (set_campaign_time, ":time"), (assign, "$g_coop_clock_off", 0), (assign, "$g_coop_clock_last", ":time"),
       (call_script, "script_coop_link_client_log", 141, ":late"), # L10b: every leap, below zero = back
     (else_try),
       (assign, "$g_coop_clock_off", 0), (ge, ":off", coop_clock_slack), (assign, "$g_coop_clock_off", ":late"),
@@ -573,16 +574,21 @@ _clock = [
     (try_begin),
       (ge, "$g_coop_clock_n", 30),
       (call_script, "script_coop_link_client_log", 142, "$g_coop_clock_top"),
+      (call_script, "script_coop_link_client_log", 152, "$g_coop_map_frames"), (assign, "$g_coop_map_frames", 0), # frames of the map that heard the keys
       (assign, "$g_coop_clock_n", 0), (assign, "$g_coop_clock_top", 0),
     (try_end),
     (call_script, "script_coop_client_party_ask"), # v51: comes once a second, behind windows too
   ]),
 
-  # Client, every frame of the map: a small difference is made up for bit by bit. The clock never goes back.
+  # Client, every frame of the map: a small difference is made up for bit by bit. The clock never goes back: the engine runs a trigger
+  # only when the clock has reached the hour of its last run, so every step back made the map deaf to Space, clicks and Ctrl.
+  # stop_time here, not with the message: a scene or a battle in between lets the engine count again. See tools/world_pause.py.
   ("coop_clock_ease", [
+    (val_add, "$g_coop_map_frames", 1),
     (try_begin),
-      (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused), (set_campaign_time, "$g_coop_pause_time"), # L11b: the engine of the client goes on counting
+      (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused), (stop_time, 1),
     (else_try),
+      (stop_time, 0),
       (get_campaign_time, ":time"), (assign, ":more", 0),
       (try_begin),
         (this_or_next|eq, "$g_coop_paused", coop_time_rests), (eq, "$g_coop_paused", coop_time_fast), # L11f: the engine of the client counts at the usual speed
@@ -1132,6 +1138,13 @@ _pause = [
       (gt, ":movers", 0), (eq, ":hurries", ":movers"), (eq, ":fights", 0), (assign, ":paused", coop_time_fast), (assign, ":speed", 1 + coop_fast_times),
     (try_end),
     (stop_time, ":speed"),
+    (try_begin),
+      (neq, ":paused", "$g_coop_paused"),
+      (assign, reg1, "$g_coop_paused"), (assign, reg2, ":paused"), (assign, reg3, ":all"), (assign, reg4, ":movers"), (assign, reg5, ":goes"),
+      (assign, reg6, ":asks"), (assign, reg7, ":rests"), (assign, reg8, ":hurries"),
+      (str_store_string, s60, "@[COOP] IZ-ZAMAN: {reg1}->{reg2} oyuncu={reg3} yolda={reg4} gider={reg5} durak={reg6} dinlenen={reg7} hizli={reg8} (0 runs, 1 paused, 2 fast, 3 stands, 4 rests)"),
+      (call_script, "script_coop_server_log"),
+    (try_end),
     (assign, "$g_coop_paused", ":paused"),
     (store_add, ":told", ":paused", 1),
     (get_campaign_time, ":time"), (val_max, ":time", 0),
@@ -1177,8 +1190,13 @@ _pause = [
   ("coop_pause_recv", [
     (multiplayer_cur_message_get_int, ":paused", 3),
     (multiplayer_cur_message_get_int, ":hours", 20), (multiplayer_cur_message_get_int, ":rest", 17),
-    (store_mul, "$g_coop_pause_time", ":hours", 100000), (val_add, "$g_coop_pause_time", ":rest"),
-    (set_campaign_time, "$g_coop_pause_time"), (assign, "$g_coop_clock_off", 0), (assign, "$g_coop_clock_last", "$g_coop_pause_time"),
+    (store_mul, ":time", ":hours", 100000), (val_add, ":time", ":rest"),
+    (get_campaign_time, ":mine"), (store_sub, "$g_coop_clock_off", ":time", ":mine"),
+    (try_begin), # behind: at once. Ahead: made up for while the world goes on
+      (this_or_next|ge, "$g_coop_clock_off", 0), (le, "$g_coop_clock_off", -coop_clock_back),
+      (set_campaign_time, ":time"), (assign, "$g_coop_clock_off", 0), (assign, ":mine", ":time"),
+    (try_end),
+    (assign, "$g_coop_clock_last", ":mine"),
     (try_begin),
       (neq, ":paused", "$g_coop_paused"),
       (assign, ":old", "$g_coop_paused"),

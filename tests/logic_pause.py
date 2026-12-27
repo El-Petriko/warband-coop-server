@@ -111,6 +111,17 @@ class StandTests(unittest.TestCase):
         world.ride(1, 0)
         self.assertEqual(1, world.seconds(2)[-1])
 
+    def test_the_call_to_a_battle_does_not_touch_the_second_after_a_click(self):
+        """Both had the name slot_player_coop_go_ms, and the poll that looks after the call set it to 0 four times a second."""
+        world = self.world()
+        world.stubs["coop_server_center_poll_tick"] = lambda: None
+        world.click(1)
+        seen = []
+        for _ in range(60):
+            world.run("coop_go_tick", 1, world.party(1))
+            seen.append(world.turn())
+        self.assertEqual([0] * 39 + [1] * 21, seen)
+
     def test_a_click_that_leads_nowhere_ends_by_itself(self):
         world = self.world()
         world.click(1)
@@ -456,10 +467,11 @@ class ClientTests(unittest.TestCase):
 class ClockTests(unittest.TestCase):
     def client(self, clock):
         client = WarHost({})
-        client.is_server, client.clock, client.texts, client.asked = False, clock, [], 0
+        client.is_server, client.clock, client.texts, client.asked, client.stopped = False, clock, [], 0, 0
         def early(code, args, get, put):
             if code == op.get_campaign_time: put(args[0], client.clock)
             elif code == op.set_campaign_time: client.clock = get(args[0])
+            elif code == op.stop_time: client.stopped = get(args[0])
             elif code == op.display_message: client.texts.append(args[0])
             else: return None
             return True
@@ -474,10 +486,14 @@ class ClockTests(unittest.TestCase):
         client.run({6: "coop_clock_recv", 8: "coop_pause_recv"}[values[0]])
 
     def frames(self, client, count):
+        """The engine: it adds the time of a frame unless stop_time was called, and runs a trigger of interval 0 only when the clock is not
+        behind its last run (mbTriggerManager::execute). client.heard = the frames in which the map could read a key."""
         seen = []
         for _ in range(count):
-            client.clock += 277 # what the engine adds in a frame
-            client.run("coop_clock_ease")
+            client.clock += 0 if client.stopped else 277
+            if client.clock >= getattr(client, "ran_at", 0):
+                client.ran_at, client.heard = client.clock, getattr(client, "heard", 0) + 1
+                client.run("coop_clock_ease")
             seen.append(client.clock)
         return seen
 
@@ -486,30 +502,48 @@ class ClockTests(unittest.TestCase):
         client = self.client(stop + 900) # a little ahead
         client.values["$g_coop_clock_off"] = 700 # a difference was just being made up for
         self.hear(client, 8, 1, 137, 42000)
+        here = self.frames(client, 2)[-1] # it stands where it is: never back
+        self.assertLessEqual(stop + 900, here)
         for second in range(5):
-            self.assertEqual({stop}, set(self.frames(client, 90)))
+            self.assertEqual({here}, set(self.frames(client, 90)))
             self.hear(client, 6, 137, 42000)
         self.assertEqual(5, client.asked) # the party is still asked for once a second
         self.hear(client, 8, 0, 137, 42000)
-        self.assertEqual([stop + 277 * n for n in range(1, 91)], self.frames(client, 90))
-        self.hear(client, 6, 137, 42000 + 90 * 277)
-        self.assertEqual(stop + 100 * 277, self.frames(client, 10)[-1])
+        seen = self.frames(client, 90)
+        self.assertGreater(min(b - a for a, b in zip(seen, seen[1:])), 0)
+        self.assertAlmostEqual(stop + 90 * 277, seen[-1], delta=277) # the engine needs one frame to go on
         self.assertEqual(["str_coop_l11_pause_on", "str_coop_l11_pause_off"], client.texts)
+
+    def test_the_map_hears_every_key_however_long_the_world_stands(self):
+        """27.12.2026: after a minute 2 of 100 frames read the keys, so neither Space nor a click ended the pause."""
+        for state in (coop_time_paused, coop_time_stands):
+            for ahead in (0, 900, 24000, -5000):
+                client = self.client(137 * 100000 + 42000 + ahead)
+                self.frames(client, 10)
+                self.hear(client, 8, state, 137, 42000)
+                client.heard = 0
+                for second in range(60):
+                    self.frames(client, 90)
+                    self.hear(client, 6, 137, 42000)
+                self.assertEqual(60 * 90, client.heard)
+                client.stopped = 0 # a scene in between: mbTacticalWindow::reset
+                self.frames(client, 90)
+                self.assertEqual((61 * 90, 1), (client.heard, client.stopped))
 
     def test_the_clock_runs_with_the_fast_world(self):
         start = 137 * 100000
         client = self.client(start + 500)
         self.hear(client, 8, 2, 137, 0)
         k = 277 * coop_fast_times
-        self.assertEqual([start + k * n for n in range(1, 91)], self.frames(client, 90))
+        self.assertAlmostEqual(start + k * 90, self.frames(client, 90)[-1], delta=1)
         self.hear(client, 6, 137 + (90 * k + 2000) // 100000, (90 * k + 2000) % 100000) # the server is a little ahead
         seen = self.frames(client, 60)
         self.assertEqual(start + 150 * k + 2000, seen[-1])
         self.assertLessEqual(max(b - a for a, b in zip(seen, seen[1:])), k + coop_clock_step)
-        self.hear(client, 6, 140, 0) # a leap is not taken three times
-        self.assertEqual(140 * 100000 + k, self.frames(client, 1)[0])
-        self.hear(client, 8, 0, 140, 5000)
-        self.assertEqual(14005000 + 277, self.frames(client, 1)[0])
+        self.hear(client, 6, 142, 0) # a leap is not taken three times
+        self.assertEqual(142 * 100000 + k, self.frames(client, 1)[0])
+        self.hear(client, 8, 0, 142, 5000)
+        self.assertEqual(14205000 + 277, self.frames(client, 1)[0])
         self.assertEqual([], client.texts)
 
     def test_who_comes_in_gets_the_hour_and_reads_only_that_it_stands(self):

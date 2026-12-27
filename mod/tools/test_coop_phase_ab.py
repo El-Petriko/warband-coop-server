@@ -9609,7 +9609,7 @@ class MapSightTests(unittest.TestCase):
         world.parties[me, slot_party_coop_battle] = 0
         pass_ms(8000)
         self.assertEqual(3, len(calls()))
-        self.assertEqual(0, world.player_slots[1, slot_player_coop_go_ms])
+        self.assertEqual(0, world.player_slots[1, slot_player_coop_call_ms])
 
     def test_paid_bandit_lets_only_this_player_pass(self):
         world, me, bandit = self.world, self.me, 900
