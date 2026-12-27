@@ -1231,9 +1231,33 @@ _talk = [
     (try_end),
   ]),
 
+  # Native setup_talk_info and setup_talk_info_companions: what the engine shows with the cursor on the speaker. The value came with
+  # the line, see coop_talk_bar.
+  ("coop_talk_info", [
+    (try_begin),
+      (is_between, "$g_coop_dlg_bar", 1, coop_talk_bar_morale + 101),
+      (str_store_troop_name, s61, "$g_coop_dlg_troop"), (str_store_string, s61, "@{!} {s61}"),
+      (try_begin),
+        (ge, "$g_coop_dlg_bar", coop_talk_bar_morale),
+        (store_sub, reg1, "$g_coop_dlg_bar", coop_talk_bar_morale),
+        (str_store_string, s62, "str_morale_reg1"), (str_clear, s63),
+      (else_try),
+        (store_sub, reg1, "$g_coop_dlg_bar", coop_talk_bar_zero),
+        (str_store_string, s62, "str_relation_reg1"),
+        (call_script, "script_describe_relation_to_s63", reg1),
+      (try_end),
+      (talk_info_set_relation_bar, reg1),
+      (talk_info_set_line, 0, s61), (talk_info_set_line, 1, s62), (talk_info_set_line, 3, s63),
+      (talk_info_show, 1),
+    (else_try),
+      (talk_info_show, 0),
+    (try_end),
+  ]),
+
   # What the other one says. OUTPUT: s54
   ("coop_talk_line", [
     (assign, "$g_coop_od_on", 2),
+    (call_script, "script_coop_talk_info"),
     (dict_get_str, s54, "$g_coop_dlg_dict", "@l", "@..."),
     (try_begin),
       (eq, "$g_coop_od_wait", 1),

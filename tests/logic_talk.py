@@ -20,7 +20,8 @@ MAP = [t for t in triggers if (op.call_script, "script_coop_talk_map_frame") in 
 OPS = set((op.is_presentation_active, op.start_presentation, op.key_clicked, op.key_is_down, op.map_free, op.start_map_conversation,
            op.conversation_screen_is_active, op.conversation_screen_auto_update_choice, op.set_conversation_speaker_agent, op.spawn_agent,
            op.agent_is_active, op.entry_point_get_position, op.set_spawn_position, op.store_application_time, op.display_message,
-           op.str_store_string, op.multiplayer_is_server, op.multiplayer_is_campaign, op.dict_get_str, op.assign))
+           op.str_store_string, op.multiplayer_is_server, op.multiplayer_is_campaign, op.dict_get_str, op.assign,
+           op.talk_info_show, op.talk_info_set_relation_bar, op.talk_info_set_line))
 
 
 class Client(WarHost):
@@ -28,7 +29,7 @@ class Client(WarHost):
         WarHost.__init__(self, {})
         self.window, self.old, self.keys, self.held, self.said, self.sent, self.log = None, 0, set(), set(), [], [], []
         self.asked, self.npc, self.flag, self.rows, self.text, self.free = None, 7, False, [], "", False
-        self.dictionaries[1] = {}
+        self.dictionaries[1], self.info = {}, {}
         self.values.update({"$g_coop_od_off": off, "$g_coop_dlg_dict": 1, "$g_coop_boot_guard_done": 1, "$g_coop_dlg_troop": LORD})
         self.stubs["coop_client_dlg_pick_any"] = lambda row: self.sent.append(row)
         self.stubs["coop_link_client_log"] = lambda stage, code: self.log.append((stage, code))
@@ -57,6 +58,9 @@ class Client(WarHost):
         elif code == op.store_application_time: put(args[0], self.now)
         elif code == op.display_message: self.said.append(args[0])
         elif code == op.dict_get_str: self.strings[args[0]] = self.dictionaries[get(args[1])].get(text(args[2]).lstrip("@"), text(args[3]).lstrip("@"))
+        elif code == op.talk_info_show: self.info["show"] = get(args[0])
+        elif code == op.talk_info_set_relation_bar: self.info["bar"] = get(args[0])
+        elif code == op.talk_info_set_line: self.info[args[0]] = self.strings.get(args[1])
         elif code == op.str_store_string:
             out = args[1].lstrip("@")
             for i in range(50, 60): out = out.replace("{s%d}" % i, self.strings.get(getattr(header_common, "s%d" % i), ""))
@@ -143,6 +147,18 @@ class Talk(unittest.TestCase):
         self.assertEqual((c.text, c.shown()), ("Hello.", ["One", "Two", "Three"]))
         self.assertEqual(c.log, [(145, LORD), (146, 7)])
         self.assertEqual(self.start(*["r%d" % i for i in range(20)]).shown(), ["r%d" % i for i in range(20)])
+
+    def test_the_relation_and_the_morale_of_a_companion_stand_beside_the_speaker(self):
+        for value, bar, line in ((coop_talk_bar_zero - 40, -40, "str_relation_reg1"), (coop_talk_bar_zero + 100, 100, "str_relation_reg1"),
+                                 (coop_talk_bar_morale + 65, 65, "str_morale_reg1")):
+            c = Client()
+            c.values["$g_coop_dlg_bar"] = value
+            c.run("coop_talk_info")
+            self.assertEqual((1, bar, line), (c.info["show"], c.info["bar"], c.info[1]))
+        c = Client()
+        c.values["$g_coop_dlg_bar"] = 0 # somebody without a relation
+        c.run("coop_talk_info")
+        self.assertEqual({"show": 0}, c.info)
 
     def test_the_only_row_is_in_the_text(self):
         c = self.start("One")
