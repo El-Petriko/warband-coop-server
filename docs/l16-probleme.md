@@ -44,3 +44,20 @@ Clientul nu știe `lovit`. Rândurile aceleiași lovituri se potrivesc după ord
 - Aproape pe client, departe pe server: pozițiile diferă; abia atunci are rost un petic de ritm.
 - Lovitură pe client fără pereche pe server: s-a pierdut tasta.
 - Aproape și în față și pe server, fără `lovit` și fără parare: coliziunea motorului.
+
+## 7. Prada, în fereastra originală
+- „Claim loot into available backpack slots.” deschide fereastra de pradă din vanilla: tragi ce vrei, vezi ce nu încape, „Take all” e al motorului.
+- Fiecare jucător își alege din partea lui. Ce pui tu în fereastră din raniță se aruncă. Ce lași rămâne de luat până pleci din meniu.
+- Serverul nu crede inventarul clientului: află doar ce a rămas și dă rândurile lipsă din fișierul de recompensă, o singură dată. Dacă jocul cade, prada rămâne de luat.
+- „Look over the battlefield and choose.” e acum doar pentru oameni și prizonieri. Aurul vine ca înainte.
+- Limită: cu ranița plină, un obiect tras direct pe un loc gol de echipament rămâne în pradă (nu se pierde).
+
+## 2. Personaj nou
+- Ca la un joc nou din vanilla: atribute 4, plus ce dau răspunsurile, apoi 4 puncte de atribute, 4 de skill și 10 de arme de împărțit (din `mbGame::start`).
+  Până acum motorul împărțea la întâmplare niște puncte pe trupa jucătorului.
+- Fereastra de personaj se deschide singură, o dată, când ajungi pe hartă. Punctele neîmpărțite rămân și se pot pune mai târziu cu C. Personajele vechi nu primesc nimic.
+
+| Punct | Unde | Ce se caută |
+|---|---|---|
+| 7 | jurnalul campaniei | `COOP-LOOT … op=0` (oferit) și `op=1 rows_offered/taken/rejected` (rezultatul). |
+| 2 | jurnalul campaniei | `COOP-CHAR points=a/s/p` la creare și la închiderea ferestrei. |

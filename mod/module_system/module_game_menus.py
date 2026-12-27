@@ -15244,7 +15244,7 @@ game_menus.append((
     (assign, reg4, "$g_coop_pb_renown"),
   ],
   [
-    ("coop_pb_pick", [(this_or_next|eq, "$g_coop_pb_has_pris", 1), (eq, "$g_coop_pb_has_loot", 1)],
+    ("coop_pb_pick", [(eq, "$g_coop_pb_has_pris", 1)], # the loot has its own window
      "Look over the battlefield and choose.",
      [
        (call_script, "script_coop_client_table_send", 4, 0, 0, 0, 0, 0, 0),

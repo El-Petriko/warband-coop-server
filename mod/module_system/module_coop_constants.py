@@ -135,6 +135,9 @@ slot_party_coop_xp_rows = 749
 slot_party_coop_xp_begin = 750 # Up to 64 rows of troop, stack size and total XP in the same save.
 coop_saved_xp_max_stacks = 64
 coop_reward_loot_rows = 48
+# The loot window of the game, on coop_ev_c2s_post_battle_loot: op(1), bid, generation, n(8), n x [item, modifier, amount]
+coop_loot_open                = 0
+coop_loot_result              = 1
 coop_reward_prisoner_rows = 12
 coop_reward_claim_rows = 72
 coop_ev_s2c_peer_trade = 252
@@ -612,14 +615,14 @@ slot_troop_coop_renown_migrated = 473
 slot_troop_coop_renown         = 461 # oyuncunun kalici Nam degeri
 slot_troop_coop_honor          = 462 # oyuncunun kalici Onur degeri
 slot_troop_coop_rtr            = 463 # oyuncunun kalici Hak Iddia Etme (Right to Rule) degeri
-slot_troop_coop_init_attr      = 464 # karakter olusturma sonrasindaki baslangic 4 nitelik toplami (C ekrani tavan kontrolu)
-
-# ---------- Alt Faz A: Oyuncu Baglam Izolasyonu (Context Swap) & Sayisal Delta ----------
 # A new game of the engine (mbGame::start): attributes of trp_player, then his free points.
 coop_start_attribute          = 4
 coop_start_attribute_points   = 4
 coop_start_skill_points       = 4
 coop_start_proficiency_points = 10
+slot_troop_coop_init_attr      = 464 # karakter olusturma sonrasindaki baslangic 4 nitelik toplami (C ekrani tavan kontrolu)
+
+# ---------- Alt Faz A: Oyuncu Baglam Izolasyonu (Context Swap) & Sayisal Delta ----------
 slot_troop_coop_kingdom         = 465 # oyuncunun bagli oldugu faction ID (bagimsizsa 0)
 slot_troop_coop_has_homage      = 466 # derebeylik yemini (0 veya 1)
 slot_troop_coop_merc_end_day    = 467 # parali askerlik bitis gunu

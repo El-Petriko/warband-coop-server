@@ -23,6 +23,8 @@ from module_coop_identity import coop_server_address, coop_test_identity_init
 # Native "Maceraya basla" (mnu_choose_skill) etkileri, sunucuda oyuncunun coop askerine AYNEN uygulanir.
 # trp_player -> :troop, karakter globalleri -> yerel degiskenler. Menu/ekran islemleri ve oyuncuya ozel
 # onur (tek "ana oyuncu" globali) atlanir.
+_loot, _loot_left, _loot_pick = "trp_temp_array_a", 29000, 29500 # module_coop_table.py uses up to 28999
+
 def _coop_server_char_ops():
   repl = {"trp_player": ":troop", "$character_gender": ":gender", "$background_type": ":bg",
           "$background_answer_2": ":a2", "$background_answer_3": ":a3", "$background_answer_4": ":a4"}
@@ -1381,6 +1383,7 @@ coop_scripts = [
       (else_try),
         (eq, ":event_no", coop_ev_s2c_inventory),
         (call_script, "script_coop_client_recv_inventory"),
+        (call_script, "script_coop_client_loot_stock", "$g_coop_recv_troop"),
       (else_try),
         (eq, ":event_no", coop_ev_s2c_center_prices),
         (call_script, "script_coop_client_recv_center_prices"),
@@ -3369,8 +3372,19 @@ coop_scripts = [
   # script_coop_client_recv_inventory (213)
   # Not: WSE2 cok oyunculu seferde mbInventoryWindow (change_screen_trade / I) dogrudan
   # g_game->m_playerTroopNo = player_get_troop_id(my_player) uzerinde calisir (trp_player degil).
+  ("coop_client_loot_stock", [
+    (store_script_param_1, ":troop"),
+    (try_begin),
+      (eq, ":troop", "trp_temp_troop"),
+      (eq, "$g_coop_loot_state", 1),
+      (assign, "$g_coop_loot_state", 2),
+      (change_screen_loot, "trp_temp_troop"),
+    (try_end),
+  ]),
+
   ("coop_client_recv_inventory", [
     (multiplayer_cur_message_get_int, ":troop", coop_bits_troop),
+    (assign, "$g_coop_recv_troop", ":troop"),
     (multiplayer_cur_message_get_int, ":gold", coop_bits_center_gold),
     (multiplayer_cur_message_get_int, ":n", coop_bits_inv_n),
     (multiplayer_get_my_player, ":me"),
@@ -8234,20 +8248,6 @@ coop_scripts = [
       (store_troop_gold, ":g", ":troop"),
       (troop_remove_gold, ":troop", ":g"),
       (troop_set_type, ":troop", ":gender"),
-    ] + _coop_server_char_ops() + [
-      (set_show_messages, 1),
-      # Baslangic esyalari kusanilir (yoksa sahne/savas sunucusu varsayilan takimi verir)
-      (troop_equip_items, ":troop"),
-      (troop_set_name, ":troop", s1),
-      (troop_set_plural_name, ":troop", s1),
-      (party_set_name, ":party", s1),
-      (try_begin),
-        (neg|str_is_empty, s2),
-        (troop_set_face_keys, ":troop", s2), (troop_set_face_keys, ":troop", s2, 1), # v46: the engine mixes both, one face
-      (try_end),
-      # Giris gorevi yok: secilen krallik sehrinin onunde dogar
-      (party_relocate_near_party, ":party", ":town", 2),
-      (call_script, "script_coop_profile_save_history", ":party", ":bg", ":a2", ":a3", ":a4", ":town"),
       # The engine spreads free points over every troop but the player of a new game: these start like trp_player.
       (try_for_range, ":att", ca_strength, ca_charisma + 1),
         (store_attribute_level, ":now", ":troop", ":att"),
@@ -8263,6 +8263,20 @@ coop_scripts = [
       (troop_set_attribute_points, ":troop", coop_start_attribute_points),
       (troop_set_skill_points, ":troop", coop_start_skill_points),
       (troop_set_proficiency_points, ":troop", coop_start_proficiency_points),
+    ] + _coop_server_char_ops() + [
+      (set_show_messages, 1),
+      # Baslangic esyalari kusanilir (yoksa sahne/savas sunucusu varsayilan takimi verir)
+      (troop_equip_items, ":troop"),
+      (troop_set_name, ":troop", s1),
+      (troop_set_plural_name, ":troop", s1),
+      (party_set_name, ":party", s1),
+      (try_begin),
+        (neg|str_is_empty, s2),
+        (troop_set_face_keys, ":troop", s2), (troop_set_face_keys, ":troop", s2, 1), # v46: the engine mixes both, one face
+      (try_end),
+      # Giris gorevi yok: secilen krallik sehrinin onunde dogar
+      (party_relocate_near_party, ":party", ":town", 2),
+      (call_script, "script_coop_profile_save_history", ":party", ":bg", ":a2", ":a3", ":a4", ":town"),
       (party_set_slot, ":party", slot_party_coop_banner_selected, 0),
       (party_set_slot, ":party", slot_party_coop_char_created, 1),
       (call_script, "script_coop_player_named", ":party"), # v46
@@ -8311,20 +8325,6 @@ coop_scripts = [
     (assign, reg8, ":town"),
     (str_store_string, s60, "@[COOP] KARAKTER: player_no={reg1} ({s0}) ad={s1} gecerli={reg2} cinsiyet={reg3} gecmis={reg4}/{reg5}/{reg6}/{reg7} sehir=#{reg8}"),
     (call_script, "script_coop_server_log"),
-  ]),
-
-  # script_coop_client_start_char (208)
-  ("coop_client_start_char", [
-    (assign, "$g_coop_creating_char", 1),
-    (display_message, "@You are new in this world. Create your character.", 0xFF88CCFF),
-    (jump_to_menu, "mnu_start_game_1"),
-  ]),
-
-  # script_coop_start_phase_2_5
-  # Native start_phase_2'de krallik secildi. Kampanya istemcisinde giris gorevi yerine isim ekrani.
-  ("coop_start_phase_2_5", [
-    (try_begin),
-      (multiplayer_is_campaign),
     (try_begin),
       (eq, ":ok", 1),
       (call_script, "script_coop_log_char_points", ":troop"),
@@ -8355,6 +8355,20 @@ coop_scripts = [
       (assign, "$g_coop_new_sheet", 3),
       (change_screen_view_character),
     (try_end),
+  ]),
+
+  # script_coop_client_start_char (208)
+  ("coop_client_start_char", [
+    (assign, "$g_coop_creating_char", 1),
+    (display_message, "@You are new in this world. Create your character.", 0xFF88CCFF),
+    (jump_to_menu, "mnu_start_game_1"),
+  ]),
+
+  # script_coop_start_phase_2_5
+  # Native start_phase_2'de krallik secildi. Kampanya istemcisinde giris gorevi yerine isim ekrani.
+  ("coop_start_phase_2_5", [
+    (try_begin),
+      (multiplayer_is_campaign),
       (neg|multiplayer_is_server),
       (jump_to_menu, "mnu_auto_return"),
       (start_presentation, "prsnt_coop_char_name"),
@@ -8385,6 +8399,7 @@ coop_scripts = [
     (multiplayer_message_put_string, coop_msg_reg, s53),
     (multiplayer_send_composite_message_to_server, coop_ev_c2s_char_create, coop_msg_reg),
     (assign, "$g_coop_creating_char", 0),
+    (assign, "$g_coop_new_sheet", 1),
     (display_message, "@Your character sets out...", 0xFF88CCFF),
   ]),
 
@@ -8399,7 +8414,6 @@ coop_scripts = [
     (store_script_param, ":player_no", 1),
     (store_script_param, ":center", 2),
     (try_begin),
-    (assign, "$g_coop_new_sheet", 1),
       (player_is_active, ":player_no"),
       (is_between, ":center", centers_begin, centers_end),
       (player_get_party_id, ":party", ":player_no"),
@@ -11622,6 +11636,11 @@ coop_scripts = [
       (troop_set_attribute_points, ":my_troop", ":attr_points"),
       (troop_set_skill_points, ":my_troop", ":skill_points"),
       (troop_set_proficiency_points, ":my_troop", ":proficiency_points"),
+      (try_begin),
+        (eq, "$g_coop_new_sheet", 1),
+        (gt, ":attr_points", 0),
+        (assign, "$g_coop_new_sheet", 2),
+      (try_end),
       # trp_player esir/liderlik becerilerini de guncel tut
       (store_skill_level, ":m_pm2", "skl_prisoner_management", ":my_troop"),
       (val_max, ":m_pm2", 1),
@@ -11636,11 +11655,6 @@ coop_scripts = [
       (store_attribute_level, ":csum_n", ":my_troop", ca_strength),
       (store_attribute_level, ":v_n", ":my_troop", ca_agility), (val_add, ":csum_n", ":v_n"),
       (store_attribute_level, ":v_n", ":my_troop", ca_intelligence), (val_add, ":csum_n", ":v_n"),
-      (try_begin),
-        (eq, "$g_coop_new_sheet", 1),
-        (gt, ":attr_points", 0),
-        (assign, "$g_coop_new_sheet", 2),
-      (try_end),
       (store_attribute_level, ":v_n", ":my_troop", ca_charisma), (val_add, ":csum_n", ":v_n"),
     ] + [
       op for _sk in coop_sync_skills for op in (
@@ -12200,8 +12214,195 @@ coop_scripts = [
   # Legacy reward snapshots cannot mutate authoritative party or inventory data.
   ("coop_client_send_post_battle_pris", []),
   ("coop_server_recv_post_battle_pris", []),
-  ("coop_client_send_post_battle_loot", []),
-  ("coop_server_recv_post_battle_loot", []),
+  # The loot is the window of the game over a merchant of the moment. $g_coop_loot_state: 1 asked, 2 window asked, 3 window open
+  ("coop_client_open_loot", [
+    (try_begin),
+      (eq, "$g_coop_inv_known", 1),
+      (neq, "$nr_window", window_inventory),
+      (assign, "$g_coop_loot_state", 1),
+      (assign, "$g_coop_loot_bid", "$g_coop_reward_bid"),
+      (assign, "$g_coop_loot_generation", "$g_coop_reward_generation"),
+      (assign, "$g_coop_pb_wait_loot", 1), # back in the menu it calls coop_client_send_post_battle_loot
+      (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+      (multiplayer_message_put_int, coop_msg_reg, coop_loot_open, 1),
+      (multiplayer_message_put_int, coop_msg_reg, "$g_coop_loot_bid", coop_bits_market_id),
+      (multiplayer_message_put_int, coop_msg_reg, "$g_coop_loot_generation", coop_bits_market_id),
+      (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_inv_n),
+      (multiplayer_send_composite_message_to_server, coop_ev_c2s_post_battle_loot, coop_msg_reg),
+    (try_end),
+  ]),
+
+  # The window closed: what still lies with the merchant. The server takes the rest for taken.
+  ("coop_client_loot_closed", [
+    (assign, "$g_coop_loot_state", 0),
+    (troop_get_inventory_capacity, ":cap", "trp_temp_troop"), (val_min, ":cap", coop_inv_max_slots),
+    (assign, ":n", 0),
+    (try_for_range, ":i", 0, ":cap"),
+      (troop_get_inventory_slot, ":item", "trp_temp_troop", ":i"), (gt, ":item", 0),
+      (val_add, ":n", 1),
+    (try_end),
+    (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+    (multiplayer_message_put_int, coop_msg_reg, coop_loot_result, 1),
+    (multiplayer_message_put_int, coop_msg_reg, "$g_coop_loot_bid", coop_bits_market_id),
+    (multiplayer_message_put_int, coop_msg_reg, "$g_coop_loot_generation", coop_bits_market_id),
+    (multiplayer_message_put_int, coop_msg_reg, ":n", coop_bits_inv_n),
+    (try_for_range, ":i", 0, ":cap"),
+      (troop_get_inventory_slot, ":item", "trp_temp_troop", ":i"), (gt, ":item", 0),
+      (troop_get_inventory_slot_modifier, ":modifier", "trp_temp_troop", ":i"), (val_clamp, ":modifier", 0, 256),
+      (troop_inventory_slot_get_item_amount, ":amount", "trp_temp_troop", ":i"), (val_clamp, ":amount", 0, 256),
+      (multiplayer_message_put_int, coop_msg_reg, ":item", coop_bits_item),
+      (multiplayer_message_put_int, coop_msg_reg, ":modifier", coop_bits_imod),
+      (multiplayer_message_put_int, coop_msg_reg, ":amount", coop_bits_iamount),
+    (try_end),
+    (multiplayer_send_composite_message_to_server, coop_ev_c2s_post_battle_loot, coop_msg_reg),
+    (assign, "$g_coop_pb_has_loot", 0),
+    (try_begin), (gt, ":n", 0), (assign, "$g_coop_pb_has_loot", 1), (try_end),
+  ]),
+
+  # From the entry of mnu_coop_post_battle, which has just cleared $g_coop_pb_has_loot.
+  ("coop_client_send_post_battle_loot", [
+    (assign, "$g_coop_pb_has_loot", 1),
+    (try_begin),
+      (eq, "$g_coop_loot_state", 3),
+      (eq, "$nr_window", window_inventory),
+      (call_script, "script_nr_personal_finish"),
+    (else_try),
+      (gt, "$g_coop_loot_state", 0),
+      (assign, "$g_coop_pb_wait_loot", 1), # the window has not opened yet
+    (try_end),
+  ]),
+
+  # The rows of the reward that he has not taken, as they are offered. OUTPUT: reg0 item or -1, reg1 modifier, reg2 amount
+  ("coop_loot_row", [
+    (store_script_param, ":party", 1), (store_script_param, ":reward", 2), (store_script_param, ":row", 3),
+    (assign, reg0, -1), (assign, reg1, 0), (assign, reg2, 0),
+    (try_begin),
+      (store_add, ":receipt", slot_party_coop_reward_claim_begin, ":row"),
+      (party_slot_eq, ":party", ":receipt", 0),
+      (assign, reg23, ":row"),
+      (str_store_string, s51, "@lt_{reg23}_id"), (dict_get_int, ":item", ":reward", s51, -1),
+      (is_between, ":item", 1, "itm_items_end"),
+      (assign, reg0, ":item"),
+      (str_store_string, s51, "@lt_{reg23}_md"), (dict_get_int, reg1, ":reward", s51, 0),
+      (str_store_string, s51, "@lt_{reg23}_am"), (dict_get_int, reg2, ":reward", s51, 0),
+    (try_end),
+  ]),
+
+  ("coop_server_recv_post_battle_loot", [
+    (store_script_param_1, ":player"),
+    (multiplayer_cur_message_get_int, ":op", 1),
+    (multiplayer_cur_message_get_int, ":bid", coop_bits_market_id),
+    (multiplayer_cur_message_get_int, ":generation", coop_bits_market_id),
+    (multiplayer_cur_message_get_int, ":n", coop_bits_inv_n),
+    (val_clamp, ":n", 0, coop_inv_max_slots + 1),
+    # What he says still lies there: four slots each, the last marks a row found for it
+    (try_for_range, ":i", 0, ":n"),
+      (store_mul, ":at", ":i", 4), (val_add, ":at", _loot_left),
+      (multiplayer_cur_message_get_int, ":value", coop_bits_item), (troop_set_slot, _loot, ":at", ":value"),
+      (val_add, ":at", 1), (multiplayer_cur_message_get_int, ":value", coop_bits_imod), (troop_set_slot, _loot, ":at", ":value"),
+      (val_add, ":at", 1), (multiplayer_cur_message_get_int, ":value", coop_bits_iamount), (troop_set_slot, _loot, ":at", ":value"),
+      (val_add, ":at", 1), (troop_set_slot, _loot, ":at", 0),
+    (try_end),
+    (call_script, "script_cf_coop_player_can_manage", ":player"),
+    (assign, ":actor", reg0),
+    (player_get_party_id, ":party", ":player"),
+    (party_slot_eq, ":party", slot_party_coop_post_btl_ready, 1),
+    (neg|party_slot_ge, ":party", slot_party_coop_battle_outcome, coop_outcome_defeat),
+    (gt, ":bid", 0),
+    (party_slot_eq, ":party", slot_party_coop_reward_bid, ":bid"),
+    (party_slot_eq, ":party", slot_party_coop_reward_generation, ":generation"),
+    (call_script, "script_coop_table_reward_open", ":party"),
+    (assign, ":open", reg0),
+    (assign, ":count", 0),
+    (try_begin),
+      (eq, ":open", 1),
+      (dict_get_int, ":count", "$g_coop_tb_file", "@lt_n", 0),
+      (val_clamp, ":count", 0, coop_reward_loot_rows + 1),
+    (try_end),
+    (assign, ":offered", 0), (assign, ":taken", 0), (assign, ":rejected", 0),
+    (try_begin),
+      (eq, ":op", coop_loot_open),
+      (troop_get_inventory_capacity, ":cap", "trp_temp_troop"), (val_min, ":cap", coop_inv_max_slots),
+      (try_for_range, ":slot", 0, ":cap"),
+        (troop_set_inventory_slot, "trp_temp_troop", ":slot", -1),
+      (try_end),
+      # coop_reward_loot_rows (48) fit in the backpack of one merchant: one page
+      (store_add, ":slot", ek_food, 1),
+      (try_for_range, ":row", 0, ":count"),
+        (call_script, "script_coop_loot_row", ":party", "$g_coop_tb_file", ":row"),
+        (gt, reg0, 0), (lt, ":slot", ":cap"),
+        (call_script, "script_coop_write_inventory_entry", "trp_temp_troop", ":slot", reg0, reg1, reg2),
+        (val_add, ":slot", 1), (val_add, ":offered", 1),
+      (try_end),
+      (try_begin),
+        (gt, ":offered", 0),
+        (call_script, "script_coop_server_send_inventory", ":player", "trp_temp_troop"),
+      (else_try),
+        (str_store_string, s61, "str_coop_tb_none"),
+        (call_script, "script_coop_server_notice", ":player"),
+      (try_end),
+    (else_try),
+      (eq, ":open", 1),
+      # A row stays if something like it still lies there: first the very same, then the same thing with another amount.
+      (try_for_range, ":row", 0, ":count"),
+        (store_add, ":pick", _loot_pick, ":row"), (troop_set_slot, _loot, ":pick", 0),
+        (call_script, "script_coop_loot_row", ":party", "$g_coop_tb_file", ":row"),
+        (gt, reg0, 0),
+        (troop_set_slot, _loot, ":pick", 1), (val_add, ":offered", 1),
+      (try_end),
+      (try_for_range, ":pass", 0, 2),
+        (try_for_range, ":row", 0, ":count"),
+          (store_add, ":pick", _loot_pick, ":row"), (troop_slot_eq, _loot, ":pick", 1),
+          (call_script, "script_coop_loot_row", ":party", "$g_coop_tb_file", ":row"),
+          (assign, ":end", ":n"),
+          (try_for_range, ":i", 0, ":end"),
+            (store_mul, ":at", ":i", 4), (val_add, ":at", _loot_left),
+            (store_add, ":used", ":at", 3), (troop_slot_eq, _loot, ":used", 0),
+            (troop_slot_eq, _loot, ":at", reg0),
+            (val_add, ":at", 1), (troop_slot_eq, _loot, ":at", reg1),
+            (val_add, ":at", 1),
+            (this_or_next|eq, ":pass", 1), (troop_slot_eq, _loot, ":at", reg2),
+            (troop_set_slot, _loot, ":used", 1),
+            (troop_set_slot, _loot, ":pick", 0),
+            (assign, ":end", 0),
+          (try_end),
+        (try_end),
+      (try_end),
+      (try_for_range, ":i", 0, ":n"), # whatever else he put there is not of the reward and gives nothing
+        (store_mul, ":used", ":i", 4), (val_add, ":used", _loot_left + 3),
+        (troop_slot_eq, _loot, ":used", 0),
+        (val_add, ":rejected", 1),
+      (try_end),
+      (party_get_slot, ":serial", ":party", slot_party_coop_market_applied),
+      (try_begin),
+        (party_slot_eq, ":party", slot_party_coop_market_confirmed, ":serial"),
+        (val_add, ":serial", 1), (lt, ":serial", coop_market_id_limit),
+        (call_script, "script_cf_coop_economy_checkpoint_ready"),
+        (assign, "$g_coop_tb_only", -1),
+        (call_script, "script_coop_claim_reward_rows", ":party", ":actor", "$g_coop_tb_file", 1),
+        (assign, ":taken", reg0),
+        (assign, "$g_coop_tb_only", 0),
+        (try_begin),
+          (gt, ":taken", 0),
+          (store_application_time, ":now"), (party_set_slot, ":party", slot_party_coop_post_btl_ms, ":now"),
+          (party_set_slot, ":party", slot_party_coop_market_applied, ":serial"),
+          (call_script, "script_coop_market_confirm", ":party"),
+        (try_end),
+      (else_try),
+        (party_get_slot, ":serial", ":party", slot_party_coop_market_applied),
+        (neg|party_slot_eq, ":party", slot_party_coop_market_confirmed, ":serial"),
+        (call_script, "script_coop_market_confirm", ":party"),
+        (str_store_string, s61, "str_coop_tb_saving"),
+        (call_script, "script_coop_server_notice", ":player"),
+      (try_end),
+      (call_script, "script_coop_server_send_inventory", ":player", ":actor"),
+      (call_script, "script_coop_server_send_party_sync", ":player"),
+    (try_end),
+    (dict_free, "$g_coop_tb_file"),
+    (assign, reg1, ":player"), (assign, reg2, ":offered"), (assign, reg3, ":taken"), (assign, reg4, ":rejected"), (assign, reg5, ":op"),
+    (str_store_string, s60, "@[COOP] COOP-LOOT player={reg1} op={reg5} rows_offered={reg2}/taken={reg3}/rejected={reg4}"),
+    (call_script, "script_coop_server_log"),
+  ]),
 
   # Dedicated campaign menus send advancement and promotion actions directly.
   ("coop_client_on_window_opened", [
@@ -15176,12 +15377,17 @@ coop_economy_scripts += [
 
   ("coop_client_battle_claim", [
     (store_script_param_1, ":kind"),
+    (try_begin),
+      (eq, ":kind", 1),
+      (call_script, "script_coop_client_open_loot"),
+    (else_try),
     (multiplayer_message_init, coop_msg_reg),
     (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
     (multiplayer_message_put_int, coop_msg_reg, ":kind", 4),
     (multiplayer_message_put_int, coop_msg_reg, "$g_coop_reward_bid", coop_bits_market_id),
     (multiplayer_message_put_int, coop_msg_reg, "$g_coop_reward_generation", coop_bits_market_id),
     (multiplayer_send_composite_message_to_server, coop_ev_c2s_battle_claim, coop_msg_reg),
+    (try_end),
   ]),
 
   ("coop_server_battle_claim", [
@@ -15393,6 +15599,7 @@ coop_economy_scripts += [
           (store_attribute_level, ":gained", ":actor", ca_agility), (val_sub, ":gained", ":agility"),
           (call_script, "script_coop_prof_pay", ":actor", ":worth", ":weapons", ":left_from", ":left_to", ":gained"),
         (try_end),
+        (call_script, "script_coop_log_char_points", ":actor"), # one batch is one closed window
       (else_try),
         (neq, ":kind", coop_progress_refresh),
         (call_script, "script_cf_coop_spend_progress_point", ":actor", ":kind", ":choice", ":expected"),
@@ -15599,7 +15806,6 @@ coop_economy_scripts += [
     (eq, ":verified", 2),
   ]),
 
-        (call_script, "script_coop_log_char_points", ":actor"), # one batch is one closed window
   ("coop_write_inventory_entry", [
     (store_script_param, ":actor", 1),
     (store_script_param, ":slot", 2),
@@ -18615,6 +18821,8 @@ coop_economy_scripts += [
         (assign, ":center", "$g_coop_in_center"), (val_sub, ":center", 1), (val_max, ":center", 0),
         (troop_set_slot, "trp_player", coop_sig_player, reg0),
         (call_script, "script_coop_client_send_discards", ":actor", ":center"),
+        # Between the two: room is made first, then the server gives what was taken, then he arranges it.
+        (try_begin), (eq, "$g_coop_loot_state", 3), (call_script, "script_coop_client_loot_closed"), (try_end),
         (call_script, "script_coop_client_send_trade", ":center", 0),
         (troop_set_slot, ":actor", 5386, 0),
         (troop_set_slot, ":actor", 5387, 0),
