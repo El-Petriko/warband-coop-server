@@ -990,17 +990,27 @@ _waves = [
     (assign, reg0, ":alive"), (assign, reg1, ":reserve"), (assign, reg2, ":ordered"),
   ]),
 
-  # How many men of a side may stand on the field? Half of battle_size, more if the other side cannot fill its half.
+  # How many men of a side may stand on the field? L13, as in Native: battle_size is divided by the strength with which the two sides came,
+  # so whoever loses men does not lose his place too. A tenth is left to the weaker one, and nobody waits for a place the other cannot fill.
   # INPUT: side. OUTPUT: reg0
   ("coop_btl_side_share", [
     (store_script_param_1, ":side"),
     (assign, ":size", "$g_coop_btl_size"), # [Coop] battle_size of the campaign server, in every battle
     (store_sub, ":other", 1, ":side"),
     (call_script, "script_coop_btl_side_count", ":other"),
-    (store_sub, ":share", ":size", reg0),
-    (val_sub, ":share", reg1),
-    (store_div, ":half", ":size", 2),
-    (val_max, ":share", ":half"),
+    (store_sub, ":free", ":size", reg0),
+    (val_sub, ":free", reg1),
+    (store_div, ":least", ":size", 10), (store_sub, ":most", ":size", ":least"),
+    (store_div, ":share", ":size", 2),
+    (assign, ":ours", "$g_coop_btl_came_0"),
+    (try_begin), (eq, ":side", 1), (assign, ":ours", "$g_coop_btl_came_1"), (try_end),
+    (store_add, ":both", "$g_coop_btl_came_0", "$g_coop_btl_came_1"),
+    (try_begin),
+      (gt, ":both", 0),
+      (store_mul, ":share", ":size", ":ours"), (val_div, ":share", ":both"),
+    (try_end),
+    (val_max, ":share", ":least"), (val_min, ":share", ":most"),
+    (val_max, ":share", ":free"),
     (assign, reg0, ":share"),
   ]),
 
@@ -1113,6 +1123,8 @@ _waves = [
     (assign, "$g_coop_btl_wave_look_ms", ":now"),
     (assign, "$g_coop_btl_wave_ms_0", ":now"),
     (assign, "$g_coop_btl_wave_ms_1", ":now"),
+    (call_script, "script_coop_btl_side_count", 0), (store_add, "$g_coop_btl_came_0", reg0, reg1),
+    (call_script, "script_coop_btl_side_count", 1), (store_add, "$g_coop_btl_came_1", reg0, reg1),
     (try_for_range, ":side", 0, 2),
       (call_script, "script_coop_btl_side_share", ":side"),
       (call_script, "script_coop_btl_wave_plan", ":side", reg0),
@@ -1178,6 +1190,7 @@ _waves = [
     (try_end),
     (try_begin),
       (gt, ":own", 0),
+      (try_begin), (eq, ":side", 0), (val_add, "$g_coop_btl_came_0", ":own"), (else_try), (val_add, "$g_coop_btl_came_1", ":own"), (try_end),
       (call_script, "script_coop_btl_side_count", ":side"),
       (assign, ":alive", reg0), (assign, ":all", reg1), (assign, ":ordered", reg2),
       (val_add, ":all", ":alive"),

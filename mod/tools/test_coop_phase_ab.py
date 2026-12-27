@@ -9086,8 +9086,8 @@ class WarSceneTests(unittest.TestCase):
         scene = self.scene([(0, 0, [(self.FOOT, 200)]), (1, 0, [(self.LORD, 1), (self.FOOT, 119), (self.BOW, 60)]),
                             (1, 0, [(ID_troops.trp_knight_3_1, 1), (self.FOOT, 59)])])
         self.frames(scene, 1.5)
-        self.assertEqual((50, 50), (len(self.alive(scene, team=0)), len(self.alive(scene, team=1))))
-        self.assertTrue(36 <= self.party_men(scene, 1) <= 39, self.party_men(scene, 1))
+        self.assertEqual((45, 54), (len(self.alive(scene, team=0)), len(self.alive(scene, team=1)))) # L13: 200 against 240
+        self.assertTrue(39 <= self.party_men(scene, 1) <= 42, self.party_men(scene, 1))
         self.assertEqual(1, len(self.alive(scene, troop=self.LORD)))
         self.assertEqual(1, len(self.alive(scene, troop=ID_troops.trp_knight_3_1)))
         self.assertTrue(10 <= len(self.alive(scene, troop=self.BOW)) <= 14)
@@ -9096,7 +9096,7 @@ class WarSceneTests(unittest.TestCase):
     def test_small_enemy_leaves_the_field_to_the_larger_army(self):
         scene = self.scene([(0, 0, [(self.FOOT, 200)]), (1, 0, [(self.FOOT, 12)])])
         self.frames(scene, 2)
-        self.assertEqual((88, 12), (len(self.alive(scene, team=0)), len(self.alive(scene, team=1))))
+        self.assertEqual((90, 10), (len(self.alive(scene, team=0)), len(self.alive(scene, team=1))))
 
     def test_waves_come_together_and_only_when_half_is_gone(self):
         scene = self.scene([(0, 0, [(self.FOOT, 200)]), (1, 0, [(self.FOOT, 200)])])
@@ -9149,7 +9149,7 @@ class WarSceneTests(unittest.TestCase):
         self.assertEqual(1, len(npc))
         self.assertEqual(4, scene.agents[npc[0]]["group"])
         self.assertLess(abs(scene.where[npc[0]][0] - 3000), 1500)
-        self.assertEqual(1, self.party_men(scene, 2))  # the field is full, the rest comes with the waves
+        self.assertEqual(5, self.party_men(scene, 2))  # his side is stronger now and gets four places, the rest comes with the waves
         scene.values["$g_coop_btl_fight_ms"] = scene.now - 20000
         for agent in self.alive(scene, team=0, troop=self.FOOT)[:30]:
             scene.agents[agent]["alive"] = False
