@@ -2,6 +2,24 @@
 
 Comanda `warband-coop` (legătură în `~/.local/bin`, pusă de `instaleaza`) sau `coop` fără argumente, într-un terminal. Codul: `launcher/menu.py`; comenzile de dinainte merg la fel. **Neîncercat în joc.**
 
+## Ecranele
+Titlul: `WARBAND COOP · Alpha 1.0` (`VERSION_NAME` în `menu.py`).
+- **Lumea oprită** (`<lumea> · ziua N · oprită`): Joacă, Joc nou, Încarcă un joc (cu „Salvări mai vechi”), Intră la un prieten, Personaje, Setări și unelte.
+  Dacă ultima dată ai intrat la un prieten, cursorul pornește pe rândul lui; în listă, ultimul prieten e primul.
+- **Lumea pornită** (`Lumea e pornită · jocul tău e închis · în joc: ...`): Intră în joc (mereu primul), Salvează acum, Salvează și oprește lumea, Personaje, Setări și unelte.
+- **La un prieten:** Intră în joc, Închide jocul, Setări și unelte.
+- **Setări și unelte:** Setări, regulile lumii, cine e în joc, salvări mai vechi, verificări, conexiune, pachet, actualizare, jurnale, ghid, oprirea forțată.
+- `q` pe primul ecran iese din meniu; lumea merge mai departe.
+
+## Jocul deschis sau închis
+`start.exe` și `steam.exe` rămân vii după ce jocul s-a închis, deci nu se urmăresc ele. `game_pids` (în `coop`) ia procesele sesiunii a căror linie de comandă
+începe cu calea `..._coop5.exe` (`Z:\...` sau `/...`). Până apare, jocul e socotit deschis cel mult `GAME_WAIT` (90 s). Când dispare, se închid procesele sesiunii din
+`pfx-client`; dacă nu a apărut deloc, nu se închide nimic până la următoarea deschidere. Invitatul nu are supraveghetor: resturile le curăță meniul sau următorul `coop join`.
+Repornirea după cădere rămâne legată de căderea serverului campaniei; închiderea jocului nu repornește nimic.
+
+## Bara de progres
+`progress` în `coop`: la copierea jocului, compilare, copierea modulului, prefixurile Proton și pornirea serverelor. În terminal se redesenează pe loc; în `host.log` sunt rânduri.
+
 ## Cum merge
 - **Lumea nu depinde de meniu.** „Joacă” pornește un `coop host` obișnuit în fundal, cu mesajele în `logs/host.log`.
 - **Lumi:** la prima lume în plus, cea de până acum se copiază în `worlds/Lumea principală`. Folderul `Savegames` din prefix devine o legătură spre lumea aleasă;

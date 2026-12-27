@@ -7,6 +7,7 @@ from pathlib import Path
 with contextlib.suppress(ImportError):
     import readline  # săgeți și istoric la întrebările scrise
 
+VERSION_NAME = "Alpha 1.0"  # numele arătat în titlu; pachetul are separat fișierul VERSIUNE
 MAX_CHARACTERS = 16  # coop_max_players din modul
 NAME = re.compile(r"[^\W_][\w .'-]{0,39}")  # numele unei lumi e și numele folderului ei
 FIRST_WORLD = "Lumea principală"
@@ -24,7 +25,7 @@ class Back(Exception):
 
 # ---------------------------------------------------------------- ecranul
 
-def pick(title, status, items, start=0):
+def pick(title, status, items, start=0, back="înapoi"):
     """Un ecran cu o listă. status() și items() se citesc din nou în fiecare secundă; items() dă (cheie, text)
     sau (cheie, text, explicație); explicația apare jos, pentru rândul ales. Întoarce cheia sau None."""
     def loop(screen):
@@ -64,7 +65,7 @@ def pick(title, status, items, start=0):
                 put(len(head) + y, f" {number if number < 10 else ' '}  {text}", curses.A_REVERSE if top + y == at else 0)
             if rows and len(rows[at]) > 2:
                 put(height - 2, f"  {rows[at][2]}")
-            put(height - 1, "↑↓ alege · Enter sau cifra · q înapoi", curses.A_DIM)
+            put(height - 1, f"↑↓ alege · Enter sau cifra · q {back}", curses.A_DIM)
             screen.refresh()
             key = screen.getch()
             if key in (ord("q"), 27, curses.KEY_LEFT, curses.KEY_BACKSPACE):
@@ -290,10 +291,15 @@ def worlds(p):
     while True:
         rows = [(f, f"{'●' if f == p.world else '○'} {world_name(p) if f == p.work else f.name}  ({last_save(f, p)})",
                  ", ".join(c["name"] for c in people_in(current(p, f))) or "Enter pentru detalii.") for f in world_folders(p)]
-        choice = simple("Încarcă un joc", [*rows, ("new", "+ Joc nou, gol"), ("import", "+ Joc dintr-un fișier .sav (de la prieten sau dintr-o copie)")],
+        choice = simple("Încarcă un joc", [*rows, ("new", "+ Joc nou, gol"), ("import", "+ Joc dintr-un fișier .sav (de la prieten sau dintr-o copie)"),
+                                          ("saves", f"Salvări mai vechi ale lumii „{world_name(p)}”", "Copiile automate și punctele de revenire.")],
                         ["Fiecare joc e o lume cu salvările, personajele și regulile ei. ● e cea aleasă acum."])
         if choice is None:
             return
+        if choice == "saves":  # merge și cu lumea pornită
+            if saves(p):
+                return
+            continue
         idle(p)
         if choice == "new":
             make_world(p, new_name(p, "Numele jocului nou"))
@@ -466,7 +472,7 @@ def saves(p):
                     go_back(p, choice)
                     if simple("Salvarea e încărcată.", [("play", "Joacă acum"), ("nu", "Înapoi")]) == "play":
                         play(p)
-                        return
+                        return True
 
 
 # ---------------------------------------------------------------- pornirea și oprirea
@@ -474,10 +480,9 @@ def saves(p):
 def running(p):
     """Starea sesiunii: None sau dicționarul din state.json, cu `open` = jocul de pe calculatorul ăsta e deschis."""
     state = coop.read_state(p)
-    pids = coop.session_pids(state["token"]) if state else []
-    if not pids:
+    if not state or not coop.session_pids(state["token"]) or coop.guest_left(p, state):
         return None
-    return {"hosting": False, **state, "open": not state.get("hosting") or state.get("client") in pids}
+    return {"hosting": False, **state, "open": coop.game_open(p, state)}
 
 
 def idle(p):
@@ -842,7 +847,7 @@ def checks(p):
     add(free > 5, f"Spațiu pe disc: {free:.0f} GB liberi", "eliberează câțiva GB")
     save = p.saves / "sg00.sav"
     if save.exists() and (p.module / "module.ini").exists():
-        add(not coop.save_problem(p, save.read_bytes()), f"Salvarea lumii „{world_name(p)}”", "alege o copie mai veche, la Salvări")
+        add(not coop.save_problem(p, save.read_bytes()), f"Salvarea lumii „{world_name(p)}”", "alege o copie mai veche, la „Salvări mai vechi”")
         add(coop.good_copies(p), "Copii bune ale lumii", "pornește lumea o dată; prima copie se face imediat")
     return found
 
@@ -1016,20 +1021,34 @@ def shortcut(p):
 
 
 def tools(p):
+    """Setări și unelte: tot ce nu e de zi cu zi."""
     while True:
         state = running(p)
-        choice = simple("Unelte", [
+        hosting = bool(state) and state["hosting"]
+        choice = simple("Setări și unelte", [
+            ("settings", "Setări", "Limbă, fereastră, cadre pe secundă, salvare, notificări."),
+            *([("rules", "Regulile lumii", "Damage, mărimea bătăliei, ce se întâmplă când cazi.")] if not state or hosting else []),
+            *([("online", "Cine e în joc", "Jucătorii și întârzierea lor.")] if hosting and state["ready"] else []),
+            *([("saves", "Salvări mai vechi", "Copiile și punctele de revenire ale lumii alese.")] if hosting else []),
             ("doctor", "Verifică totul", "Ce lipsește și cum repari."), ("connection", "Testează conexiunea cu prietenul", "Întârzierea și pachetele pierdute."),
             ("package", "Fă pachetul pentru prieten", "Gazda și prietenul au nevoie de aceeași versiune."),
             ("update", "Actualizează dintr-un pachet", "Salvările rămân; se face și un punct de revenire."),
             ("shortcut", "Pune meniul în lista de aplicații", "Sau îl scoate, dacă e deja acolo."),
             *([] if state else [("server", "Pornește doar lumea, fără jocul meu", "Pentru când joacă doar prietenul.")]),
-            ("logs", "Jurnale și ajutor", "Mesajele lansatorului și un .zip de trimis când ceva nu merge."), ("guide", "Ghidul")])
+            ("logs", "Jurnale și ajutor", "Mesajele lansatorului și un .zip de trimis când ceva nu merge."), ("guide", "Ghidul"),
+            *([("force", "Oprește forțat, fără salvare", "Doar când serverul e blocat.")] if hosting else [])])
         if choice is None:
             return
         ACTIONS[choice](p)
-        if choice == "server":
+        if choice in ("server", "force"):
             return
+
+
+def heroes(p):
+    choice = simple("Personaje", [("newchar", "Personaj nou", "În aceeași lume; cel de acum stă deoparte, cu tot ce are."),
+                                  ("characters", "Schimbă personajul", "Înapoi la unul vechi, al tău sau al prietenului.")])
+    if choice:
+        ACTIONS[choice](p)
 
 
 # ---------------------------------------------------------------- meniul principal
@@ -1039,16 +1058,14 @@ def status(p):
     if state and state.get("players"):
         player_names(p, state["players"])  # așa află meniul care număr ești tu
     if not state:
-        line = "Nu rulează nimic."
+        lines = [" · ".join(filter(None, [world_name(p), day(p.saves / "sg00.sav"), "oprită"]))]
     elif not state["hosting"]:
-        line = "Ești în lumea unui prieten."
+        lines = ["Ești în lumea unui prieten · jocul tău e " + ("deschis" if state["open"] else "închis")]
     elif not state["ready"]:
-        line = "Lumea pornește sau se repornește..."
+        lines = ["Lumea pornește sau se repornește..."]
     else:
-        line = "Lumea e pornită" + (" și jocul tău e deschis." if state["open"] else "; jocul tău e închis.")
-        if names := [q["nume"] for q in state.get("players", [])]:
-            line += " Pe hartă: " + ", ".join(names) + "."
-    lines = [line, f"Lumea aleasă: {world_name(p)} ({last_save(p.world, p)})"]
+        names = ", ".join(q["nume"] for q in state.get("players", [])) or "nimeni"
+        lines = [f"Lumea e pornită · jocul tău e {'deschis' if state['open'] else 'închis'} · în joc: {names}"]
     if addresses := my_addresses():
         lines.append("Adresa ta pentru prieten: " + " sau ".join(a for _, a in addresses))
     return lines
@@ -1056,28 +1073,29 @@ def status(p):
 
 def main_items(p):
     state = running(p)
-    ending = [("tools", "Unelte", "Verificări, conexiune, pachet, actualizare, jurnale, ghid.")]
+    more = ("tools", "Setări și unelte", "Setări, regulile lumii, verificări, pachet, jurnale, ghid.")
     if not state:
-        play_row = ("play", f"Joacă: pornește lumea „{world_name(p)}”", "Pornește serverele și jocul tău; prietenul intră după aceea.")
-        again = [("again", f"Intră din nou la {f['name']}", f["address"]) for f in notes(p)[:1]]
-        first = [*again, play_row] if memory(p).get("last") == "friend" else [play_row, *again]  # ce ai făcut ultima dată e primul
-        return [*first, ("newgame", "Joc nou", "O campanie de la zero, cu alt nume. Cea de acum rămâne."),
-                ("worlds", "Încarcă un joc", "Toate campaniile tale, cu ziua și personajele din fiecare."),
-                ("saves", "Salvări mai vechi", "Copiile și punctele de revenire ale lumii alese."),
-                ("newchar", "Personaj nou", "În aceeași lume; cel de acum stă deoparte, cu tot ce are."),
-                ("characters", "Schimbă personajul", "Înapoi la unul vechi, al tău sau al prietenului."),
-                ("friends", "Intră la un prieten", "Adresele ținute minte sau una nouă."),
-                ("rules", "Regulile lumii", "Damage, mărimea bătăliei, ce se întâmplă când cazi."),
-                ("settings", "Setări", "Limbă, fereastră, cadre pe secundă, salvare, notificări."), *ending, ("quit", "Ieși")]
+        friend = next((f"Ultimul: {f['name']} ({f['address']})." for f in notes(p)[:1]), "Adresele ținute minte sau una nouă.")
+        return [("play", "Joacă", f"Pornește lumea „{world_name(p)}” și jocul tău; prietenul intră după aceea."),
+                ("newgame", "Joc nou", "O campanie de la zero, cu alt nume. Cea de acum rămâne."),
+                ("worlds", "Încarcă un joc", "Toate campaniile tale și salvările mai vechi."),
+                ("friends", "Intră la un prieten", friend), ("heroes", "Personaje", "Unul nou sau înapoi la unul vechi."), more]
+    join = ("open", "Intră în joc" + (" (e deja deschis)" if state["open"] else ""))
     if not state["hosting"]:
-        return [("stop", "Închide jocul"), ("settings", "Setări"), *ending, ("quit", "Ieși din meniu", "Jocul rămâne deschis.")]
-    return [*([] if state["open"] or not state["ready"] else [("open", "Deschide jocul")]),
-            *([("online", "Cine e în joc", "Jucătorii și întârzierea lor."), ("newchar", "Personaj nou", "Cu jocul tău închis; cel de acum stă deoparte, cu tot ce are."),
-               ("characters", "Schimbă personajul", "Înapoi la unul vechi, al tău sau al prietenului."),
-               ("save", "Salvează acum")] if state["ready"] else []),
-            ("stop", "Salvează și oprește lumea", "Iese și prietenul din joc."), ("saves", "Salvări mai vechi", "Copiile și punctele de revenire ale lumii alese."),
-            ("rules", "Regulile lumii", "Se aplică la următoarea pornire."), ("settings", "Setări"), *ending,
-            ("force", "Oprește forțat, fără salvare", "Doar când serverul e blocat."), ("quit", "Ieși din meniu", "Lumea merge mai departe.")]
+        return [join, ("stop", "Închide jocul"), more]
+    return [join, *([("save", "Salvează acum")] if state["ready"] else []), ("stop", "Salvează și oprește lumea", "Iese și prietenul din joc."),
+            *([("heroes", "Personaje", "Unul nou sau înapoi la unul vechi.")] if state["ready"] else []), more]
+
+
+def enter_game(p):
+    state = running(p)
+    if state and state["open"]:
+        print("Jocul e deja deschis; caută fereastra lui.")
+        pause()
+    elif not state or not state["ready"]:
+        raise coop.CoopError("Lumea încă pornește. Mai așteaptă puțin.")
+    else:
+        open_again(p)
 
 
 def open_again(p):
@@ -1088,7 +1106,7 @@ def open_again(p):
         if (state := running(p)) and state["open"]:
             return
         time.sleep(0.5)
-    raise coop.CoopError("Jocul nu s-a deschis. Vezi Jurnale, „Mesajele lansatorului”.")
+    raise coop.CoopError("Jocul nu s-a deschis. Vezi „Setări și unelte”, „Jurnale”.")
 
 
 def save_now(p):
@@ -1105,8 +1123,8 @@ def force(p):
         stop_all(p, True)
 
 
-ACTIONS = {"play": play, "server": lambda p: play(p, False), "friends": friends, "again": lambda p: enter(p, notes(p)[0]), "characters": characters, "newgame": new_game,
-           "newchar": new_character, "worlds": worlds, "saves": saves, "rules": rules, "settings": settings, "doctor": doctor, "logs": logs, "open": open_again,
+ACTIONS = {"play": play, "server": lambda p: play(p, False), "friends": friends, "heroes": heroes, "characters": characters, "newgame": new_game,
+           "newchar": new_character, "worlds": worlds, "saves": saves, "rules": rules, "settings": settings, "doctor": doctor, "logs": logs, "open": enter_game,
            "save": save_now, "online": online, "tools": tools, "connection": connection, "package": make_package, "update": update, "shortcut": shortcut,
            "stop": stop_all, "force": force, "guide": lambda p: show(coop.HERE.parent / "docs/ghid.md")}
 
@@ -1119,8 +1137,10 @@ def run(launcher, p):
     except curses.error:  # un terminal pe care sistemul nu îl cunoaște
         os.environ["TERM"] = "xterm-256color"
     while True:
-        choice = pick(f"Warband coop, versiunea {version()}", lambda: status(p), lambda: main_items(p))
-        if choice in (None, "quit"):
+        # Dacă ultima dată ai intrat la un prieten, cursorul stă pe rândul lui.
+        start = 3 if not running(p) and memory(p).get("last") == "friend" else 0
+        choice = pick(f"WARBAND COOP · {VERSION_NAME}", lambda: status(p), lambda: main_items(p), start, "ieși")
+        if choice is None:
             return 0
         try:
             ACTIONS[choice](p)

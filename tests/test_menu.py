@@ -231,17 +231,39 @@ class WorldTests(Base):
         bad = menu.verdict(reply([40] * 15, 20))
         self.assertTrue("Slabă" in bad and "pierdute 25%" in bad, bad)
 
-    def test_last_thing_done_is_first(self):
+    def rows(self):
+        found = menu.main_items(self.p)
+        self.assertFalse([row[0] for row in found if row[0] not in menu.ACTIONS])
+        return [row[1] for row in found]
+
+    def test_the_approved_menu(self):
         p = self.p
-        self.assertEqual("play", menu.main_items(p)[0][0])
-        menu.keep_notes(p, [{"name": "Ana", "address": "10.147.17.5"}])
-        menu.remember(p, last="friend")
-        self.assertEqual(["again", "play"], [row[0] for row in menu.main_items(p)[:2]])
-        self.assertEqual("Ana", menu.notes(p)[0]["name"])
+        self.game_saves(self.coop, p, self.dated("unu", 520.6))
+        with mock.patch.object(menu, "my_addresses", lambda: []):
+            self.assertEqual("Lumea principală · ziua 22 · oprită", menu.status(p)[0])
+            self.assertEqual(["Joacă", "Joc nou", "Încarcă un joc", "Intră la un prieten", "Personaje", "Setări și unelte"], self.rows())
+            state = {"hosting": True, "ready": True, "open": False, "players": [{"om": 8, "nume": "Ana", "gazda": False}]}
+            with mock.patch.object(menu, "running", lambda p: state):
+                self.assertEqual(["Lumea e pornită · jocul tău e închis · în joc: Ana"], menu.status(p))
+                self.assertEqual(["Intră în joc", "Salvează acum", "Salvează și oprește lumea", "Personaje", "Setări și unelte"], self.rows())
+                self.answer(menu.tools)
+                for words in ("Setări", "Regulile lumii", "Cine e în joc", "Salvări mai vechi", "Oprește forțat, fără salvare"):
+                    self.assertIn(words, self.shown)
+                state["open"] = True
+                self.assertEqual("Intră în joc (e deja deschis)", self.rows()[0])
+                self.assertIn("deja deschis", self.answer(menu.enter_game))
+        self.answer(menu.heroes)
+        self.assertIn("Schimbă personajul", self.shown)
+        self.answer(menu.tools)
+        self.assertIn("Regulile lumii", self.shown)
+        self.assertNotIn("Oprește forțat, fără salvare", self.shown)
+        self.answer(menu.worlds, "saves")  # salvările vechi sunt în „Încarcă un joc”
+        self.assertIn("+ Punct de revenire, cu nume", self.shown)
+
+    def test_names_learned_in_game(self):
+        p = self.p
         self.assertEqual("Ana (tu)", menu.player_names(p, [{"om": 7, "nume": "Ana", "gazda": True}])["7"])
         self.assertEqual("Ana (tu)", menu.player_names(p)["7"])
-        for rows in [menu.main_items(p)]:
-            self.assertFalse([row[0] for row in rows if row[0] not in menu.ACTIONS and row[0] != "quit"])
 
     def test_package_goes_to_the_friend_and_back(self):
         p, program = self.p, self.root / "instalat"
@@ -323,19 +345,32 @@ class TerminalTests(Base):
         self.screen = ""
         os.write(self.master, keys.encode())
 
+    def redraw(self):
+        """curses trimite doar ce s-a schimbat într-un rând; un alt ecran și înapoi îl desenează întreg."""
+        self.press("5")
+        self.see("Ghidul")
+        self.press("q")
+
     def test_from_start_to_stop(self):
-        self.see("Joacă: pornește lumea")
+        self.see("WARBAND COOP · Alpha 1.0")
+        self.see("Intră la un prieten")
         self.press("1")
-        self.see("Cine e în joc", 60)
-        self.see("Salvează și oprește lumea")
+        self.see("Salvează și oprește lumea", 60)
+        self.see("Intră în joc (e deja deschis)")
         self.assertEqual(1, sum("client_coop.exe" in e for e in self.events()), self.events())
         write(self.root / "players", "Eu\nAna")
-        self.press("1")
+        self.press("5")
+        self.see("Oprește forțat")
+        self.press("3")
         self.see("Ana")
         self.see("întârziere 41 ms")
         self.press("q")
+        self.see("Oprește forțat")
+        self.press("q")
         self.see("Salvează și oprește lumea")
-        self.press("3")
+        self.press("4")
+        self.see("Schimbă personajul")
+        self.press("2")
         self.see("Erou 5")
         self.see("lângă Praven")
         self.press("2")
@@ -345,15 +380,21 @@ class TerminalTests(Base):
         self.see("Eu (tu): Erou 3")
         self.press("q")
         self.see("Salvează și oprește lumea")
-        os.kill(self.state()["client"], 9)  # jocul se închide; lumea merge mai departe
+        self.kill_game()  # jocul se închide; lumea merge mai departe
+        self.wait(lambda: not self.state()["seen"])
+        self.redraw()
         self.see("jocul tău e închis")
-        self.press("3")
+        self.press("4")
+        self.see("Personaj nou")
+        self.press("1")
         self.see("Îți faci un personaj nou")
         self.press("2")
         self.wait(lambda: sum("client_coop.exe" in e for e in self.events()) == 2)
         self.assertIn("wnew5", self.events())
         saved = json.loads(sorted((self.work / "backups").glob("sg00-*.json"))[-1].read_text())
         self.assertEqual([0, 0], [c["chosen"] for c in saved["characters"]])
+        self.wait(lambda: self.state()["seen"])
+        self.redraw()
         self.see("jocul tău e deschis")
         self.press("q")
         self.assertEqual(0, self.menu.wait(10))
