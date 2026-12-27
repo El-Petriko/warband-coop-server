@@ -19691,6 +19691,7 @@ coop_economy_scripts += [
       (is_between, ":center", villages_begin, villages_end),
       (party_slot_ge, ":center", slot_village_infested_by_bandits, 1),
       (party_set_slot, ":center", slot_village_infested_by_bandits, 0),
+      (party_set_slot, ":center", slot_party_coop_bandits_gone, 1), # the quest holders see how it was freed
       (call_script, "script_coop_change_center_relation", ":party", ":center", 4),
       (str_store_party_name, s55, ":center"),
       (str_store_string, s61, "@{s55} has been freed from the bandits!"),
