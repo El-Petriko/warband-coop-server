@@ -56,6 +56,7 @@ coop_mission_templates = [
           (assign, "$g_coop_btl_sel_grp", 0),
           (assign, "$g_coop_ord_menu", 0),
           (assign, "$g_coop_ord_menu_ms", 0),
+          (assign, "$g_coop_key_menu", 0), (assign, "$g_coop_key_down", 0), (assign, "$g_coop_key_gave", 0),
           (assign, "$g_coop_hud_welcomed", 0),
           (assign, "$g_coop_body_miss", 0),
           (assign, "$g_coop_link_scene_state", 1),
@@ -452,6 +453,7 @@ coop_mission_templates = [
       (0, 0, 0, [], [
         (neg|multiplayer_is_server),
         (call_script, "script_coop_client_order_classes"),
+        (call_script, "script_coop_client_key_trace"),
         (game_key_clicked, gk_view_orders),
         (call_script, "script_coop_panel_open"),
       ]),

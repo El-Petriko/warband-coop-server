@@ -40,3 +40,41 @@ vedea un călăreț care „stă”: un tur pierdut la fiecare `wtick`.
 **În jurnal:** `IZ-ZAMAN` are la sfârșit `yuklenen` (câți se încarcă). După `KATILDI` trebuie `0->3 … yuklenen=1`, apoi niciun `3->0` până la `IZ-TUS` sau la primul mers;
 după `IZ-KILIT … 4->0`, la fel.
 **De probat:** ieșit din luptă lângă dușmani, nu apăsa nimic câteva secunde, apoi închide prada: lumea stă până la clic. La fel la ieșirea din oraș.
+
+## 2. Ordinele în luptă
+
+**Cauza nu e dovedită.** Jurnalele arată un singur ordin în fiecare din cele două lupte (15:32:05 și 15:37:20), iar clientul nu scria nimic despre taste.
+Nu se știe câte apăsări s-au pierdut, deci comportamentul ordinelor nu a fost schimbat; s-a adăugat doar urma.
+
+**Dovedit**
+- După ce motorul clientului dă ordinul, drumul e bun: la ambele ordine, serverul l-a primit pe cele două căi la 1 ms distanță. Ce se pierde se pierde înainte, la taste.
+- Citit în codul motorului (`mbTacticalWindow::updateControls`), nu văzut în joc:
+  - meniul se deschide, iar ordinul pleacă, când tasta **se ridică**, nu când se apasă. Un ordin cere două taste ridicate pe rând (F1, apoi F3);
+  - F1 ținut mai mult de 0,3 s nu mai deschide meniul, ci pune steagul. Tasta F care urmează deschide un meniu nou în loc să dea ordinul;
+  - cu Ctrl ținut, tastele F nu fac nimic;
+  - o tastă de grup (0-9) închide meniul de ordine.
+
+**Bănuială:** F1 ținut puțin prea mult. S-ar potrivi cu „a doua oară merge”, dar numai urma poate confirma.
+
+**Schimbat:** clientul scrie câte un rând la fiecare tastă F1-F6 sau de grup, apăsată și ridicată, și unul când trimite ordinul.
+Fișierul: `~/Games/warband-coop/pfx-client/drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/WSE/CoopCampaign/coop_metrics_client.log`.
+
+`[ora] [COOP-KEY] t_ms= key= down= order= menu= classes= ctrl= window=`
+- `t_ms`: ceasul clientului, în milisecunde. Alt ceas decât `savas_ms` de pe server: rândurile se potrivesc după oră și numărul ordinului, iar pauzele se compară între ele.
+- `key`: 1-6 = F1-F6, 10 = toți, 11-19 = grupurile; 0 = rândul ordinului trimis. `down`: 1 apăsată, 0 ridicată. `order`: ordinul trimis sau -1.
+- `menu`: meniul deschis (1-3) sau 0. E dedus de noi din regulile de mai sus; motorul nu îl spune.
+- `ctrl`: 1 = Ctrl ținut. `window`: 0 niciuna, 1 încărcare, 2 ecranul de ordine, 3 dialog, 4 personaj, 5 chat.
+
+**În jurnal**, pentru fiecare ordin care nu a mers:
+
+| Ce se vede în `COOP-KEY` | Ce înseamnă |
+|---|---|
+| `key=1 down=1`, apoi `key=1 down=0` la peste 300 ms, cu `menu=0` | F1 ținut prea mult, a pus steagul |
+| nicio linie pentru o tastă apăsată | tasta nu a ajuns la joc sau a fost mai scurtă decât un cadru |
+| `ctrl=1` ori `window` diferit de 0 | Ctrl sau o fereastră a oprit tasta |
+| două taste ridicate corect, dar niciun rând `key=0 order=…` | motorul a refuzat ordinul |
+| `key=0 order=…`, fără `IZ-EMIR-ALINDI` pe server în aceeași secundă | mesajul s-a pierdut pe drum |
+
+**De probat:** o luptă cu vreo zece ordine F1+F3 și F1+F1, date firesc, câteva cu tastele lovite scurt și câteva cu F1 ținut. De notat ora la care un ordin nu a mers.
+
+**Găsit pe drum, nereparat:** rândurile `COOP-SWING` nu ajung în `coop_metrics_*`, pentru că `coop_metric_write` din `main.lua` nu le cunoaște forma; se văd doar în jurnalul serverului.

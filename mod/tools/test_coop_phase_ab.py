@@ -8186,6 +8186,44 @@ class FightSceneTests(unittest.TestCase):
         scene.player_slots[4, slot_player_coop_btl_said + 1] = 1 # a hold from the keys of the engine
         self.assertEqual(0, may(2))
 
+    def test_client_order_keys_leave_a_trace(self):
+        scene = WarHost({}, campaign=False)
+        scene.values.update({"$g_coop_cur_battle_mode": 0, "$g_coop_btl_native_orders": 1, "$g_coop_ord_mask": 511, "$g_coop_key_down": 0,
+                             "$g_coop_key_menu": 0, "$g_coop_key_gave": 0, "$g_coop_key_f1_ms": 0})
+        held, lines, base = set(), [], scene.extra_op
+        def extra(code, args, get, put):
+            if code in (op.game_key_is_down, op.key_is_down):
+                return ("k" if code == op.key_is_down else "g", get(args[0])) in held
+            if code in (op.key_clicked, op.is_presentation_active):
+                return False
+            return base(code, args, get, put)
+        scene.extra_op, scene.local_player, scene.agents = extra, 1, {7: {"alive": True, "player": 1}}
+        scene.stubs["coop_panel_note"] = lambda *a: None
+        from header_common import reg2, reg3, reg4, reg5, reg7
+        from header_triggers import gk_order_1, gk_order_3, gk_everyone_hear, key_left_control
+        names = (reg2, reg3, reg4, reg5, reg7)
+        scene.stubs["coop_metric_write"] = lambda: lines.append(tuple(scene.values[r] for r in names))
+        def frame(*keys, ms=16):
+            held.clear(); held.update(keys); scene.now += ms
+            scene.run("coop_client_key_trace")
+        def told(): # key, down, order, menu, ctrl
+            out = lines[:]; del lines[:]
+            return out
+        f1, f3 = ("g", gk_order_1), ("g", gk_order_3)
+        frame(); frame(f1); frame(f1); frame()
+        self.assertEqual([(1, 1, -1, 0, 0), (1, 0, -1, 1, 0)], told()) # the menu opens when the key comes up
+        frame(f3)
+        scene.run("coop_client_engine_order", 2, 7)
+        frame()
+        self.assertEqual([(3, 1, -1, 1, 0), (0, 0, 2, 1, 0), (3, 0, -1, 0, 0)], told()) # the key that gave the order opens no menu
+        frame(f1); frame(f1, ms=400); frame()
+        self.assertEqual((1, 0, -1, 0, 0), told()[-1]) # held too long: the flag, no menu
+        ctrl = ("k", key_left_control)
+        frame(f1, ctrl); frame(ctrl)
+        self.assertEqual((1, 0, -1, 0, 1), told()[-1]) # the engine does not listen while Ctrl is held
+        frame(f1); frame(); frame(("g", gk_everyone_hear))
+        self.assertEqual((10, 1, -1, 0, 0), told()[-1]) # who listens closes the menu
+
     def test_settings_of_a_battle(self):
         self.assertEqual(200, coop_battle_size_default)
         text = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "module_files", "server", "server_config.ini"), "rb").read().decode("utf-8")

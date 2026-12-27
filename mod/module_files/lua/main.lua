@@ -414,7 +414,9 @@ function coop_metric_write(source, line)
   local link = "^%[COOP%-LINK%] stage=%d+ conn=%-?%d+ slot=%-?%d+ bid=%d+ gen=%d+ kind=%-?%d+ t[ _]ms=%d+ code=%-?%d+$"
   local perf = "^%[COOP%-PERF%] stage=%d+ slot=%-?%d+ bid=%d+ gen=%d+ t[ _]ms=%d+$"
   local pace = "^%[COOP%-PACE%] mission[ _]ms=%d+ app[ _]ms=%d+ walking=%d+ mean=%d+ top=%d+$"
-  if not line:match(link) and not line:match(perf) and not line:match(pace) then return 0 end
+  local key = "^%[COOP%-KEY%] t[ _]ms=%d+ key=%d+ down=%d order=%-?%d+ menu=%d classes=%d+ ctrl=%d window=%d$"
+  local key_line = line:match(key)
+  if not key_line and not line:match(link) and not line:match(perf) and not line:match(pace) then return 0 end
   local ok, result = pcall(function()
     local path = metric_files[source]
     if not path then
@@ -434,7 +436,7 @@ function coop_metric_write(source, line)
     end
     local file = io.open(path, "ab")
     if not file then return 0 end
-    local written = file:write("[" .. os.date("%Y-%m-%d %H:%M:%S") .. "] " .. line:gsub("t ms=", "t_ms=") .. "\n" .. hitch_take(line))
+    local written = file:write("[" .. os.date("%Y-%m-%d %H:%M:%S") .. "] " .. line:gsub("t ms=", "t_ms=") .. "\n" .. (key_line and "" or hitch_take(line)))
     file:close()
     return written and 1 or 0
   end)
