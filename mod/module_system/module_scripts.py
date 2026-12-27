@@ -25479,6 +25479,8 @@ scripts = [
 		(store_add, ":truce_slot", ":kingdom_b", slot_faction_truce_days_with_factions_begin),
 		(val_sub, ":truce_slot", kingdoms_begin),
 	    (faction_set_slot, ":kingdom_a", ":truce_slot", 40),
+        (call_script, "script_coop_peace_offer_drop", ":kingdom_a", ":kingdom_b"),
+        (call_script, "script_coop_peace_offer_drop", ":kingdom_b", ":kingdom_a"),
 		(store_add, ":slot_war_damage_inflicted_on_b", ":kingdom_b", slot_faction_war_damage_inflicted_on_factions_begin),
 		(val_sub, ":slot_war_damage_inflicted_on_b", kingdoms_begin),
 		#(faction_get_slot, ":damage_inflicted_by_a", ":kingdom_a", ":slot_war_damage_inflicted_on_b"),

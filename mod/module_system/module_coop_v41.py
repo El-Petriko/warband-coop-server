@@ -1568,6 +1568,35 @@ coop_v41_scripts = [
     (try_end),
   ]),
 
+  # A peace was made: an offer of it still waiting for the king is stale, a later war must not end by it.
+  # INPUT: the kingdom that offered, the kingdom that was asked
+  ("coop_peace_offer_drop", [
+    (store_script_param, ":from", 1), (store_script_param, ":to", 2),
+    (faction_get_slot, ":king", ":to", slot_faction_leader),
+    (store_sub, ":party", ":king", "trp_coop_player_00"),
+    (try_begin),
+      (is_between, ":party", 0, coop_max_players), (val_add, ":party", "p_coop_player_00"),
+      (assign, ":menu", "mnu_question_peace_offer"), (val_add, ":menu", 1),
+      (assign, ":at", -1),
+      (try_for_range, ":k", 0, coop_note_max),
+        (eq, ":at", -1),
+        (store_mul, ":slot", ":k", 3), (val_add, ":slot", slot_party_coop_note_begin),
+        (party_slot_eq, ":party", ":slot", ":menu"),
+        (store_add, ":one", ":slot", 1), (party_slot_eq, ":party", ":one", ":from"),
+        (assign, ":at", ":slot"),
+      (try_end),
+      (neq, ":at", -1),
+      (try_for_range, ":slot", ":at", slot_party_coop_note_begin + 3 * coop_note_max - 3),
+        (store_add, ":next", ":slot", 3),
+        (party_get_slot, ":value", ":party", ":next"),
+        (party_set_slot, ":party", ":slot", ":value"),
+      (try_end),
+      (try_for_range, ":slot", slot_party_coop_note_begin + 3 * coop_note_max - 3, slot_party_coop_note_begin + 3 * coop_note_max),
+        (party_set_slot, ":party", ":slot", 0),
+      (try_end),
+    (try_end),
+  ]),
+
   # Lords of a kingdom come together. INPUT: kingdom, host, place
   ("coop_feast_called", [
     (store_script_param, ":fac", 1), (store_script_param, ":host", 2), (store_script_param, ":place", 3),
