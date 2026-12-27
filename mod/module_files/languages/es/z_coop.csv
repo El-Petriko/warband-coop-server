@@ -2644,6 +2644,7 @@ str_coop_mt_88_5|Esperad aquí un momento.
 str_coop_mt_88_6|{reg5?Continuad recaudando impuestos:Recaudad impuestos} para el {s1}.
 str_coop_mt_88_7|Entrenad a los campesinos.
 str_coop_mt_88_8|Emprended una acción hostil.
+str_coop_mt_88_9|Mostrar los informes.
 str_coop_mt_88_11|Luchar contra el asesino que has encontrado.
 str_coop_mt_88_12|Terminar tu descanso.
 str_coop_mt_88_13|Atacar a {s1} y expulsar a los saqueadores.
@@ -2715,6 +2716,7 @@ str_coop_mt_108_14|Posicionad una guarnición aquí...
 str_coop_mt_108_15|Esperad aquí durante un tiempo{s1}.
 str_coop_mt_108_17|{reg5?Continuad recaudando impuestos:Recaudad impuestos} para el {s1}.
 str_coop_mt_108_18|Salir...
+str_coop_mt_108_24|Mostrar los informes.
 str_coop_mt_108_26|Uníos al torneo.
 str_coop_mt_108_27|Visitad a alguien: {s3}.
 str_coop_mt_108_28|Terminar tu descanso.
@@ -2764,6 +2766,12 @@ str_coop_mt_129_0|Continuar...
 str_coop_mt_130|¡Los bandidos han sido vencidos! Los pocos que quedan huyen con el rabo entre las piernas, aterrorizados de los campesinos y su nuevo campeón. Poco les queda a los campesinos tras semejante calvario, pero os ofrecen todo lo que pueden como muestra de su gratitud.
 str_coop_mt_130_0|Tomadlo. Es vuestra merecida recompensa.
 str_coop_mt_130_1|Rechazadlo. Ellos necesitan estas cosas más que vos.
+str_coop_mt_133|Nombre de la aldea: {s1}^Ingreso por rentas: {reg1} denares^Ingreso por aranceles: {reg2} denares^Reserva de alimentos: por {reg3} días
+str_coop_mt_133_0|Mostrar precios y producciones.
+str_coop_mt_133_1|Atrás.
+str_coop_mt_134|Producción:^(Nota: base/según las materias primas/según las materias y la prosperidad)^{s1}
+str_coop_mt_134_0|Más mercancías.
+str_coop_mt_134_1|Atrás.
 str_coop_mt_135|Os dirigís hacia el mercado.
 str_coop_mt_135_0|Evaluad los precios locales.
 str_coop_mt_135_1|Comerciad con el mercader de armas.
@@ -2905,7 +2913,8 @@ str_coop_mt_1001_1|No pidáis recompensas.
 str_coop_mt_1002|{s4} ha tomado {s3} para tu reino. ¿Quién lo gobernará?^^Sin respuesta, será tuyo dentro de tres días.
 str_coop_mt_1002_0|{s4} gobernará {s3}.
 str_coop_mt_1002_1|Yo mismo gobernaré {s3}.
-str_coop_mt_1002_2|Lo hablaré con mi ministro.
+str_coop_mt_1002_2|Uno de mis señores lo tendrá.
+str_coop_mt_1002_3|Lo hablaré con mi ministro.
 str_coop_mt_1003|Recibes un mensaje de tu monarca, {s3}. {s2} es tuyo, con todas sus rentas y títulos, mientras mantengas tu juramento de homenaje.
 str_coop_mt_1003_0|Continuar...
 str_coop_mt_1004|Recibes un mensaje de tu monarca, {s3}.^^'Me alegró mucho saber de tus valientes esfuerzos en la toma de {s2}. Pero {s2} se lo doy a {s5}.'{s6}
@@ -2939,6 +2948,34 @@ str_coop_mt_1015_1|Atrás.
 str_coop_mt_1016|Has dado la espalda a la batalla, pero {s1} no te dejará marchar. Tu bando sigue luchando. Vuelve o ríndete. Si la batalla se gana sin ti, quedas libre.
 str_coop_mt_1016_0|Volver a la batalla.
 str_coop_mt_1016_1|Rendirse.
+str_coop_mt_1017|¿Cuál de vuestros señores tendrá {s3}?
+str_coop_mt_1017_0|{s5} (propiedades: {reg0})
+str_coop_mt_1017_1|{s5} (propiedades: {reg0})
+str_coop_mt_1017_2|{s5} (propiedades: {reg0})
+str_coop_mt_1017_3|{s5} (propiedades: {reg0})
+str_coop_mt_1017_4|{s5} (propiedades: {reg0})
+str_coop_mt_1017_5|{s5} (propiedades: {reg0})
+str_coop_mt_1017_6|{s5} (propiedades: {reg0})
+str_coop_mt_1017_7|{s5} (propiedades: {reg0})
+str_coop_mt_1017_8|Otros señores.
+str_coop_mt_1017_9|Volver a los primeros.
+str_coop_mt_1017_10|Dejadme pensarlo otra vez.
+str_coop_mt_1018|La construcción de {s0} en {s4} ha finalizado.
+str_coop_mt_1018_0|Continuar...
+str_coop_mt_1019|Producción:^(Nota: base/según las materias primas/según las materias y la prosperidad)^{s1}
+str_coop_mt_1019_0|Más mercancías.
+str_coop_mt_1019_1|Atrás.
+str_coop_mt_1020|Producción:^(Nota: base/según las materias primas/según las materias y la prosperidad)^{s1}
+str_coop_mt_1020_0|Más mercancías.
+str_coop_mt_1020_1|Atrás.
+str_coop_mt_1021|Producción:^(Nota: base/según las materias primas/según las materias y la prosperidad)^{s1}
+str_coop_mt_1021_0|Más mercancías.
+str_coop_mt_1021_1|Atrás.
+str_coop_mt_1022|Producción:^(Nota: base/según las materias primas/según las materias y la prosperidad)^{s1}
+str_coop_mt_1022_0|Más mercancías.
+str_coop_mt_1022_1|Atrás.
+str_coop_mt_1023|Producción:^(Nota: base/según las materias primas/según las materias y la prosperidad)^{s1}
+str_coop_mt_1023_0|Atrás.
 str_coop_profile_noble|Nobleza empobrecida
 str_coop_profile_merchant|Mercaderes ambulantes
 str_coop_profile_guard|Guerrero veterano
@@ -3108,6 +3145,7 @@ str_coop_v41_brawl_won|El borracho yace entre los bancos. Empezó él, dice el t
 str_coop_v41_escaped|{reg1} {s55} han escapado de tu tropa durante la noche.
 str_coop_v41_retreat_price|Dejaste el campo ante un enemigo más fuerte. {reg1} de tus hombres no lo lograron.
 str_coop_v41_marshal|Ahora eres el mariscal del reino. Di a uno de sus señores que reúna al ejército y te seguirán.
+str_coop_arm_result|El combate ha terminado para vos. El maestro de la arena os dirá cómo lo habéis hecho.
 str_coop_dlg_more|(Muéstrame a los demás.)
 str_coop_tn_listed|{s54} se ha inscrito en el torneo de {s55}. Empieza en {reg1} segundos, todos los que estén en la ciudad aún pueden unirse.
 str_coop_tn_nobody|nadie
@@ -3684,10 +3722,6 @@ qstr_[SIEGE]_{s55}_your_s|[ASEDIO] ¡{s56} asedia {s55}, tu fortaleza!
 qstr_[SIEGE]_{s56}_is_stor|[ASEDIO] ¡{s56} asalta {s55}, tu fortaleza! Únete a la defensa desde su menú.
 qstr_[SIEGE]_{s55}_your_st|[ASEDIO] ¡{s55}, tu fortaleza, ha caído ante {s56}!
 qstr_[SIEGE]_{s55}_your_str|[ASEDIO] {s55}, tu fortaleza, ha resistido. El asedio ha terminado.
-qstr_{s52}_was_knocked_un|{s52} quedó inconsciente por obra de {s53}.
-qstr_{s52}_was_knocked_unc|{s52} quedó inconsciente.
-qstr_{s52}_was_killed_by_|{s52} murió a manos de {s53}.
-qstr_{s52}_has_fallen.|{s52} ha caído.
 qstr_Group_{reg61}|Grupo {reg61}
 qstr_You_meet_{s53}.|Te encuentras con {s53}.
 qstr_{s53}_would_like_to_|{s53} quiere comerciar contigo. ¿Aceptas?
@@ -3729,6 +3763,7 @@ qstr_Duel_wager_void:_a_p|Apuesta anulada: un jugador se retiró o se desconect�
 qstr_Duel_wager_void:_the|Apuesta anulada: el duelo no se completó.
 qstr_Duel_wager_void:_the_|Apuesta anulada: el servidor de escena o el resultado no estaba disponible.
 qstr_You_are_free_from_ca|Has quedado libre.
+qstr_{s55}_has_left_your_|{s55} ha dejado vuestro reino por {s56}.
 qstr_Kingdom_of_{s55}|Reino de {s55}
 qstr_You_do_not_have_enou|No tienes dinero suficiente para ascender a estos soldados.
 qstr_These_soldiers_were_|Estos soldados no ascendieron porque tu tropa ha cambiado. Prueba otra vez.

@@ -6246,5 +6246,229 @@
 "fr": "{s1} (porté)",
 "pl": "{s1} (założone)",
 "ru": "{s1} (надето)"
+},
+"The world stands still. You may click where you want to go. Press Space to go on.": {
+"cns": "世 界 静 止 。 你 可 以 点 击 想 去 的 地 方 。 按 空 格 键 继 续 。",
+"ru": "Мир замирает. Можете щёлкнуть, куда хотите пойти. Нажмите Пробел, чтобы продолжить.",
+"de": "Die Welt steht still. Ihr dürft anklicken, wohin Ihr wollt. Drückt die Leertaste, um weiterzugehen.",
+"pl": "Świat staje w miejscu. Możesz kliknąć, dokąd chcesz pójść. Naciśnij Spację, aby kontynuować.",
+"fr": "Le monde est figé. Vous pouvez cliquer où vous voulez aller. Appuyez sur Espace pour continuer.",
+"es": "El mundo se detiene. Puedes hacer clic donde quieras ir. Pulsa Espacio para seguir."
+},
+"The world goes on.": {
+"cns": "世 界 继 续 运 转 。",
+"ru": "Мир снова идёт своим ходом.",
+"de": "Die Welt geht weiter.",
+"pl": "Świat rusza dalej.",
+"fr": "Le monde reprend son cours.",
+"es": "El mundo sigue su curso."
+},
+"{s55} asks for a pause. The world stops when everybody who rides has pressed Space.": {
+"cns": "{s55} 请 求 暂 停 。 当 地 图 上 所 有 人 都 按 下 空 格 键 时 ， 世 界 停 止 。",
+"ru": "{s55} просит паузу. Мир остановится, когда все на карте нажмут Пробел.",
+"de": "{s55} bittet um eine Pause. Die Welt hält an, wenn alle auf der Karte die Leertaste gedrückt haben.",
+"pl": "{s55} prosi o pauzę. Świat zatrzyma się, gdy wszyscy na mapie naciśną Spację.",
+"fr": "{s55} demande une pause. Le monde s'arrête quand tous les joueurs de la carte ont appuyé sur Espace.",
+"es": "{s55} pide una pausa. El mundo se detiene cuando todos en el mapa han pulsado Espacio."
+},
+"{s55} wants the world to run faster. It does while everybody who rides holds Ctrl and nobody fights.": {
+"cns": "{s55} 想 让 世 界 加 速 。 当 所 有 行 进 中 的 人 都 按 住 Ctrl 且 无 人 战 斗 时 ， 世 界 便 会 加 速 。",
+"ru": "{s55} хочет, чтобы мир шёл быстрее. Так будет, пока все, кто едет, держат Ctrl и никто не сражается.",
+"de": "{s55} möchte, dass die Welt schneller läuft. Das geschieht, solange alle, die reiten, Strg gedrückt halten und niemand kämpft.",
+"pl": "{s55} chce, żeby świat biegł szybciej. Tak będzie, dopóki wszyscy, którzy jadą, trzymają Ctrl i nikt nie walczy.",
+"fr": "{s55} veut que le monde aille plus vite. Ce sera le cas tant que tous ceux qui chevauchent maintiennent Ctrl et que personne ne combat.",
+"es": "{s55} quiere que el mundo vaya más rápido. Ocurrirá mientras todos los que cabalgan mantengan pulsado Ctrl y nadie luche."
+},
+"This talk is over. Click any answer to close the window.": {
+"cns": "对 话 结 束 。 点 击 任 一 回 答 以 关 闭 窗 口 。",
+"ru": "Разговор окончен. Нажмите любой ответ, чтобы закрыть окно.",
+"de": "Dieses Gespräch ist vorbei. Klickt auf eine Antwort, um das Fenster zu schließen.",
+"pl": "Ta rozmowa dobiegła końca. Kliknij dowolną odpowiedź, aby zamknąć okno.",
+"fr": "Cette discussion est terminée. Cliquez sur une réponse pour fermer la fenêtre.",
+"es": "Esta conversación ha terminado. Haz clic en cualquier respuesta para cerrar la ventana."
+},
+"Talks on the map: original window. Ctrl+D goes back to the usual one.": {
+"cns": "地 图 上 的 对 话 ： 原 版 窗 口 。 Ctrl+D 切 回 常 用 窗 口 。",
+"ru": "Разговоры на карте: исходное окно. Ctrl+D возвращает обычное окно.",
+"de": "Gespräche auf der Karte: Originalfenster. Strg+D wechselt zurück zum gewohnten Fenster.",
+"pl": "Rozmowy na mapie: oryginalne okno. Ctrl+D wraca do zwykłego okna.",
+"fr": "Discussions sur la carte : fenêtre d'origine. Ctrl+D revient à la fenêtre habituelle.",
+"es": "Conversaciones en el mapa: ventana original. Ctrl+D vuelve a la ventana habitual."
+},
+"Talks on the map: usual window.": {
+"cns": "地 图 上 的 对 话 ： 常 用 窗 口 。",
+"ru": "Разговоры на карте: обычное окно.",
+"de": "Gespräche auf der Karte: gewohntes Fenster.",
+"pl": "Rozmowy na mapie: zwykłe okno.",
+"fr": "Discussions sur la carte : fenêtre habituelle.",
+"es": "Conversaciones en el mapa: ventana habitual."
+},
+"The original talk window did not work. The usual window is back.": {
+"cns": "原 版 对 话 窗 口 失 效 。 常 用 窗 口 已 恢 复 。",
+"ru": "Исходное окно разговора не сработало. Вернулось обычное окно.",
+"de": "Das ursprüngliche Gesprächsfenster hat nicht funktioniert. Das gewohnte Fenster ist wieder da.",
+"pl": "Oryginalne okno rozmowy nie działało. Wróciło zwykłe okno.",
+"fr": "La fenêtre de discussion d'origine n'a pas fonctionné. La fenêtre habituelle est revenue.",
+"es": "La ventana de conversación original no funcionó. Ha vuelto la ventana habitual."
+},
+"Received {reg1} damage.": {
+"cns": "受 到 {reg1}点 伤 害 。 ",
+"ru": "Получено урона: {reg1}.",
+"de": "{reg1} Schaden erlitten.",
+"pl": "Otrzymujesz {reg1} pkt. obrażeń.",
+"fr": "Vous subissez {reg1} point(s) de dégât.",
+"es": "Recibís {reg1} puntos de daño."
+},
+"Horse received {reg1} damage.": {
+"cns": "马 受 到 {reg1}点 伤 害 。 ",
+"ru": "Лошадь получила урон: {reg1}.",
+"de": "Pferd erlitt {reg1} Schaden.",
+"pl": "Koń otrzymał {reg1} pkt. obrażeń.",
+"fr": "Votre cheval subit {reg1} point(s) de dégât.",
+"es": "El caballo recibe {reg1} puntos de daño."
+},
+"Delivered {reg1} damage.": {
+"cns": "给 对 方 {reg1}点 伤 害 。 ",
+"ru": "Нанесено урона: {reg1}.",
+"de": "{reg1} Schaden zugefügt.",
+"pl": "Zadajesz {reg1} obrażeń.",
+"fr": "Vous infligez {reg1} point(s) de dégât.",
+"es": "Hacéis {reg1} puntos de daño."
+},
+"Delivered {reg1} damage to horse.": {
+"cns": "给 对 方 的 马 {reg1}点 伤 害 。 ",
+"ru": "Нанесено урона лошади: {reg1}.",
+"de": "Pferd {reg1} Schaden zugefügt.",
+"pl": "Zadajesz {reg1} pkt. obrażeń koniowi.",
+"fr": "Vous infligez {reg1} point(s) de dégât au cheval.",
+"es": "Hacéis {reg1} puntos de daño al caballo."
+},
+"Horse charged for {reg1} damage.": {
+"cns": "马 冲 撞 对 方 {reg1}点 伤 害 。 ",
+"ru": "Удар лошадью, урон: {reg1}.",
+"de": "Pferd griff an und erzeugte {reg1} Schaden.",
+"pl": "Szarżujący koń zadał {reg1} pkt. obrażeń.",
+"fr": "Votre cheval a chargé l'ennemi pour {reg1} point(s) de dégât.",
+"es": "El caballo ha hecho {reg1} puntos de daño."
+},
+"{s52} killed by {s53}.": {
+"cns": "{s52}被 {s53}杀 了 。 ",
+"ru": "{s52} убит(а). Убийца: {s53}.",
+"de": "{s52} getötet von {s53}.",
+"pl": "{s52} zostaje zabity(a) przez: {s53}.",
+"fr": "{s52} a été tué par {s53}.",
+"es": "{s52} ha sido asesinado por {s53}."
+},
+"{s52} fell dead.": {
+"cns": "{s52}死 了 。 ",
+"ru": "{s52} падает замертво.",
+"de": "{s52} verendet.",
+"pl": "{s52} ginie.",
+"fr": "{s52} est mort.",
+"es": "{s52} ha caído muerto."
+},
+"{s52} knocked unconscious by {s53}.": {
+"cns": "{s52}被 {s53}击 昏 了 。 ",
+"ru": "{s52} без сознания. Сбил(а) с ног: {s53}.",
+"de": "{s52} von {s53} bewusstlos geschlagen.",
+"pl": "{s52} zostaje ogłuszony(a) przez: {s53}.",
+"fr": "{s52} a été assommé par {s53}.",
+"es": "{s52} ha sido noqueado por {s53}."
+},
+"{s52} fell unconscious.": {
+"cns": "{s52}被 击 昏 了 。 ",
+"ru": "{s52} теряет сознание.",
+"de": "{s52} fiel bewusstlos um.",
+"pl": "{s52} pada ogłuszony(a).",
+"fr": "{s52} est tombé inconscient.",
+"es": "{s52} está inconsciente."
+},
+"Show reports.": {
+"cns": "查看报告。",
+"ru": "Показать отчёты.",
+"de": "Berichte zeigen.",
+"pl": "Pokaż raporty.",
+"fr": "Voir les rapports.",
+"es": "Mostrar los informes."
+},
+"Productions are:^(Note: base/modified by raw materials/modified by materials plus prosperity)^{s1}": {
+"cns": "产量：^（注：基础值/受原料影响/受原料和繁荣度影响）^{s1}",
+"ru": "Производство:^(Примечание: базовое/с учётом сырья/с учётом сырья и процветания)^{s1}",
+"de": "Produktion:^(Hinweis: Grundwert/mit Rohstoffen/mit Rohstoffen und Wohlstand)^{s1}",
+"pl": "Produkcja:^(Uwaga: podstawowa/z uwzględnieniem surowców/z uwzględnieniem surowców i dobrobytu)^{s1}",
+"fr": "Production :^(Note : base/selon les matières premières/selon les matières et la prospérité)^{s1}",
+"es": "Producción:^(Nota: base/según las materias primas/según las materias y la prosperidad)^{s1}"
+},
+"More goods.": {
+"cns": "更多货物。",
+"ru": "Другие товары.",
+"de": "Weitere Waren.",
+"pl": "Więcej towarów.",
+"fr": "Autres marchandises.",
+"es": "Más mercancías."
+},
+"One of my lords shall hold it.": {
+"cns": "让我的一位领主来掌管它。",
+"ru": "Им будет владеть один из моих лордов.",
+"de": "Einer meiner Lords soll es erhalten.",
+"pl": "Otrzyma je jeden z moich lordów.",
+"fr": "Un de mes seigneurs le tiendra.",
+"es": "Uno de mis señores lo tendrá."
+},
+"Which of your lords shall hold {s3}?": {
+"cns": "让哪位领主掌管{s3}？",
+"ru": "Кто из ваших лордов будет владеть {s3}?",
+"de": "Welcher Eurer Lords soll {s3} erhalten?",
+"pl": "Który z twoich lordów ma otrzymać {s3}?",
+"fr": "Lequel de vos seigneurs tiendra {s3} ?",
+"es": "¿Cuál de vuestros señores tendrá {s3}?"
+},
+"{s5} (estates: {reg0})": {
+"cns": "{s5}（领地：{reg0}）",
+"ru": "{s5} (владения: {reg0})",
+"de": "{s5} (Ländereien: {reg0})",
+"pl": "{s5} (posiadłości: {reg0})",
+"fr": "{s5} (domaines : {reg0})",
+"es": "{s5} (propiedades: {reg0})"
+},
+"Other lords.": {
+"cns": "其他领主。",
+"ru": "Другие лорды.",
+"de": "Andere Lords.",
+"pl": "Inni lordowie.",
+"fr": "D'autres seigneurs.",
+"es": "Otros señores."
+},
+"Back to the first ones.": {
+"cns": "回到开头。",
+"ru": "Вернуться к первым.",
+"de": "Zurück zu den ersten.",
+"pl": "Wróć do pierwszych.",
+"fr": "Revenir aux premiers.",
+"es": "Volver a los primeros."
+},
+"Let me think again.": {
+"cns": "让我再想想。",
+"ru": "Дайте мне ещё подумать.",
+"de": "Lasst mich noch einmal nachdenken.",
+"pl": "Muszę się jeszcze zastanowić.",
+"fr": "Laissez-moi y réfléchir encore.",
+"es": "Dejadme pensarlo otra vez."
+},
+"The fight is over for you. The arena master will tell you how you did.": {
+"cns": "你的战斗结束了。竞技场主会告诉你表现如何。",
+"ru": "Бой для вас окончен. Распорядитель арены расскажет, как вы себя показали.",
+"de": "Der Kampf ist für Euch vorbei. Der Arenameister sagt Euch, wie Ihr Euch geschlagen habt.",
+"pl": "Walka się dla ciebie skończyła. Mistrz areny powie ci, jak ci poszło.",
+"fr": "Le combat est terminé pour vous. Le maître de l'arène vous dira ce que vous avez valu.",
+"es": "El combate ha terminado para vos. El maestro de la arena os dirá cómo lo habéis hecho."
+},
+"{s55} has left your kingdom for {s56}.": {
+"cns": "{s55}离开了你的王国，投奔了{s56}。",
+"ru": "{s55} покидает ваше королевство ради {s56}.",
+"de": "{s55} hat Euer Königreich verlassen und dient nun {s56}.",
+"pl": "{s55} opuszcza twoje królestwo dla {s56}.",
+"fr": "{s55} a quitté votre royaume pour {s56}.",
+"es": "{s55} ha dejado vuestro reino por {s56}."
 }
 }

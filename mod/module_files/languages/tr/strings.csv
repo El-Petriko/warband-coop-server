@@ -3185,7 +3185,8 @@ str_coop_mt_1001_1|Ödül isteme.
 str_coop_mt_1002|{s4}, krallığın için {s3} yerini aldı. Orası kimin olsun?^^Cevap vermezsen üç gün sonra senin olur.
 str_coop_mt_1002_0|{s3} artık {s4} adlı kişinin olsun.
 str_coop_mt_1002_1|{s3} benim olacak.
-str_coop_mt_1002_2|Bunu vekilimle konuşacağım.
+str_coop_mt_1002_2|Lordlarımdan biri ona sahip olacak.
+str_coop_mt_1002_3|Bunu vekilimle konuşacağım.
 str_coop_mt_1003|Kralın {s3} haber yolladı. Bağlılık yeminini tuttuğun sürece {s2} bütün geliri ve unvanıyla senindir.
 str_coop_mt_1003_0|Devam...
 str_coop_mt_1004|Kralın {s3} haber yolladı.^^'{s2} için gösterdiğin yiğitliği duyunca çok sevindim. Ama {s2} yerini {s5} adlı kişiye veriyorum.'{s6}
@@ -3521,3 +3522,29 @@ str_coop_l12_killed|{s52} {s53} tarafından öldürüldü.
 str_coop_l12_dead|{s52} öldü.
 str_coop_l12_knocked|{s52} {s53} tarafından bayıltıldı.
 str_coop_l12_out|{s52} bayıldı.
+str_coop_mt_88_9|Raporları göster.
+str_coop_mt_108_24|Raporları göster.
+str_coop_mt_134|Üretim:^(Not: temel/hammaddeye göre/hammadde ve refaha göre)^{s1}
+str_coop_mt_134_0|Diğer mallar.
+str_coop_mt_1017|{s3} hangi lordunuzun olsun?
+str_coop_mt_1017_0|{s5} (topraklar: {reg0})
+str_coop_mt_1017_1|{s5} (topraklar: {reg0})
+str_coop_mt_1017_2|{s5} (topraklar: {reg0})
+str_coop_mt_1017_3|{s5} (topraklar: {reg0})
+str_coop_mt_1017_4|{s5} (topraklar: {reg0})
+str_coop_mt_1017_5|{s5} (topraklar: {reg0})
+str_coop_mt_1017_6|{s5} (topraklar: {reg0})
+str_coop_mt_1017_7|{s5} (topraklar: {reg0})
+str_coop_mt_1017_8|Diğer lordlar.
+str_coop_mt_1017_9|Baştakilere dön.
+str_coop_mt_1017_10|Bir daha düşüneyim.
+str_coop_mt_1019|Üretim:^(Not: temel/hammaddeye göre/hammadde ve refaha göre)^{s1}
+str_coop_mt_1019_0|Diğer mallar.
+str_coop_mt_1020|Üretim:^(Not: temel/hammaddeye göre/hammadde ve refaha göre)^{s1}
+str_coop_mt_1020_0|Diğer mallar.
+str_coop_mt_1021|Üretim:^(Not: temel/hammaddeye göre/hammadde ve refaha göre)^{s1}
+str_coop_mt_1021_0|Diğer mallar.
+str_coop_mt_1022|Üretim:^(Not: temel/hammaddeye göre/hammadde ve refaha göre)^{s1}
+str_coop_mt_1022_0|Diğer mallar.
+str_coop_mt_1023|Üretim:^(Not: temel/hammaddeye göre/hammadde ve refaha göre)^{s1}
+str_coop_arm_result|Dövüş senin için bitti. Arena ustası nasıl dövüştüğünü söyleyecek.

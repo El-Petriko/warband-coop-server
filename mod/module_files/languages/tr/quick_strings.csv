@@ -851,3 +851,4 @@ qstr__Over_the_town_gates| Şehir kapılarının üzerinde {s7} sancağının da
 qstr_You_have_come_to_{s2|{s2}'e geldin.
 qstr_But_since_you_are_no|Ne var ki, {s9}'nin yeminli bir {adamı/takipçisi} olmadığından,  seni bu {reg8?şehrin:kalenin} {lordu/hanımı} olarak tanımasına imkan yok.
 qstr_You_can_trade_with_m|Benimle şehir menüsünden ticaret yapabilirsin. Sahneden çık ve pazar yerine git.
+qstr_{s55}_has_left_your_|{s55} krallığınızı bırakıp {s56} tarafına geçti.
