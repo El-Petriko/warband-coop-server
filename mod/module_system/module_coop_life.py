@@ -173,9 +173,62 @@ def life_blocks():
          (store_distance_to_party_from_party, ":left", "p_main_party", ":goal"), (le, ":left", 2),
          (assign, ":girl", "trp_kidnapped_girl"), (val_add, ":girl", coop_note_talk),
          (call_script, "script_coop_note_push", "p_main_party", ":girl", ":goal", tc_entering_center_quest_talk)]),
-  ]
+  ] + _passed_him_by()
   _cache["life"] = [(hours, _clean(block)) for hours, block in rows]
   return _cache["life"]
+
+
+def _passed_him_by():
+  """What the world of Native does to the quest of its one player (the one in the engine). Told from the state of the world,
+  so the second holder gets it too. For the first one Native has done it already and the row finds no active quest."""
+  rows = []
+  # Peace with the kingdom he was to take prisoners from.
+  for q in ("qst_capture_prisoners", "qst_capture_enemy_hero"):
+    rows.append((1, [(check_quest_active, q), (is_between, "$players_kingdom", kingdoms_begin, kingdoms_end),
+                     (quest_get_slot, ":foe", q, slot_quest_target_faction), (is_between, ":foe", kingdoms_begin, kingdoms_end),
+                     (store_relation, ":relation", "$players_kingdom", ":foe"), (ge, ":relation", 0),
+                     (call_script, "script_cancel_quest", q)]))
+  # The two lords he was to reconcile are at peace without him.
+  q = "qst_persuade_lords_to_make_peace"
+  rows.append((1, [(check_quest_active, q), (neg|check_quest_succeeded, q), (neg|check_quest_concluded, q),
+                   (quest_get_slot, ":one", q, slot_quest_target_troop), (quest_get_slot, ":two", q, slot_quest_object_troop),
+                   (val_abs, ":one"), (val_abs, ":two"), (gt, ":one", 0), (gt, ":two", 0),
+                   (store_faction_of_troop, ":one_fac", ":one"), (store_faction_of_troop, ":two_fac", ":two"),
+                   (neq, ":one_fac", ":two_fac"), (store_relation, ":relation", ":one_fac", ":two_fac"), (ge, ":relation", 0),
+                   (call_script, "script_cancel_quest", q)]))
+  # The prisoner he was to reach is no prisoner any more.
+  for q in ("qst_rescue_lord_by_replace", "qst_rescue_prisoner", "qst_deliver_message_to_prisoner_lord"):
+    rows.append((1, [(check_quest_active, q), (neg|check_quest_succeeded, q), (neg|check_quest_concluded, q),
+                     (quest_get_slot, ":who", q, slot_quest_target_troop), (gt, ":who", 0),
+                     (neg|troop_slot_ge, ":who", slot_troop_prisoner_of_party, 0),
+                     (call_script, "script_cancel_quest", q)]))
+  # The campaign of the marshal is over.
+  rows.append((1, [(check_quest_active, "qst_follow_army"), (is_between, "$players_kingdom", kingdoms_begin, kingdoms_end),
+                   (quest_get_slot, ":giver", "qst_follow_army", slot_quest_giver_troop),
+                   (assign, ":over", 0),
+                   (try_begin), (neg|faction_slot_eq, "$players_kingdom", slot_faction_marshall, ":giver"), (assign, ":over", 1),
+                   (else_try),
+                     (this_or_next|faction_slot_eq, "$players_kingdom", slot_faction_ai_state, sfai_default),
+                     (faction_slot_eq, "$players_kingdom", slot_faction_ai_state, sfai_feast), (assign, ":over", 1),
+                   (try_end),
+                   (eq, ":over", 1),
+                   (call_script, "script_check_and_finish_active_army_quests_for_faction", "$players_kingdom")]))
+  # The place he was to besiege has fallen. ponytail: follow_army is not started again, the marshal gives it anew
+  rows.append((1, [(check_quest_active, "qst_join_siege_with_army"), (is_between, "$players_kingdom", kingdoms_begin, kingdoms_end),
+                   (quest_get_slot, ":place", "qst_join_siege_with_army", slot_quest_target_center), (gt, ":place", 0),
+                   (store_faction_of_party, ":whose", ":place"), (eq, ":whose", "$players_kingdom"),
+                   (call_script, "script_abort_quest", "qst_join_siege_with_army", 0)]))
+  # Native leaves these two to "the owner", the block that would end them skips every quest of a player.
+  rows.append((24, [(check_quest_active, "qst_lend_companion"),
+                    (quest_get_slot, ":giver", "qst_lend_companion", slot_quest_giver_troop), (gt, ":giver", 0),
+                    (store_faction_of_troop, ":giver_fac", ":giver"),
+                    (store_relation, ":relation", ":giver_fac", "$players_kingdom"),
+                    (this_or_next|lt, ":relation", 0),
+                    (neg|is_between, ":giver_fac", kingdoms_begin, kingdoms_end),
+                    (call_script, "script_abort_quest", "qst_lend_companion", 0)]))
+  rows.append((24, [(check_quest_active, "qst_formal_marriage_proposal"), (check_quest_failed, "qst_formal_marriage_proposal"),
+                    (call_script, "script_end_quest", "qst_formal_marriage_proposal")]))
+  return rows
 
 
 def _not_himself(block):

@@ -44,6 +44,7 @@ class QuestWorld(DialogueCampaign):
         elif code == op.party_count_companions_of_type:
             put(args[0], sum(n for troop, n in self.members.get(get(args[1]), []) if troop == get(args[2])))
         elif code == op.str_store_party_name_link: pass
+        elif code == op.party_get_template_id: put(args[0], self.parties.get((get(args[1]), "template"), 0))
         elif code == op.fail_quest: self.quest_states[get(args[0])] = "failed"
         else: return DialogueCampaign.extra_op(self, code, args, get, put)
         return True
@@ -234,6 +235,105 @@ class KingdomTests(unittest.TestCase):
         self.day()
         self.assertEqual((0, 0), (g.troops[self.a, renounced], g.troops[self.a, renounced + 1]))
         self.assertIn(ID_menus.menu_notification_oath_renounced_faction_defeated + 1, [n[0] for n in self.notes(self.pa)])
+
+
+class EveryQuestTests(unittest.TestCase):
+    """Every quest of the game: taken by A, by B, by both; done and handed in, run out, given up. The other one keeps his own."""
+    def finish(self, g, who, q, how):
+        giver = ID_troops.trp_kingdom_1_lord
+        if how == "end":
+            g.as_player(who, lambda: self.assertTrue(g.run("cf_coop_quest_op", q, 2)))
+            self.assertEqual(coop_quest_succeeded, g.state(who, q))
+            g.as_player(who, lambda: g.run("coop_dx_end_quest", q))
+        elif how == "expire":
+            g.run("coop_quest_daily")
+        else:
+            g.as_player(who, lambda: g.run("coop_dx_abort_quest", q, 1))
+
+    def test_each_quest_for_each_holder(self):
+        broken = []
+        for q in range(ID_quests.qst_deliver_message, ID_quests.qst_quests_end):
+            for holders, first in (((A,), A), ((B,), B), ((A, B), A), ((A, B), B), ((B, A), B), ((B, A), A)):
+                for how in ("end", "expire", "abort"):
+                    g = QuestWorld()
+                    try:
+                        for who in holders:
+                            days = 1 if who == first and how == "expire" else 9
+                            g.give(who, q, giver_troop=ID_troops.trp_kingdom_1_lord, giver_center=ID_parties.p_town_1,
+                                   target_center=VILLAGE, target_troop=ID_troops.trp_kingdom_1_lord, object_troop=ID_troops.trp_kingdom_1_lord,
+                                   target_faction=ID_factions.fac_kingdom_2, target_party=HERD, expiration_days=days)
+                        # Native counts the days of the quest in the engine
+                        if how == "expire" and g.quests.get((q, slot_quest_coop_owner)) == first: continue
+                        self.finish(g, first, q, how)
+                        self.assertEqual(coop_quest_none, g.state(first, q), "still holds it")
+                        for who in holders:
+                            if who != first: self.assertEqual(coop_quest_active, g.state(who, q), "the other lost it")
+                    except Exception as e:
+                        broken.append((q, [w - A for w in holders], first - A, how, "%s: %s" % (type(e).__name__, str(e)[:100])))
+        seen = {}
+        for row in broken: seen.setdefault((row[3], row[4]), []).append(row[0])
+        self.assertFalse(seen, "\n".join("%s quests=%s" % (k, sorted(set(v))) for k, v in seen.items()))
+
+
+class PassedHimByTests(unittest.TestCase):
+    """What the world does only for the quest in the engine, done for the second holder too."""
+    def setUp(self):
+        self.game = QuestWorld()
+        self.realm = ID_factions.fac_kingdom_1
+        for who in (A, B): self.game.troops[who, slot_troop_coop_kingdom] = self.realm
+
+    def check(self, q, change, mark, **slots):
+        g = self.game
+        for who in (A, B): g.give(who, q, **slots)
+        g.life(B, *mark)
+        self.assertEqual(coop_quest_active, g.state(B, q), "ended while nothing had happened")
+        change(g)
+        g.life(B, *mark)
+        self.assertEqual((coop_quest_active, coop_quest_none), (g.state(A, q), g.state(B, q)))
+
+    def test_peace_ends_the_hunt_for_prisoners(self):
+        foe = ID_factions.fac_kingdom_2
+        for name in ("capture_prisoners", "capture_enemy_hero"):
+            self.setUp()
+            self.game.relations[self.realm, foe] = -40
+            self.check(getattr(ID_quests, "qst_" + name), lambda g: g.relations.__setitem__((self.realm, foe), 0),
+                       ((op.check_quest_active, "qst_" + name),), target_faction=foe)
+
+    def test_a_freed_prisoner_ends_the_errand(self):
+        lord = ID_troops.trp_kingdom_2_lord
+        for name in ("rescue_lord_by_replace", "rescue_prisoner", "deliver_message_to_prisoner_lord"):
+            self.setUp()
+            self.game.troops[lord, slot_troop_prisoner_of_party] = ID_parties.p_town_1
+            self.check(getattr(ID_quests, "qst_" + name), lambda g: g.troops.__setitem__((lord, slot_troop_prisoner_of_party), -1),
+                       ((op.check_quest_active, "qst_" + name),), target_troop=lord)
+
+    def test_the_second_holder_is_seen(self):
+        g, q = self.game, ID_quests.qst_collect_taxes
+        g.give(A, q, target_center=VILLAGE)
+        self.assertFalse(g.run("cf_coop_quest_record_has", q, slot_quest_target_center, VILLAGE))
+        g.give(B, q, target_center=VILLAGE)
+        self.assertTrue(g.run("cf_coop_quest_record_has", q, slot_quest_target_center, VILLAGE))
+        self.assertFalse(g.run("cf_coop_quest_record_has", q, slot_quest_target_center, VILLAGE + 1))
+
+    def test_each_keeps_his_own_order_to_the_caravan(self):
+        g, seen = self.game, {}
+        for name in ("$escort_merchant_caravan_mode", "$incriminate_quest_sacrificed_troop"):
+            for who, value in ((A, 1), (B, 2)): g.as_player(who, lambda: g.values.__setitem__(name, value))
+            for who in (A, B): g.as_player(who, lambda: seen.__setitem__(who, g.values[name]))
+            self.assertEqual({A: 1, B: 2}, seen, name)
+
+    def test_a_caravan_raid_counts_for_the_one_who_raided(self):
+        g, q = self.game, ID_quests.qst_raid_caravan_to_start_war
+        foe = ID_factions.fac_kingdom_2
+        for who in (A, B): g.give(who, q, target_faction=foe, target_amount=2, current_state=0)
+        g.parties[HERD, slot_party_type], g.parties[HERD, "faction"] = spt_kingdom_caravan, foe
+        def raid(name):
+            g.values["$g_enemy_party"] = g.values["$capturer_party"] = HERD
+            g.run(name)
+        g.as_player(B, lambda: raid("coop_mx_event_player_defeated_enemy_party"))
+        self.assertEqual((0, 1), tuple(g.field(who, q, "current_state") for who in (A, B)))
+        g.as_player(B, lambda: raid("coop_mx_event_player_captured_as_prisoner"))
+        self.assertEqual((coop_quest_active, coop_quest_failed), (g.state(A, q), g.state(B, q)))
 
 
 kingdoms_begin_id = ID_factions.fac_player_supporters_faction

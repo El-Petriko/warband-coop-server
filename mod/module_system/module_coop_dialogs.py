@@ -56,6 +56,14 @@ COOP_DLG_PLAYER_GLOBALS = [
 # Konusma baglami: her adimdan once konusan oyuncununkiyle degistirilir, sonra sunucununki geri yuklenir.
 COOP_DLG_CTX_GLOBALS = ["$talk_context", "$current_town", "$g_encountered_party", "$g_encountered_party_type", "$g_encountered_party_faction", "$g_encountered_party_relation"]
 
+# What a quest remembers between two talks (the parties it spawned, the order to the caravan). Scratch variables are emptied
+# when a talk begins, these are read back from the slots of the player.
+_QUEST_MEMORY = ("$caravan_escort_party_id", "$caravan_escort_destination_town", "$caravan_escort_agreed_reward",
+                 "$escort_merchant_caravan_mode", "$incriminate_quest_sacrificed_troop", "$qst_deliver_wine_debt",
+                 "$qst_kill_local_merchant_center", "$qst_follow_spy_spy_party", "$qst_follow_spy_spy_partners_party",
+                 "$qst_bring_back_runaway_serfs_party_1", "$qst_bring_back_runaway_serfs_party_2",
+                 "$qst_bring_back_runaway_serfs_party_3")
+
 # Diyalog disinda yazilsa bile oyuncu basina saklanmasi gereken konusma degiskenleri
 _SCRATCH_PREFIXES = ("$g_talk_", "$temp", "$g_comment", "$lord_comment", "$g_time_since_last_talk",
                      "$g_romantic_comment", "$skip_lord_assumes", "$bypass_female_vassal", "$g_done_wedding")
@@ -216,6 +224,11 @@ def _transform_block(block, dup_names, strict, msg_sreg):
     if field:
       idx, base = field
       args[idx - 1] = fields.setdefault(base, ":coop_personal_%d" % base)
+    if code == store_relation and "$g_coop_cur_player_fac" in args[1:]:
+      # L14: friend and foe are those of the kingdom he serves (the faction of his party), his own one sleeps meanwhile
+      out += [(store_faction_of_party, ":coop_home", "$g_coop_dlg_pp"),
+              (op[0], args[0]) + tuple(":coop_home" if a == "$g_coop_cur_player_fac" else a for a in args[1:])]
+      continue
     if code == store_partner_quest:
       out += [(assign, args[0], -1),
               (try_for_range, ":coop_q", all_quests_begin, all_quests_end),
@@ -659,6 +672,9 @@ def coop_dialog_scripts(all_scripts):
   for g in COOP_DLG_PLAYER_GLOBALS + COOP_DLG_CTX_GLOBALS + list(coop_ctx_native_globals):
     scratch.discard(g)
   scratch = sorted(scratch)
+  # get_quest writes these too, so the rule above leaves them to the world: "stay here" of one player would stop the caravan of
+  # the other, and the messenger of one would replace that of the other. At the end, the slots of the saved ones stay.
+  scratch += ["$escort_merchant_caravan_mode", "$incriminate_quest_sacrificed_troop"]
   if len(scratch) > coop_dlg_scratch_max:
     raise Exception("COOP: diyalog kazima globali cok fazla: %d" % len(scratch))
   _cache["scratch"] = scratch  # module_coop_menus: hangi degiskenin sahibi diyalog koprusu
@@ -937,6 +953,8 @@ def coop_dialog_scripts(all_scripts):
   ctx_enter += [(try_begin,), (eq, ":fresh", 0)]
   ctx_enter += [(troop_get_slot, g, ":pt", slot_troop_coop_dlg_scratch_begin + k) for k, g in enumerate(scratch)]
   ctx_enter += [(else_try,), (party_set_slot, "$g_coop_dlg_pp", slot_party_coop_sale_troop, 0)] + [(assign, g, 0) for g in scratch] + [(try_end,)]
+  ctx_enter += [(troop_get_slot, g, ":pt", slot_troop_coop_dlg_scratch_begin + k)
+                for k, g in enumerate(scratch) if g in _QUEST_MEMORY]
   # These Native counters indicate a learned poem. Keep their old scratch indices
   # for save compatibility, but restore the durable per-character mask on every dialogue.
   poems = ["$%s_poem_recitations" % kind for kind in ("allegoric", "mystic", "tragic", "heroic", "comic")]
