@@ -488,6 +488,15 @@ slot_quest_coop_owner_troop = 60     # gorevi alan oyuncunun askeri
 
 # ---------- v15: Arena antrenmani ve turnuva (ortak arena sahnesi) ----------
 coop_center_act_arena   = 5   # Sahne -> Kampanya (SOCIAL): arena odulu, arg = altin
+# L14: the free melee of the arena master (Native mt_arena_melee_fight)
+coop_center_act_melee   = 19  # scene -> campaign: arg = 1 + kills * 2 + won
+coop_ar_state_melee     = 6
+coop_melee_total        = 40  # Native $g_arena_training_max_opponents
+coop_melee_live         = 7   # fighters on the sand at once
+slot_party_coop_arm_town  = 2189 # where he joined the fight
+slot_party_coop_arm_hour  = 2190
+slot_party_coop_arm_res   = 2191 # 0 = nothing, -1 = he fights, else the arg above
+slot_player_coop_arm      = 7638 # scene: 1 = he fights in this melee, not reported yet
 coop_center_act_tourney = 6   # Sahne -> Kampanya (SOCIAL): turnuva sampiyonu, arg = altin (+ un, turnuva biter)
 coop_arena_act_practice  = 7   # panel: antrenman dovusu baslat (sahne sunucusunda)
 coop_arena_act_tourney   = 8   # panel: turnuvayi baslat (sahne sunucusunda)

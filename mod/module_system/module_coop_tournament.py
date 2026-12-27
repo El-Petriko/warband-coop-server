@@ -234,6 +234,7 @@ _campaign = [
   # What the arena has to know. INPUT: dict of the scene, uid, town. Does something only while script_coop_tn_open runs.
   ("coop_tn_dict", [
     (store_script_param, ":d", 1), (store_script_param, ":uid", 2), (store_script_param, ":town", 3),
+    (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_am"), (dict_set_int, ":d", s51, "$g_coop_arm_launch"),
     (try_begin),
       (gt, "$g_coop_auto_tourney_launch", 0),
       (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_tn"), (dict_set_int, ":d", s51, "$g_coop_auto_tourney_launch"),
@@ -364,11 +365,164 @@ _IN = [ # ":p" still takes part
   (player_is_active, ":p"), (player_slot_eq, ":p", slot_player_coop_tn_state, 1),
 ]
 
+_melee = [
+  # L14: "Good. That's what I am going to do." INPUT: party of the speaker, $current_town
+  ("coop_arm_go", [
+    (store_script_param, ":party", 1),
+    (try_begin),
+      (party_get_slot, ":player", ":party", slot_party_coop_player), (val_sub, ":player", 1), (ge, ":player", 0), (player_is_active, ":player"),
+      (party_set_slot, ":party", slot_party_coop_arm_town, "$current_town"),
+      (store_current_hours, ":hours"), (party_set_slot, ":party", slot_party_coop_arm_hour, ":hours"),
+      (party_set_slot, ":party", slot_party_coop_arm_res, -1),
+      (val_add, "$g_coop_arm_next", 1), (assign, "$g_coop_arm_launch", "$g_coop_arm_next"),
+      (call_script, "script_coop_server_enter_scene_do", ":player", "$current_town", coop_scene_arena),
+      (assign, "$g_coop_arm_launch", 0),
+    (try_end),
+  ]),
+
+  # A talk begins: the Native globals of the melee come back from his party. INPUT: party
+  ("coop_arm_talk", [
+    (store_script_param, ":party", 1),
+    (assign, "$last_training_fight_town", -1),
+    (try_begin),
+      (party_get_slot, ":res", ":party", slot_party_coop_arm_res), (gt, ":res", 0),
+      (party_get_slot, "$last_training_fight_town", ":party", slot_party_coop_arm_town),
+      (party_get_slot, "$training_fight_time", ":party", slot_party_coop_arm_hour),
+      (val_sub, ":res", 1),
+      (store_div, "$g_arena_training_kills", ":res", 2),
+      (store_mod, "$g_arena_training_won", ":res", 2),
+    (try_end),
+  ]),
+
+  # The arena master has said his word. INPUT: party
+  ("coop_arm_paid", [
+    (store_script_param, ":party", 1),
+    (party_set_slot, ":party", slot_party_coop_arm_res, 0),
+  ]),
+
+  # Arena server: he is out of the melee. INPUT: player, 1 = last man standing
+  ("coop_arm_report", [
+    (store_script_param, ":p", 1), (store_script_param, ":won", 2),
+    (player_set_slot, ":p", slot_player_coop_arm, 0),
+    (player_get_slot, ":arg", ":p", slot_player_coop_ar_kills), (val_mul, ":arg", 2), (val_add, ":arg", ":won"), (val_add, ":arg", 1),
+    (call_script, "script_coop_ar_reward", ":p", coop_center_act_melee, ":arg"),
+  ]),
+
+  # He who came from the arena master steps onto the sand. INPUT: player
+  ("coop_arm_join", [
+    (store_script_param, ":p", 1),
+    (player_get_unique_id, ":uid", ":p"), (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_am"),
+    (dict_set_int, "$g_coop_btl_dict", s51, 0),
+    # a team of his own among the seven: from 6 downwards, the NPCs take what is free
+    (assign, ":team", 6),
+    (try_for_players, ":q", 1),
+      (player_is_active, ":q"), (player_slot_eq, ":q", slot_player_coop_arm, 1), (val_sub, ":team", 1),
+    (try_end),
+    (val_max, ":team", 0),
+    (player_set_slot, ":p", slot_player_coop_arm, 1),
+    (player_set_slot, ":p", slot_player_coop_ar_in, 1), (player_set_slot, ":p", slot_player_coop_ar_out, 0),
+    (player_set_slot, ":p", slot_player_coop_ar_kills, 0), (player_set_slot, ":p", slot_player_coop_ar_team, ":team"),
+    (call_script, "script_coop_arm_kit", ":team", ":p"),
+    (player_set_slot, ":p", slot_player_coop_ar_kit, reg0),
+    (call_script, "script_coop_ar_respawn_player", ":p"),
+  ]),
+
+  # The weapon of Native entry 32 + (team + k) mod 8, where script_coop_ar_entry puts him. INPUT: team, k. OUTPUT: reg0 = kit
+  ("coop_arm_kit", [
+    (store_script_param, ":mix", 1), (store_script_param, ":k", 2),
+    (val_add, ":mix", ":k"), (val_mod, ":mix", 8),
+    (try_begin), (this_or_next|eq, ":mix", 0), (eq, ":mix", 6), (assign, reg0, 2), # heavy sword
+    (else_try), (this_or_next|eq, ":mix", 2), (eq, ":mix", 5), (assign, reg0, 0), # sword and shield
+    (else_try), (eq, ":mix", 4), (assign, reg0, 4), # bow
+    (else_try), (assign, reg0, 1), (try_end), # staff
+  ]),
+
+  # Once a second in the arena. Native mt_arena_melee_fight: 40 opponents, they come in one after another
+  ("coop_arm_tick", [
+    (store_application_time, ":now"),
+    (try_begin),
+      (this_or_next|eq, "$g_coop_ar_state", 0), (eq, "$g_coop_ar_state", coop_ar_state_melee),
+      (try_for_players, ":p", 1),
+        (player_is_active, ":p"), (player_slot_eq, ":p", slot_player_coop_btl_spawned, 1),
+        (player_get_unique_id, ":uid", ":p"), (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_am"),
+        (dict_get_int, ":asked", "$g_coop_btl_dict", s51, 0), (gt, ":asked", 0),
+        (try_begin),
+          (eq, "$g_coop_ar_state", 0),
+          (try_for_players, ":q", 1), (player_set_slot, ":q", slot_player_coop_arm, 0), (player_set_slot, ":q", slot_player_coop_ar_in, 0), (try_end),
+          (call_script, "script_coop_ar_clear_npcs"),
+          (try_for_range, ":t1", 0, 7),
+            (team_set_relation, ":t1", 7, 1), (team_set_relation, 7, ":t1", 1),
+            (try_for_range, ":t2", 0, 7),
+              (assign, ":rel", -1), (try_begin), (eq, ":t1", ":t2"), (assign, ":rel", 1), (try_end),
+              (team_set_relation, ":t1", ":t2", ":rel"),
+            (try_end),
+          (try_end),
+          (team_set_relation, 7, 7, 1),
+          (assign, "$g_coop_ar_state", coop_ar_state_melee), (assign, "$g_coop_ar_t0", ":now"),
+          (assign, "$g_coop_ar_spawned", 0), (assign, "$g_coop_arm_at", 0),
+        (try_end),
+        (call_script, "script_coop_arm_join", ":p"),
+      (try_end),
+    (try_end),
+    (try_begin),
+      (eq, "$g_coop_ar_state", coop_ar_state_melee),
+      (assign, ":left", 0),
+      (try_for_players, ":p", 1),
+        (player_is_active, ":p"), (player_slot_eq, ":p", slot_player_coop_arm, 1),
+        (try_begin),
+          (player_slot_eq, ":p", slot_player_coop_ar_out, 0), (val_add, ":left", 1),
+        (else_try),
+          (call_script, "script_coop_arm_report", ":p", 0),
+        (try_end),
+      (try_end),
+      (call_script, "script_coop_ar_count"), (assign, ":tot", reg3),
+      (try_begin),
+        (gt, ":left", 0),
+        (try_for_range, ":team", 0, 7),
+          (lt, "$g_coop_ar_spawned", coop_melee_total), (lt, ":tot", coop_melee_live),
+          (assign, ":may", 0),
+          (try_begin), (this_or_next|ge, ":now", "$g_coop_arm_at"), (this_or_next|lt, "$g_coop_ar_spawned", 6), (le, ":tot", 1), (assign, ":may", 1), (try_end),
+          (eq, ":may", 1),
+          (try_for_agents, ":agent"),
+            (agent_is_active, ":agent"), (agent_is_alive, ":agent"), (agent_is_human, ":agent"),
+            (agent_get_team, ":other", ":agent"), (eq, ":other", ":team"), (assign, ":may", 0),
+          (try_end),
+          (try_for_players, ":p", 1), # his team is taken even before he stands there
+            (player_is_active, ":p"), (player_slot_eq, ":p", slot_player_coop_arm, 1), (player_slot_eq, ":p", slot_player_coop_ar_team, ":team"), (assign, ":may", 0),
+          (try_end),
+          (eq, ":may", 1),
+          # Native: fighter 1 + n / 6 + n mod 6, at most the tenth
+          (store_div, ":level", "$g_coop_ar_spawned", 6), (store_mod, ":step", "$g_coop_ar_spawned", 6), (val_add, ":level", ":step"), (val_min, ":level", 9),
+          (store_add, ":troop", "trp_arena_training_fighter_1", ":level"),
+          (call_script, "script_coop_arm_kit", ":team", "$g_coop_ar_spawned"),
+          (call_script, "script_coop_ar_spawn_npc", ":troop", ":team", reg0, "$g_coop_ar_spawned"),
+          (val_add, "$g_coop_ar_spawned", 1), (val_add, ":tot", 1),
+          (store_div, ":less", "$g_coop_ar_spawned", 3), (store_sub, ":wait", 14, ":less"), (val_mul, ":wait", 1000),
+          (store_add, "$g_coop_arm_at", ":now", ":wait"),
+        (try_end),
+      (try_end),
+      (store_sub, ":since", ":now", "$g_coop_ar_t0"), (ge, ":since", 3500), # they need a moment to be born
+      (assign, ":over", 0), (assign, ":won", 0),
+      (try_begin), (eq, ":left", 0), (assign, ":over", 1),
+      (else_try), (ge, "$g_coop_ar_spawned", coop_melee_total), (eq, ":left", 1), (le, ":tot", 1), (assign, ":over", 1), (assign, ":won", 1),
+      (try_end),
+      (eq, ":over", 1),
+      (try_for_players, ":p", 1),
+        (player_is_active, ":p"), (player_slot_eq, ":p", slot_player_coop_arm, 1),
+        (call_script, "script_coop_arm_report", ":p", ":won"),
+      (try_end),
+      (call_script, "script_coop_ar_finish_players"),
+    (try_end),
+  ]),
+]
+
 _scene = [
   # The keys of a tournament from the file of the scene, when somebody comes in later. INPUT: file, uid
   ("coop_tn_take", [
     (store_script_param, ":f", 1), (store_script_param, ":uid", 2),
-    (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_tn"),
+    (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_am"),
+    (dict_get_int, ":melee", ":f", s51, 0), (dict_set_int, "$g_coop_btl_dict", s51, ":melee"),
+    (str_store_string, s51, "@pl_{reg22}_tn"),
     (dict_get_int, ":run", ":f", s51, 0), (dict_set_int, "$g_coop_btl_dict", s51, ":run"),
     (dict_get_int, ":new", ":f", "@tn_run", 0), (dict_get_int, ":old", "$g_coop_btl_dict", "@tn_run", 0),
     (try_begin),
@@ -384,6 +538,7 @@ _scene = [
 
   # Once a second in the arena
   ("coop_tn_tick", [
+    (call_script, "script_coop_arm_tick"), # L14
     (store_application_time, ":now"),
     (try_begin), # a new one
       (eq, "$g_coop_ar_state", 0),
@@ -942,9 +1097,10 @@ _scene = [
   ]),
 ]
 
-coop_tournament_scripts = _campaign + _scene
+coop_tournament_scripts = _campaign + _scene + _melee
 
 coop_tournament_strings = [
+  ("coop_arm_result", "The fight is over for you. The arena master will tell you how you did."),
   ("coop_dlg_more", "(Show me the others.)"),
   ("coop_tn_listed", "{s54} has entered the lists of the tournament in {s55}. It begins in {reg1} seconds, everybody in the town can still join."),
   ("coop_tn_nobody", "nobody"),

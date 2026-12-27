@@ -199,7 +199,22 @@ def _business(code, op):
   return [(call_script, "script_coop_business_get", op[1], what), (_flags(op) | test, "$g_coop_business", op[3])]
 
 
+_MELEE_DROP = (modify_visitors_at_site, set_visitor, reset_visitors, jump_to_scene)
+
+def _melee(block):
+  """L14: the free melee of the arena is fought on the scene server, and its prize is paid once."""
+  if any(_is_op(o) and _opcode(o) == set_jump_mission and o[1] == "mt_arena_melee_fight" for o in block):
+    return [(call_script, "script_coop_arm_go", "$g_coop_dlg_pp") if _opcode(o) == set_jump_mission else o
+            for o in block if _opcode(o) not in _MELEE_DROP and not (_opcode(o) == assign and o[1] == "$g_mt_mode")]
+  out = []
+  for o in block:
+    out.append(o)
+    if _is_op(o) and _opcode(o) == assign and tuple(o[1:]) == ("$last_training_fight_town", -1):
+      out.append((call_script, "script_coop_arm_paid", "$g_coop_dlg_pp"))
+  return out
+
 def _transform_block(block, dup_names, strict, msg_sreg):
+  block = _melee(block)
   out = []
   fields = {}
   for op in block:
@@ -965,6 +980,7 @@ def coop_dialog_scripts(all_scripts):
                   (val_or, ":poems", 1 << i), (try_end,),
                   (store_and, g, ":poems", 1 << i), (val_min, g, 1)]
   ctx_enter += [(troop_set_slot, ":pt", slot_troop_coop_poems_mask, ":poems")]
+  ctx_enter.append((call_script, "script_coop_arm_talk", "$g_coop_dlg_pp")) # L14: what he did in the arena
   ctx_enter.append((call_script, "script_coop_mnu_glob_in", "$g_coop_dlg_pp"))
   ctx_enter += [(troop_get_slot, ":vol_center", ":pt", slot_troop_coop_dlg_center),
                 (call_script, "script_coop_mnu_volunteers", "$g_coop_dlg_pp", 0, ":vol_center")]
