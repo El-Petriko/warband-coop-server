@@ -100,6 +100,21 @@ Lista aprobată de El-Petriko pe 2026-12-27 („Ok scrie lista pana la beta ... 
 - [ ] un turneu până la final
 - [ ] salvat, oprit lumea, pornit din nou: totul e la loc
 
+**F. Toate mecanicile din vanilla, în doi** (cerut de El-Petriko pe 2026-12-27; se lucrează înainte de E)
+Întâi inventarul: `docs/l19-mecanici-doi.md`, un rând pentru fiecare mecanică din Native (meniuri, dialoguri, questuri, declanșatoare), nu doar pentru cele de mai jos.
+La fiecare rând: merge pentru jucătorul 1, pentru jucătorul 2, pentru amândoi deodată, în conflict (unul rege și unul vasal, regate diferite, unul absent); cum e dovedit: cod, simulator, joc ascuns.
+O regulă pentru doi care nu există încă primește varianta cea mai apropiată de vanilla; întrebare doar dacă schimbă jocul.
+- [ ] turnire: înscriere, runde, pariuri, premiu; amândoi în același turneu, în echipe diferite sau unul contra altuia
+- [ ] ospețe: invitație, participare, ospăț dat de un jucător, celălalt invitat
+- [ ] curtare, poezii, duel, cerere, nuntă; amândoi curtează aceeași doamnă
+- [ ] toate questurile de lord, doamnă, oraș și sat, pentru 1, 2 și amândoi
+- [ ] fiefuri: clădiri, venituri, garnizoană, cufăr, ateliere, apărare
+- [ ] mercenar, vasal, mareșal, regat propriu, ministru, soli, pretendenți; un jucător rege și celălalt vasal
+- [ ] captivitate, evadare, răscumpărare; un jucător îl eliberează pe celălalt
+- [ ] companioni: recrutare, certuri, misiuni; același companion cerut de amândoi
+- [ ] taverne: mercenari, călători, negustori de sclavi, cărți; arenă și antrenament
+- [ ] sate ocupate de bandiți, bârloguri, ambuscade, caravane, jaf
+
 **E. Proba în doi oameni** (în jur de 2027-01-10)
 - [ ] instalare pe al doilea calculator, conectare
 - [ ] unul în luptă, celălalt pe hartă; apoi amândoi în aceeași luptă
@@ -144,6 +159,6 @@ Pragurile din B3 și B7 sunt propuneri; el le poate schimba.
 **Hotărât pe 2026-12-27:** timpul pe hartă = pauză comună (`l17-timp.md`); în meniuri fiecare alege pentru el (`l17-meniuri.md`); proba în doi, peste două săptămâni.
 
 **De hotărât de El-Petriko:**
-1. Asedii complete (turn de asediu) în 1.0 sau după?
+1. Turnul de asediu: în 1.0 sau după? (restul asediului intră la D)
 2. Când se trimit pe GitHub commiturile noi și când se unește în `main`?
 3. Pragurile din secțiunea 4 rămân propuneri până le confirmă sau le schimbă.
