@@ -220,6 +220,12 @@ coop_mission_templates = [
         (store_trigger_param, ":damage_type", 9),
         (assign, ":friends", 0),
         (assign, ":spared", 0),
+        (assign, ":pair", 0), # the fugitive of a village and the man who fights him; a flag, WSE2 cannot negate call_script
+        (try_begin),
+          (multiplayer_is_server), (eq, "$g_coop_btl_mode", 1),
+          (call_script, "script_cf_coop_manhunt_pair", ":damaged_agent", ":inflictor_agent"),
+          (assign, ":pair", 1),
+        (try_end),
         (assign, ":counts", ":damage"),
         (try_begin),
           (multiplayer_is_server),
@@ -243,7 +249,7 @@ coop_mission_templates = [
             (this_or_next|eq, "$g_coop_ar_state", 0),
             (this_or_next|eq, "$g_coop_ar_state", 3), # between two rounds
             (eq, ":dtm", 7),
-            (neg|call_script, "script_cf_coop_manhunt_pair", ":damaged_agent", ":inflictor_agent"),
+            (eq, ":pair", 0),
             (assign, ":spared", 1),
             (set_trigger_result, 0),
           (else_try), # v49: only those who take part in the bout
@@ -281,8 +287,7 @@ coop_mission_templates = [
           (try_end),
           # The rules of this world: friendly fire and the damage players take.
           (eq, ":spared", 0),
-          (this_or_next|eq, "$g_coop_btl_mode", 0),
-          (call_script, "script_cf_coop_manhunt_pair", ":damaged_agent", ":inflictor_agent"),
+          (this_or_next|eq, "$g_coop_btl_mode", 0), (eq, ":pair", 1),
           (call_script, "script_coop_btl_rule_damage", ":damaged_agent", ":inflictor_agent", ":damage", ":friends"),
           (assign, ":counts", reg0),
           (eq, reg1, 1),
