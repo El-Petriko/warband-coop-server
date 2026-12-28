@@ -9,7 +9,7 @@ from module_constants import *
 import header_common
 import header_triggers
 import test_coop_phase_ab as campaign
-from test_coop_phase_ab import (ArenaWorld, MenuBridgeTests, V44Tests, ID_items, ID_parties, ID_quests, ID_scripts, ID_troops, op)
+from test_coop_phase_ab import (ArenaWorld, MenuBridgeTests, V44Tests, ID_items, ID_parties, ID_quests, ID_troops, op)
 
 VILLAGE = ID_parties.p_village_1
 reg0 = header_common.reg0
@@ -21,6 +21,9 @@ class FugitiveTests(unittest.TestCase):
         g.parties[ID_parties.p_coop_player_00 + 1, slot_party_coop_char_created] = 1
         g.player_slots[1, slot_player_coop_state] = coop_state_hello_ok
         g.distances[ID_parties.p_coop_player_00 + 1, VILLAGE] = 1
+        g.active_parties.add(VILLAGE)
+        g.parties[VILLAGE, slot_party_type] = spt_village
+        g.parties[VILLAGE, slot_castle_exterior] = 1 # its scene
         for name in ("cf_coop_player_can_manage", "cf_coop_player_owns_party"):
             g.stubs[name] = lambda player, *a: g.values.__setitem__(reg0, ID_troops.trp_coop_player_00 + player)
         for name in ("coop_server_fix_stale_battle", "coop_server_dict_add_look", "coop_tn_dict", "nr_battle_marker", "coop_go_sent", "coop_server_log", "coop_link_log"):
@@ -77,7 +80,7 @@ class FightInTheVillageTests(unittest.TestCase):
                          21: {"alive": True, "beast": 1, "team": 0}})
         for name in ("coop_swing_hit", "coop_btl_blow", "coop_btl_practice", "coop_btl_tell_blow", "coop_btl_send_home"):
             g.stubs[name] = lambda *a: None
-        g.sent, g.params, g.result = [], (), None
+        g.sent, g.params = [], ()
         pushed, base = [], g.extra_op
         def extra(code, args, get, put):
             if code == op.lua_push_int: pushed.append(get(args[0]))
@@ -87,7 +90,6 @@ class FightInTheVillageTests(unittest.TestCase):
             elif code in (op.store_trigger_param_1, op.store_trigger_param_2, op.store_trigger_param_3):
                 put(args[0], g.params[(op.store_trigger_param_1, op.store_trigger_param_2, op.store_trigger_param_3).index(code)])
             elif code == op.store_trigger_param: put(args[0], 0)
-            elif code == op.set_trigger_result: g.result = get(args[0])
             else: return base(code, args, get, put)
             return True
         g.extra_op = extra
@@ -97,10 +99,10 @@ class FightInTheVillageTests(unittest.TestCase):
         """The damage the engine is told to take instead, None = as dealt."""
         from module_coop_mission_templates import coop_mission_templates
         body = [row[4] for row in coop_mission_templates[0][5] if row[0] == header_triggers.ti_on_agent_hit][0]
-        g.params, g.result = (hurt, by, 30), None
+        g.params, g.trigger_result = (hurt, by, 30), None
         g.values[header_common.reg0] = 0
         g.execute(campaign.parse_block(body)[0], {}, ())
-        return g.result
+        return g.trigger_result
 
     def test_only_the_pair_can_hurt_each_other(self):
         g = self.world()
@@ -152,7 +154,8 @@ class VisitorHorseTests(unittest.TestCase):
         g = ArenaWorld({}, {player: 70 + player})
         g.values["$g_coop_ar_state"] = 0
         d = g.dictionaries[7]
-        d["@skind"], d["@pl_%d_eq8" % (70 + player)] = kind, self.HORSE
+        d["@skind"], d["@pl_%d_eq8" % (70 + player)], d["@pl_%d_side" % (70 + player)] = kind, self.HORSE, 0
+        d["@pl_%d_name" % (70 + player)] = d["@pl_%d_face" % (70 + player)] = "-" # no look of his own
         g.player_slots[player, slot_player_coop_btl_spawned] = 0
         g.player_slots[player, slot_player_coop_btl_troop] = ID_troops.trp_coop_player_00 + player
         for name in ("coop_btl_bag_place", "coop_btl_sync_troop", "coop_server_log", "coop_link_log"):
@@ -165,7 +168,7 @@ class VisitorHorseTests(unittest.TestCase):
                 if horse > 0: g.agents[horse] = {"alive": True, "beast": 1, "team": 0}
             elif code == op.player_get_agent_id: put(args[0], 100 if 100 in g.agents else -1)
             elif code == op.agent_set_position: moved.append(get(args[0]))
-            elif code in (op.position_move_x, op.position_move_y, op.position_set_z_to_ground_level): pass
+            elif code in (op.position_move_x, op.position_move_y, op.position_set_z_to_ground_level, op.player_set_team_no, op.player_set_troop_id): pass
             elif code == op.remove_agent: g.agents.pop(get(args[0]))
             else: return base(code, args, get, put)
             return True
@@ -199,23 +202,19 @@ class GoldCounterTests(unittest.TestCase):
 class ProbeTests(unittest.TestCase):
     def test_a_key_is_timed_once_when_the_new_state_arrives(self):
         g = ArenaWorld({}, {})
-        lines, now = [], [1000]
+        lines = []
         g.stubs["coop_metric_write"] = lambda: lines.append(g.strings[header_common.s59])
-        base = g.extra_op
-        def extra(code, args, get, put):
-            if code == op.store_application_time: put(args[0], now[0]); return True
-            return base(code, args, get, put)
-        g.extra_op = extra
+        g.now = 1000
         g.values["$g_coop_paused"], g.values["$g_coop_key_rows"] = coop_time_runs, 0
         g.run("coop_key_mark", 1)
         g.run("coop_key_seen")
-        now[0], g.values["$g_coop_paused"] = 1120, coop_time_paused
+        g.now, g.values["$g_coop_paused"] = 1120, coop_time_paused
         g.run("coop_key_seen")
         g.run("coop_key_seen")
         self.assertEqual(1, len(lines))
         self.assertEqual((1, 120), (g.values["$g_coop_key_rows"], g.values[header_common.reg1]))
         g.run("coop_key_mark", 2) # no answer: the press is forgotten
-        now[0] += 6000
+        g.now += 6000
         g.values["$g_coop_paused"] = coop_time_fast
         g.run("coop_key_seen")
         self.assertEqual(1, len(lines))
