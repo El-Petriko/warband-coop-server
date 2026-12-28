@@ -248,6 +248,47 @@ def new_name(p, question, default=""):
             return name
 
 
+def erase(folder, *targets):
+    """Ștergere definitivă, doar pentru ce stă direct în folder. O legătură simbolică nu e urmată: se refuză."""
+    for target in targets:
+        if folder.is_symlink() or target.is_symlink() or target.resolve().parent != folder.resolve():
+            raise coop.CoopError(f"Nu șterg {target}: nu e un fișier sau un folder obișnuit din {folder}.")
+    for target in targets:
+        shutil.rmtree(target) if target.is_dir() else target.unlink(missing_ok=True)
+
+
+def deleted_worlds(p):
+    return sorted((f for f in (p.work / "worlds-scoase").glob("*") if f.is_dir() and not f.is_symlink()), key=lambda f: f.name, reverse=True)
+
+
+def deleted_name(folder):
+    return re.sub(r"^\d{8}-\d{6} ", "", folder.name)
+
+
+def trash(p):
+    """Lumile șterse: se aduc înapoi sau se șterg de tot."""
+    while found := deleted_worlds(p):
+        folder = simple("Lumi șterse", [(f, f"{deleted_name(f)}  ({last_save(f, p)})", "Enter pentru detalii.") for f in found])
+        if folder is None:
+            return
+        name, save = deleted_name(folder), current(p, folder)
+        action = simple(f"Lumea ștearsă „{name}”", [("back", "Adu-o înapoi"), ("erase", "Șterge definitiv")],
+                        [last_save(folder, p).capitalize() + ".", *(details(p, save) if save.exists() else [])])
+        if action == "back":
+            idle(p)
+            taken = [f.name.lower() for f in p.worlds.glob("*")] + ([] if p.saves.is_symlink() else [FIRST_WORLD.lower()])
+            if name.lower() in taken:
+                name = new_name(p, f"Există deja o lume „{name}”. Numele nou")
+            with coop.locked(p):
+                idle(p)
+                make_folders(p)
+                folder.rename(p.worlds / name)
+        elif action == "erase" and sure(f"Ștergi definitiv lumea „{name}”? Nu se mai poate aduce înapoi."):
+            with coop.locked(p):
+                idle(p)
+                erase(p.work / "worlds-scoase", folder)
+
+
 def last_save(folder, p):
     save = (p.saves if folder == p.work else folder / "Savegames") / "sg00.sav"
     if not save.exists():
@@ -291,14 +332,18 @@ def worlds(p):
     while True:
         rows = [(f, f"{'●' if f == p.world else '○'} {world_name(p) if f == p.work else f.name}  ({last_save(f, p)})",
                  ", ".join(c["name"] for c in people_in(current(p, f))) or "Enter pentru detalii.") for f in world_folders(p)]
+        gone = [("trash", "Lumi șterse", "Le aduci înapoi sau le ștergi definitiv.")] if deleted_worlds(p) else []
         choice = simple("Încarcă un joc", [*rows, ("new", "+ Joc nou, gol"), ("import", "+ Joc dintr-un fișier .sav (de la prieten sau dintr-o copie)"),
-                                          ("saves", f"Salvări mai vechi ale lumii „{world_name(p)}”", "Copiile automate și punctele de revenire.")],
+                                          ("saves", f"Salvări mai vechi ale lumii „{world_name(p)}”", "Copiile automate și punctele de revenire."), *gone],
                         ["Fiecare joc e o lume cu salvările, personajele și regulile ei. ● e cea aleasă acum."])
         if choice is None:
             return
         if choice == "saves":  # merge și cu lumea pornită
             if saves(p):
                 return
+            continue
+        if choice == "trash":
+            trash(p)
             continue
         idle(p)
         if choice == "new":
@@ -321,13 +366,24 @@ def one_world(p, folder):
     name, chosen = world_name(p) if folder == p.work else folder.name, folder == p.world
     save = current(p, folder)
     action = simple(f"Lumea „{name}”", [("play", "Încarcă și joacă"), *([] if chosen else [("use", "Doar alege-o, fără să pornească")]), ("rename", "Schimbă numele"), ("copy", "Fă o copie a ei"),
-                                       *([] if chosen else [("drop", "Scoate-o din listă (rămâne pe disc)")])],
+                                       ("drop", "Șterge lumea", "Trece la „Lumi șterse”, de unde o poți aduce înapoi.")],
                     [last_save(folder, p).capitalize() + ".", *(details(p, save) if save.exists() else [])])
     if not action:
         return
     with_name = {"rename": "Numele nou", "copy": "Numele copiei"}.get(action)
     wanted = with_name and new_name(p, with_name)
+    other = None
+    if action == "drop":
+        others = [(world_name(p) if f == p.work else f.name, f) for f in world_folders(p) if f != folder]
+        if not others:
+            raise coop.CoopError("E singura lume, deci nu o șterg. Fă întâi un joc nou.")
+        if chosen:
+            other = simple(f"Ștergi lumea „{name}”. Cu ce lume rămâi?", [(f, label) for label, f in others])
+            if other is None:
+                return
+            other = next(label for label, f in others if f == other)
     with coop.locked(p):
+        idle(p)
         make_folders(p)
         folder = p.worlds / name
         if action in ("use", "play"):
@@ -345,8 +401,10 @@ def one_world(p, folder):
         elif action == "drop":
             away = p.work / "worlds-scoase"
             away.mkdir(exist_ok=True)
+            if other:
+                point_to(p, p.worlds / other)
             folder.rename(away / f"{time.strftime('%Y%m%d-%H%M%S')} {name}")
-            print(f"Lumea e în {away}. Se poate șterge de acolo cu mâna.")
+            print("Lumea e la „Lumi șterse”, în „Încarcă un joc”.")
             pause()
     if action == "play":
         play(p)

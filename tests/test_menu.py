@@ -76,6 +76,60 @@ class WorldTests(Base):
             with self.assertRaises(menu.Back), mock.patch("builtins.input", mock.Mock(side_effect=[bad, ""])), contextlib.redirect_stdout(io.StringIO()):
                 menu.new_name(p, "x")
 
+    def test_deleting_and_bringing_back_a_world(self):
+        p = self.p
+        with self.assertRaisesRegex(self.coop.CoopError, "singura"):
+            self.answer(menu.worlds, p.work, "drop")
+        self.assertEqual((False, "unu"), (p.saves.is_symlink(), self.saved()))
+        self.answer(menu.worlds, "new", texts=["A doua"])
+        first, second = p.worlds / menu.FIRST_WORLD, p.worlds / "A doua"
+        self.answer(menu.worlds, second, "drop", None)  # aleasă: renunț la alegerea alteia, nu se mută nimic
+        self.assertTrue(second.exists())
+        self.answer(menu.worlds, second, "drop", first)
+        self.assertEqual((False, menu.FIRST_WORLD, "unu"), (second.exists(), menu.world_name(p), self.saved()))
+        gone = next((p.work / "worlds-scoase").iterdir())
+        self.answer(menu.worlds, "new", texts=["A doua"])  # numele e ocupat din nou
+        self.answer(menu.worlds, "trash", gone, "back", texts=["A doua", "A treia"])
+        self.assertTrue((p.worlds / "A treia/Savegames").is_dir())
+        self.assertFalse(gone.exists())
+        self.answer(menu.worlds, first, "drop", second)  # „Lumea principală” se întoarce sub numele ei
+        self.answer(menu.worlds, "trash", next((p.work / "worlds-scoase").iterdir()), "back")
+        self.assertEqual("unu", self.world(first / "Savegames/sg00.sav"))
+
+    def test_erasing_a_world_for_good(self):
+        p = self.p
+        self.answer(menu.worlds, "new", texts=["A doua"])
+        self.answer(menu.worlds, p.worlds / menu.FIRST_WORLD, "drop")
+        gone = next((p.work / "worlds-scoase").iterdir())
+        outside = self.root / "afara"
+        write(outside / "ceva", "x")
+        (gone / "legatura").symlink_to(outside, target_is_directory=True)
+        self.answer(menu.worlds, "trash", gone, "erase", "nu")
+        self.assertTrue(gone.exists())
+        self.assertIn("Nu se mai poate aduce înapoi", "\n".join(self.shown))
+        (gone.parent / "straina").symlink_to(outside, target_is_directory=True)
+        for bad in (gone.parent / "straina", outside, gone.parent / ".." / "worlds"):
+            with self.assertRaises(self.coop.CoopError):
+                menu.erase(gone.parent, bad)
+        self.answer(menu.worlds, "trash", gone, "erase", "da")
+        self.assertFalse(gone.exists())
+        self.assertEqual("x", (outside / "ceva").read_text())
+        self.answer(menu.worlds)
+        self.assertNotIn("Lumi șterse", "".join(self.shown))
+
+    def test_worlds_stay_while_the_world_runs(self):
+        p = self.p
+        self.answer(menu.worlds, "new", texts=["A doua"])
+        first = p.worlds / menu.FIRST_WORLD
+        self.answer(menu.worlds, first, "drop")
+        gone = next((p.work / "worlds-scoase").iterdir())
+        self.answer(menu.worlds, "new", texts=["A treia"])
+        with mock.patch.object(menu, "running", lambda p: {"hosting": True, "ready": True, "open": True}):
+            for choices in ((p.worlds / "A doua", "drop"), ("trash", gone, "erase", "da"), ("trash", gone, "back")):
+                with self.assertRaisesRegex(self.coop.CoopError, "Oprește"):
+                    self.answer(menu.worlds, *choices)
+        self.assertTrue(gone.exists() and (p.worlds / "A doua").exists())
+
     def test_a_save_of_a_friend_becomes_a_world(self):
         source = self.root / "de la prieten.sav"
         source.write_bytes(self.save_file("prieten"))

@@ -24,7 +24,7 @@ Repornirea după cădere rămâne legată de căderea serverului campaniei; înc
 - **Lumea nu depinde de meniu.** „Joacă” pornește un `coop host` obișnuit în fundal, cu mesajele în `logs/host.log`.
 - **Lumi:** la prima lume în plus, cea de până acum se copiază în `worlds/Lumea principală`. Folderul `Savegames` din prefix devine o legătură spre lumea aleasă;
   copiile și `rules.json` stau lângă ea. Schimbarea lumii e o singură înlocuire de legătură. Fișierele de la început rămân (`Savegames.vechi-*`, `backups`).
-- **Personaje:** `slot_party_coop_owner_uid` spune al cui e un personaj. Unul pus deoparte ține `coop_uid_parked` + numărul jucătorului, deci nu intră nimeni cu el,
+- **Ștergerea unei lumi** o mută în `worlds-scoase/`; dacă e cea aleasă, întâi alegi alta, iar singura lume nu se șterge. „Lumi șterse” (în „Încarcă un joc”, doar când există)\n  o aduce înapoi sau o șterge definitiv (`erase`: doar ce stă direct în folderul acela, fără legături simbolice). Totul doar cu lumea oprită.\n- **Personaje:** `slot_party_coop_owner_uid` spune al cui e un personaj. Unul pus deoparte ține `coop_uid_parked` + numărul jucătorului, deci nu intră nimeni cu el,
   iar lumea îl vede ca pe un jucător plecat. Meniul scrie în consola campaniei `wchars` (lista), `wchar<nr>` (joacă cu el), `wnew<nr>` (pune-l deoparte) și citește
   răspunsul din jurnal (`coop_char_list`, `coop_char_use` în `module_coop_profiles.py`). Refuză cât jucătorul e în joc sau într-o luptă. După schimbare, lumea se salvează.
 - **Redeschiderea jocului:** meniul creează fișierul `open-game`; gazda îl vede și pornește clientul, pe care îl supraveghează ca pe primul.

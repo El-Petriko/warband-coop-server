@@ -135,7 +135,7 @@ Alegi cu săgețile și Enter sau cu cifra; `q` te duce înapoi. Meniul porneșt
 - **Joacă** pornește lumea și jocul tău (gazda). **Intră la un prieten** ține minte adresele. Adresa pe care i-o dai prietenului scrie sus.
 - Meniul se poate închide: lumea merge mai departe în fundal. Se oprește din meniu, cu „Salvează și oprește lumea”, sau cu `coop stop`.
 - **Joc nou:** o campanie de la zero, cu numele ei. Cea de acum rămâne. Personajul ți-l faci în joc, la prima intrare.
-- **Încarcă un joc:** toate campaniile, cu ziua din joc și personajele fiecăreia. Le poți redenumi, copia sau scoate din listă; nimic nu se șterge.
+- **Încarcă un joc:** toate campaniile, cu ziua din joc și personajele fiecăreia. Le poți redenumi, copia sau șterge. O lume ștearsă trece la\n  **Lumi șterse**, de unde o aduci înapoi sau o ștergi definitiv. Singura lume nu se poate șterge.
   Tot aici se aduce un fișier .sav de la prieten.
 - **Salvări mai vechi:** copiile automate ale lumii alese (ultimele 5 și ultima din fiecare zi jucată, 7 zile) și punctele de revenire cu nume, care rămân până le ștergi.
   Înainte de încărcare vezi ziua, personajele (nivel, faimă, bani, oameni, feude, regat, locul) și cu câte zile de joc te întorci.
