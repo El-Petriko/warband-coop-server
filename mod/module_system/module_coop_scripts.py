@@ -2066,6 +2066,24 @@ coop_scripts = [
         (call_script, "script_coop_who"),
         (str_clear, s60),
         (assign, reg0, 1),
+      (else_try), # "wname3 New Name": the words of the name arrive apart
+        (eq, ":command_type", 0),
+        (str_starts_with, s1, "@wname", 1),
+        (eq, "$g_coop_world_activated", 1),
+        (str_split, ":n", s20, s1, "@_", 1), # "_" is a space in the game
+        (is_between, ":n", 2, 16),
+        (assign, ":index", -1),
+        (try_for_range, ":k", 0, coop_max_players),
+          (assign, reg22, ":k"),
+          (str_store_string, s2, "@wname{reg22}"), (str_equals, s20, s2, 1), (assign, ":index", ":k"),
+        (try_end),
+        (ge, ":index", 0),
+        (str_store_string_reg, s40, s21),
+      ] + [op for k in range(22, 35) for op in (
+        (try_begin), (gt, ":n", k - 20), (str_store_string, s40, "@{s40} {s%d}" % k), (try_end))] + [
+        (call_script, "script_coop_char_rename", ":index"),
+        (str_clear, s60),
+        (assign, reg0, 1),
       (else_try),
         (eq, ":command_type", 0),
         (eq, "$g_coop_world_activated", 1),

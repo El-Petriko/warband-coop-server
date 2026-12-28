@@ -737,15 +737,34 @@ def people(p):
     return sorted(coop.character_list(p), key=lambda c: (c["owner"], -c["chosen"], c["nr"]))
 
 
-def switch(p, c, aside):
-    """Pune personajul deoparte sau îl face cel activ, apoi salvează lumea."""
-    log = coop.ask_server(p, f"{'wnew' if aside else 'wchar'}{c['nr']}", r"\[COOP\] PERSONAJ[ _]SCHIMBAT:")
-    result = re.findall(r"SCHIMBAT: (\d)", log)[-1]
+def change(p, command, word, refusals):
+    """O comandă despre un personaj în consola campaniei, apoi lumea salvată."""
+    log = coop.ask_server(p, command, rf"\[COOP\] PERSONAJ[ _]{word}:")
+    result = re.findall(rf"{word}: (\d)", log)[-1]
     if result != "0":
-        raise coop.CoopError("Personajul nu s-a putut schimba: jucătorul e în joc." if result == "2" else "Personajul nu mai există.")
+        raise coop.CoopError(refusals.get(result, "Personajul nu mai există."))
     with coop.locked(p):
         if not coop.save_world(p, coop.read_state(p)):
             raise coop.CoopError("Personajul e schimbat, dar salvarea nu a fost confirmată. Alege „Salvează acum” din meniu.")
+
+
+def switch(p, c, aside):
+    """Pune personajul deoparte sau îl face cel activ."""
+    change(p, f"{'wnew' if aside else 'wchar'}{c['nr']}", "SCHIMBAT", {"2": "Personajul nu s-a putut schimba: jucătorul e în joc."})
+
+
+# Serverul primește numele prin consolă, unde semnele de punctuație sunt taste (apostroful e săgeată, punctul e Delete).
+CHARACTER_NAME = re.compile(r"(?=.{1,28}$)[A-Za-z0-9]+( [A-Za-z0-9]+)*")
+BUSY = "e în joc sau într-o luptă. Jucătorul lui închide întâi jocul."
+
+
+def rename_character(p, c):
+    name = " ".join(ask("Numele nou", c["name"]).split())
+    if name == c["name"]:
+        return
+    if not CHARACTER_NAME.fullmatch(name):
+        raise coop.CoopError("Folosește litere fără diacritice, cifre și spații; cel mult 28.")
+    change(p, f"wname{c['nr']} {name}", "REDENUMIT", {"2": f"{c['name']} {BUSY}"})
 
 
 def new_character(p):
@@ -797,10 +816,12 @@ def characters(p):
         who = next(c for c in everybody if c["nr"] == nr)
         if who["inside"]:
             raise coop.CoopError(f"{who['name']} e în joc sau într-o luptă. Jucătorul lui închide întâi jocul, apoi schimbi personajul.")
-        action = simple(who["name"], [("new", "Pune-l deoparte și fă unul nou la următoarea intrare")] if who["chosen"] else [("use", "Joacă de acum cu el")])
-        if not action:
-            continue
-        switch(p, who, aside=action == "new")
+        action = simple(who["name"], [("new", "Pune-l deoparte", "Jucătorul face unul nou la următoarea intrare.") if who["chosen"] else ("use", "Joacă cu el"),
+                                      ("rename", "Schimbă numele")])
+        if action == "rename":
+            rename_character(p, who)
+        elif action:
+            switch(p, who, aside=action == "new")
 
 
 # ---------------------------------------------------------------- regulile și setările

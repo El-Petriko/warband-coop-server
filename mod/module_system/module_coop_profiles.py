@@ -177,7 +177,7 @@ coop_profile_scripts = [
     (multiplayer_cur_message_get_int, ':index', 5), (is_between, ':index', 0, coop_max_players),
     (store_add, ':party', 'p_coop_player_00', ':index'),
     (store_add, ':actor', 'trp_coop_player_00', ':index'),
-    (multiplayer_cur_message_get_string, s55), (troop_set_name, ':actor', s55),
+    (multiplayer_cur_message_get_string, s55), (troop_set_name, ':actor', s55), (party_set_name, ':party', s55),
     (multiplayer_cur_message_get_int, ':gender', 4), (troop_set_type, ':actor', ':gender'),
     (multiplayer_cur_message_get_int, ':fac', 16),
     (multiplayer_cur_message_get_int, ':active', 4),
@@ -241,6 +241,34 @@ coop_profile_scripts = [
       (str_store_string, s54, 'str_coop_profile_history'),
     (try_end),
     (add_troop_note_from_sreg, ':actor', 1, s54, 0),
+  ]),
+]
+
+# Menu of the launcher: rename one character. A character is place k: p_coop_player_00 + k and trp_coop_player_00 + k.
+_place = [(store_add, ':party', 'p_coop_player_00', ':index'), (store_add, ':actor', 'trp_coop_player_00', ':index'),
+          (assign, ':problem', 1)]
+_exists = [(is_between, ':index', 0, coop_max_players), (party_slot_eq, ':party', slot_party_coop_char_created, 1),
+           (party_slot_ge, ':party', slot_party_coop_owner_uid, 1), (assign, ':problem', 2),
+           (party_slot_eq, ':party', slot_party_coop_player, 0), (party_slot_eq, ':party', slot_party_coop_battle, 0)]
+_show_everybody = [(try_for_players, ':other', 1), (player_is_active, ':other'),
+                   (call_script, 'script_coop_server_send_world_fiefs', ':other'), (try_end)]
+coop_profile_scripts += [
+  # INPUT: index, s40 = new name. Log: 0 = done, 1 = no such character, 2 = in the game or in a battle
+  ('coop_char_rename', [
+    (store_script_param, ':index', 1),
+  ] + _place + [
+    (try_begin),
+  ] + _exists + [
+      (assign, ':problem', 0),
+      (troop_set_name, ':actor', s40), (troop_set_plural_name, ':actor', s40), (party_set_name, ':party', s40),
+      (call_script, 'script_coop_player_named', ':party'),
+      (store_faction_of_party, ':fac', ':party'),
+      (call_script, 'script_coop_profile_notes', ':party', ':actor', ':fac'),
+  ] + _show_everybody + [
+    (try_end),
+    (assign, reg0, ':problem'),
+    (str_store_string, s60, '@[COOP] PERSONAJ REDENUMIT: {reg0}'),
+    (call_script, 'script_coop_server_log'),
   ]),
 ]
 

@@ -244,6 +244,35 @@ class WorldTests(Base):
             with self.assertRaisesRegex(self.coop.CoopError, "Închide întâi"):
                 self.answer(menu.new_character)
 
+    def characters_screen(self, result="0", saved=True, who=None):
+        """Ecranul personajelor cu lumea pornită; întoarce ce a ajuns în consolă și punctele de atunci."""
+        sent = []
+
+        def ask_server(paths, command, answer, timeout=10):
+            sent.append((command, [f.stem for f in menu.points(self.p)]))
+            word = "REDENUMIT" if command.startswith("wname") else "STERS"
+            return f"[COOP] PERSONAJ_{word}: {result}\n"
+        state = {"hosting": True, "ready": True, "open": False}
+        for name, value in (("running", lambda p: state),):
+            patch = mock.patch.object(menu, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        for name, value in (("character_list", lambda *a: [who or self.HERO]), ("who", lambda p: ([], 0)), ("ask_server", ask_server),
+                            ("read_state", lambda p: state), ("save_world", lambda *a: saved)):
+            patch = mock.patch.object(self.coop, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        return sent
+
+    def test_renaming_a_character(self):
+        sent = self.characters_screen()
+        self.answer(menu.characters, 0, "rename", texts=["  Ion   cel Mare 2 "])
+        self.assertEqual(["wname0 Ion cel Mare 2"], [c for c, _ in sent])
+        for bad in ("Ștefan", "D'Arc", "a_b", "x" * 29):
+            with self.assertRaisesRegex(self.coop.CoopError, "litere fără diacritice"):
+                self.answer(menu.characters, 0, "rename", texts=[bad])
+        self.assertEqual(1, len(sent))
+
     def test_points_stay_until_dropped(self):
         p = self.p
         self.answer(menu.saves, "point", texts=["Înainte de asediu"])
@@ -474,7 +503,7 @@ class TerminalTests(Base):
         self.see("Erou 5")
         self.see("lângă Praven")
         self.press("2")
-        self.see("Joacă de acum cu el")
+        self.see("Joacă cu el")
         self.press("\r")
         self.wait(lambda: "wchar5" in self.events())
         self.see("Eu (tu): Erou 3")

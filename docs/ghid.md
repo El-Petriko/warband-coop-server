@@ -144,6 +144,7 @@ Alegi cu săgețile și Enter sau cu cifra; `q` te duce înapoi. Meniul porneșt
   Salvările făcute înainte de versiunea cu detalii arată doar ziua.
 - **Personaj nou** (doar gazda, cu jocul ei închis): în aceeași lume; cel de acum stă deoparte, cu tot ce are. **Schimbă personajul** te duce înapoi la unul vechi.
   Tot de acolo se schimbă și ale prietenului, cât el nu e în joc. Încap 16 personaje într-o lume.
+  **Schimbă numele** primește litere fără diacritice, cifre și spații, cel mult 28; prietenul conectat vede numele nou pe loc.
 - **Cine e în joc** (gazda): jucătorii de pe hartă și întârzierea lor. O notificare apare când intră prietenul sau când cade serverul.
 - **Regulile lumii:** damage, mărimea bătăliei, ce se întâmplă când cazi.
 - **Setări:** limba jocului, fereastra, limita de cadre, vsync, MangoHud, cât de des se salvează, notificările și oprirea lumii când nu mai e nimeni în joc.

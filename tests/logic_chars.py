@@ -4,12 +4,16 @@ import sys
 import unittest
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from header_common import reg0, reg1, reg3, reg8
-from module_constants import slot_town_lord
+import re
+from header_common import reg0, reg1, reg3, reg8, s0, s40
+from module_constants import *
 from ID_parties import p_town_1 as TOWN
+from ID_factions import fac_kingdom_1 as REALM, fac_coop_kingdom_1 as OWN
+from ID_troops import trp_npc1 as FRIEND, trp_npc2 as OTHERS_FRIEND, trp_knight_1_1 as LORD, trp_town_1_master_craftsman as MASTER
+from ID_quests import qst_deliver_message as QUEST
 from module_coop_constants import *
 from test_coop_phase_ab import op
-from logic_quests import A, PA, PB, QuestWorld
+from logic_quests import A, B, PA, PB, QuestWorld
 
 PC, UID = PB + 1, 101
 
@@ -28,6 +32,13 @@ class CharWorld(QuestWorld):
             return True
         return QuestWorld.run(self, name, *params)
 
+    def early_op(self, code, args, get, put):
+        if code == op.str_store_string and str(args[1]).startswith("@"):
+            self.strings[args[0]] = re.sub(r"\{(reg|s)(\d+)\}", lambda m: str(get(reg0 + int(m[2]))) if m[1] == "reg"
+                                           else self.strings.get(s0 + int(m[2]), ""), args[1][1:])
+            return True
+        return QuestWorld.early_op(self, code, args, get, put)
+
     def extra_op(self, code, args, get, put):
         """Player 1 is the host, player 2 the friend; coop_server_log keeps reg0 only, so the lines are kept here."""
         if code == op.player_is_active: return True
@@ -39,8 +50,33 @@ class CharWorld(QuestWorld):
         elif code == op.str_store_faction_name: self.strings[args[0]] = "Realm"
         elif code == op.store_distance_to_party_from_party: put(args[0], abs(get(args[1]) - TOWN - 7))
         elif code == op.str_clear: self.strings[args[0]] = ""
+        elif code == op.str_starts_with: return self.strings[args[0]].startswith(args[1].lstrip("@"))
+        elif code == op.str_split:
+            words = self.strings[args[2]].split()
+            for k, word in enumerate(words): self.strings[args[1] + k] = word
+            put(args[0], len(words))
+        elif code == op.party_clear:
+            self.members[get(args[0])] = []; self.prisoners[get(args[0])] = []
+        elif code == op.party_add_members: self.members.setdefault(get(args[0]), []).append((get(args[1]), get(args[2])))
+        elif code == op.party_remove_members:
+            party, troop = get(args[0]), get(args[1])
+            self.members[party] = [row for row in self.members.get(party, []) if row[0] != troop]
+        elif code == op.party_count_members_of_type:
+            put(args[0], sum(row[1] for row in self.members.get(get(args[1]), []) if row[0] == get(args[2])))
+        elif code == op.troop_get_inventory_capacity: put(args[0], 16)
+        elif code == op.troop_set_inventory_slot: self.inventories[get(args[0]), get(args[1])] = get(args[2])
+        elif code in (op.troop_set_name, op.party_set_name): self.strings[code, get(args[0])] = self.strings.get(args[1], "")
+        elif code == op.cancel_quest: self.active_quests.discard(get(args[0]))
+        elif code in (op.troop_set_plural_name, op.troop_set_proficiency, op.troop_set_health, op.troop_set_note_available,
+                      op.add_troop_note_from_sreg, op.add_quest_note_from_sreg, op.troop_set_faction, op.party_set_faction,
+                      op.party_set_banner_icon, op.disable_party, op.faction_set_name, op.set_relation): pass
         else: return QuestWorld.extra_op(self, code, args, get, put)
         return True
+
+    def console(self, text):
+        self.values["$g_coop_world_activated"] = 1
+        self.strings[s0] = text
+        self.run("coop_console_command", 0, 0)
 
     def owner(self, party): return self.parties.get((party, slot_party_coop_owner_uid), 0)
 
@@ -50,6 +86,15 @@ class CharWorld(QuestWorld):
 
 
 class CharTests(unittest.TestCase):
+    def test_rename_from_the_console(self):
+        g = self.g
+        g.console("wname0 Ion cel Mare")
+        self.assertEqual("Ion cel Mare", g.strings[op.troop_set_name, A])
+        self.assertEqual("Ion cel Mare", g.strings[op.party_set_name, PA])
+        g.parties[PA, slot_party_coop_player] = 1
+        g.console("wname0 Altul")
+        self.assertEqual("Ion cel Mare", g.strings[op.troop_set_name, A])
+
     def setUp(self):
         self.g = CharWorld()
 

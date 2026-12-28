@@ -45,6 +45,6 @@ Repornirea după cădere rămâne legată de căderea serverului campaniei; înc
 - Un jucător apare ca „jucătorul 2” până când meniul îl vede o dată în joc: numele profilului nu e în salvare.
 - Pachetele nu sunt semnate: se actualizează doar din fișiere primite de la cineva de încredere.
 - Timpul jucat se numără doar la gazdă, cu precizie de un minut.
-- Un personaj pus deoparte ocupă un loc din 16 și nu se poate șterge.
+- Un personaj pus deoparte ocupă un loc din 16 și nu se poate șterge. Redenumirea: comanda `wname<k> <nume>`.
 - Prietenul nu își schimbă singur personajul; o face gazda.
 - Fișierul de ajutor ascunde numele de utilizator și adresele, dar numele din joc rămân.
