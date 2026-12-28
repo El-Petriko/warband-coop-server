@@ -92,3 +92,11 @@ Teste: `tests/logic_talk.py`, pornit de `tests/run_all.sh`. Modelul ferestrei di
 - `cur_tableau_add_troop` primește o animație, dar niciun moment din ea. Textura e cerută la crearea elementului (`0x140212c22`).
   Nu am găsit o redesenare la fiecare cadru, dar nici nu am dovedit că e imposibilă. Pe ce s-a citit, portretul ar rămâne nemișcat.
 - Opțiunile care apar treptat nu au fost verificate.
+
+## Fereastra originală în scene (l20)
+
+Castel, tavernă, stradă, sat, temniță, magazine: `start_mission_conversation` peste scena curentă, partenerul este agentul apăsat cu F.
+Intrarea este un rând `start` (ultimul în `module_dialogs.py`, primul în `conversation.txt`, vezi `engine_order`), care trece în
+`coop_talk`. stage=145..151 din jurnalul clientului valabile și aici (151: 10 = alt agent, 11 = arenă).
+Fereastra veche rămâne: arena, discuțiile între jucători, peste 20 de rânduri, fereastra originală nedeschisă în 3 s.
+O nereușită costă doar acea discuție; două la rând opresc fereastra originală până la Ctrl+D.

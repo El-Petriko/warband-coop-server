@@ -20,7 +20,7 @@ names=(); pids=()
 job() { local n=$1; shift; "$@" >"$W/$n.log" 2>&1 & names+=("$n"); pids+=($!); }
 grep -oP '^class \K\w+(?=\(.*Test)' mod/tools/test_coop_phase_ab.py | awk -v w="$W" '{print > (w "/part" NR%6)}'
 for i in 0 1 2 3 4 5; do job logic$i box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/test_coop_phase_ab.py $(cat "$W/part$i"); done
-cp mod/tools/test_coop_phase_ab.py "$W/mod/module_system/"; cp tests/logic_pause.py tests/logic_battle.py tests/logic_talk.py tests/logic_text.py tests/logic_quests.py tests/logic_life.py tests/logic_fiefs.py tests/logic_realm.py tests/logic_arena.py tests/logic_chars.py tests/logic_char.py tests/logic_loot.py tests/logic_spoils.py tests/logic_menus_two.py tests/logic_talk_two.py tests/logic_quests_two.py tests/logic_world_two.py tests/logic_rechecks.py "$W/mod/tools/" # it takes the campaign in memory from there
+cp mod/tools/test_coop_phase_ab.py "$W/mod/module_system/"; cp tests/logic_pause.py tests/logic_battle.py tests/logic_talk.py tests/logic_text.py tests/logic_quests.py tests/logic_life.py tests/logic_fiefs.py tests/logic_realm.py tests/logic_arena.py tests/logic_chars.py tests/logic_char.py tests/logic_loot.py tests/logic_spoils.py tests/logic_menus_two.py tests/logic_talk_two.py tests/logic_quests_two.py tests/logic_world_two.py tests/logic_rechecks.py tests/logic_village.py "$W/mod/tools/" # it takes the campaign in memory from there
 job pause box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_pause.py
 job battle box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_battle.py
 job char box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_char.py
@@ -40,6 +40,7 @@ job fiefs box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_fiefs
 job realm box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_realm.py
 job chars box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_chars.py
 job arena box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_arena.py
+job village box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_village.py
 job sim timeout 1200 python3 -B tests/sim.py tests/scenarii/*.txt
 job sim_random timeout 1200 python3 -B tests/sim.py --random 100 --seed 1
 job ipc box python3 tools/test_coop_ipc.py

@@ -401,7 +401,7 @@ _field = [
     (assign, reg0, ":total"),
   ]),
 
-  # A visitor goes: his weapons go with him. INPUT: player
+  # A visitor goes: his weapons and the horse under him go with him. INPUT: player
   ("coop_btl_visitor_strip", [
     (store_script_param_1, ":player"),
     (try_begin),
@@ -412,6 +412,9 @@ _field = [
         (gt, ":item", 0),
         (agent_unequip_item, ":agent", ":item", ":slot"),
       (try_end),
+      # ponytail: a horse he got off stays until the scene ends; keep its agent in a player slot if that shows
+      (agent_get_horse, ":horse", ":agent"),
+      (try_begin), (ge, ":horse", 0), (remove_agent, ":horse"), (try_end),
     (try_end),
   ]),
 ]

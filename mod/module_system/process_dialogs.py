@@ -199,7 +199,10 @@ quick_strings = load_quick_strings(export_dir)
 save_triggers(variables,variable_uses,triggers,tag_uses,quick_strings)
 print "exporting dialogs..."
 (input_states,output_states) = compile_sentence_tokens(dialogs)
-save_sentences(variables,variable_uses,dialogs,tag_uses,quick_strings,input_states,output_states)
+from module_coop_dialogs import engine_order
+order = engine_order(dialogs) # the states are numbered already
+save_sentences(variables,variable_uses,[dialogs[i] for i in order],tag_uses,quick_strings,
+               [input_states[i] for i in order],[output_states[i] for i in order])
 save_variables(export_dir,variables,variable_uses)
 save_tag_uses(export_dir, tag_uses)
 save_quick_strings(export_dir,quick_strings)

@@ -175,7 +175,7 @@ coop_mission_templates = [
       (ti_on_player_exit, 0, 0, [], [
         (store_trigger_param_1, ":player_no"),
         (multiplayer_is_server),
-        (try_begin), (eq, "$g_coop_btl_mode", 1), (call_script, "script_coop_btl_visitor_strip", ":player_no"), (try_end),
+        (try_begin), (eq, "$g_coop_btl_mode", 1), (call_script, "script_coop_btl_manhunt_left", ":player_no"), (call_script, "script_coop_btl_visitor_strip", ":player_no"), (try_end),
         (eq, "$g_coop_btl_mode", 0),
         (try_for_agents, ":bot"),
           (agent_is_alive, ":bot"), (agent_is_human, ":bot"), (agent_is_non_player, ":bot"),
@@ -220,6 +220,12 @@ coop_mission_templates = [
         (store_trigger_param, ":damage_type", 9),
         (assign, ":friends", 0),
         (assign, ":spared", 0),
+        (assign, ":pair", 0), # the fugitive of a village and the man who fights him; a flag, WSE2 cannot negate call_script
+        (try_begin),
+          (multiplayer_is_server), (eq, "$g_coop_btl_mode", 1),
+          (call_script, "script_cf_coop_manhunt_pair", ":damaged_agent", ":inflictor_agent"),
+          (assign, ":pair", 1),
+        (try_end),
         (assign, ":counts", ":damage"),
         (try_begin),
           (multiplayer_is_server),
@@ -243,6 +249,7 @@ coop_mission_templates = [
             (this_or_next|eq, "$g_coop_ar_state", 0),
             (this_or_next|eq, "$g_coop_ar_state", 3), # between two rounds
             (eq, ":dtm", 7),
+            (eq, ":pair", 0),
             (assign, ":spared", 1),
             (set_trigger_result, 0),
           (else_try), # v49: only those who take part in the bout
@@ -280,7 +287,7 @@ coop_mission_templates = [
           (try_end),
           # The rules of this world: friendly fire and the damage players take.
           (eq, ":spared", 0),
-          (eq, "$g_coop_btl_mode", 0),
+          (this_or_next|eq, "$g_coop_btl_mode", 0), (eq, ":pair", 1),
           (call_script, "script_coop_btl_rule_damage", ":damaged_agent", ":inflictor_agent", ":damage", ":friends"),
           (assign, ":counts", reg0),
           (eq, reg1, 1),
@@ -298,6 +305,7 @@ coop_mission_templates = [
         (store_trigger_param_2, ":killer_agent"),
         (store_trigger_param_3, ":is_wounded"),
         (call_script, "script_coop_btl_on_agent_killed", ":dead_agent", ":killer_agent", ":is_wounded"),
+        (call_script, "script_coop_btl_manhunt_down", ":dead_agent"),
         (call_script, "script_coop_ar_on_killed", ":dead_agent", ":killer_agent"),
         (try_begin), # L12: a bout has these lines too, the engine no longer writes its own
           (multiplayer_is_server), (eq, "$g_coop_btl_mode", 1),
@@ -428,6 +436,8 @@ coop_mission_templates = [
         (str_store_string, s59, "@[COOP-PACE] mission_ms={reg1} app_ms={reg2} walking={reg3} mean={reg4} top={reg5}"),
         (call_script, "script_coop_metric_write"),
       ]),
+      (ti_before_mission_start, 0, 0, [], [(assign, "$g_coop_walk_rows", 0)]),
+      (2, 0, 0, [], [(call_script, "script_coop_walk_log")]),
       (2, 0, 0, [], [(neg|multiplayer_is_server), (call_script, "script_coop_client_air")]),
 
       # 8) Bot waves: looks once per second, a wave arrives within a second (module_coop_war.py)
@@ -508,6 +518,11 @@ coop_mission_templates = [
         (eq, "$g_coop_cur_battle_mode", 1),
         (call_script, "script_coop_btl_client_social_frame"),
         (call_script, "script_coop_client_chest_hint"),
+      ]),
+
+      # 10d) The original talk window over this scene
+      (0, 0, 0, [(neg|multiplayer_is_server), (eq, "$g_coop_cur_battle_mode", 1), (gt, "$g_coop_od_on", 0)], [
+        (call_script, "script_coop_talk_scene_frame"),
       ]),
 
       (0.05, 0, 0, [(neg|multiplayer_is_server), (eq, "$g_coop_link_scene_state", 2)], [

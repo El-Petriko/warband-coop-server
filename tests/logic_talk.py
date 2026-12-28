@@ -6,22 +6,25 @@ import header_common
 from header_dialogs import plyr
 from header_triggers import key_d, key_escape, key_left_control
 from module_coop_constants import *
-from module_coop_dialogs import _analyze, talk_state
+from module_coop_dialogs import _analyze, engine_order, talk_state
 from module_dialogs import dialogs
 from module_mission_templates import mission_templates
+from module_presentations import presentations
 from module_triggers import triggers
 from test_coop_phase_ab import ID_troops, WarHost, op, parse_block
 
 LORD = ID_troops.trp_knight_1_1
 SERVER, FIGHT, ESCAPE, LATE, NO_NPC, READ = range(1, 7)
 ROWS = [d for d in dialogs if d[1] == "coop_talk"]
+ENTRY = [d for d in dialogs if d[1] == "start" and d[4] == "coop_talk"]
 MISSION = [t for t in mission_templates if t[0] == "conversation_encounter"][0][5]
 MAP = [t for t in triggers if (op.call_script, "script_coop_talk_map_frame") in t[4]]
 OPS = set((op.is_presentation_active, op.start_presentation, op.key_clicked, op.key_is_down, op.map_free, op.start_map_conversation,
            op.conversation_screen_is_active, op.conversation_screen_auto_update_choice, op.set_conversation_speaker_agent, op.spawn_agent,
            op.agent_is_active, op.entry_point_get_position, op.set_spawn_position, op.store_application_time, op.display_message,
            op.str_store_string, op.multiplayer_is_server, op.multiplayer_is_campaign, op.dict_get_str, op.assign,
-           op.talk_info_show, op.talk_info_set_relation_bar, op.talk_info_set_line))
+           op.talk_info_show, op.talk_info_set_relation_bar, op.talk_info_set_line,
+           op.start_mission_conversation, op.agent_get_troop_id, op.store_mission_timer_a_msec))
 
 
 class Client(WarHost):
@@ -30,6 +33,7 @@ class Client(WarHost):
         self.window, self.old, self.keys, self.held, self.said, self.sent, self.log = None, 0, set(), set(), [], [], []
         self.asked, self.npc, self.flag, self.rows, self.text, self.free = None, 7, False, [], "", False
         self.dictionaries[1], self.info = {}, {}
+        self.campaign = True
         self.values.update({"$g_coop_od_off": off, "$g_coop_dlg_dict": 1, "$g_coop_boot_guard_done": 1, "$g_coop_dlg_troop": LORD})
         self.stubs["coop_client_dlg_pick_any"] = lambda row: self.sent.append(row)
         self.stubs["coop_link_client_log"] = lambda stage, code: self.log.append((stage, code))
@@ -45,6 +49,10 @@ class Client(WarHost):
         text = lambda arg: self.strings.get(arg, arg)
         if code == op.assign: put(args[0], get(args[1]))
         elif code == op.multiplayer_is_server: return False
+        elif code == op.multiplayer_is_campaign: return self.campaign
+        elif code == op.start_mission_conversation: self.asked = [get(args[0])]
+        elif code == op.agent_get_troop_id: put(args[0], LORD)
+        elif code == op.store_mission_timer_a_msec: put(args[0], self.now)
         elif code == op.is_presentation_active: return args[0] == "prsnt_coop_dialog" and self.old > 0
         elif code == op.start_presentation: self.old += 1
         elif code == op.key_clicked: return get(args[0]) in self.keys
@@ -97,23 +105,35 @@ class Client(WarHost):
         for when, _, _, conditions, block in MISSION:
             if when == 0 and self.execute(parse_block(conditions)[0], {}, ()): self.execute(parse_block(block)[0], {}, ())
 
+    def scene_frame(self): # the trigger of the scene mission
+        if self.values.get("$g_coop_od_on", 0) > 0: self.run("coop_talk_scene_frame")
+
     def open(self):
         assert self.asked
         self.asked, self.window, self.state, self.flag, self.rows = None, "talk", "coop_talk", False, []
+        if not self.campaign: # the engine starts at "start"
+            row = ENTRY[0]
+            assert self.execute(parse_block(row[2])[0], {}, ())
+            self.text = row[3].replace("{!}", "").replace("{s54}", self.strings[header_common.s54])
+            self.state = row[4]
+            self.rows = self.valid(True)
+            return
         for _ in range(3): self.mission()
         self.update()
 
     def frame(self, click=None, keys=(), ms=16):
         self.now += ms
         self.keys = set(keys)
+        if not self.campaign:
+            self.scene_frame()
         if self.window:
-            self.mission()
+            if self.campaign: self.mission()
             if len(self.rows) > 1:
                 if click is not None: self.update(click)
             elif click is not None or self.flag:
                 self.flag = False
                 self.update()
-        else:
+        elif self.campaign:
             self.free = True # only in the frames of the map, never in a message
             for t in MAP:
                 if self.execute(parse_block(t[3])[0], {}, ()): self.execute(parse_block(t[4])[0], {}, ())
@@ -240,7 +260,7 @@ class Talk(unittest.TestCase):
         c.line("Hello.", "One", "Two")
         c.open()
         c.frames(4)
-        self.assertEqual((c.window, c.old, c.values["$g_coop_od_off"], c.sent), (None, 1, 1, []))
+        self.assertEqual((c.window, c.old, c.values["$g_coop_od_off"], c.sent), (None, 1, 0, []))
         self.assertIn((149, NO_NPC), c.log)
 
     def test_a_window_that_never_opens_brings_the_old_one(self):
@@ -249,7 +269,7 @@ class Talk(unittest.TestCase):
         c.frames(3)
         self.assertEqual(c.old, 0)
         c.frame(ms=3000)
-        self.assertEqual((c.old, c.values["$g_coop_od_on"], c.values["$g_coop_od_off"]), (1, 0, 1))
+        self.assertEqual((c.old, c.values["$g_coop_od_on"], c.values["$g_coop_od_off"]), (1, 0, 0))
 
     def test_what_it_cannot_show_goes_to_the_old_window(self):
         for why, change in ((1, {"$g_coop_od_off": 1}), (2, {"$g_coop_dlg_troop": 99999}), (2, {"$g_coop_dlg_troop": -1}), (4, {"$g_coop_peer_token": 5}),
@@ -287,8 +307,79 @@ class Talk(unittest.TestCase):
     def test_the_server_scripts_do_not_know_the_new_rows(self):
         kept = _analyze()["dialogs"]
         self.assertEqual(kept, dialogs[:len(kept)])
-        self.assertEqual(dialogs[len(kept):], ROWS)
+        self.assertEqual(dialogs[len(kept):], ROWS + ENTRY)
+        order = engine_order(dialogs)
+        self.assertEqual((dialogs[order[0]], order[1:]), (ENTRY[0], list(range(len(dialogs) - 1))))
         self.assertNotIn("coop_talk", _analyze()["states"])
+
+
+class SceneTalk(unittest.TestCase):
+    def client(self):
+        c = Client()
+        c.campaign = False
+        c.values.update({"$g_coop_cur_battle_mode": 1, "$g_coop_dlg_agent": 3, "$g_coop_music": 0})
+        return c
+
+    def start(self, *rows):
+        c = self.client()
+        c.line("Hello.", *rows)
+        self.assertEqual((c.asked, c.old), ([LORD], 0))
+        c.open()
+        return c
+
+    def test_the_end_of_a_line_in_a_scene_asks_for_the_original_window(self):
+        c = self.client()
+        c.values["$g_coop_dlg_n"] = 1
+        ints = iter([0, 1]) # pad, mode 1 = the whole line is here
+        c.values.update({"$g_coop_dlg_close": 0})
+        base = c.early_op
+        def early(code, args, get, put):
+            if code == op.multiplayer_cur_message_get_int:
+                put(args[0], next(ints))
+                return True
+            return base(code, args, get, put)
+        c.early_op = early
+        c.run("coop_battle_client_on_message", coop_ev_btl_s2c_dlg_close)
+        self.assertEqual((c.asked, c.old), ([LORD], 0))
+
+    def test_text_rows_and_the_agent_of_f(self):
+        c = self.start("One", "Two")
+        self.assertEqual((c.text, c.shown(), c.values["$g_coop_od_npc"]), ("Hello.", ["One", "Two"], 3))
+        c.frames(3)
+        self.assertEqual((c.window, c.values["$g_coop_od_on"]), ("talk", 2))
+
+    def test_the_fight_closes_the_window_without_another_click(self):
+        c = self.start("Fight!", "No")
+        c.frame(click=0)
+        c.values["$g_coop_dlg_kill"] = 1
+        c.frames(4)
+        self.assertEqual((c.window, c.sent, c.values["$g_coop_od_on"], c.values["$g_coop_od_scene"]), (None, [0], 0, 0))
+
+    def test_a_window_that_never_opens_brings_the_old_one_and_two_in_a_row_turn_it_off(self):
+        c = self.client()
+        for n, off in ((1, 0), (2, 1)):
+            c.old = 0
+            c.line("Hello.", "One")
+            c.frame()
+            self.assertEqual(c.old, 0)
+            c.frame(ms=3000)
+            self.assertEqual((c.old, c.values["$g_coop_od_on"], c.values["$g_coop_od_off"]), (1, 0, off), n)
+            self.assertIn((149, -1), c.log)
+
+    def test_the_arena_and_a_stranger_agent_keep_the_old_window(self):
+        for why, change in ((11, {"$g_coop_music": coop_scene_arena}), (10, {"$g_coop_dlg_agent": -1}), (4, {"$g_coop_peer_token": 5})):
+            c = self.client()
+            c.values.update(change)
+            c.line("Hello.", "One")
+            self.assertEqual((c.asked, c.old, c.log), (None, 1, [(151, why)]), change)
+
+    def test_no_quick_panel_and_f_works_again_after_no_answer(self):
+        self.assertNotIn("coop_npc_panel", [p[0] for p in presentations])
+        c = self.client()
+        c.values.update({"$g_coop_use_deadline": 100, "$g_coop_dlg_cam_on": 0})
+        c.now = 101
+        c.run("coop_btl_client_social_frame")
+        self.assertEqual((c.said, c.values["$g_coop_use_deadline"], c.old), (["str_coop_l20_no_answer"], 0, 0))
 
 
 if __name__ == "__main__":

@@ -549,11 +549,16 @@ def talk_state():
   return len(fixed) + len(set(d[4] for d in dialogs) - set(fixed)) - 1
 
 
+def engine_order(rows):
+  # the order of the rows in conversation.txt: the scene's way into coop_talk before every other "start"
+  return sorted(range(len(rows)), key=lambda i: not (rows[i][1] == "start" and rows[i][4] == "coop_talk"))
+
+
 def _analyze():
   if "a" in _cache:
     return _cache["a"]
   from module_dialogs import dialogs
-  dialogs = [d for d in dialogs if d[1] != "coop_talk"] # L11d2: only shown on the client, last in the list, so every index stays
+  dialogs = [d for d in dialogs if d[1] != "coop_talk" and d[4] != "coop_talk"] # L11d2: only shown on the client, last in the list, so every index stays
   texts = [d[3] for d in dialogs]
   used_s, used_r = _text_regs(texts)
   name_sreg = None
@@ -763,6 +768,8 @@ def coop_dialog_scripts(all_scripts):
     try:
       cond = _transform_block(d[2], dup, True, MS)
       cons = _transform_block(d[5], dup, True, MS)
+      if d[1] == "fugitive_1" and d[4] == "fugitive_2": # only the man who hunts him here
+        cond = cond + [(call_script, "script_cf_coop_manhunt_mine")]
       if d[4] in _TALK_TRADE and any(_is_op(o) and _opcode(o) in (change_screen_trade, change_screen_trade_prisoners) for o in d[5]):
         cons = [_NOOP]
     except _Exclude:
