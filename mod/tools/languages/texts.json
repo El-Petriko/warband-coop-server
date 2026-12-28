@@ -6255,6 +6255,14 @@
 "fr": "{s55} veut que le monde aille plus vite. Ce sera le cas tant que tous ceux qui chevauchent maintiennent Ctrl et que personne ne combat.",
 "es": "{s55} quiere que el mundo vaya más rápido. Ocurrirá mientras todos los que cabalgan mantengan pulsado Ctrl y nadie luche."
 },
+"No answer. Press F again.": {
+"cns": "没有回应。请再按一次F。",
+"ru": "Нет ответа. Нажмите F ещё раз.",
+"de": "Keine Antwort. Drückt erneut F.",
+"pl": "Brak odpowiedzi. Naciśnij F jeszcze raz.",
+"fr": "Pas de réponse. Appuyez de nouveau sur F.",
+"es": "No hay respuesta. Pulsa F otra vez."
+},
 "This talk is over. Click any answer to close the window.": {
 "cns": "对 话 结 束 。 点 击 任 一 回 答 以 关 闭 窗 口 。",
 "ru": "Разговор окончен. Нажмите любой ответ, чтобы закрыть окно.",

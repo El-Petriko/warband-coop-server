@@ -553,7 +553,7 @@ def _analyze():
   if "a" in _cache:
     return _cache["a"]
   from module_dialogs import dialogs
-  dialogs = [d for d in dialogs if d[1] != "coop_talk"] # L11d2: only shown on the client, last in the list, so every index stays
+  dialogs = [d for d in dialogs if d[1] != "coop_talk" and d[4] != "coop_talk"] # L11d2: only shown on the client, last in the list, so every index stays
   texts = [d[3] for d in dialogs]
   used_s, used_r = _text_regs(texts)
   name_sreg = None

@@ -26381,3 +26381,6 @@ dialogs += [
     (assign, reg20, k), (str_store_string, s53, "@o{reg20}"), (dict_get_str, s55, "$g_coop_dlg_dict", s53, "@...")],
    "{!}{s55}", "coop_talk",[(call_script, "script_coop_talk_pick", k)]] for k in range(20)
 ]
+
+# The original window in a scene opens in the state "start" (start_mission_conversation takes no state). First of all rows, so that it wins.
+dialogs.insert(0, [anyone,"start", [(eq, "$g_coop_od_scene", 1), (call_script, "script_coop_talk_line")], "{!}{s54}", "coop_talk",[]])

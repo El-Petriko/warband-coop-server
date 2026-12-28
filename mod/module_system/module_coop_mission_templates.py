@@ -520,6 +520,11 @@ coop_mission_templates = [
         (call_script, "script_coop_client_chest_hint"),
       ]),
 
+      # 10d) The original talk window over this scene
+      (0, 0, 0, [(neg|multiplayer_is_server), (eq, "$g_coop_cur_battle_mode", 1), (gt, "$g_coop_od_on", 0)], [
+        (call_script, "script_coop_talk_scene_frame"),
+      ]),
+
       (0.05, 0, 0, [(neg|multiplayer_is_server), (eq, "$g_coop_link_scene_state", 2)], [
         (call_script, "script_coop_link_scene_frame"),
       ]),
