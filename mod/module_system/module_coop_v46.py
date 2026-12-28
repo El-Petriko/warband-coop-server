@@ -98,6 +98,7 @@ coop_v46_scripts = [
     (store_script_param_1, ":player"),
     (try_begin),
       (eq, "$g_coop_btl_mode", 1),
+      (call_script, "script_coop_btl_manhunt_left", ":player"),
       (player_set_slot, ":player", slot_player_coop_btl_retreated, 1), # nobody gives him a new one
       (player_get_agent_id, ":agent", ":player"), (ge, ":agent", 0), (agent_is_active, ":agent"),
       (try_begin), (agent_get_horse, ":horse", ":agent"), (ge, ":horse", 0), (agent_fade_out, ":horse"), (try_end),

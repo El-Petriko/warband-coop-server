@@ -1393,7 +1393,10 @@ coop_bump_ms         = 200
 coop_bump_leave_ms   = 2500           # yerden ciktiktan sonra
 slot_party_coop_marshal_seen = 2160    # v41: hour in which the marshal was last in the game
 slot_party_coop_manhunt    = 2158      # v41: the fugitive of qst_hunt_down_fugitive drew his sword in this village (center + 1)
-coop_menu_act_manhunt      = 29
+slot_party_coop_manhunt_res = 2180     # how that fight ended (coop_manhunt_*), until the menu has told it
+coop_manhunt_won           = 1
+coop_manhunt_fallen        = 2
+coop_manhunt_left          = 3
 coop_menu_act_alley        = 30        # the merchant of qst_kill_local_merchant
 slot_party_coop_brawl      = 2159      # v41: the drunk in the tavern of this town wants a fight (center + 1)
 coop_menu_act_brawl        = 31
@@ -1422,6 +1425,8 @@ coop_act_dance           = 4
 coop_act_cheer           = 5
 coop_act_bow             = 6
 coop_act_role            = 7          # guests, bride and the others of the ceremony
+coop_center_act_manhunt  = 20         # Kampanya -> sahne: the fugitive draws his sword
+coop_center_act_manhunt_end = 21      # Sahne -> Kampanya (SOCIAL): arg = coop_manhunt_*
 coop_center_act_meal     = 15         # Sahne -> Kampanya (SOCIAL): arg = ne (1 yemek, 2 icki)
 coop_center_act_wed_done = 16         # Sahne -> Kampanya (SOCIAL): the ceremony is over, he was there
 coop_center_act_wed_told = 17         # Kampanya -> sahne: the church is ready

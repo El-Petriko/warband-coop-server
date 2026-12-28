@@ -763,6 +763,8 @@ def coop_dialog_scripts(all_scripts):
     try:
       cond = _transform_block(d[2], dup, True, MS)
       cons = _transform_block(d[5], dup, True, MS)
+      if d[1] == "fugitive_1" and d[4] == "fugitive_2": # only the man who hunts him here
+        cond = cond + [(call_script, "script_cf_coop_manhunt_mine")]
       if d[4] in _TALK_TRADE and any(_is_op(o) and _opcode(o) in (change_screen_trade, change_screen_trade_prisoners) for o in d[5]):
         cons = [_NOOP]
     except _Exclude:

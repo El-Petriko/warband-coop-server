@@ -119,13 +119,19 @@ coop_v41_server_menus = [
 
   # Native mt_village_center: the end of the fight with the fugitive.
   ("coop_manhunt_end", 0, "{s1}", "none", [
+    (party_get_slot, ":res", "p_main_party", slot_party_coop_manhunt_res),
     (try_begin),
-      (eq, "$g_battle_result", 1), (str_store_string, s1, "str_coop_v41_manhunt_won"),
-      (call_script, "script_change_player_relation_with_center", "$current_town", -2),
+      (eq, ":res", coop_manhunt_won), (str_store_string, s1, "str_coop_v41_manhunt_won"),
+      (call_script, "script_change_player_relation_with_center", "$g_encountered_party", -2),
       (call_script, "script_succeed_quest", "qst_hunt_down_fugitive"),
     (else_try),
-      (str_store_string, s1, "str_coop_v41_manhunt_lost"), (call_script, "script_fail_quest", "qst_hunt_down_fugitive"),
+      (eq, ":res", coop_manhunt_fallen), (str_store_string, s1, "str_coop_v41_manhunt_fallen"),
+      (call_script, "script_fail_quest", "qst_hunt_down_fugitive"),
+    (else_try),
+      (str_store_string, s1, "str_coop_v41_manhunt_lost"),
+      (eq, ":res", coop_manhunt_left), (call_script, "script_fail_quest", "qst_hunt_down_fugitive"),
     (try_end),
+    (party_set_slot, "p_main_party", slot_party_coop_manhunt_res, 0),
   ], [("continue", [], "Continue...", [(change_screen_return)])]),
 
   # Native kill_local_merchant_begin and mt_back_alley_kill_local_merchant.
@@ -735,7 +741,14 @@ coop_v41_scripts = [
     (try_begin),
       (eq, "$g_talk_troop", "trp_fugitive"),
       (store_add, ":center", "$g_encountered_party", 1), (party_set_slot, "$g_coop_dlg_pp", slot_party_coop_manhunt, ":center"),
-      (str_store_string, s62, "str_coop_v41_manhunt"), (call_script, "script_coop_dlg_msg"),
+      # the scene of the village fights it out, see coop_btl_manhunt_start
+      (party_get_slot, ":slot", "$g_coop_dlg_pp", slot_party_coop_battle), (val_sub, ":slot", 1),
+      (party_get_slot, ":uid", "$g_coop_dlg_pp", slot_party_coop_owner_uid),
+      (store_mul, ":code", coop_center_act_manhunt, 10), (val_add, ":code", 1),
+      (lua_set_top, 0),
+      (lua_push_int, ":slot"), (lua_push_int, ":uid"), (lua_push_int, ":code"), (lua_push_int, 0),
+      (lua_call, "@coop_ipc_campaign_send_social_res", 4),
+      (lua_set_top, 0),
     (else_try), # the drunk picks a fight
       (eq, "$g_talk_troop", "trp_belligerent_drunk"),
       (store_add, ":center", "$g_encountered_party", 1), (party_set_slot, "$g_coop_dlg_pp", slot_party_coop_brawl, ":center"),
@@ -750,6 +763,106 @@ coop_v41_scripts = [
       (party_set_slot, ":party", slot_party_coop_mnu_target, ":center"), (party_set_slot, ":party", slot_party_coop_spar_n, 0),
       (assign, "$g_coop_mnu_et", ":man"), (assign, "$g_coop_mnu_en", 1), (assign, "$g_coop_mnu_at", 0), (assign, "$g_coop_mnu_an", 0),
       (call_script, "script_coop_mnu_fight_start", ":player", coop_menu_act_train, ":after"),
+    (try_end),
+  ]),
+
+  # Does the man who talks hunt the fugitive here? (in the talk, on the campaign)
+  ("cf_coop_manhunt_mine", [
+    (assign, ":keep", reg0),
+    (call_script, "script_coop_life_center", "$g_coop_dlg_pp", "qst_hunt_down_fugitive", slot_quest_target_center),
+    (assign, ":there", reg0), (assign, reg0, ":keep"),
+    (eq, ":there", "$g_encountered_party"),
+  ]),
+
+  # ---- the fight with the fugitive, in the scene of the village (Native mt_village_center)
+  # "$g_coop_manhunt" = his agent + 1, 0 = no fight. "$g_coop_manhunt_uid" = the only man who fights him.
+  ("coop_btl_manhunt_start", [
+    (store_script_param_1, ":uid"),
+    (assign, ":man", -1),
+    (try_for_agents, ":agent"),
+      (agent_is_active, ":agent"), (agent_is_alive, ":agent"), (agent_is_human, ":agent"),
+      (agent_get_troop_id, ":trp", ":agent"), (eq, ":trp", "trp_fugitive"),
+      (assign, ":man", ":agent"),
+    (try_end),
+    (try_for_players, ":p", 1),
+      (player_is_active, ":p"), (player_get_unique_id, ":pu", ":p"), (eq, ":pu", ":uid"),
+      (eq, "$g_coop_manhunt", 0), (ge, ":man", 0),
+      (store_add, "$g_coop_manhunt", ":man", 1),
+      (assign, "$g_coop_manhunt_uid", ":uid"),
+      # ponytail: the AI picks its own target in team 1; blows on anybody else are cancelled in ti_on_agent_hit
+      (agent_set_team, ":man", 1),
+      (agent_set_is_alarmed, ":man", 1),
+      (agent_ai_set_aggressiveness, ":man", 199),
+      (str_store_player_username, s1, ":p"),
+      (str_store_string, s60, "@[COOP] MANHUNT_START: {s1} fights the fugitive"),
+      (server_add_message_to_log, s60),
+    (try_end),
+  ]),
+
+  # Is this a blow between the fugitive and the man who hunts him? Their horses count as they do.
+  ("cf_coop_manhunt_pair", [
+    (store_script_param, ":a", 1), (store_script_param, ":b", 2),
+    (gt, "$g_coop_manhunt", 0),
+    (store_sub, ":man", "$g_coop_manhunt", 1),
+    (ge, ":a", 0), (ge, ":b", 0), (agent_is_active, ":a"), (agent_is_active, ":b"),
+    (try_begin), (neg|agent_is_human, ":a"), (agent_get_rider, ":r", ":a"), (ge, ":r", 0), (assign, ":a", ":r"), (try_end),
+    (try_begin), (neg|agent_is_human, ":b"), (agent_get_rider, ":r2", ":b"), (ge, ":r2", 0), (assign, ":b", ":r2"), (try_end),
+    (try_begin), (eq, ":b", ":man"), (assign, ":b", ":a"), (assign, ":a", ":man"), (try_end),
+    (eq, ":a", ":man"),
+    (agent_is_human, ":b"), (neg|agent_is_non_player, ":b"),
+    (agent_get_player_id, ":p", ":b"), (ge, ":p", 0), (player_is_active, ":p"),
+    (player_get_unique_id, ":uid", ":p"), (eq, ":uid", "$g_coop_manhunt_uid"),
+  ]),
+
+  # The fight is over, the campaign is told once. INPUT: coop_manhunt_*
+  ("coop_btl_manhunt_over", [
+    (store_script_param_1, ":res"),
+    (try_begin),
+      (gt, "$g_coop_manhunt", 0),
+      (store_sub, ":man", "$g_coop_manhunt", 1),
+      (assign, "$g_coop_manhunt", 0),
+      (try_begin), # he stays in the village as he was, when somebody else is left
+        (agent_is_active, ":man"), (agent_is_alive, ":man"),
+        (agent_set_team, ":man", 0), (agent_set_is_alarmed, ":man", 0), (agent_ai_set_aggressiveness, ":man", 0),
+      (try_end),
+      (dict_get_int, ":center", "$g_coop_btl_dict", "@center", -1),
+      (store_mul, ":packed", coop_center_act_manhunt_end, 65536), (val_add, ":packed", ":res"),
+      (lua_set_top, 0),
+      (lua_push_int, "$g_coop_manhunt_uid"), (lua_push_int, ":packed"), (lua_push_int, ":center"),
+      (lua_call, "@coop_ipc_battle_send_social", 3),
+      (lua_set_top, 0),
+      (assign, reg1, ":res"),
+      (str_store_string, s60, "@[COOP] MANHUNT_END: result={reg1} (1 won, 2 fallen, 3 left)"),
+      (server_add_message_to_log, s60),
+    (try_end),
+  ]),
+
+  # The fugitive is down, or the man who hunts him. INPUT: agent
+  ("coop_btl_manhunt_down", [
+    (store_script_param_1, ":dead"),
+    (try_begin),
+      (gt, "$g_coop_manhunt", 0),
+      (ge, ":dead", 0), (agent_is_active, ":dead"),
+      (try_begin),
+        (store_add, ":mark", ":dead", 1), (eq, ":mark", "$g_coop_manhunt"),
+        (call_script, "script_coop_btl_manhunt_over", coop_manhunt_won),
+      (else_try),
+        (agent_is_human, ":dead"), (neg|agent_is_non_player, ":dead"),
+        (agent_get_player_id, ":p", ":dead"), (ge, ":p", 0), (player_is_active, ":p"),
+        (player_get_unique_id, ":uid", ":p"), (eq, ":uid", "$g_coop_manhunt_uid"),
+        (call_script, "script_coop_btl_manhunt_over", coop_manhunt_fallen),
+        (call_script, "script_coop_btl_send_home", ":p"),
+      (try_end),
+    (try_end),
+  ]),
+
+  # A player leaves the scene. INPUT: player
+  ("coop_btl_manhunt_left", [
+    (store_script_param_1, ":player"),
+    (try_begin),
+      (gt, "$g_coop_manhunt", 0),
+      (player_get_unique_id, ":uid", ":player"), (eq, ":uid", "$g_coop_manhunt_uid"),
+      (call_script, "script_coop_btl_manhunt_over", coop_manhunt_left),
     (try_end),
   ]),
 
@@ -1874,9 +1987,9 @@ coop_v41_strings = [
   ("coop_v41_ransom_request", "{s53} offers {reg10} denars for the freedom of {s55}. Do you accept?"),
   ("coop_v41_ransom_paid", "{s55} is free. The ransom of {reg10} denars has been paid."),
   ("coop_v41_ransom_failed", "The ransom could not be paid. No gold has changed hands."),
-  ("coop_v41_manhunt", "He draws his sword! Leave the talk and fight him from the menu of this place."),
   ("coop_v41_manhunt_won", "The murderer lies dead at your feet. The lord who sent you will be glad to hear of it."),
-  ("coop_v41_manhunt_lost", "When you come to your senses the man is gone, and nobody in the village has seen where he went."),
+  ("coop_v41_manhunt_fallen", "A heavy blow from the fugitive sends you to the ground, and your vision spins and goes dark. Time passes. When you open your eyes again you find yourself battered and bloody, but luckily none of the wounds appear to be lethal."),
+  ("coop_v41_manhunt_lost", "You left the village and the man got away. Nobody there has seen where he went."),
   ("coop_v41_alley_won", "The merchant drops his weapon and falls to his knees."),
   ("coop_v41_alley_lost", "The merchant was a better fighter than he looked. He is gone, and he will not walk alone again."),
   ("coop_v41_brawl_won", "The drunk lies between the benches. He started it, says the tavern keeper, and hands you his sword and his purse: 50 denars."),

@@ -1063,14 +1063,6 @@
 "pl": "Dłonie",
 "ru": "Руки"
 },
-"He draws his sword! Leave the talk and fight him from the menu of this place.": {
-"cns": "他拔出了剑！结束对话，从此地菜单与他战斗。",
-"de": "Er zieht sein Schwert! Verlasst das Gespräch und stellt Euch ihm über das Menü dieses Ortes.",
-"es": "¡Desenvaina la espada! Deja la conversación y enfréntate a él desde el menú de este lugar.",
-"fr": "Il tire son épée ! Quittez la conversation et affrontez-le depuis le menu de ce lieu.",
-"pl": "Dobywa miecza! Zakończ rozmowę i walcz z nim z menu tego miejsca.",
-"ru": "Он выхватывает меч! Закончите разговор и сразитесь с ним из меню этого места."
-},
 "Head": {
 "cns": "头部",
 "de": "Kopf",
@@ -3991,13 +3983,21 @@
 "pl": "Co proponujesz?",
 "ru": "Что вы предлагаете?"
 },
-"When you come to your senses the man is gone, and nobody in the village has seen where he went.": {
-"cns": "你醒来时那人已经不见，村里没人看到他去了哪里。",
-"de": "Als Ihr zu Euch kommt, ist der Mann fort, und niemand im Dorf hat gesehen, wohin.",
-"es": "Cuando recobras el sentido, el hombre se ha ido y nadie en la aldea ha visto adónde.",
-"fr": "Quand vous reprenez vos esprits, l'homme a disparu et personne au village n'a vu où il est allé.",
-"pl": "Gdy odzyskujesz przytomność, tego człowieka już nie ma i nikt w wiosce nie widział, dokąd poszedł.",
-"ru": "Когда вы приходите в себя, его уже нет, и никто в деревне не видел, куда он ушёл."
+"You left the village and the man got away. Nobody there has seen where he went.": {
+"cns": "你离开了村子，那人逃走了。村里没人看到他去了哪里。",
+"de": "Ihr habt das Dorf verlassen und der Mann ist entkommen. Niemand dort hat gesehen, wohin.",
+"es": "Has salido de la aldea y el hombre ha escapado. Nadie allí ha visto adónde.",
+"fr": "Vous avez quitté le village et l'homme s'est enfui. Personne n'a vu où il est allé.",
+"pl": "Opuściłeś wioskę i ten człowiek uciekł. Nikt tam nie widział, dokąd poszedł.",
+"ru": "Вы покинули деревню, и этот человек скрылся. Никто не видел, куда он ушёл."
+},
+"A heavy blow from the fugitive sends you to the ground, and your vision spins and goes dark. Time passes. When you open your eyes again you find yourself battered and bloody, but luckily none of the wounds appear to be lethal.": {
+"cns": "逃犯的一记重击将你打倒在地，你眼前天旋地转，一片漆黑。过了一段时间，当你再次睁开眼时，发现自己遍体鳞伤、血迹斑斑，幸好伤势都不致命。",
+"de": "Ein schwerer Hieb des Flüchtigen streckt Euch nieder, alles dreht sich und wird dunkel. Zeit vergeht. Als Ihr die Augen wieder öffnet, seid Ihr zerschunden und blutig, doch zum Glück ist keine Wunde tödlich.",
+"es": "Un fuerte golpe del fugitivo te derriba, la vista te da vueltas y todo se oscurece. Pasa el tiempo. Cuando vuelves a abrir los ojos estás magullado y ensangrentado, pero por suerte ninguna herida parece mortal.",
+"fr": "Un coup violent du fugitif vous jette à terre, votre vue se brouille et tout devient noir. Le temps passe. Quand vous rouvrez les yeux, vous êtes meurtri et ensanglanté, mais heureusement aucune blessure ne semble mortelle.",
+"pl": "Potężny cios zbiega powala cię na ziemię, świat wiruje i ciemnieje. Mija czas. Gdy znów otwierasz oczy, jesteś poobijany i zakrwawiony, ale na szczęście żadna rana nie wygląda na śmiertelną.",
+"ru": "Тяжёлый удар беглеца сбивает вас с ног, всё кружится и темнеет. Проходит время. Открыв глаза, вы обнаруживаете, что избиты и окровавлены, но, к счастью, раны не смертельны."
 },
 "Which of your companions do you want to see?": {
 "cns": "你想见哪位同伴？",

@@ -6504,6 +6504,7 @@ coop_scripts = [
   ("coop_btl_load_battle", [
     (store_script_param_1, ":bid"),
     (assign, "$g_coop_ar_state", 0),
+    (assign, "$g_coop_manhunt", 0),
     (assign, "$g_coop_tn_run", 0),
     (try_begin),
       (multiplayer_is_server),
@@ -8899,6 +8900,10 @@ coop_scripts = [
       (try_end),
     (else_try),
       # v15: arena antrenmani odulu (sahne sunucusu hesaplar: yere serme x 5 + galibiyet)
+      (eq, ":action", coop_center_act_manhunt_end),
+      (call_script, "script_coop_manhunt_result", ":party", ":center", ":arg"),
+      (assign, ":ok", reg0),
+    (else_try),
       (eq, ":action", coop_center_act_arena),
       (store_add, ":val", ":arg", 0),
       (val_clamp, ":val", 0, 500),
@@ -9277,6 +9282,13 @@ coop_scripts = [
     (else_try),
       (is_between, ":action", coop_center_act_meal, coop_center_act_contest + 1), # v44
       (call_script, "script_coop_btl_feast_answer", ":uid", ":action", ":ok", ":val"),
+      (assign, ":uid", -1),
+    (else_try),
+      (eq, ":action", coop_center_act_manhunt),
+      (call_script, "script_coop_btl_manhunt_start", ":uid"),
+      (assign, ":uid", -1),
+    (else_try),
+      (eq, ":action", coop_center_act_manhunt_end), # the campaign tells him on the map
       (assign, ":uid", -1),
     (else_try),
       (eq, ":action", coop_center_act_chest),

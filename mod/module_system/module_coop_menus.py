@@ -188,8 +188,6 @@ _EXTRA = {
      "Settle it with the drunk from the tavern.", coop_menu_do_server, coop_menu_act_brawl),
   ] + _DEFEND + [_GIVE_UP],
   "village": [
-    ([(store_add, ":mark", "$current_town", 1), (party_slot_eq, "p_main_party", slot_party_coop_manhunt, ":mark"), (neg|troop_is_wounded, "trp_player")],
-     "Fight the murderer you have found.", coop_menu_do_server, coop_menu_act_manhunt),
     (_RESTING, "End your rest.", coop_menu_do_rest, 0),
     (_RAIDED + [(neg|troop_is_wounded, "trp_player")], "Attack {s1} and drive the raiders away.",
      coop_menu_do_server, coop_menu_act_raiders),

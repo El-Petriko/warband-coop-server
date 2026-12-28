@@ -268,6 +268,24 @@ _garrison = [
 
 _choices = [
   # Called at the end of a menu step. INPUT: player, coop_menu_act_*
+  # The fight with the fugitive ended in the scene of the village. It counts once. INPUT: party, village, coop_manhunt_*
+  ("coop_manhunt_result", [
+    (store_script_param, ":pp", 1), (store_script_param, ":center", 2), (store_script_param, ":res", 3),
+    (assign, reg0, 0),
+    (store_add, ":mark", ":center", 1),
+    (try_begin),
+      (party_slot_eq, ":pp", slot_party_coop_manhunt, ":mark"),
+      (is_between, ":res", coop_manhunt_won, coop_manhunt_left + 1),
+      (party_set_slot, ":pp", slot_party_coop_manhunt, 0),
+      (party_set_slot, ":pp", slot_party_coop_manhunt_res, ":res"),
+      (call_script, "script_coop_mnu_pend", ":pp", _own_menu("coop_manhunt_end"), ":center"),
+      (assign, reg1, ":pp"), (assign, reg2, ":res"), (str_store_party_name, s1, ":center"),
+      (str_store_string, s60, "@[COOP] MANHUNT_END: party={reg1} village={s1} result={reg2} (1 won, 2 fallen, 3 left)"),
+      (call_script, "script_coop_server_log"),
+      (assign, reg0, 1),
+    (try_end),
+  ]),
+
   ("coop_def_act", [
     (store_script_param, ":player", 1),
     (store_script_param, ":act", 2),
@@ -338,10 +356,6 @@ _choices = [
     (else_try),
       (eq, ":act", coop_menu_act_break),
       (call_script, "script_coop_break_fight", ":player", ":pp", ":target"),
-    (else_try),
-      (eq, ":act", coop_menu_act_manhunt),
-      (party_set_slot, ":pp", slot_party_coop_manhunt, 0),
-      (call_script, "script_coop_man_fight", ":player", ":pp", ":target", "trp_fugitive", _own_menu("coop_manhunt_end")),
     (else_try),
       (eq, ":act", coop_menu_act_brawl),
       (party_set_slot, ":pp", slot_party_coop_brawl, 0),

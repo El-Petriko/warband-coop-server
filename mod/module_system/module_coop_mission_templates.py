@@ -175,7 +175,7 @@ coop_mission_templates = [
       (ti_on_player_exit, 0, 0, [], [
         (store_trigger_param_1, ":player_no"),
         (multiplayer_is_server),
-        (try_begin), (eq, "$g_coop_btl_mode", 1), (call_script, "script_coop_btl_visitor_strip", ":player_no"), (try_end),
+        (try_begin), (eq, "$g_coop_btl_mode", 1), (call_script, "script_coop_btl_manhunt_left", ":player_no"), (call_script, "script_coop_btl_visitor_strip", ":player_no"), (try_end),
         (eq, "$g_coop_btl_mode", 0),
         (try_for_agents, ":bot"),
           (agent_is_alive, ":bot"), (agent_is_human, ":bot"), (agent_is_non_player, ":bot"),
@@ -243,6 +243,7 @@ coop_mission_templates = [
             (this_or_next|eq, "$g_coop_ar_state", 0),
             (this_or_next|eq, "$g_coop_ar_state", 3), # between two rounds
             (eq, ":dtm", 7),
+            (neg|call_script, "script_cf_coop_manhunt_pair", ":damaged_agent", ":inflictor_agent"),
             (assign, ":spared", 1),
             (set_trigger_result, 0),
           (else_try), # v49: only those who take part in the bout
@@ -280,7 +281,8 @@ coop_mission_templates = [
           (try_end),
           # The rules of this world: friendly fire and the damage players take.
           (eq, ":spared", 0),
-          (eq, "$g_coop_btl_mode", 0),
+          (this_or_next|eq, "$g_coop_btl_mode", 0),
+          (call_script, "script_cf_coop_manhunt_pair", ":damaged_agent", ":inflictor_agent"),
           (call_script, "script_coop_btl_rule_damage", ":damaged_agent", ":inflictor_agent", ":damage", ":friends"),
           (assign, ":counts", reg0),
           (eq, reg1, 1),
@@ -298,6 +300,7 @@ coop_mission_templates = [
         (store_trigger_param_2, ":killer_agent"),
         (store_trigger_param_3, ":is_wounded"),
         (call_script, "script_coop_btl_on_agent_killed", ":dead_agent", ":killer_agent", ":is_wounded"),
+        (call_script, "script_coop_btl_manhunt_down", ":dead_agent"),
         (call_script, "script_coop_ar_on_killed", ":dead_agent", ":killer_agent"),
         (try_begin), # L12: a bout has these lines too, the engine no longer writes its own
           (multiplayer_is_server), (eq, "$g_coop_btl_mode", 1),
