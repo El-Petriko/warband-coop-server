@@ -109,5 +109,12 @@ class VisitorHorseTests(unittest.TestCase):
         self.assertNotIn(200, g.agents)
 
 
+class GoldCounterTests(unittest.TestCase):
+    def test_the_engine_shows_no_gold_counter(self):
+        folder = os.path.dirname(os.path.dirname(os.path.abspath(header_common.__file__)))
+        with io.open(os.path.join(folder, "module_files", "module.ini"), encoding="utf-8", errors="replace") as ini:
+            self.assertIn("show_multiplayer_gold = 0", ini.read().splitlines())
+
+
 if __name__ == "__main__":
     unittest.main()
