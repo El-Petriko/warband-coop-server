@@ -199,6 +199,26 @@ class GoldCounterTests(unittest.TestCase):
             self.assertIn("show_multiplayer_gold = 0", ini.read().splitlines())
 
 
+class WalkerPaceTests(unittest.TestCase):
+    def test_a_client_predicts_a_townsman_at_a_walk_and_nobody_else_is_slowed(self):
+        # A client is not told the speed limit of the AI: only the speed modifier reaches it.
+        g = ArenaWorld({}, {})
+        g.values["$g_coop_btl_mode"] = 1
+        g.agents = {1: {"alive": True, slot_agent_coop_walker: 3}, 2: {"alive": True, slot_agent_coop_walker: 0}}
+        paced, base = {}, g.extra_op
+
+        def extra(code, args, get, put):
+            if code != op.agent_set_speed_modifier:
+                return base(code, args, get, put)
+            paced[get(args[0])] = get(args[1])
+            return True
+
+        g.extra_op = extra
+        g.run("coop_btl_walker_pace")
+        self.assertEqual([1], list(paced))
+        self.assertTrue(0 < paced[1] <= 50) # half of a run is under the 2.32 m/s where the engine starts to run
+
+
 class ProbeTests(unittest.TestCase):
     def test_a_key_is_timed_once_when_the_new_state_arrives(self):
         g = ArenaWorld({}, {})

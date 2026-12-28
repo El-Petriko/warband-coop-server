@@ -393,6 +393,7 @@ _soldier = [
 ]
 
 _walk_entries = (9, 10, 12) + tuple(range(32, 40)) # Native set_town_walker_destination
+coop_walker_pace = 40 # percent of a townsman's run: what a client predicts for him has to stay under 2.32 m/s
 def _doors(prop, turn):
   return [
     (scene_prop_get_num_instances, ":end", prop),
@@ -499,6 +500,18 @@ _town = [
         (try_end),
         (eq, ":go", 1),
         (call_script, "script_coop_btl_walker_goes", ":agent"),
+      (try_end),
+    (try_end),
+  ]),
+
+  # Scene server, every three seconds. The speed limit is of the AI and stays on the server: a client predicts a townsman
+  # at his full speed, so he runs on the spot. The speed modifier is sent to every client, also to one who joins later.
+  ("coop_btl_walker_pace", [
+    (try_begin),
+      (multiplayer_is_server), (eq, "$g_coop_btl_mode", 1),
+      (try_for_agents, ":agent"),
+        (agent_is_active, ":agent"), (agent_is_human, ":agent"), (agent_is_alive, ":agent"), (agent_slot_ge, ":agent", slot_agent_coop_walker, 1),
+        (agent_set_speed_modifier, ":agent", coop_walker_pace),
       (try_end),
     (try_end),
   ]),
