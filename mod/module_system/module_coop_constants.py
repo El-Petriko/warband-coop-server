@@ -453,15 +453,8 @@ coop_tavern_max_companions = 3
 
 # Ortak 3B sahnede NPC islemleri (8-bit guvenli olay numaralari)
 coop_ev_btl_c2s_npc_use    = 234  # oyuncu F'ye basti: ajan (16)
-coop_ev_btl_s2c_npc_panel  = 235  # panel: rol (4), npc asker (16), asker2 (16), adet (16), ucret (24)
 coop_ev_btl_c2s_npc_action = 236  # panelde islem: islem (4), arg (16)
 coop_ev_btl_s2c_notice     = 237  # sahnede bildirim metni
-coop_npc_role_none = 0
-coop_npc_role_merc = 1
-coop_npc_role_broker = 2
-coop_npc_role_companion = 3
-coop_npc_role_elder = 4
-coop_npc_role_lord = 5
 coop_center_act_merc = 1
 coop_center_act_prisoners = 2
 coop_center_act_companion = 3
@@ -518,7 +511,6 @@ coop_arena_act_tourney   = 8   # panel: turnuvayi baslat (sahne sunucusunda)
 coop_arena_act_pvp       = 9   # v18: Arena Mod 1 — Yalnizca oyuncular arasi FFA (en az 2 oyuncu)
 coop_arena_act_mixed_ffa = 10  # v18: Arena Mod 2 — 16 kisilik Herkes Tek (N oyuncu + 16-N NPC)
 coop_arena_mixed_slots   = 16  # toplam arena FFA katilimci sayisi (ornegin 3 oyuncu + 13 NPC)
-coop_npc_role_arena = 6
 slot_player_coop_ar_in    = 125  # 1 = arena dovusune katiliyor (arena kiyafetiyle dogar)
 slot_player_coop_ar_out   = 126  # 1 = turnuvada elendi / antrenmanda dustu (tur bitene kadar dogmaz)
 slot_player_coop_ar_kills = 127
