@@ -271,6 +271,7 @@ _moves = [
 
   # Every frame on the map of the client. Native: a click, Esc or space ends the rest.
   ("coop_client_rest_frame", [
+    (call_script, "script_coop_key_seen"), # measuring only
     # L11b: Space on the open map stops the world or lets it go on. Before the rest, so that one key does not do both.
     (try_begin),
       (multiplayer_is_campaign),
@@ -294,6 +295,9 @@ _moves = [
       (multiplayer_message_put_int, coop_msg_reg, ":what", coop_bits_order),
       (multiplayer_message_put_int, coop_msg_reg, ":arg", coop_bits_troop),
       (multiplayer_send_composite_message_to_server, coop_ev_c2s_camp_action, coop_msg_reg),
+      (try_begin), (eq, ":what", 10), (call_script, "script_coop_key_mark", 1),
+      (else_try), (call_script, "script_coop_key_mark", 4),
+      (try_end),
     (try_end),
     # L14: Ctrl held on the open map asks for speed, again and again; letting go or a window ends it.
     (try_begin),
@@ -319,12 +323,15 @@ _moves = [
       (try_begin),
         (this_or_next|eq, ":held", 0),
         (this_or_next|key_clicked, key_d), (key_clicked, key_u), # not is_down: D also moves the camera
-        (try_begin), (eq, "$g_coop_ctrl", 1), (assign, ":send", 0), (try_end),
+        (try_begin), (eq, "$g_coop_ctrl", 1), (assign, ":send", 0),
+          (try_begin), (eq, ":held", 0), (call_script, "script_coop_key_mark", 3), (try_end),
+        (try_end),
         (store_mul, "$g_coop_ctrl", ":held", 2),
       (else_try),
         (neq, "$g_coop_ctrl", 2),
         (store_sub, ":since", ":now", "$g_coop_ctrl_ms"),
         (this_or_next|eq, "$g_coop_ctrl", 0), (neg|is_between, ":since", 0, coop_fast_beat_ms),
+        (try_begin), (eq, "$g_coop_ctrl", 0), (call_script, "script_coop_key_mark", 2), (try_end), # not on the repeats
         (assign, "$g_coop_ctrl", 1), (assign, "$g_coop_ctrl_ms", ":now"), (assign, ":send", 1),
       (try_end),
       (ge, ":send", 0),

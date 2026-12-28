@@ -6,6 +6,8 @@ from module_coop_constants import *
 
 # Measuring logs for two open bugs: how the street walkers move on both sides, and how late a key of the map is answered.
 coop_walk_rows_max = 20 # per scene and per side
+coop_key_rows_max = 60 # per session
+coop_key_wait_ms = 5000 # a press with no new state after this is forgotten
 
 coop_probe_scripts = [
   # Three walkers of a street, from the moment a player stands in the scene. Server and client pick the same agents.
@@ -42,6 +44,37 @@ coop_probe_scripts = [
         (str_store_string, s59, "@[COOP-WALK] side=client agent={reg1} troop={reg2} speed={reg3} anim={reg4}"),
       (try_end),
       (call_script, "script_coop_metric_write"),
+    (try_end),
+  ]),
+  # Client, map. A key that asks for another pace of the world: 1 = space, 2 = Ctrl down, 3 = Ctrl up, 4 = click while it stands.
+  ("coop_key_mark", [
+    (store_script_param_1, ":kind"),
+    (assign, "$g_coop_key_kind", ":kind"),
+    (store_application_time, "$g_coop_key_ms"),
+    (assign, "$g_coop_key_paused", "$g_coop_paused"),
+  ]),
+  # Every frame: has the new state arrived?
+  ("coop_key_seen", [
+    (gt, "$g_coop_key_kind", 0),
+    (store_application_time, ":now"), (store_sub, ":ms", ":now", "$g_coop_key_ms"),
+    (try_begin),
+      (neg|is_between, ":ms", 0, coop_key_wait_ms),
+      (assign, "$g_coop_key_kind", 0),
+    (else_try),
+      (neq, "$g_coop_paused", "$g_coop_key_paused"),
+      (try_begin),
+        (lt, "$g_coop_key_rows", coop_key_rows_max),
+        (val_add, "$g_coop_key_rows", 1),
+        (try_begin), (eq, "$g_coop_key_kind", 1), (str_store_string, s58, "@space"),
+        (else_try), (eq, "$g_coop_key_kind", 2), (str_store_string, s58, "@ctrl"),
+        (else_try), (eq, "$g_coop_key_kind", 3), (str_store_string, s58, "@release"),
+        (else_try), (str_store_string, s58, "@click"),
+        (try_end),
+        (assign, reg1, ":ms"),
+        (str_store_string, s59, "@[COOP-KEY] key={s58} ms={reg1}"),
+        (call_script, "script_coop_metric_write"),
+      (try_end),
+      (assign, "$g_coop_key_kind", 0),
     (try_end),
   ]),
 ]

@@ -116,5 +116,30 @@ class GoldCounterTests(unittest.TestCase):
             self.assertIn("show_multiplayer_gold = 0", ini.read().splitlines())
 
 
+class ProbeTests(unittest.TestCase):
+    def test_a_key_is_timed_once_when_the_new_state_arrives(self):
+        g = ArenaWorld({}, {})
+        lines, now = [], [1000]
+        g.stubs["coop_metric_write"] = lambda: lines.append(g.strings[header_common.s59])
+        base = g.extra_op
+        def extra(code, args, get, put):
+            if code == op.store_application_time: put(args[0], now[0]); return True
+            return base(code, args, get, put)
+        g.extra_op = extra
+        g.values["$g_coop_paused"], g.values["$g_coop_key_rows"] = coop_time_runs, 0
+        g.run("coop_key_mark", 1)
+        g.run("coop_key_seen")
+        now[0], g.values["$g_coop_paused"] = 1120, coop_time_paused
+        g.run("coop_key_seen")
+        g.run("coop_key_seen")
+        self.assertEqual(1, len(lines))
+        self.assertEqual((1, 120), (g.values["$g_coop_key_rows"], g.values[header_common.reg1]))
+        g.run("coop_key_mark", 2) # no answer: the press is forgotten
+        now[0] += 6000
+        g.values["$g_coop_paused"] = coop_time_fast
+        g.run("coop_key_seen")
+        self.assertEqual(1, len(lines))
+
+
 if __name__ == "__main__":
     unittest.main()
