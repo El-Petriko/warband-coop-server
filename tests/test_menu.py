@@ -265,6 +265,46 @@ class WorldTests(Base):
         self.answer(menu.saves, first / "puncte" / point.name, "drop", "da")
         self.assertEqual([], menu.points(p))
 
+    def test_renaming_a_point_takes_its_details(self):
+        p = self.p
+        with mock.patch.object(self.coop, "character_list", lambda *a: [self.HERO]):
+            self.coop.describe_save(p)
+        self.answer(menu.saves, "point", texts=["Unu"])
+        self.answer(menu.saves, "point", texts=["Doi"])
+        folder = p.world / "puncte"
+        with self.assertRaisesRegex(self.coop.CoopError, "Există deja"):
+            self.answer(menu.saves, folder / "Unu.sav", "rename", texts=["Doi"])
+        self.answer(menu.saves, folder / "Unu.sav", "rename", texts=["Trei"])
+        self.assertEqual(["Doi.json", "Doi.sav", "Trei.json", "Trei.sav"], sorted(f.name for f in folder.iterdir()))
+
+    def test_dropping_automatic_copies(self):
+        p = self.p
+        with mock.patch.object(self.coop, "character_list", lambda *a: [self.HERO]):
+            self.coop.describe_save(p)
+            self.game_saves(self.coop, p, self.save_file("doi"))
+        newest, old = self.coop.good_copies(p)
+        with self.assertRaisesRegex(self.coop.CoopError, "salvării de acum"):
+            self.answer(menu.saves, newest, "drop", "da")
+        self.answer(menu.saves, old, "drop", "nu")
+        self.assertTrue(old.exists() and old.with_suffix(".json").exists())
+        with mock.patch.object(menu, "running", lambda p: {"hosting": True, "ready": True, "open": True}):
+            with self.assertRaisesRegex(self.coop.CoopError, "Oprește"):
+                self.answer(menu.saves, old, "drop", "da")
+        self.assertTrue(old.exists())
+        self.answer(menu.saves, old, "drop", "da")
+        self.assertEqual((False, False, True), (old.exists(), old.with_suffix(".json").exists(), newest.exists()))
+        self.assertTrue(self.coop.choose_save(p))
+
+    def test_a_save_put_aside_can_be_loaded_and_dropped(self):
+        p = self.p
+        aside = p.backups / "pusa-deoparte-1.sav"
+        aside.write_bytes(self.save_file("deoparte"))
+        self.answer(menu.saves, aside, "back", "da", "nu")
+        self.assertEqual("deoparte", self.saved())
+        self.assertTrue(self.coop.choose_save(p))
+        self.answer(menu.saves, aside, "drop", "da")
+        self.assertFalse(aside.exists())
+
     def test_new_settings_reach_the_launcher(self):
         p, config = self.p, Path.home() / ".config/warband-coop.ini"
         self.assertTrue(str(config).startswith(str(self.home)))

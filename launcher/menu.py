@@ -470,6 +470,22 @@ def keep_point(p, name, data):
     copy_details(current(p, p.world), folder / f"{name}.sav")
 
 
+def point_name(p, default):
+    name = ask("Numele punctului", default)
+    if not NAME.fullmatch(name):
+        raise coop.CoopError("Folosește litere, cifre, spații, punct, cratimă sau apostrof; cel mult 40.")
+    if (p.world / "puncte" / f"{name}.sav").exists():
+        raise coop.CoopError("Există deja un punct cu numele ăsta.")
+    return name
+
+
+def needed(p, copy):
+    """Copia salvării de acum: lansatorul are încredere în sg00.sav doar cât e și între copii."""
+    save = p.saves / "sg00.sav"
+    if copy.parent == p.backups and copy.name.startswith("sg00-") and save.exists() and copy.read_bytes() == save.read_bytes():
+        raise coop.CoopError("E copia salvării de acum, lansatorul are nevoie de ea. Nu se poate șterge.")
+
+
 def go_back(p, source):
     """Lumea reia de la o copie sau de la un punct. Salvarea de acum se pune deoparte."""
     data = source.read_bytes()
@@ -489,21 +505,20 @@ def saves(p):
     while True:
         rows = [("point", "+ Punct de revenire, cu nume", "Rămâne până îl ștergi tu. Bun înainte de un asediu sau de un război."),
                 ("export", "+ Fișier separat, de păstrat sau de dat prietenului", "Prietenul îl aduce la el din „Încarcă un joc” și poate fi el gazda.")]
-        rows += [(f, f"Punct: {f.stem}  ({ago(f.stat().st_mtime)})  {short(f)}", "Enter: detalii, apoi îl încarci sau îl ștergi.") for f in points(p)]
+        rows += [(f, f"Punct: {f.stem}  ({ago(f.stat().st_mtime)})  {short(f)}", "Enter: detalii, apoi îl încarci, îl redenumești sau îl ștergi.") for f in points(p)]
         for copy in coop.good_copies(p):
             when = time.mktime(time.strptime(copy.name.split("-")[2], "%Y%m%d.%H%M%S"))
             rows.append((copy,
-                         f"Copie automată: {time.strftime('%d.%m.%Y %H:%M', time.localtime(when))}  ({ago(when)})  {short(copy)}", "Enter: detalii, apoi o încarci."))
+                         f"Copie automată: {time.strftime('%d.%m.%Y %H:%M', time.localtime(when))}  ({ago(when)})  {short(copy)}", "Enter: detalii, apoi o încarci sau o ștergi."))
+        rows += [(f, f"Pusă deoparte: {time.strftime('%d.%m.%Y %H:%M', time.localtime(f.stat().st_mtime))}  ({ago(f.stat().st_mtime)})  {short(f)}",
+                  "Salvarea înlocuită la o întoarcere. Enter: detalii, apoi o încarci sau o ștergi.")
+                 for f in sorted(p.backups.glob("pusa-deoparte-*.sav"), key=lambda f: f.stat().st_mtime, reverse=True)]
         choice = simple(f"Salvările lumii „{world_name(p)}”", rows,
                         [f"Lumea e {last_save(p.world, p)}.", f"Automat rămân ultimele {coop.KEEP_SAVES} copii și ultima din fiecare zi jucată ({coop.KEEP_DAYS} zile)."])
         if choice is None:
             return
         if choice == "point":
-            name = ask("Numele punctului", time.strftime("%d.%m %H.%M"))
-            if not NAME.fullmatch(name):
-                raise coop.CoopError("Folosește litere, cifre, spații, punct, cratimă sau apostrof; cel mult 40.")
-            if (p.world / "puncte" / f"{name}.sav").exists():
-                raise coop.CoopError("Există deja un punct cu numele ăsta.")
+            name = point_name(p, time.strftime("%d.%m %H.%M"))
             keep_point(p, name, fresh_save(p))
         elif choice == "export":
             data = fresh_save(p)
@@ -519,11 +534,29 @@ def saves(p):
             then, now = game_hours(choice), game_hours(p.saves / "sg00.sav")
             if then is not None and now is not None and now - then >= 1:
                 lines.append(f"Față de salvarea de acum te întorci cu {(now - then) / 24:.1f} zile de joc.")
-            action = simple(f"Punctul „{choice.stem}”" if point else "Copie automată",
-                            [("back", "Încarcă salvarea asta"), *([("drop", "Șterge punctul")] if point else [])], lines)
-            if action == "drop" and sure(f"Ștergi punctul „{choice.stem}”? Nu se mai poate aduce înapoi."):
-                choice.unlink()
-                choice.with_suffix(".json").unlink(missing_ok=True)
+            aside = choice.name.startswith("pusa-deoparte-")
+            title = f"Punctul „{choice.stem}”" if point else "Salvare pusă deoparte" if aside else "Copie automată"
+            action = simple(title, [("back", "Încarcă salvarea asta"), *([("rename", "Schimbă numele")] if point else []),
+                                    ("drop", "Șterge punctul" if point else "Șterge salvarea asta")], lines)
+            if action == "rename":
+                idle(p)
+                target = choice.with_name(f"{point_name(p, choice.stem)}.sav")
+                with coop.locked(p):
+                    idle(p)
+                    choice.rename(target)
+                    if choice.with_suffix(".json").exists():
+                        choice.with_suffix(".json").replace(target.with_suffix(".json"))
+                    else:
+                        target.with_suffix(".json").unlink(missing_ok=True)
+            elif action == "drop":
+                idle(p)
+                needed(p, choice)
+                what = f"punctul „{choice.stem}”" if point else "salvarea asta"
+                if sure(f"Ștergi {what}? Nu se mai poate aduce înapoi."):
+                    with coop.locked(p):
+                        idle(p)
+                        needed(p, choice)
+                        erase(p.world / "puncte" if point else p.backups, choice, choice.with_suffix(".json"))
             elif action == "back":
                 idle(p)
                 if sure("Încarci salvarea asta? Ce ai jucat după ea se pune deoparte, nu se șterge."):
