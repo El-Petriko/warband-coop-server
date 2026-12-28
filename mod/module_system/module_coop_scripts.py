@@ -5222,11 +5222,12 @@ coop_scripts = [
                 (str_store_string, s51, "@npc_{reg20}_ep"), (dict_set_int, ":d", s51, 11),
                 (val_add, ":npc_n", 1),
               (try_end),
-              (try_begin), # v41
+              (try_begin), # v41. Native mnu_village: by day, at entry 45 (32..39 are the walkers)
+                (neg|is_currently_night),
                 (call_script, "script_cf_coop_fugitive_here", ":center"),
                 (assign, reg20, ":npc_n"),
                 (str_store_string, s51, "@npc_{reg20}_t"), (dict_set_int, ":d", s51, "trp_fugitive"),
-                (str_store_string, s51, "@npc_{reg20}_ep"), (dict_set_int, ":d", s51, 38),
+                (str_store_string, s51, "@npc_{reg20}_ep"), (dict_set_int, ":d", s51, 45),
                 (val_add, ":npc_n", 1),
               (try_end),
               (call_script, "script_coop_town_people", ":d", ":center", ":npc_n"), (assign, ":npc_n", reg0), # v48
