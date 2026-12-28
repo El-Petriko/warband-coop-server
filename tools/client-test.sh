@@ -10,10 +10,14 @@ B=client$N; R=$P/tmp/box-client1; SHOT=$R/tmp/shot$N.png; LOG=$P/logs/$B.log
 die() { echo "$*" >&2; exit 2; }
 input() { (coop_box $B input "$@") | grep -v fsync; }
 shot() { (coop_box $B shot) >/dev/null 2>&1; [ -s "$SHOT" ] || die "no screenshot"; }
-ocr() { shot; magick "$SHOT" -resize 200% -colorspace Gray "$R/tmp/ocr$N.png"; OMP_THREAD_LIMIT=2 timeout 20 tesseract "$R/tmp/ocr$N.png" - -l afr --psm 11 "$@" 2>/dev/null; }
+IM=$(command -v magick || command -v convert) # ImageMagick 7, else 6
+ocr() { shot; "$IM" "$SHOT" -resize 200% -colorspace Gray "$R/tmp/ocr$N.png"; OMP_THREAD_LIMIT=2 timeout 20 tesseract "$R/tmp/ocr$N.png" - -l afr --psm 11 "$@" 2>/dev/null; }
 num() { [[ $1 =~ ^[0-9]{1,4}$ ]] || die "not a number: $1"; }
 case $1 in
   start) [[ ${2:-} =~ ^(debug)?$ ]] || die "start [debug]"
+    need gamescope gamescopectl tesseract mcs ss
+    [ -n "$IM" ] || die "missing ImageMagick (see docs/mediu-de-lucru.md)"
+    tesseract --list-langs 2>/dev/null | grep -qx afr || die "missing the tesseract language 'afr' (see docs/mediu-de-lucru.md)"
     pgrep -x steam >/dev/null || die "Steam is not running; not starting it"
     [ -z "$(coop_pids $B)" ] || die "client $N already runs"
     "$T/prepare.sh" || exit 1

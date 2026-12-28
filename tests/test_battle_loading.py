@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD = Path(os.environ.get("COOP_TEST_DIR") or Path.home() / "Games/warband-omerf-test") / "build/module_system"
 sys.path.insert(0, str(ROOT / "mod/tools"))
 import test_coop_ipc as base
-base.LUA_DLL = Path("/usr/lib/liblua5.1.so")
+base.LUA_DLL = next((p for d in ("/usr/lib", *Path("/usr/lib").glob("*-linux-gnu"))
+                     for p in (Path(d) / "liblua5.1.so", Path(d) / "liblua5.1.so.0") if p.exists()), Path("/usr/lib/liblua5.1.so"))
 FIELD, WANTED = 7, 9
 
 
