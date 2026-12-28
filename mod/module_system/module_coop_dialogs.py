@@ -549,6 +549,11 @@ def talk_state():
   return len(fixed) + len(set(d[4] for d in dialogs) - set(fixed)) - 1
 
 
+def engine_order(rows):
+  # the order of the rows in conversation.txt: the scene's way into coop_talk before every other "start"
+  return sorted(range(len(rows)), key=lambda i: not (rows[i][1] == "start" and rows[i][4] == "coop_talk"))
+
+
 def _analyze():
   if "a" in _cache:
     return _cache["a"]

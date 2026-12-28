@@ -26382,5 +26382,6 @@ dialogs += [
    "{!}{s55}", "coop_talk",[(call_script, "script_coop_talk_pick", k)]] for k in range(20)
 ]
 
-# The original window in a scene opens in the state "start" (start_mission_conversation takes no state). First of all rows, so that it wins.
-dialogs.insert(0, [anyone,"start", [(eq, "$g_coop_od_scene", 1), (call_script, "script_coop_talk_line")], "{!}{s54}", "coop_talk",[]])
+# The original window in a scene opens in the state "start" (start_mission_conversation takes no state). Last here, so that no state or
+# line changes its number; process_dialogs.py writes it first, so that it wins (engine_order).
+dialogs.append([anyone,"start", [(eq, "$g_coop_od_scene", 1), (call_script, "script_coop_talk_line")], "{!}{s54}", "coop_talk",[]])

@@ -6,7 +6,7 @@ import header_common
 from header_dialogs import plyr
 from header_triggers import key_d, key_escape, key_left_control
 from module_coop_constants import *
-from module_coop_dialogs import _analyze, talk_state
+from module_coop_dialogs import _analyze, engine_order, talk_state
 from module_dialogs import dialogs
 from module_mission_templates import mission_templates
 from module_presentations import presentations
@@ -306,9 +306,10 @@ class Talk(unittest.TestCase):
 
     def test_the_server_scripts_do_not_know_the_new_rows(self):
         kept = _analyze()["dialogs"]
-        self.assertEqual(dialogs[:1], ENTRY) # first of all rows, only the client uses it
-        self.assertEqual(kept, dialogs[1:1 + len(kept)])
-        self.assertEqual(dialogs[1 + len(kept):], ROWS)
+        self.assertEqual(kept, dialogs[:len(kept)])
+        self.assertEqual(dialogs[len(kept):], ROWS + ENTRY)
+        order = engine_order(dialogs)
+        self.assertEqual((dialogs[order[0]], order[1:]), (ENTRY[0], list(range(len(dialogs) - 1))))
         self.assertNotIn("coop_talk", _analyze()["states"])
 
 
