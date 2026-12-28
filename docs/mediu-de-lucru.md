@@ -42,8 +42,8 @@ Fără `lm-sensors` (sau fără senzor `Tctl` ori `Package id 0`) testele merg, 
 
 ## A și B: primul test verde
 
-    git clone <adresa repo-ului>
-    cd <folderul clonat>
+    git clone https://github.com/El-Petriko/warband-coop-server.git
+    cd warband-coop-server
     tools/verifica.sh memorie
 
 Durează câteva minute. La final apar `run_all: exit 0` și `sim: exit 0`. Folderul de test e temporar (`$XDG_RUNTIME_DIR/coop-verificare`), iar jurnalele sunt tot acolo: `run_all.log`, `sim.log`, `simlog/`.
