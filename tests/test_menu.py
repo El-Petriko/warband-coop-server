@@ -223,6 +223,12 @@ class WorldTests(Base):
         config.write_text("stricat")
         self.assertEqual(300, p.save_every())
 
+    def test_the_title_says_the_version(self):
+        with mock.patch.object(self.coop, "HERE", self.root / "instalat/launcher"):
+            self.assertEqual("WARBAND COOP · Beta 1.1 (din sursă)", menu.title())
+            write(self.root / "instalat/VERSIUNE", "2026.12.28-4e989750\n")
+            self.assertEqual("WARBAND COOP · Beta 1.1 (2026.12.28-4e989750)", menu.title())
+
     def test_connection_verdict(self):
         reply = lambda times, sent: "\n".join(f"64 bytes: time={t} ms" for t in times) + f"\n{sent} packets transmitted, {len(times)} received"
         self.assertIn("Nu răspunde", menu.verdict("20 packets transmitted, 0 received"))

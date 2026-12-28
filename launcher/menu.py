@@ -1129,6 +1129,10 @@ ACTIONS = {"play": play, "server": lambda p: play(p, False), "friends": friends,
            "stop": stop_all, "force": force, "guide": lambda p: show(coop.HERE.parent / "docs/ghid.md")}
 
 
+def title():
+    return f"WARBAND COOP · {VERSION_NAME} ({version()})"
+
+
 def run(launcher, p):
     global coop
     coop = launcher
@@ -1139,7 +1143,7 @@ def run(launcher, p):
     while True:
         # Dacă ultima dată ai intrat la un prieten, cursorul stă pe rândul lui.
         start = 3 if not running(p) and memory(p).get("last") == "friend" else 0
-        choice = pick(f"WARBAND COOP · {VERSION_NAME}", lambda: status(p), lambda: main_items(p), start, "ieși")
+        choice = pick(title(), lambda: status(p), lambda: main_items(p), start, "ieși")
         if choice is None:
             return 0
         try:

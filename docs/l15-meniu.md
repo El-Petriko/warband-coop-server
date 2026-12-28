@@ -3,7 +3,7 @@
 Comanda `warband-coop` (legătură în `~/.local/bin`, pusă de `instaleaza`) sau `coop` fără argumente, într-un terminal. Codul: `launcher/menu.py`; comenzile de dinainte merg la fel. **Neîncercat în joc.**
 
 ## Ecranele
-Titlul: `WARBAND COOP · Alpha 1.1` (`VERSION_NAME` în `menu.py`).
+Titlul: `WARBAND COOP · Beta 1.1 (2026.12.28-4e989750)`: `VERSION_NAME` din `menu.py` și numărul pachetului din fișierul `VERSIUNE` („din sursă” când lipsește).
 - **Lumea oprită** (`<lumea> · ziua N · oprită`): Joacă, Joc nou, Încarcă un joc (cu „Salvări mai vechi”), Intră la un prieten, Personaje, Setări și unelte.
   Dacă ultima dată ai intrat la un prieten, cursorul pornește pe rândul lui; în listă, ultimul prieten e primul.
 - **Lumea pornită** (`Lumea e pornită · jocul tău e închis · în joc: ...`): Intră în joc (mereu primul), Salvează acum, Salvează și oprește lumea, Personaje, Setări și unelte.
