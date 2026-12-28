@@ -144,7 +144,7 @@ class FightInTheVillageTests(unittest.TestCase):
             self.assertNotIn("Fight the murderer", f.read())
 
 
-class VisitorHorseTests(unittest.TestCase):unittest.TestCase):
+class VisitorHorseTests(unittest.TestCase):
     HORSE = ID_items.itm_saddle_horse
 
     def born(self, kind, player=1):
