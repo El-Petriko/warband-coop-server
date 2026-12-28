@@ -43,5 +43,50 @@ class FugitiveTests(unittest.TestCase):
         self.assertEqual([], self.enter(True))
 
 
+class VisitorHorseTests(unittest.TestCase):
+    HORSE = ID_items.itm_saddle_horse
+
+    def born(self, kind, player=1):
+        """One player arrives at a visit. Returns the world, the kit given to the engine and what was moved."""
+        g = ArenaWorld({}, {player: 70 + player})
+        g.values["$g_coop_ar_state"] = 0
+        d = g.dictionaries[7]
+        d["@skind"], d["@pl_%d_eq8" % (70 + player)] = kind, self.HORSE
+        g.player_slots[player, slot_player_coop_btl_spawned] = 0
+        g.player_slots[player, slot_player_coop_btl_troop] = ID_troops.trp_coop_player_00 + player
+        for name in ("coop_btl_bag_place", "coop_btl_sync_troop", "coop_server_log", "coop_link_log"):
+            g.stubs[name] = lambda *a: None
+        moved, base = [], g.extra_op
+        def extra(code, args, get, put):
+            if code == op.player_spawn_new_agent:
+                horse = 200 if g.kit.get(player, {}).get(8) else -1
+                g.agents[100] = {"troop": ID_troops.trp_coop_player_00 + player, "alive": True, "player": player, "team": 0, "horse": horse}
+                if horse > 0: g.agents[horse] = {"alive": True, "beast": 1, "team": 0}
+            elif code == op.player_get_agent_id: put(args[0], 100 if 100 in g.agents else -1)
+            elif code == op.agent_set_position: moved.append(get(args[0]))
+            elif code in (op.position_move_x, op.position_move_y, op.position_set_z_to_ground_level): pass
+            elif code == op.remove_agent: g.agents.pop(get(args[0]))
+            else: return base(code, args, get, put)
+            return True
+        g.extra_op = extra
+        g.run("coop_btl_spawn_player", player)
+        self.assertIn(100, g.agents)
+        return g, g.kit.get(player, {}), moved
+
+    def test_a_village_visitor_brings_his_horse(self):
+        self.assertEqual(self.HORSE, self.born(coop_scene_village)[1].get(8))
+        for kind in (coop_scene_tavern, coop_scene_castle, coop_scene_town):
+            self.assertIsNone(self.born(kind)[1].get(8), kind)
+
+    def test_the_second_rider_is_moved_with_his_horse(self):
+        self.assertEqual([200], self.born(coop_scene_village, 1)[2])
+
+    def test_the_horse_leaves_with_him(self):
+        g = self.born(coop_scene_village)[0]
+        g.agents[100]["items"] = [-1] * 4
+        g.run("coop_btl_visitor_strip", 1)
+        self.assertNotIn(200, g.agents)
+
+
 if __name__ == "__main__":
     unittest.main()
