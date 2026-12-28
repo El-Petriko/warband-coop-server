@@ -86,6 +86,71 @@ class CharWorld(QuestWorld):
 
 
 class CharTests(unittest.TestCase):
+    def lived_in(self):
+        """A has lived: gold, companion, fief, lord prisoner, marriage, quest, shop."""
+        g = self.g
+        g.parties[PA, slot_party_coop_gold_given] = 1
+        g.parties[PA, slot_party_coop_vassal_fac] = REALM
+        g.gold[A] = 5000
+        g.inventories[A, 1] = 77
+        g.troops[A, slot_troop_coop_renown] = 300
+        g.troops[LORD, A] = 40
+        g.troops[LORD, slot_troop_prisoner_of_party] = PA
+        g.troops[LORD, slot_troop_spouse] = A
+        for troop, party, uid in ((FRIEND, PA, UID), (OTHERS_FRIEND, PB, 102)):
+            g.troops[troop, slot_troop_coop_owner_uid] = uid
+            g.troops[troop, slot_troop_occupation] = slto_player_companion
+            g.members[party] = [(troop, 1)]
+        g.parties[TOWN, slot_town_lord] = A
+        g.parties[TOWN, "faction"] = REALM
+        g.factions[REALM, slot_faction_state] = sfs_active
+        g.parties[TOWN, slot_center_coop_ent_begin] = 3
+        g.parties[TOWN, slot_party_coop_personal_relation] = 9
+        g.parties[TOWN, slot_party_coop_personal_relation + 1] = 8
+        g.troops[MASTER, slot_troop_coop_works_begin] = 5
+        g.active_quests.add(QUEST)
+        g.quests[QUEST, slot_quest_coop_owner] = A
+        g.parties[PB, slot_party_coop_captive] = PA + 1
+        g.parties[PA, slot_battle_meta_id] = 12
+
+    def test_delete_leaves_a_free_place(self):
+        self.lived_in()
+        g = self.g
+        g.run("coop_char_delete", 0)
+        self.assertEqual(0, g.log[-1])
+        for slot in (slot_party_coop_owner_uid, slot_party_coop_char_created, slot_party_coop_gold_given, slot_party_coop_vassal_fac):
+            self.assertEqual(0, g.parties[PA, slot], slot)
+        self.assertEqual(12, g.parties[PA, slot_battle_meta_id], "the record of the battle server stays")
+        self.assertEqual((0, 0, 0, 0), (g.gold[A], g.inventories[A, 1], g.troops[A, slot_troop_coop_renown], g.troops[LORD, A]))
+        self.assertEqual((-1, -1), (g.troops[LORD, slot_troop_spouse], g.troops[LORD, slot_troop_prisoner_of_party]))
+        self.assertEqual((stl_unassigned, 0, 0, 8), (g.parties[TOWN, slot_town_lord], g.parties[TOWN, slot_center_coop_ent_begin],
+                         g.parties[TOWN, slot_party_coop_personal_relation], g.parties[TOWN, slot_party_coop_personal_relation + 1]))
+        self.assertEqual((0, 0), (g.troops[FRIEND, slot_troop_coop_owner_uid], g.troops[FRIEND, slot_troop_occupation]))
+        self.assertEqual(102, g.troops[OTHERS_FRIEND, slot_troop_coop_owner_uid])
+        self.assertEqual(0, g.troops[MASTER, slot_troop_coop_works_begin])
+        self.assertNotIn(QUEST, g.active_quests)
+        self.assertEqual(0, g.parties[PB, slot_party_coop_captive])
+        self.assertEqual([(A, 1)], g.members[PA])
+        self.assertEqual(102, g.owner(PB))
+
+    def test_refused_to_delete(self):
+        def kingdom(g):
+            g.troops[A, slot_troop_coop_own_kingdom_fac] = OWN
+            g.factions[OWN, slot_faction_coop_owner_troop] = A
+            g.factions[OWN, slot_faction_state] = sfs_active
+        for problem, spoil in ((2, lambda g: g.parties.update({(PA, slot_party_coop_player): 1})),
+                               (2, lambda g: g.parties.update({(PA, slot_party_coop_battle): 1})),
+                               (3, kingdom),
+                               (4, lambda g: g.factions.update({(REALM, slot_faction_state): sfs_inactive})),
+                               (5, lambda g: g.parties.update({(PA, slot_party_coop_siege_center): TOWN}))):
+            self.setUp(); self.lived_in()
+            spoil(self.g)
+            self.g.run("coop_char_delete", 0)
+            self.assertEqual(problem, self.g.log[-1])
+            self.assertEqual((UID, 5000), (self.g.owner(PA), self.g.gold[A]))
+        self.g.run("coop_char_delete", PC - PA)
+        self.assertEqual(1, self.g.log[-1])
+
     def test_rename_from_the_console(self):
         g = self.g
         g.console("wname0 Ion cel Mare")

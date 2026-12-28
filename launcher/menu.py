@@ -767,6 +767,27 @@ def rename_character(p, c):
     change(p, f"wname{c['nr']} {name}", "REDENUMIT", {"2": f"{c['name']} {BUSY}"})
 
 
+def delete_character(p, c):
+    name = c["name"]
+    if not simple(f"Ștergi definitiv personajul {name}?", [("nu", "Nu"), ("da", "Da, șterge-l")],
+                  [about(c), "Se pierd: nivelul, banii, lucrurile, oamenii, prizonierii, companionii (se întorc la taverne), misiunile,",
+                   "relațiile, căsătoria, atelierele și depozitele. Feudele se întorc la regat.",
+                   "Înainte se face un punct de revenire din care poate fi adus înapoi."]) == "da":
+        return
+    short_name = re.sub(r"[^\w '-]|_", "", name).strip()
+    point = f"înainte de ștergere {short_name[:8].strip()} {time.strftime('%d.%m %H.%M')}"
+    k = 1
+    while (p.world / "puncte" / f"{point}.sav").exists():
+        k += 1
+        point = f"{point[:37].rstrip('. ')} {k}"
+    keep_point(p, point, fresh_save(p))  # dacă nu reușește, nu se șterge nimic
+    change(p, f"wdel{c['nr']}", "STERS", {
+        "2": f"{name} {BUSY}",
+        "3": f"{name} are regatul lui. Un rege nu se poate șterge.",
+        "4": f"{name} are un feud care nu ține de niciun regat, nu are cui să se întoarcă.",
+        "5": f"{name} e într-un asediu. Încheie-l întâi."})
+
+
 def new_character(p):
     """Alt personaj pentru gazdă, în lumea aleasă: cel de acum stă deoparte, apoi jocul deschide crearea personajului."""
     state = running(p)
@@ -817,9 +838,11 @@ def characters(p):
         if who["inside"]:
             raise coop.CoopError(f"{who['name']} e în joc sau într-o luptă. Jucătorul lui închide întâi jocul, apoi schimbi personajul.")
         action = simple(who["name"], [("new", "Pune-l deoparte", "Jucătorul face unul nou la următoarea intrare.") if who["chosen"] else ("use", "Joacă cu el"),
-                                      ("rename", "Schimbă numele")])
+                                      ("rename", "Schimbă numele"), ("delete", "Șterge personajul")])
         if action == "rename":
             rename_character(p, who)
+        elif action == "delete":
+            delete_character(p, who)
         elif action:
             switch(p, who, aside=action == "new")
 

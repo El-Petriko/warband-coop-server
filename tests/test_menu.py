@@ -273,6 +273,34 @@ class WorldTests(Base):
                 self.answer(menu.characters, 0, "rename", texts=[bad])
         self.assertEqual(1, len(sent))
 
+    def test_deleting_a_character_asks_and_keeps_a_point_first(self):
+        sent = self.characters_screen()
+        self.answer(menu.characters, 0, "delete", "nu")
+        self.answer(menu.characters, 0, "delete")  # Esc
+        self.assertEqual(([], []), (sent, menu.points(self.p)))
+        self.assertIn("Se pierd", "\n".join(self.shown))
+        with mock.patch.object(menu, "fresh_save", side_effect=self.coop.CoopError("Salvarea nu a fost confirmată.")):
+            with self.assertRaisesRegex(self.coop.CoopError, "nu a fost confirmată"):
+                self.answer(menu.characters, 0, "delete", "da")
+        self.assertEqual([], sent, "fără punct nu se șterge nimic")
+        with mock.patch.object(menu, "fresh_save", lambda p: (p.saves / "sg00.sav").read_bytes()):
+            self.answer(menu.characters, 0, "delete", "da")
+            self.answer(menu.characters, 0, "delete", "da")
+        self.assertEqual(["wdel0", "wdel0"], [c for c, _ in sent])
+        self.assertEqual(1, len(sent[0][1]), "punctul e făcut înainte de ștergere")
+        self.assertEqual(2, len(menu.points(self.p)), "al doilea nu îl înlocuiește pe primul")
+        for point in menu.points(self.p):
+            self.assertTrue(point.stem.startswith("înainte de ștergere Alaric "))
+            self.assertTrue(menu.NAME.fullmatch(point.stem), point.stem)
+
+    def test_refusals_to_delete_say_why(self):
+        for result, words in (("2", "în joc"), ("3", "regatul lui"), ("4", "nu ține de niciun regat"), ("5", "asediu"), ("1", "nu mai există")):
+            self.characters_screen(result, who={**self.HERO, "name": "Un nume foarte lung de tot!"})
+            with mock.patch.object(menu, "fresh_save", lambda p: (p.saves / "sg00.sav").read_bytes()), \
+                 self.assertRaisesRegex(self.coop.CoopError, words):
+                self.answer(menu.characters, 0, "delete", "da")
+        self.assertTrue(all(menu.NAME.fullmatch(f.stem) for f in menu.points(self.p)))
+
     def test_points_stay_until_dropped(self):
         p = self.p
         self.answer(menu.saves, "point", texts=["Înainte de asediu"])

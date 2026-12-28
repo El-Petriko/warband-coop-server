@@ -45,6 +45,8 @@ Repornirea după cădere rămâne legată de căderea serverului campaniei; înc
 - Un jucător apare ca „jucătorul 2” până când meniul îl vede o dată în joc: numele profilului nu e în salvare.
 - Pachetele nu sunt semnate: se actualizează doar din fișiere primite de la cineva de încredere.
 - Timpul jucat se numără doar la gazdă, cu precizie de un minut.
-- Un personaj pus deoparte ocupă un loc din 16 și nu se poate șterge. Redenumirea: comanda `wname<k> <nume>`.
+- Un personaj pus deoparte ocupă un loc din 16; „Șterge personajul” îl eliberează (`coop_char_delete` / `coop_char_wipe`, comanda `wdel<k>`,
+  redenumirea e `wname<k> <nume>`). Experiența nu se poate lua înapoi din modul: la intrare se preferă un loc fără experiență, deci nivelul
+  vechi se moștenește abia când nu mai e niciunul. Prietenul conectat mai vede notițele celui șters până la următoarea intrare.
 - Prietenul nu își schimbă singur personajul; o face gazda.
 - Fișierul de ajutor ascunde numele de utilizator și adresele, dar numele din joc rămân.
