@@ -5,11 +5,15 @@
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 . tools/box.sh
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; bad=0
-cp -r mod "$W/mod"; cp launcher/py2run.py "$W/"; ln -s /usr/lib/liblua5.1.so "$W/lua5164.dll"
+cp -r mod "$W/mod"; cp launcher/py2run.py "$W/"; need lua5.1
+# the Lua 5.1 library: Arch, then Debian (liblua5.1-0-dev or only liblua5.1-0)
+LUA_LIB=$(ls /usr/lib/liblua5.1.so /usr/lib/*-linux-gnu/liblua5.1.so /usr/lib/*-linux-gnu/liblua5.1.so.0 2>/dev/null | head -1)
+[ -n "$LUA_LIB" ] || { echo "missing the Lua 5.1 library (see docs/mediu-de-lucru.md)"; exit 1; }
+ln -s "$LUA_LIB" "$W/lua5164.dll"
 cp "$P"/build/module_system/ID_*.py "$W/mod/module_system/" || { echo "no module build in $P/build"; exit 1; }
 mkdir -p "$W/built"; cp "$P/game/Modules/CoopCampaign/scripts.txt" "$W/built/"
 # 1200 s only stops a test that hangs: a hot laptop may keep these waiting for minutes.
-box() { bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 --ro-bind /etc /etc \
+box() { bwrap --unshare-all --die-with-parent "${ROOTFS[@]}" --ro-bind /etc /etc \
   --proc /proc --dev /dev --tmpfs /tmp --tmpfs /home --bind "$W" /w --clearenv --setenv PATH /usr/bin --setenv HOME /tmp --setenv LANG C.UTF-8 \
   --setenv PYTHONDONTWRITEBYTECODE 1 --chdir /w/mod timeout 1200 "$@"; }
 names=(); pids=()

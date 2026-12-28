@@ -44,8 +44,11 @@ def boxed(argv):
         for i, a in enumerate(argv):
             if os.path.isfile(a):
                 shutil.copy(a, w + "/in/%d_%s" % (i, os.path.basename(a))); argv[i] = "/w/in/%d_%s" % (i, os.path.basename(a))
-        return subprocess.call(["bwrap", "--unshare-all", "--die-with-parent", "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin",
-            "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib", "/lib64", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--bind", w, "/w",
+        root = ["--ro-bind", "/usr", "/usr"] # this machine's layout, as in tools/box.sh
+        for d in ("/bin", "/sbin", "/lib", "/lib64"):
+            if os.path.islink(d): root += ["--symlink", os.readlink(d), d]
+            elif os.path.isdir(d): root += ["--ro-bind", d, d]
+        return subprocess.call(["bwrap", "--unshare-all", "--die-with-parent"] + root + ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--bind", w, "/w",
             "--clearenv", "--setenv", "PATH", "/usr/bin", "--setenv", "HOME", "/tmp", "--setenv", "LANG", "C.UTF-8", "--setenv", "PYTHONHASHSEED", "0",
             "--setenv", "PYTHONDONTWRITEBYTECODE", "1", "--chdir", "/w/mod", "python3", "-W", "ignore", "/w/py2run.py", "/w/mod/module_system", "/w/sim.py"] + argv)
     finally: shutil.rmtree(w)

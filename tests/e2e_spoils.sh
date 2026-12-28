@@ -131,7 +131,7 @@ shut() { local closed res; closed=$(cn 'client window closed') res=$(count 'COOP
   SOFF=${BASH_REMATCH[1]} SLEFT=${BASH_REMATCH[2]} GIVEN=${BASH_REMATCH[3]} REF=${BASH_REMATCH[4]} REM=${BASH_REMATCH[5]}; }
 # rows : "Prisoners: N", the head of the list on the lower right, read from a cut of the picture (the whole screen is misread every other time)
 rows() { local i r; for ((i=0; i<6; i++)); do c shot "$W/rows.png" >/dev/null
-  r=$(magick "$W/rows.png" -crop 260x30+720+476 +repage -colorspace Gray -resize 400% png:- | tesseract - - -l afr --psm 7 2>/dev/null | sed -nE 's/.*risoners: *([0-9O]+) .*/\1/p' | tr O 0)
+  r=$("$(command -v magick || command -v convert)" "$W/rows.png" -crop 260x30+720+476 +repage -colorspace Gray -resize 400% png:- | tesseract - - -l afr --psm 7 2>/dev/null | sed -nE 's/.*risoners: *([0-9O]+) .*/\1/p' | tr O 0)
   [ -n "$r" ] && { echo $r; return; }; sleep .5; done; return 1; }   # called in $( ): the caller must check
 # --- 3. and 4. the only row of the lower left list, then the "Take" that appears in the middle (fixed places, seen on 28.12.2026)
 was=$(rows) || fail "the count of prisoners cannot be read"
