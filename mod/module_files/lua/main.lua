@@ -418,7 +418,9 @@ function coop_metric_write(source, line)
   local swing = "^%[COOP%-SWING%] ms=%d+ agent=%d+ faza=%d stare=%-?%d+ inamic=%-?%d+ cm=%-?%d+ lateral=%-?%d+ inainte=%-?%d+ lovit=%-?%d+$"
   local hit = "^%[COOP%-HIT%] ms=%d+ atacator=%d+ victima=%d+ damage=%-?%d+$"
   local spoils = "^%[COOP%-SPOILS%] client window %l+[%l%d_ =,]*$" -- the prisoner window: asked, opened, closed
-  local key_line = line:match(key) or line:match(spoils) or line:match(swing) or line:match(hit) -- written alone, the stutter measure waits
+  local walk = "^%[COOP%-WALK%] side=%l+ agent=%d+ troop=%d+ speed=%d+"
+  local walking = line:match(walk .. "$") or line:match(walk .. " anim=%-?%d+$")
+  local key_line = line:match(key) or line:match(spoils) or line:match(swing) or line:match(hit) or walking -- written alone, the stutter measure waits
   if not key_line and not line:match(link) and not line:match(perf) and not line:match(pace) then return 0 end
   local ok, result = pcall(function()
     local path = metric_files[source]

@@ -428,6 +428,8 @@ coop_mission_templates = [
         (str_store_string, s59, "@[COOP-PACE] mission_ms={reg1} app_ms={reg2} walking={reg3} mean={reg4} top={reg5}"),
         (call_script, "script_coop_metric_write"),
       ]),
+      (ti_before_mission_start, 0, 0, [], [(assign, "$g_coop_walk_rows", 0)]),
+      (2, 0, 0, [], [(call_script, "script_coop_walk_log")]),
       (2, 0, 0, [], [(neg|multiplayer_is_server), (call_script, "script_coop_client_air")]),
 
       # 8) Bot waves: looks once per second, a wave arrives within a second (module_coop_war.py)

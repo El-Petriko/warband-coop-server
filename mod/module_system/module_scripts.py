@@ -51533,5 +51533,7 @@ from module_coop_v48 import coop_v48_scripts
 scripts += coop_v48_scripts
 from module_coop_v49 import coop_v49_scripts
 scripts += coop_v49_scripts
+from module_coop_metrics import coop_probe_scripts # last: no other script changes its number
+scripts += coop_probe_scripts
 from module_coop_life import tell_news
 tell_news([s[1] for s in scripts])
