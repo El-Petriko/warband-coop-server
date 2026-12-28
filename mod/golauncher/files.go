@@ -592,7 +592,7 @@ func copyTree(src, dst string) {
 
 const (
 	origSHA    = "deee000a11e534acbc8d768896b3dbb8df14041759568c51b14f8317748bfeda"
-	patchedSHA = "38c72f8214d995a0feb746a0fd6e67e00630f92c7e60736043d99c02949be100"
+	patchedSHA = "d581590efbac75bc3d6f31efb7524a09978dc3a1070bac7fef2a8cc94a29e394"
 	clientExe  = "mb_warband_wse2_x64_coop5.exe"
 	origExe    = "mb_warband_wse2_x64.exe"
 	serverExe  = "mb_warband_wse2_dedicated_campaign_x64.exe"
@@ -699,6 +699,10 @@ var patches = []patch{
 	// An order on the map waited up to 1/30 s for the next packet of the client. Now it leaves in the same frame.
 	{0x1995a0, "488bc45557", "e93fb83700"},
 	{0x514de4, "000000000000000000000000000000000000000000000000", "4889e05557488b2d8819160083a5c403000000e9a947c8ff"},
+	// Space, Ctrl and a click in the pause are messages of the module: they waited the same way. The call that sends one to
+	// the server now sets the time first, from the padding after mbnetPlayer::fillPacket. Printed by tools/map_smoothing.py.
+	{0x1ef917, "e8e4e0fcff", "e8b7e5fcff"},
+	{0x1bded3, "cccccccccccccccccccccccc", "83a1c403000000e921fbffff"},
 	// The trip from the map to a battle and back showed the empty server list and a loading screen without a bar. The list
 	// is now covered by the loading picture while it connects by itself (it comes back when that fails), and the bar goes on
 	// from one screen to the next. A window that closes with a
