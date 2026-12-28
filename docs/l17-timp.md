@@ -15,7 +15,7 @@ Stare: scris și testat fără joc (`tests/logic_pause.py`); neîncercat în joc
 - Când toți se odihnesc sau sunt prizonieri, lumea merge repede.
 - Cine apare pe hartă după o luptă nu pornește lumea și nu poate fi atacat până nu face ceva (problema 1, `l17-reparatii.md`). Dacă prietenul merge, lumea merge.
 
-## Precizări de implementare (alese de sesiunea principală, nu de El-Petriko)
+## Precizări de implementare (nu sunt alese de El-Petriko)
 - Pauza e o singură stare a lumii, nu câte o cerere pe jucător.
 - Clientul trimite ce vrea („stai” sau „mergi”), după starea pe care o vede, nu „schimbă”. Altfel două apăsări simultane pe Space se anulează.
 - Ctrl nu pornește o lume oprită, doar o grăbește pe una care merge.

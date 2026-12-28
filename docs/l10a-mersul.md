@@ -78,7 +78,7 @@ Pragul ține deci și la o pauză de o jumătate de secundă, la viteza maximă.
 `git revert` pe commitul `feat: Added smoothing of the party icons on the campaign map`, apoi reinstalare: lansatorul reface clientul din executabilul original,
 pe care nu îl modifică.
 
-## De încercat în joc (o cere sesiunea principală)
+## De încercat în joc
 
 - [ ] Jocul pornește și harta se deschide, după reinstalare.
 - [ ] Mers lung, drept, cu camera aproape: iconița merge continuu și nu tremură față de cameră.

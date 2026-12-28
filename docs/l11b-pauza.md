@@ -12,7 +12,7 @@ Adresele: serverul `mb_warband_wse2_dedicated_campaign_x64_coop.exe` (suma `9cdc
 Un 0 pus din mers ar putea rămâne în fișier și serverul ar porni data viitoare cu lumea oprită. Nici nu am găsit altă scriere în cod decât citirea configurării, deci ar cere un petic în plus.
 
 **Peticul:** `tools/world_pause.py` tipărește rândul din `serverPatches`; suma nouă a serverului e `b9d703ff…`. `tests/test_pause.py` pornește de la executabilul original
-(doar citit), aplică toată lista prin `launcher/coop` și verifică suma. **Testele Go nu au rulat: pe calculator nu există Go** (`docs/test-omerf.md`, linia 148).
+(doar citit), aplică toată lista prin `launcher/coop` și verifică suma. **Testele Go nu au rulat: pe calculator nu există Go** (`docs/test-omerf.md`, linia 149).
 Lista `want` din `files_test.go` era deja în urmă cu cinci rânduri față de `files.go`; acum e completă, dar neîncercată.
 
 ## Dovedit din codul executabilelor

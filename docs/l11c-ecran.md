@@ -41,7 +41,7 @@ nimeni nu răspunde, listă deschisă de mână, bara), suma executabilului și 
 
 ## Nedovedit (doar în joc)
 - Că acoperirea se desenează peste listă și că mesajul de eroare apare deasupra ei.
-- Un cadru cu harta poate apărea între ecranul nostru și conectare: ecranul se închide întâi, apoi pleacă harta (`module_coop_scripts.py`, fișierul lui L11d).
+- Un cadru cu harta poate apărea între ecranul nostru și conectare: ecranul se închide întâi, apoi pleacă harta (`module_coop_scripts.py`).
 - Înălțimea textului pe ecranul motorului poate diferi cu câțiva pixeli de a noastră (`place` în `one_screen.py`).
 - La întoarcere, harta se lansează ~3 s cu motorul blocat: bara stă la ultimul pas.
 

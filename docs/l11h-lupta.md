@@ -4,7 +4,7 @@ Stare 2026-12-26: cod și teste fără joc trecute, `BUILD_OK`. Nimic încercat 
 
 ## B1. Lupta se încheia în clipa morții
 
-**Cauza (din cod):** `coop_btl_check_end` (`~/Projects/warband-coop-wt/l9-harta/mod/module_system/module_coop_scripts.py`) rulează la 0,4 s.
+**Cauza (din cod):** `coop_btl_check_end` (`mod/module_system/module_coop_scripts.py`) rulează la 0,4 s.
 Când nu mai e nimeni viu pe partea jucătorului și nu are rezerve, scrie rezultatul și trimite mesajul de întoarcere; clientul pleacă imediat.
 
 **Lupta #11 nu dovedește asta.** La 21:24:58 jurnalul are `taraf0=1+0 oyuncu=0 sonucsuz=1`: un om încă viu și niciun jucător conectat,

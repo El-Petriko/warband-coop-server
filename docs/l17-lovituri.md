@@ -1,6 +1,6 @@
 # L17: de ce par să treacă loviturile prin inamic (doar analiză)
 
-Jurnale: `~/Projects/warband-coop-server/jurnale-test/2026-12-27-alpha-1.1/` (`coop_battle_1.log:309-352`, `coop_battle_3.log:310-317`). Codul nu s-a schimbat.
+Jurnale (nu sunt în repo): partida din 2026-12-27, Alpha 1.1 (`coop_battle_1.log:309-352`, `coop_battle_3.log:310-317`). Codul nu s-a schimbat.
 
 **Pe scurt:** „1 din 25 atinge” este fals. Coloana `lovit` e scrisă de obicei înainte ca serverul să aplice lovitura. După `stare`, motorul a oprit arma în ceva la 14 din cele 23 de lovituri de aproape (cu arma în mână). Dacă vreuna chiar „a trecut prin om” nu se poate dovedi fără rândurile clientului.
 

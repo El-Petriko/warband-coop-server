@@ -1,34 +1,26 @@
-# warband-coop-server: starea la zi
+# Starea la zi
 
-Rescris 2026-12-26, 19:32. La reluare se citește doar fișierul ăsta; din `PROJECT.md` doar „Mod de lucru”.
-Scop: harta lumii să se simtă ca în vanilla. Nu 1 la 1, dar același feeling. Restul testelor așteaptă harta.
+Rescris 2026-12-28. Se rescrie scurt la fiecare schimbare importantă; la reluare se citește întâi fișierul ăsta.
 
-## Cum se rulează
-- Joc: `~/Games/warband-coop/coop host`, oprire cu salvare: `coop stop`. Steam trebuie pornit.
-- Teste fără joc: `nice -n 19 tests/run_all.sh --no-e2e`. Pachet: `tools/package.py build`, dezarhivat într-un folder gol, `./instaleaza`, cu jocul oprit.
-- Versiunea instalată: `~/Games/warband-coop/program/VERSIUNE`.
+- **Versiune:** Beta 1.1. **Ramura de bază:** `main`. Ramurile `l<N>-*` sunt lucrări vechi, deja unite sau depășite.
+- **Teste:** toate trec, fără joc; în jocul ascuns au trecut prada cu un jucător și lupta cu doi. Rezultatele: `docs/teste.md`.
+- **Nejucată de oameni:** Beta 1.1 nu a fost probată încă de nimeni. În doi oameni nu s-a jucat niciodată.
 
-## Făcut și încercat de El-Petriko (până la `c34f979a`)
-- Mersul lin („în sfârșit smooth”), camera rămâne unde e pusă, răspunsul la direcție, a doua discuție, dialogul de aproape: „e mai bine acum”.
-- Ceasul se recuperează treptat. Umbre fixe, de probă (`bMapSunMoves=false`): ziua arată bine, noaptea nu a fost văzută.
+## De făcut acum, în ordine
+1. **Ctrl răspunde prost când e apăsat des.** Raportat de El-Petriko pe 28 decembrie, la o partidă pe Alpha 1.1. Reparat după ea (`docs/l17-timp.md`), dar neconfirmat: se probează pe Beta. Jurnal: `IZ-ZAMAN`, `IZ-TUS`.
+2. **Trupele ascultă ordinele abia după ~20 de secunde de luptă.** Aceeași partidă, aceeași situație: `docs/l17-reparatii.md`, `docs/l2-lupta.md`. Testele au trecut și la o reparație mai veche care în joc nu a mers, deci aici contează doar jocul.
+3. Celelalte probleme văzute de El-Petriko în partida aceea; lista lui încă nu e scrisă.
+4. Calculatorul colaboratorului: mediul, testele fără joc, apoi instalarea (`docs/mediu-de-lucru.md`). **Neîncercat pe PikaOS.**
+5. Pregătirea probei în doi (în jur de 10 ianuarie 2027): scenariile lipsă din `docs/teste.md`, linia slabă, memoria, sesiunea lungă.
+6. Proba în doi, apoi etapele din `docs/stare-si-drum-1.0.md`.
 
-## Făcut și instalat, neîncercat în joc (`1d903506`)
-- Protecția după captivitate: 15 s în loc de 45. De ea nu îl atacau ostilii.
-- Întâlnirea cu jucătorul se deschide la 0,22 unități (era ~0,28; urmăritorii 0,40, acum 0,25). Mai jos de 0,18 nu se poate.
+## Probleme cunoscute
+- Memoria jocului creștea cu ~50 MB la fiecare luptă (măsurat pe 26 decembrie). Repornirea clientului ar trebui să o elibereze. Cauza nu a fost căutată.
+- Un click pe un grup de pe hartă a fost refuzat de 7 ori într-o sesiune; cauza nu e aflată.
+- După o deconectare în mijlocul ferestrelor de după luptă, oamenii lăsați de bunăvoie se oferă din nou.
+- Cine cade și e eliberat din temniță de prieten citește textul original, despre un schimb de prizonieri.
+- Aceeași doamnă curtată de ambii jucători: nerezolvat, după Beta.
+- Lipsesc: turnul de asediu, ușile de pe străzi, foamea companionilor.
 
-## De făcut, în ordine
-1. **Space oprește toată lumea.** Studiat, cu plan, nescris: `docs/l10g-pauza-aggro.md`, secțiunea 3. Decizie: lumea stă când toți jucătorii de pe hartă au cerut pauză; singur, imediat.
-2. **Salvările** opresc lumea ~167 ms, uneori în mers: O1 și O3 din `docs/l10h-performanta.md`. Aceleași fișiere ca punctul 1, deci după el.
-3. **Comparația cu vanilla:** MangoHud în ambele jocuri, rezultate în `~/warband-perf/`. Neîncercat pe clientul coop.
-   De lămurit: coop desenează la 1024x787, deși se cere 1600x900. Întrebat, fără răspuns: cât de mare e fereastra.
-4. **De decis de El-Petriko:** celelalte trei locuri care citesc greșit clicul (ciocnirea din mers, clicul pe prietenul cu care mergi, salvarea). Ultimul e chiar O1.
-5. `test_soak` a picat de două ori în suita întreagă și a trecut singur de fiecare dată. Fișierele lui nu s-au schimbat. Cauza nu e prinsă.
-
-## Reguli care se uită ușor
-- Întâi cauza, apoi reparația. Nicio probă automată în joc fără acordul lui El-Petriko. El decide ce se simte bine.
-- Cel mult doi copii deodată, pe fișiere diferite, în copiile `~/Projects/warband-coop-wt/l9-scene` și `l9-harta` (ambele libere). Testele grele cu `nice`: laptopul ajunge la 88 °C.
-- Când joacă el ca să judece fluiditatea, nu rulează nicio sesiune teste.
-- Commituri fără `Co-Authored-By`. Fără push, publicare, `sudo` sau atingerea cheii seriale.
-
-## Documente
-Copii → document: A `l10a-mersul`, B `l10b-timp-intalniri`, C `l10d-intalniri`, D `l10e-directia`, E `l10g-pauza-aggro`, F `l10h-performanta`. Probele lui: `l10c-proba-2`, `l10f-proba-3`.
+## De hotărât de El-Petriko
+Întrebările și recomandările: `docs/stare-si-drum-1.0.md`, partea 5.

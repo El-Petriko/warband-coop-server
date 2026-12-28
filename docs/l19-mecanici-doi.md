@@ -230,7 +230,7 @@ Unul absent: termenele curg și pentru cel deconectat (T:1741, `quests:521`).
 | Cerere după cucerire | DLG / GM `give_center_to_player` | `v41:1378` (`coop_fief_question`), `coop_fief_ask` | merge | merge | regele jucător hotărăște pentru vasalul jucător | rege absent: după 3 zile locul rămâne al cuceritorului | T:10777, `logic_fiefs:160-166` | – |
 | Vasal la rege NPC cere locul | DLG | `v41:1409` | merge | merge | neverificat când cer amândoi același loc | – | T:10807 | – |
 | Dăruire unui lord | DLG | punte | merge | merge | – | – | `logic_fiefs:120-163` | – |
-| Acordare / refuz (`requested_castle_granted_*`, `give_center_to_player_2`) | GM | `life:18-27` | merge (cod) | merge (cod) | fiecare cu coada lui | opțiune veche oprită dacă locul are stăpân (`w10`, `_FIEF_OPEN`) | `tests/logic_menus_two.py` | – |
+| Acordare / refuz (`requested_castle_granted_*`, `give_center_to_player_2`) | GM | `life:18-27` | merge (cod) | merge (cod) | fiecare cu coada lui | opțiune veche oprită dacă locul are stăpân (`_FIEF_OPEN`) | `tests/logic_menus_two.py` | – |
 | Temnița propriului loc | GM | `v41:606` | merge | merge | – | prietenul nu scoate oameni pe la spatele stăpânului | `logic_fiefs:59-74` | – |
 | Construcții (`center_manage`, `center_improve`) | GM | punte, `coop_built` | merge (cod) | merge (cod) | fiecare în locul lui | absentul e anunțat mai târziu | `logic_fiefs:177` | – |
 | Raport de loc (`center_reports`) | GM | punte | merge | merge | separat | – | `logic_fiefs:210-213` | – |
@@ -268,11 +268,11 @@ Meniuri: `requested_castle_granted_to_player`, `requested_castle_granted_to_play
 | Soli și misiuni de companioni (recunoaștere, pace, sprijin) | DLG; TR:1376-1500 | punte; `life:108-109` | neverificat | neverificat | neverificat: același lord curtat pentru doi pretendenți | întoarcerea: conversație pe hartă, a fiecăruia | fără test găsit | greșit (de verificat) |
 | Pretendenți / rebeliune | DLG | `v41:798-900` | merge | merge | doi susținători ai aceluiași pretendent: tronul o singură dată | – | `logic_realm:37-50`, T:11227, T:11255 | – |
 | Inculpare, lord dezertat (`notification_treason_indictment`, `_lord_defects`) | GM | `life:544`, `coop_lord_left` | merge | merge | regele jucător aude | – | `logic_realm:81-92` | – |
-| Sfat politic (`notification_player_faction_political_issue_resolved*`, `_should_consult`) | GM | `life:18-27` | merge (cod) | merge (cod) | opțiuni fără condiție pe stare comună (`w10`) | – | doar citit | greșit (mic) |
+| Sfat politic (`notification_player_faction_political_issue_resolved*`, `_should_consult`) | GM | `life:18-27` | merge (cod) | merge (cod) | opțiuni fără condiție pe stare comună | – | doar citit | greșit (mic) |
 | Redenumire regat, steag (`action_rename_kingdom`, `action_modify_banner`) | GM `camp_action` | ascunse (`menus` `_HIDE`); numele prin `server_rename_kingdom` | neverificat | neverificat | – | – | doar cod | cosmetic |
 
 **Greșeli bănuite**
-1. *Pacea și asediul prietenului.* `scripts:25425-25431` ridică asediul după facțiunea celui care îl ține; prietenul rămas în război nu e căutat (deja în `w10`, netestat).
+1. *Pacea și asediul prietenului.* `scripts:25425-25431` ridică asediul după facțiunea celui care îl ține; prietenul rămas în război nu e căutat (știut deja, netestat).
 2. *Oferta de pace veche.* `v41:1561-1565` pune meniul în coadă fără termen; regele absent poate accepta după ce războiul s-a schimbat; `_AS_DRAWN`/reverificarea nu ajută, opțiunea are condiție goală (GM:12596 și urm.).
 3. *Pretendent „liber”.* `cf_coop_rebel_free` (`v41:798`) pică dacă vreun jucător susține deja pretendentul; apelantul nu a fost găsit în `module_coop_*.py`, efectul asupra lui J2 e neverificat.
 4. *Invitații către cuplul rege-vasal* [presupus]: ST:1700 rulează pe jucător (`life:94`); de văzut că vasalul lui J1 nu primește invitație de la un rege NPC.
@@ -411,7 +411,7 @@ Meniuri: `captivity_avoid_wilderness`, `captivity_start_wilderness`, `captivity_
 | Meniu | Coop | Amândoi / observație | Dovada | Prioritate |
 |---|---|---|---|---|
 | `castle_outside`, `castle_guard`, `castle_entry_granted`, `castle_entry_denied` (P) | punte; porți și discuții `v41` (`coop_gate_meet`) | fiecare separat | doar cod | neverificat |
-| `castle_besiege` (P) | `menus:442`, `world` (`coop_siege_pass`) | al doilea intră doar dacă avea meniul deschis (w10) | `tests/logic_menus_two.py` | greșit |
+| `castle_besiege` (P) | `menus:442`, `world` (`coop_siege_pass`) | al doilea intră doar dacă avea meniul deschis | `tests/logic_menus_two.py` | greșit |
 | `construct_ladders`, `construct_siege_tower` (P) | punte | pregătiri comune: neverificat | doar cod | neverificat |
 | `join_siege_outside`, `cut_siege_without_fight`, `besiegers_camp_with_allies`, `castle_taken_by_friends` (N) | nu trec; NS:3077, GM:5465 le deschid în SP | asediu alături de NPC: echivalentul coop neverificat | – | neverificat |
 | `siege_started_defender`, `siege_join_defense`, `siege_attack_meets_sally` (S) | apărarea proprie (`defense`) | neverificat | doar cod | neverificat |
@@ -441,7 +441,7 @@ Meniuri: `captivity_avoid_wilderness`, `captivity_start_wilderness`, `captivity_
 | `camp` (P), `camp_action_read_book_start` (S) | punte; cărți: grupa 9 | separat | T:2895 | – |
 | `reports`, `morale_report`, `companion_report`, `character_report`, `party_size_report` (P) | pe jucător (`menus:298-365`) | doar citire | doar cod | – |
 | `courtship_relations` (P) | punte | doar citire; grupa 3 | doar cod | – |
-| `notification_player_faction_political_issue_resolved_for_player` (P) | grupele 5-7 | opțiune fără condiție pe stare comună (w10) | – | grupele 5-7 |
+| `notification_player_faction_political_issue_resolved_for_player` (P) | grupele 5-7 | opțiune fără condiție pe stare comună | – | grupele 5-7 |
 | `auto_return_to_map`, `close` (P) | închid fereastra | – | – | – |
 
 ### Meniuri de quest (tratate în grupa 4 după numele questului)
@@ -467,7 +467,7 @@ Meniuri: `captivity_avoid_wilderness`, `captivity_start_wilderness`, `captivity_
 Neinventariate sistematic: declanșatoarele din ST/TR care nu sunt în `life` (ex. ST:1650) și opțiunile de dialog care nu sunt reverificate (greșeala 9.1).
 
 **Greșeli bănuite**
-1. Asediul în doi depinde de momentul deschiderii meniului (w10, nereparat).
+1. Asediul în doi depinde de momentul deschiderii meniului (nereparat).
 2. Meniurile de asediu alături de aliați NPC (`join_siege_outside`, `besiegers_camp_with_allies`) nu trec prin punte; n-am găsit dovada unui echivalent.
 
 **Scenarii de simulator, după risc**

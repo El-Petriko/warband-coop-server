@@ -4,7 +4,7 @@ Plan din 2026-12-27, din cod, fără probă în joc. Se aprobă pe valuri sau pe
 **Pe scurt:** cele mai multe mecanici sunt deja legate la coop. Dialogurile, meniurile și evenimentele personale din Native trec printr-o punte, separat pentru fiecare jucător; din 2.773 de replici, doar 5 sunt scoase.
 Munca e deci: (1) reparat ce știm că e rupt, (2) parcurs fiecare lanț cap-coadă, (3) construit puținul care lipsește.
 
-**Dovada:** ✔ verificat de mine la sursă; ○ citit de un worker, cu fișier și linie; ? presupus.
+**Dovada:** ✔ verificat la sursă; ○ doar citit, cu fișier și linie; ? presupus.
 
 ## Ce știm că nu merge
 | ID | Ce vede jucătorul | Dovada | Reparația | Mărime |
@@ -49,4 +49,4 @@ Merg, urmărite în cod de la primire la predare: mesajele, recrutarea de trupe,
 2. Prologul (R9): îl sărim? Propun da.
 3. Ordinea: propun 1 → 2 → 3 → 4 → 5.
 
-Neacoperit: votul lorzilor pentru fiefuri, companion făcut vasal, comportamentul lorzilor NPC. Detalii: `w6.md`, `w7.md` în folderul de note `2026-12-27_01_warband-l13-analiza`.
+Neacoperit: votul lorzilor pentru fiefuri, companion făcut vasal, comportamentul lorzilor NPC.

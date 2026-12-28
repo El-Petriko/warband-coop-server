@@ -1,6 +1,6 @@
 # L17: reparații după partida cu Alpha 1.1
 
-Stare 2026-12-27: cod și teste fără joc. Nimic încercat în joc. Jurnalele: `~/Projects/warband-coop-server/jurnale-test/2026-12-27-alpha-1.1/`.
+Stare 2026-12-27: cod și teste fără joc. Nimic încercat în joc. Jurnalele partidei (2026-12-27, Alpha 1.1) nu sunt în repo.
 
 ## 3. Ctrl pe hartă
 

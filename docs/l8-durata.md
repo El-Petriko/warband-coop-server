@@ -73,7 +73,7 @@ Cât sunt amândoi în luptă, `TELEMETRI` lipsește și rămâne doar linia `DU
 Nu există prag, fiindcă planul nu cere unul.
 
 ## Pașii probei
-Condiții: principala a dat rândul; L5 și L7 au terminat; Steam pornit; calculatorul la priză; niciun client sau server de probă pornit.
+Condiții: L5 și L7 terminate; Steam pornit; calculatorul la priză; niciun client sau server de probă pornit.
 Din rădăcina copiei care conține ramura:
 
 1. Modulul din această ramură, în copia de probă (`BUILD_OK`, 1–2,5 minute):

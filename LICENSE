@@ -1,0 +1,37 @@
+Warband coop
+============
+
+Acest repo este o versiune modificată a "Warband Together (Co-op Campaign Mod)"
+de OmerF-CS, https://github.com/OmerF-CS/Warband-Together, commitul e5e7500.
+
+Licența: Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International (CC BY-NC-SA 4.0).
+SPDX-License-Identifier: CC-BY-NC-SA-4.0
+Textul întreg: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+Copyright (c) 2026 OmerF-CS, pentru lucrarea originală (vezi mod/LICENSE).
+Copyright (c) 2026 El-Petriko și contribuitorii, pentru schimbări și adăugiri.
+
+Ce ai voie
+  Să copiezi, să modifici și să dai mai departe codul, singur sau cu unelte de
+  tip agent (de exemplu Claude Code).
+
+În ce condiții
+  * Atribuire: păstrezi numele lui OmerF-CS, linkul de mai sus și mențiunea că
+    lucrarea a fost modificată.
+  * Necomercial: fără scop comercial.
+  * Aceeași licență: ce modifici și dai mai departe rămâne sub CC BY-NC-SA 4.0.
+
+Contribuțiile
+  Orice contribuție trimisă în acest repo intră sub aceeași licență. Autorul ei
+  rămâne titularul drepturilor asupra propriei contribuții și confirmă că are
+  dreptul să o trimită.
+
+Părțile altora
+  Mount & Blade: Warband și Native Module System aparțin TaleWorlds
+  Entertainment și rămân sub termenii lor; WSE2 aparține autorilor lui.
+  Detalii: mod/THIRD_PARTY_LICENSES.md. Acest repo nu include jocul, WSE2,
+  DirectX sau chei seriale și nu dă niciun drept asupra lor.
+
+Lucrarea este oferită ca atare, fără garanții.
+Proiect al fanilor, fără legătură cu TaleWorlds și neverificat de OmerF-CS.

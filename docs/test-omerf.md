@@ -2,6 +2,7 @@
 
 Data: 2026-12-25, două runde. Commit testat: `e5e7500` (protocol v52). Folder de lucru: `~/Games/warband-omerf-test`.
 Runda 2 folosește versiunea cerută, **WSE2 1.1.5.8 pe 64 de biți**, cu modificările binare ale autorului (sumele SHA-256 ies exact ca ale lui).
+Scripturile probei (`tools-ours/`) nu sunt în repo; `py2run.py` și `tick.cs` sunt acum în `launcher/`.
 Rulat în cutie izolată (bubblewrap), cu copie proprie a jocului și prefix Proton propriu. Instalarea Steam și prefixul ei nu au fost modificate.
 
 ## Concluzii
@@ -10,7 +11,7 @@ Rulat în cutie izolată (bubblewrap), cu copie proprie a jocului și prefix Pro
 2. **Serverul merge sub Proton cu 1.1.5.8**: pornește, salvează, reîncarcă, iar serverul de luptă încarcă scene de câmp, tavernă și asediu.
 3. **Pauzele de ~2 secunde sunt explicate și dispar.** Lipsea ajutorul din lansator care scrie `wtick` în consola serverului la 50 ms.
 4. **Clientul e blocat, nu picat.** Prima pornire cu Steam s-a oprit în `steam.exe` din Proton, înainte de fereastra jocului. A doua pornire,
-   cu jurnal de erori, a fost oprită de verificarea automată a permisiunilor din Claude Code („Unauthorized Access”). Nu am ocolit-o.
+   cu jurnal de erori, a fost oprită de o verificare automată de permisiuni („Unauthorized Access”). Nu am ocolit-o.
 5. **Ce ar lămuri verdictul:** acordul direct al lui El-Petriko pentru repornirea clientului (vezi „Ce blochează restul”).
 
 ## Runda 2, pas cu pas
@@ -33,7 +34,7 @@ Rulat în cutie izolată (bubblewrap), cu copie proprie a jocului și prefix Pro
   Nu deschide: configurația Steam, `userdata`, `steam.token`, prefixul 48700, desktopul. ufw blochează implicit conexiunile venite din afară.
 - **Ce s-a aflat până acum:** într-un test separat, cu o comandă simplă în locul jocului, `steam.exe` din Proton a încărcat biblioteca Steam, a citit limba și numărul jocului
   și a lansat comanda. Deci legătura cu Steam pare să meargă din cutie; de ce nu a apărut jocul e neaflat.
-- **Altă problemă posibilă:** proba soră a avut nevoie de `d3dx9` de la Microsoft pe 32 de biți. Clientul cerut e pe 64 de biți, iar pe disc nu există varianta pe 64;
+- **Altă problemă posibilă:** proba WSE2 a avut nevoie de `d3dx9` de la Microsoft pe 32 de biți. Clientul cerut e pe 64 de biți, iar pe disc nu există varianta pe 64;
   dacă și aici cade cu cea din Proton, va fi nevoie de o descărcare (cere acord). Reparația `winmm_sys.dll` nu se aplică: arhiva aceasta nu are acel fișier.
 
 ## Răspunsuri scurte
@@ -114,7 +115,7 @@ Recomand A pentru probă, apoi B + C. Toate sunt neîncercate. Prin ZeroTier dis
 
 ## 6. Cele 10 sisteme, din cod
 
-„Prezent” = lanțul e legat cap la cap (client, server, efect, răspuns), **nu** că a fost văzut în joc. Linii exacte: `~/Games/warband-omerf-test/audit-systems.md`.
+„Prezent” = lanțul e legat cap la cap (client, server, efect, răspuns), **nu** că a fost văzut în joc.
 
 | Sistem | Stare | Slăbiciunea principală |
 |---|---|---|

@@ -1,7 +1,7 @@
 # Roadmap: Alpha 1.2 → Beta 1.0 → 1.0
 
-Scris 2026-12-27, pe `l13-decizii` (`a3ea5ed`, Alpha 1.1). Doar citit; nimic pornit sau testat. **De aprobat de El-Petriko.**
-Jurnale: `~/Projects/warband-coop-server/jurnale-test/` (`2026-12-27` = partide vechi, din 26 și 27.12; `…-alpha-1.1`). ID-urile V/S/M/G vin din `l13-raport.md`, care nu e pe ramură: e în `~/Projects/warband-coop-server/docs/`.
+Scris 2026-12-27, la Alpha 1.1; bifele sunt la zi pentru Beta 1.1 (2026-12-28). Statusul fiecărei părți din joc și etapele până la 1.0, mai noi: `docs/stare-si-drum-1.0.md`.
+Codurile V/S/M/G vin din `docs/l13-raport.md`. Jurnalele amintite aici sunt doar la El-Petriko.
 
 **Atenție:** în toate jurnalele de campanie ale acestor partide există o singură trupă de jucător (`parti=#240`). Doi clienți au rulat doar în testele automate în joc din 26.12, pe același calculator (`l3`, `l5`). **Doi oameni, pe două calculatoare, nu au jucat încă.**
 
@@ -23,8 +23,8 @@ Jurnale: `~/Projects/warband-coop-server/jurnale-test/` (`2026-12-27` = partide 
 | Prada în fereastra originală | probat în joc; uneori refuz de inventar | Alpha 1.1: `COOP-LOOT`; `prompt-alpha-1.2.md` |
 | Rămas pe câmp după victorie, ieșire cu Tab | probat în joc | Alpha 1.1: `CIKIS sebep=1` |
 | Doi jucători în aceeași luptă, revenire după cădere | probat în joc, doar automat | `l5-doi.md` |
-| Ordine instant în luptă | făcut, **nu merge** | `STATE.md`, problema din Alpha 1.1 |
-| Ctrl = timp repede | făcut, **nu merge bine** | `TODO.md`; Alpha 1.1: `IZ-ZAMAN` |
+| Ordine instant în luptă | reparat după Alpha 1.1, **neconfirmat în joc** | `l17-reparatii.md` |
+| Ctrl = timp repede | reparat după Alpha 1.1, **neconfirmat în joc** | `l17-timp.md` |
 | Lumea stă cât nu se mișcă nimeni; clic care o pornește | făcut, cu probleme | `l13-decizii.md`; `prompt-alpha-1.2.md` |
 | Taste după pauză lungă, ieșire din joc, fără hartă înainte de luptă | făcut, neîncercat | `l16-probleme.md` |
 | Meniul nou din terminal | făcut, neîncercat | `l15-meniu.md` |
@@ -35,7 +35,7 @@ Jurnale: `~/Projects/warband-coop-server/jurnale-test/` (`2026-12-27` = partide 
 | Arenă liberă, curtare, căsătorie | făcut, neîncercat | `l14-singleplayer.md` |
 | Asedii cu jucător | făcut parțial, neîncercat | jurnale: doar asedii NPC ridicate |
 | Doi oameni, de la distanță | făcut, neîncercat | `l7-distanta.md`, `l3-doi-jucatori.md` |
-| Prizonieri și trupe salvate în fereastra originală | probat în joc | `tests/e2e_spoils.sh`, `l17-prizonieri.md` |
+| Prizonieri și trupe salvate în fereastra originală | probat în jocul ascuns, cu jucători virtuali | `tests/e2e_spoils.sh`, `l17-prizonieri.md` |
 | „Retire” | lipsește | `action_retire` în `_HIDE`, `module_coop_menus.py` |
 | Prologul cu negustorul | lipsește (sărit prin decizie) | niciun `meet_with_merchant` în `module_coop_*.py` |
 | Comerț/prizonieri direct din scenă | lipsește (mesaj de trimitere în meniu) | `module_coop_dialogs.py:85` |
@@ -51,22 +51,22 @@ Jurnale: `~/Projects/warband-coop-server/jurnale-test/` (`2026-12-27` = partide 
 
 1. **Doi oameni reali, neprobat.** Rețeaua, întârzierea și alegerile simultane în meniuri pot scoate probleme pe care un singur jucător nu le vede.
 2. **Testele fără joc nu garantează jocul.** Reparația ordinelor avea teste și tot nu merge. Testele `e2e_*` nu au mai fost rulate după schimbările din L12–L16.
-3. **Timpul pe hartă e cârpit** (`TODO.md`). De el atârnă pauza, tastele, întâlnirile și protecția după luptă.
+3. **Timpul pe hartă** a fost rescris după Alpha 1.1 (`l17-timp.md`), dar nu a fost confirmat de un om. De el atârnă pauza, tastele, întâlnirile și protecția după luptă.
 4. **Pradă și inventar.** „Inventory changes rejected” după pradă: nu știm dacă se pierd obiecte.
 5. **Lucruri mari, niciodată jucate:** asediu, quest, fief, regat.
 6. **Petice pe motor la adrese fixe** și schimbări în Native după poziție sau text (S12): o nepotrivire poate tăia o funcție fără avertisment.
 7. **Lupta rulează pe regulile multiplayer** (G2); loviturile „care trec prin inamic” sunt doar măsurate.
-8. **Munca e doar pe un calculator:** commiturile de după `8ce6c8e` nu sunt pe GitHub, `main` e rămas în urmă, unele documente nu sunt comise.
+8. **Memoria jocului** creștea cu ~50 MB la fiecare luptă (26 decembrie, `docs/l8-durata.md`); cauza nu a fost căutată.
 
 ## 3. Etape
 
-`cmd:` comandă care iese cu 0, rulată din `~/Projects/warband-coop-wt/l9-scene`. `om:` El-Petriko spune da sau nu.
+`cmd:` comandă care iese cu 0, rulată din rădăcina repo-ului. `om:` El-Petriko spune da sau nu.
 
 ### Alpha 1.2: cele 5 probleme
 - [x] Ctrl, ieșirea din luptă, pauza comună, obiectele refuzate (`l13-decizii`)
-- [ ] ordinul cu steag (`l17-ordine`)
-- [ ] fereastra de prizonieri și trupe salvate; meniurile când aleg amândoi deodată (`l17-ecrane`)
-- [ ] ramurile unite, build, suita, pachetul
+- [x] ordinul cu steag (`l17-ordine`): făcut, **neconfirmat în joc**
+- [x] fereastra de prizonieri și trupe salvate; meniurile când aleg amândoi deodată (`l17-ecrane`)
+- [x] ramurile unite, build, suita, pachetul
 
 Gata când:
 - `cmd:` `tools/build-mod.sh && nice -n 19 bash tests/run_all.sh --no-e2e`
@@ -77,18 +77,18 @@ Gata când:
 Lista aprobată de El-Petriko pe 2026-12-27 („Ok scrie lista pana la beta ... si incepem implementarile si testele”).
 
 **A. Jucătorii virtuali** (`docs/l18-jucatori-virtuali.md`)
-- [ ] simulatorul în memorie, cu comenzi și partide la întâmplare
+- [x] simulatorul în memorie, cu comenzi și partide la întâmplare
 - [ ] testele existente cu doi clienți trec din nou pe Alpha 1.2
 - [ ] scenarii noi în jocul ascuns
 
 **B. Stabilitate și texte** (codurile din `docs/l13-raport.md`, pe `main`)
-- [ ] S3, S5: serverul de luptă înghețat e repornit, cu limită la reporniri
-- [ ] S4: mesaj clar când îngheață serverul de campanie
-- [ ] S6: rezultatul unei lupte nu se pierde la o eroare de citire
-- [ ] S1: copii de siguranță din fiecare oră
-- [ ] S11: jurnalele vechi se curăță; salvările nu se ating
-- [ ] V5, V6: fără etichete tehnice în texte
-- [ ] S10: `Invalid Faction ID: 63`
+- [x] S3, S5: serverul de luptă înghețat e repornit, cu limită la reporniri
+- [x] S4: mesaj clar când îngheață serverul de campanie
+- [x] S6: rezultatul unei lupte nu se pierde la o eroare de citire
+- [x] S1: copii de siguranță din fiecare oră
+- [x] S11: jurnalele vechi se curăță; salvările nu se ating
+- [x] V5, V6: fără etichete tehnice în texte
+- [x] S10: `Invalid Faction ID: 63`
 
 **C. După victorie, partea a doua** (`docs/l17-meniuri.md`, pașii 3 și 4; doar după ce fereastra de prizonieri a fost văzută mergând)
 - [x] ferestrele se deschid una după alta, opțiunile vechi dispar (văzut în joc, un jucător, 2026-12-28: `tests/e2e_spoils.sh`)
@@ -160,5 +160,5 @@ Pragurile din B3 și B7 sunt propuneri; el le poate schimba.
 
 **De hotărât de El-Petriko:**
 1. Turnul de asediu: în 1.0 sau după? (restul asediului intră la D)
-2. Când se trimit pe GitHub commiturile noi și când se unește în `main`?
+2. Când se unește în `main`?
 3. Pragurile din secțiunea 4 rămân propuneri până le confirmă sau le schimbă.

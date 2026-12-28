@@ -3,7 +3,7 @@
 Stare 2026-12-26 (L11e): **fereastra originală e implicită pentru discuțiile de pe hartă**; Ctrl+D trece la cea veche și înapoi. Testat fără joc.
 În joc nu s-a deschis niciodată până acum, deci NPC-ul, camera și animația sunt încă nevăzute.
 Adresele sunt din `mb_warband_wse2_x64.exe`, baza `0x140000000`, citite cu simbolurile din `.pdb`.
-Unealta: `l11d-dis.py`, în folderul comun de note (lângă ea trebuie `sym.txt` = `llvm-pdbutil dump --publics --symbols <pdb>`).
+Simbolurile: `llvm-pdbutil dump --publics --symbols <pdb>`.
 
 ## De ce proba de la 21:23 nu a deschis nimic (dovedit)
 `coop_talk_show` cerea `map_free`. Operația (`0x1401ccbf0`) nu se uită la hartă: verifică două steaguri ale apelului (bitul 0 pus, bitul 16 nu), pe care le are doar un

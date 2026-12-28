@@ -114,10 +114,10 @@ Proba pentru A: după un joc, `bekleme=` trebuie să treacă de 60000 ms când s
 
 ## Măsurătoarea cu El-Petriko
 
-Într-un terminal separat, înainte de `coop host`:
+Într-un terminal separat, din rădăcina repo-ului, înainte de `coop host`:
 
 ```bash
-python3 ~/Projects/warband-coop-wt/l9-harta/tools/perf_watch.py
+python3 tools/perf_watch.py
 ```
 
 Scrie „Aștept jocul”, apoi măsoară singur. În joc, ~8 minute, cu ora notată la fiecare pas:
@@ -155,4 +155,4 @@ De lămurit: coop desenează la 1024x787, deși `client/rgl_config.ini` cere 160
 | Cadre în luptă | de măsurat | 60 pe secundă, cel mult 25 ms, în lupte mici |
 | Lovituri și blocaje | local | trec prin serverul de luptă; întârzierea nu e măsurată |
 
-Ordinea aleasă de sesiunea principală: O1 și O3 după ce intră `l10-aggro`; O2 abia dacă pauzele se mai simt; restul după comparație.
+Ordinea aleasă: O1 și O3 după ce intră `l10-aggro`; O2 abia dacă pauzele se mai simt; restul după comparație.
