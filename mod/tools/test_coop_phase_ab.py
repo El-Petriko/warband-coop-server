@@ -197,7 +197,7 @@ class Campaign(object):
             self.initiative[get(args[0])] = get(args[1])
         elif code == op.party_attach_to_party:
             self.attached[get(args[0])] = get(args[1])
-        elif code not in (op.str_store_item_name, op.party_relocate_near_party):
+        elif code not in (op.str_store_item_name, op.party_relocate_near_party, op.party_set_name):
             return None
         return True
 

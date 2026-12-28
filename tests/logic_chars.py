@@ -49,6 +49,7 @@ class CharWorld(QuestWorld):
         elif code == op.str_store_party_name: self.strings[args[0]] = "Place"
         elif code == op.str_store_faction_name: self.strings[args[0]] = "Realm"
         elif code == op.store_distance_to_party_from_party: put(args[0], abs(get(args[1]) - TOWN - 7))
+        elif code in (op.position_get_x, op.position_get_y): put(args[0], 0)
         elif code == op.str_clear: self.strings[args[0]] = ""
         elif code == op.str_starts_with: return self.strings[args[0]].startswith(args[1].lstrip("@"))
         elif code == op.str_split:
@@ -63,13 +64,11 @@ class CharWorld(QuestWorld):
             self.members[party] = [row for row in self.members.get(party, []) if row[0] != troop]
         elif code == op.party_count_members_of_type:
             put(args[0], sum(row[1] for row in self.members.get(get(args[1]), []) if row[0] == get(args[2])))
-        elif code == op.troop_get_inventory_capacity: put(args[0], 16)
-        elif code == op.troop_set_inventory_slot: self.inventories[get(args[0]), get(args[1])] = get(args[2])
         elif code in (op.troop_set_name, op.party_set_name): self.strings[code, get(args[0])] = self.strings.get(args[1], "")
         elif code == op.cancel_quest: self.active_quests.discard(get(args[0]))
         elif code in (op.troop_set_plural_name, op.troop_set_proficiency, op.troop_set_health, op.troop_set_note_available,
                       op.add_troop_note_from_sreg, op.add_quest_note_from_sreg, op.troop_set_faction, op.party_set_faction,
-                      op.party_set_banner_icon, op.disable_party, op.faction_set_name, op.set_relation): pass
+                      op.party_set_banner_icon, op.disable_party, op.add_anonymous_player, op.set_fixed_point_multiplier, op.party_get_position, op.faction_set_name, op.set_relation): pass
         else: return QuestWorld.extra_op(self, code, args, get, put)
         return True
 
@@ -92,7 +91,7 @@ class CharTests(unittest.TestCase):
         g.parties[PA, slot_party_coop_gold_given] = 1
         g.parties[PA, slot_party_coop_vassal_fac] = REALM
         g.gold[A] = 5000
-        g.inventories[A, 1] = 77
+        g.inventories[A][1][0] = 77
         g.troops[A, slot_troop_coop_renown] = 300
         g.troops[LORD, A] = 40
         g.troops[LORD, slot_troop_prisoner_of_party] = PA
@@ -121,7 +120,7 @@ class CharTests(unittest.TestCase):
         for slot in (slot_party_coop_owner_uid, slot_party_coop_char_created, slot_party_coop_gold_given, slot_party_coop_vassal_fac):
             self.assertEqual(0, g.parties[PA, slot], slot)
         self.assertEqual(12, g.parties[PA, slot_battle_meta_id], "the record of the battle server stays")
-        self.assertEqual((0, 0, 0, 0), (g.gold[A], g.inventories[A, 1], g.troops[A, slot_troop_coop_renown], g.troops[LORD, A]))
+        self.assertEqual((0, -1, 0, 0), (g.gold[A], g.inventories[A][1][0], g.troops[A, slot_troop_coop_renown], g.troops[LORD, A]))
         self.assertEqual((-1, -1), (g.troops[LORD, slot_troop_spouse], g.troops[LORD, slot_troop_prisoner_of_party]))
         self.assertEqual((stl_unassigned, 0, 0, 8), (g.parties[TOWN, slot_town_lord], g.parties[TOWN, slot_center_coop_ent_begin],
                          g.parties[TOWN, slot_party_coop_personal_relation], g.parties[TOWN, slot_party_coop_personal_relation + 1]))
