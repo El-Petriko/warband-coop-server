@@ -121,6 +121,7 @@ coop_v41_server_menus = [
   ("coop_manhunt_end", 0, "{s1}", "none", [
     (try_begin),
       (eq, "$g_battle_result", 1), (str_store_string, s1, "str_coop_v41_manhunt_won"),
+      (call_script, "script_change_player_relation_with_center", "$current_town", -2),
       (call_script, "script_succeed_quest", "qst_hunt_down_fugitive"),
     (else_try),
       (str_store_string, s1, "str_coop_v41_manhunt_lost"), (call_script, "script_fail_quest", "qst_hunt_down_fugitive"),

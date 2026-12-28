@@ -42,6 +42,27 @@ class FugitiveTests(unittest.TestCase):
         self.assertEqual([45], self.enter(False))
         self.assertEqual([], self.enter(True))
 
+    def test_killing_him_in_the_village_costs_two_points_there(self):
+        for outcome, cost in ((coop_outcome_victory, -2), (coop_outcome_defeat, 0)):
+            h = MenuBridgeTests("test_the_fugitive_is_fought_from_the_menu_of_the_village")
+            h.setUp()
+            game, party, village, quest = h.game, h.party(1), h.villages[0], ID_quests.qst_hunt_down_fugitive
+            game.quests[quest, slot_quest_coop_owner] = game.players[1][2]
+            game.quests[quest, slot_quest_target_center] = village
+            game.active_quests.add(quest)
+            game.__dict__.setdefault("quest_states", {})[quest] = ""
+            mine, other = [(village, slot_party_coop_personal_relation + p) for p in (party - ID_parties.p_coop_player_00, 2)]
+            game.parties[mine] = game.parties[other] = 10
+            game.parties[party, slot_party_coop_manhunt] = village + 1
+            h.visit(1)
+            game.run("coop_def_act", 1, coop_menu_act_manhunt)
+            h.left(1)
+            game.parties[party, slot_party_coop_mnu_active] = 0
+            game.battle_end(1, outcome)
+            game.run("coop_mnu_tick", 1)
+            self.assertEqual("coop_manhunt_end", h.menu(1))
+            self.assertEqual((10 + cost, 10), (game.parties[mine], game.parties[other]), outcome)
+
 
 class VisitorHorseTests(unittest.TestCase):
     HORSE = ID_items.itm_saddle_horse
