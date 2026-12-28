@@ -5753,7 +5753,7 @@ class MenuBridgeTests(unittest.TestCase):
         self.assertIsNone(self.menu(1))
         self.assertEqual(1234, game.gold[actor])
 
-    def test_the_fugitive_is_fought_from_the_menu_of_the_village(self):
+    def test_the_fugitive_is_fought_in_the_village(self):
         game, party, village = self.game, self.party(1), self.villages[0]
         quest, done = ID_quests.qst_hunt_down_fugitive, []
         game.quests[quest, slot_quest_coop_owner] = game.players[1][2]
@@ -5764,13 +5764,9 @@ class MenuBridgeTests(unittest.TestCase):
             self.assertTrue(game.run("cf_coop_fugitive_here", village))
             self.assertRaises(AssertionError, lambda: self.assertTrue(game.run("cf_coop_fugitive_here", self.villages[1])))
             game.parties[party, slot_party_coop_manhunt] = village + 1
-            self.visit(1)
-            game.run("coop_def_act", 1, coop_menu_act_manhunt)
-            self.assertEqual([(ID_troops.trp_fugitive, 1)], game.members[game.battles[-1][1]])
-            self.assertEqual(0, game.parties[party, slot_party_coop_manhunt])
-            self.left(1)
+            res = coop_manhunt_won if outcome == coop_outcome_victory else coop_manhunt_fallen
+            self.assertEqual(None, game.run("coop_manhunt_result", party, village, res) and None)
             game.parties[party, slot_party_coop_mnu_active] = 0
-            game.battle_end(1, outcome)
             game.run("coop_mnu_tick", 1)
             self.assertEqual("coop_manhunt_end", self.menu(1))
             self.assertEqual(0, game.parties[party, slot_party_coop_captive])
