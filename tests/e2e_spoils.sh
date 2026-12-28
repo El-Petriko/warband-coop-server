@@ -48,7 +48,7 @@ MAP='March|Inventor|Notes'
 # --- the launcher's copy; everything lives in $W, nothing in the Steam install or in ~/.config
 mkdir -p "$W" "$H/.config" "$H/.local/share" && touch "$W/.e2e-two" || exit 1
 [ -e "$WORK/state.json" ] && coop stop --force
-rm -rf "${W:?}/repo" "$SAVES" "$WORK/backups"; rm -f "$P"/pfx[12]/drive_c/users/steamuser/Documents/*/WSE/CoopCampaign/coop_metrics_client.log "$IPC"/coop_metrics_*.log "$IPC"/coop\ pb\ *.ini; mkdir -p "$COPY"; cp -r launcher mod "$COPY/" || exit 1
+rm -rf "${W:?}/repo" "$SAVES" "$WORK/backups"; rm -f "$P"/pfx1/drive_c/users/steamuser/Documents/*/WSE/CoopCampaign/coop_metrics_client.log "$IPC"/coop_metrics_*.log "$IPC"/coop\ pb\ *.ini; mkdir -p "$COPY"; cp -r launcher mod "$COPY/" || exit 1
 ln -sfn "$HOME/.local/share/Steam" "$H/.local/share/Steam"; ln -sfn "$(readlink -f "$HOME/.steam")" "$H/.steam"
 printf '[paths]\nwork = %s\nwse2 = %s\ndirectx = %s\n' "$WORK" "${COOP_WSE2_ZIP:-$P/dl/WSE2.zip}" "$HOME/.cache/winetricks/directx9/directx_Jun2010_redist.exe" >"$H/.config/warband-coop.ini"
 I=$COPY/mod/module_files/server
@@ -119,7 +119,7 @@ done
 say "1. battle $id won, $n prisoners and rescued men offered"
 
 # --- 2. "Continue..." has opened the window of the men
-cwait 10 'client window opened' 1 && men_open 1 || fail "offered, but the window did not open in 10 s"; sleep 2
+cwait 10 'client window opened' 1 && men_open || fail "offered, but the window did not open in 10 s"; sleep 2
 # shut : "Done" of the window, then the server must answer
 shut() { local closed res; closed=$(cn 'client window closed') res=$(count 'COOP-SPOILS player=[0-9]+ result ')
   click 596 721   # "Done", a fixed place: OCR needed 40 s and Esc closed it in the end
