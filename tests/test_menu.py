@@ -417,6 +417,16 @@ class WorldTests(Base):
         self.assertFalse([row[0] for row in found if row[0] not in menu.ACTIONS])
         return [row[1] for row in found]
 
+    def test_only_the_address_in_the_chosen_network_is_shown(self):
+        p, two = self.p, [("ztaa", "10.147.17.5"), ("ztbb", "10.147.18.5")]
+        with mock.patch.object(menu, "my_addresses", lambda: two):
+            self.assertEqual(["10.147.17.5", "10.147.18.5"], menu.friend_addresses(p))
+            self.assertIn("alege rețeaua în Setări", menu.status(p)[-1])
+            menu.remember(p, network="ztbb")
+            self.assertEqual(["# Adresa ta pentru prieten", "10.147.18.5"], menu.status(p)[-2:])
+            two.pop()  # rețeaua aleasă nu mai e
+            self.assertEqual(["10.147.17.5"], menu.friend_addresses(p))
+
     def test_the_approved_menu(self):
         p = self.p
         self.game_saves(self.coop, p, self.dated("unu", 520.6))

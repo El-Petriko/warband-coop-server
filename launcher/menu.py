@@ -924,7 +924,8 @@ def settings(p):
         spoken_now = spoken.read_text(encoding="utf-8", errors="replace").strip() if spoken.exists() else "en"
         fps, minutes = p.option("client", "fps", "0"), p.option("host", "save_minutes", str(coop.SAVE_EVERY // 60))
         yes = lambda on: tr("da") if on else tr("nu")
-        state = running(p)
+        state, networks = running(p), dict(my_addresses())
+        network = memory(p).get("network")
         rows = [(None, tr("Jocul")),
                 ("language", tr("Limba jocului: {value}", value=LANGUAGES.get(spoken_now, spoken_now)), tr("Doar la tine. În rusă multe texte rămân în engleză.")),
                 *([("size", tr("Mărimea ferestrei: {value}", value=size))] if text else []),
@@ -937,7 +938,9 @@ def settings(p):
                  tr("Doar când ești gazdă. Mai rar înseamnă mai puține opriri scurte, dar pierzi mai mult la o cădere.")),
                 ("notify", tr("Notificări: {value}", value=yes(p.yes("host", "notify", "da"))), tr("Când intră un prieten sau cade serverul. Doar când ești gazdă.")),
                 ("autostop", tr("Oprește lumea goală: {value}", value=yes(p.yes("host", "autostop", "nu"))),
-                 tr("La un minut după ce ai închis jocul, dacă nici prietenul nu mai e. Salvează întâi."))]
+                 tr("La un minut după ce ai închis jocul, dacă nici prietenul nu mai e. Salvează întâi.")),
+                *([("network", tr("Rețeaua cu prietenul: {value}", value=networks.get(network, tr("nealeasă"))),
+                    tr("Ești în mai multe rețele ZeroTier; primul ecran arată doar adresa din cea aleasă."))] if len(networks) > 1 else [])]
         choice = simple(tr("Setări"), rows, [tr("Cele despre joc se aplică la următoarea deschidere a lui; salvarea, notificările și oprirea, imediat.")])
         if choice is None:
             return
@@ -954,6 +957,9 @@ def settings(p):
         elif choice in ("notify", "autostop"):
             before = p.yes("host", choice, "da" if choice == "notify" else "nu")
             set_option("host", choice, "nu" if before else "da")
+        elif choice == "network":
+            if wanted := one_of(tr("Rețeaua cu prietenul"), {name: f"{a}  ({name})" for name, a in networks.items()}, network):
+                remember(p, network=wanted)
         elif choice == "fps":
             if wanted := one_of(tr("Limita de cadre pe secundă"), FPS, fps):
                 set_option("client", "fps", wanted)
@@ -979,6 +985,12 @@ def my_addresses():
         return [(i["ifname"], a["local"]) for i in listed if i["ifname"].startswith("zt") for a in i.get("addr_info", [])]
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         return []
+
+
+def friend_addresses(p):
+    """Adresele de dat prietenului: doar cea din rețeaua aleasă în Setări; toate, cât nu e aleasă una sau cea aleasă lipsește."""
+    found = my_addresses()
+    return [a for name, a in found if name == memory(p).get("network")] or [a for _, a in found]
 
 
 def version():
@@ -1287,8 +1299,10 @@ def status(p):
             lines += ["", "# " + tr("În joc"), ", ".join(q["nume"] for q in state.get("players", [])) or tr("nimeni")]
         if heroes_now := [c for c in people_in(current(p, p.world)) if c["chosen"]]:
             lines += ["", "# " + tr("Personaje"), *(f"● {about(c)}" for c in heroes_now)]
-    if addresses := my_addresses():
-        lines += ["", "# " + tr("Adresa ta pentru prieten"), *(a for _, a in addresses)]
+    if addresses := friend_addresses(p):
+        lines += ["", "# " + tr("Adresa ta pentru prieten"), *addresses]
+        if len(addresses) > 1:
+            lines.append(tr("Doar una e a prietenului: alege rețeaua în Setări."))
     return lines
 
 
