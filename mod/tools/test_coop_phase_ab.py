@@ -628,6 +628,10 @@ class Campaign(object):
                 put(args[0], int((get(args[1]) * 100) ** 0.5))
             elif code in (op.music_set_situation, op.music_set_culture, op.play_track):
                 self.music = (code, args[0] if isinstance(args[0], str) else get(args[0]))
+            elif code == op.party_set_icon:
+                self.parties[get(args[0]), "icon"] = get(args[1])
+            elif code == op.party_get_icon:
+                put(args[0], self.parties.get((get(args[1]), "icon"), 0))
             elif code == op.str_equals:
                 if self.strings.get(args[0], "") != self.strings.get(args[1], str(args[1]).lstrip("@")):
                     return False
