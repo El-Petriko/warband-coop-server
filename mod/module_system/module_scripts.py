@@ -899,6 +899,7 @@ scripts = [
       (try_end),
       # COOP_CAMPAIGN BEGIN
       (call_script, "script_coop_on_game_start"),
+      (call_script, "script_coop_client_drop_own_parties"),
       # COOP_CAMPAIGN END
     ]),
 

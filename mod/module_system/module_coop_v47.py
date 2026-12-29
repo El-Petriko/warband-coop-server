@@ -225,6 +225,21 @@ coop_v47_scripts = [
     (assign, "$g_coop_loop_ms", ":now"),
   ]),
 
+  # Client, end of game_start. Its game is new at every connection and it spawns its own bandits and lords, on ids the server may
+  # hold free: they stand on the map and nobody can reach them. The parties of the server come after this.
+  ("coop_client_drop_own_parties", [
+    (try_begin),
+      (game_in_multiplayer_mode),
+      (neg|multiplayer_is_server),
+      (assign, "$g_coop_ghosts", 0),
+      (try_for_parties, ":party"),
+        (gt, ":party", coop_last_static_party),
+        (remove_party, ":party"),
+        (val_add, "$g_coop_ghosts", 1),
+      (try_end),
+    (try_end),
+  ]),
+
   # Scene server: a second after the birth, is he on a horse?
   ("coop_btl_cal_tick", [
     (store_application_time, ":now"),
@@ -241,10 +256,32 @@ coop_v47_scripts = [
     (try_end),
   ]),
 
+  # Both sides: reg1 = parties made while the game runs, reg2 = how many of them are looters.
+  ("coop_party_census", [
+    (assign, reg1, 0), (assign, reg2, 0),
+    (try_for_parties, ":party"),
+      (gt, ":party", coop_last_static_party), (party_is_active, ":party"),
+      (val_add, reg1, 1),
+      (party_get_template_id, ":template", ":party"), (eq, ":template", "pt_looters"),
+      (val_add, reg2, 1),
+    (try_end),
+  ]),
+
   # Client, every frame of the map, at most one row in 10 s of riding: how the groups near him moved between two frames.
   ("coop_client_pos_look", [
     (try_begin),
       (store_application_time, ":now"),
+      (try_begin), # once a connection: 5 s after the first map, when the parties of the server are here
+        (eq, "$g_coop_census_ms", 0), (assign, "$g_coop_census_ms", ":now"),
+      (else_try),
+        (gt, "$g_coop_census_ms", 0),
+        (store_sub, ":since", ":now", "$g_coop_census_ms"), (ge, ":since", 5000),
+        (assign, "$g_coop_census_ms", -1),
+        (call_script, "script_coop_party_census"),
+        (assign, reg3, "$g_coop_ghosts"),
+        (str_store_string, s59, "@[COOP] IZ-PARTI client: dinamice={reg1} looteri={reg2} sterse_la_start={reg3}"),
+        (call_script, "script_coop_metric_write"),
+      (try_end),
       (gt, "$g_coop_my_party", 0), (party_is_active, "$g_coop_my_party"),
       (set_fixed_point_multiplier, 100),
       (party_get_position, pos61, "$g_coop_my_party"),
