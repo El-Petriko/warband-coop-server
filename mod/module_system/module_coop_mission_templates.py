@@ -541,6 +541,7 @@ coop_mission_templates = [
       (0.5, 0, 0, [], [
         (multiplayer_is_server),
         (call_script, "script_coop_btl_social_tick"),
+        (call_script, "script_coop_btl_cal_tick"),
       ]),
       (0, 0, 0, [], [
         (neg|multiplayer_is_server),

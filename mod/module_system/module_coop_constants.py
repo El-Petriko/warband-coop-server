@@ -1609,3 +1609,4 @@ coop_blow_charged   = 5
 
 coop_fast_release_ms = 300          # Ctrl let go: the world stays fast this much longer
 coop_save_rode_ms = 2000            # a save waits this long after the last ride or click
+slot_player_coop_cal_ms = 7700      # scene server: when he was born, 0 = IZ-CAL is written

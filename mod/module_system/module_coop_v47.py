@@ -225,6 +225,22 @@ coop_v47_scripts = [
     (assign, "$g_coop_loop_ms", ":now"),
   ]),
 
+  # Scene server: a second after the birth, is he on a horse?
+  ("coop_btl_cal_tick", [
+    (store_application_time, ":now"),
+    (try_for_players, ":player", 1),
+      (player_is_active, ":player"), (player_slot_ge, ":player", slot_player_coop_cal_ms, 1),
+      (player_get_slot, ":born", ":player", slot_player_coop_cal_ms), (store_sub, ":since", ":now", ":born"), (ge, ":since", 1000),
+      (player_get_agent_id, ":agent", ":player"), (ge, ":agent", 0), (agent_is_active, ":agent"),
+      (player_set_slot, ":player", slot_player_coop_cal_ms, 0),
+      (agent_get_horse, ":horse", ":agent"),
+      (assign, reg1, ":player"), (assign, reg2, 0),
+      (try_begin), (ge, ":horse", 0), (assign, reg2, 1), (try_end),
+      (str_store_string, s60, "@[COOP] IZ-CAL dupa 1s: player_no={reg1} calare={reg2}"),
+      (call_script, "script_coop_server_log"),
+    (try_end),
+  ]),
+
   # Client, every frame of the map: a picture that stood still, into his own connection log.
   ("coop_client_stall_look", [
     (store_application_time, ":now"),
