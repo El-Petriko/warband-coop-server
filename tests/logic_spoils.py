@@ -341,7 +341,7 @@ class UnseenWindowTests(World):
         self.assertEqual({self.actor: 1, OWN: 3, MEN: 2}, dict(client.members[self.party]))
         self.assertTrue(any("found=1 sent=1" in line for line in self.log), self.log)
 
-    def test_the_greeting_comes_once(self):
+    def test_no_greeting_on_any_connection(self):
         client, said = self.client, []
         base = client.early_op
         def early(code, args, get, put):
@@ -352,13 +352,9 @@ class UnseenWindowTests(World):
         client.early_op = early
         for name in ("coop_camera_bind", "coop_link_client_log", "coop_client_language"):
             client.stubs[name] = lambda *a: None
-        counts = []
-        for _ in range(2):
-            del said[:]
-            client.message = iter([0, coop_mod_version, coop_protocol_version, self.party, 0, 0, "en"])
-            client.run("coop_client_on_message", coop_ev_s2c_welcome)
-            counts.append(len(said))
-        self.assertEqual(counts[0] - 1, counts[1], counts)
+        client.message = iter([0, coop_mod_version, coop_protocol_version, self.party, 0, 0, "en"])
+        client.run("coop_client_on_message", coop_ev_s2c_welcome)
+        self.assertFalse([text for text in said if "joined the campaign" in str(text)], said)
 
 
 

@@ -1152,11 +1152,8 @@ coop_scripts = [
         (assign, reg3, "$g_coop_my_party"),
         (assign, reg4, ":my_player_no"),
         (set_show_messages, 1), # a battle may have left it off
-        (try_begin),
-          (eq, "$g_coop_greeted", 0), # v53: not again on every way back from a scene or a battle
-          (assign, "$g_coop_greeted", 1),
-          (display_message, "@You have joined the campaign.", 0xFF66FF66),
-        (try_end),
+        # v53: no "You have joined the campaign" here. This comes after every scene as well, and the engine starts a new game
+        # on each connection, so a global cannot remember that it was shown.
 
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, coop_mod_version, coop_bits_version),
