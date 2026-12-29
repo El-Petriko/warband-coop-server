@@ -252,11 +252,13 @@ class FugitiveTalkTests(unittest.TestCase):
 class VisitorHorseTests(unittest.TestCase):
     HORSE = ID_items.itm_saddle_horse
 
-    def born(self, kind, player=1, gate=0):
+    def born(self, kind, player=1, gate=0, center=-1, field=0):
         """One player arrives at a visit. Returns the world, the kit given to the engine and what was moved."""
         g = ArenaWorld({}, {player: 70 + player})
         g.values["$g_coop_ar_state"] = 0
         d = g.dictionaries[7]
+        d["@center"] = center
+        if field: g.values["$g_coop_btl_mode"], g.values["$g_coop_btl_field"] = 0, field
         d["@skind"], d["@pl_%d_eq8" % (70 + player)], d["@pl_%d_side" % (70 + player)] = kind, self.HORSE, 0
         d["@pl_%d_gate" % (70 + player)] = gate
         d["@pl_%d_name" % (70 + player)] = d["@pl_%d_face" % (70 + player)] = "-" # no look of his own
@@ -283,11 +285,28 @@ class VisitorHorseTests(unittest.TestCase):
 
     def test_a_village_visitor_brings_his_horse(self):
         self.assertEqual(self.HORSE, self.born(coop_scene_village)[1].get(8))
-        for kind in (coop_scene_tavern, coop_scene_castle, coop_scene_town):
-            self.assertIsNone(self.born(kind)[1].get(8), kind)
+        for kind in (coop_scene_tavern, coop_scene_castle):
+            self.assertIsNone(self.born(kind, center=ID_parties.p_town_6)[1].get(8), kind)
+
+    def test_the_streets_of_a_town_are_ridden_on_every_visit(self):
+        self.assertEqual(self.HORSE, self.born(coop_scene_town, center=ID_parties.p_town_6)[1].get(8))
+        self.assertIsNone(self.born(coop_scene_town, center=ID_parties.p_castle_1)[1].get(8))
+
+    def test_every_fight_under_the_sky_is_ridden(self):
+        for field in (coop_field_village, coop_field_lair, coop_field_street):
+            self.assertEqual(self.HORSE, self.born(coop_scene_village, field=field)[1].get(8), field)
+        for field in (coop_field_duel, coop_field_tavern):
+            self.assertIsNone(self.born(coop_scene_village, field=field)[1].get(8), field)
+
+    def test_the_ambush_in_the_streets_is_on_foot(self):
+        g = WarHost({})
+        d = g.dictionaries[9] = {}
+        d["@pl_71_eq8"] = self.HORSE
+        g.run("coop_kit_pack", 9, 71, coop_kit_none, 0, 1) # alone, as every fight of one man that a menu starts
+        self.assertEqual(-1, d["@pl_71_eq8"])
 
     def test_the_first_visit_of_a_town_begins_at_the_gate_on_his_horse(self):
-        self.assertEqual(self.HORSE, self.born(coop_scene_town, gate=1)[1].get(8))
+        self.assertEqual(self.HORSE, self.born(coop_scene_town, gate=1, center=ID_parties.p_town_6)[1].get(8))
         town, party = ID_parties.p_town_6, ID_parties.p_coop_player_00 + 1
         for night, wanted in ((False, [1, 0]), (True, [0, 0])):
             g = WarHost({})

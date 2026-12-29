@@ -7073,15 +7073,16 @@ coop_scripts = [
       (else_try),
         (this_or_next|eq, "$g_coop_btl_mode", 1),
         (this_or_next|eq, "$g_coop_btl_is_siege", 1),
-        (this_or_next|is_between, "$g_coop_btl_field", coop_field_duel, coop_field_tavern + 1),
-        (eq, "$g_coop_btl_field", coop_field_lair),
+        (this_or_next|eq, "$g_coop_btl_field", coop_field_duel),
+        (eq, "$g_coop_btl_field", coop_field_tavern), # a street ambush strips the horse when it is packed (coop_kit_pack)
         (assign, ":eq_end", 8),
       (try_end),
-      (try_begin), # Native village_center: a visitor of a village keeps his horse (slot 8)
+      (try_begin), # outdoors he keeps his horse (slot 8): a village and the streets of a town, not the yard of a castle
         (eq, "$g_coop_btl_mode", 1),
         (dict_get_int, ":visit", "$g_coop_btl_dict", "@skind", -1),
-        (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_gate"), (dict_get_int, ":gate", "$g_coop_btl_dict", s51, 0),
-        (this_or_next|eq, ":visit", coop_scene_village), (eq, ":gate", 1),
+        (dict_get_int, ":at", "$g_coop_btl_dict", "@center", -1),
+        (this_or_next|eq, ":visit", coop_scene_village), (eq, ":visit", coop_scene_town),
+        (this_or_next|eq, ":visit", coop_scene_village), (is_between, ":at", towns_begin, towns_end),
         (assign, ":eq_end", 9),
       (try_end),
       (assign, ":has_weap", 0),
