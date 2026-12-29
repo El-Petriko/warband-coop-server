@@ -1725,12 +1725,14 @@ class DialogueTests(unittest.TestCase):
                     self.strings[args[0]] = self.dictionaries[get(args[1])][self.strings[args[2]]]
                 elif code == op.setup_quest_text:
                     self.titles[get(args[0])] = self.strings.get(3), self.values[reg0 + 5]
+                elif code == op.play_sound:
+                    self.played.append(args[0])
                 else:
                     return DialogueCampaign.extra_op(self, code, args, get, put)
                 return True
 
         c = Client()
-        c.is_server, c.titles = False, {}
+        c.is_server, c.titles, c.played = False, {}, []
         for packet in ([0], [2, q, 0, "Village62"], [1, q, 1, 11, 502, 36, 8], [2, q, 3, "Bring 8 cattle."]):
             c.message = iter(packet)
             self.assertTrue(c.run("coop_client_recv_quest"))
@@ -1742,6 +1744,7 @@ class DialogueTests(unittest.TestCase):
         c.message = iter([3, q])
         c.run("coop_client_recv_quest")
         self.assertFalse(c.active_quests)
+        self.assertEqual(["snd_coop_quest_succeeded", "snd_coop_quest_cancelled"], c.played)
 
     def test_deadline_dispatch_uses_offline_owner_and_restores_context(self):
         g, q = self.game, ID_quests.qst_deliver_message
@@ -11650,8 +11653,11 @@ class TournamentTests(unittest.TestCase):
         world.run("coop_btl_no_corpses")
         self.assertIn(mine[2], world.agents) # a bout goes on
         world.values["$g_coop_ar_state"] = 0
+        fugitive = max(world.agents) + 1 # a body that fades never drops its weapons: the fugitive of a manhunt stays
+        world.agents[fugitive] = dict(world.agents[mine[2]], troop=ID_troops.trp_fugitive, player=-1)
         world.run("coop_btl_no_corpses")
         self.assertNotIn(mine[2], world.agents)
+        self.assertIn(fugitive, world.agents)
 
     def test_nobody_waits_for_ever_and_no_blow_counts_between_rounds(self):
         g, world = self.arena((1, 2), listed=3) # the third one never comes

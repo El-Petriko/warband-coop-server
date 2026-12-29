@@ -299,6 +299,13 @@ coop_mission_templates = [
         (try_end),
       ]),
 
+      # Server: which player took what from the ground (docs/l25-joc.md)
+      (ti_on_item_picked_up, 0, 0, [], [
+        (multiplayer_is_server),
+        (store_trigger_param_1, ":agent"), (store_trigger_param_2, ":item"),
+        (call_script, "script_coop_btl_pick_log", ":agent", ":item"),
+      ]),
+
       # 5) Track kills & knockdowns
       (ti_on_agent_killed_or_wounded, 0, 0, [], [
         (store_trigger_param_1, ":dead_agent"),
@@ -512,6 +519,7 @@ coop_mission_templates = [
         (neg|multiplayer_is_server), (eq, "$g_coop_cur_battle_mode", 0),
         (game_key_clicked, gk_action),
         (call_script, "script_coop_client_bag_key"),
+        (call_script, "script_coop_client_pick_trace"),
       ]),
 
       # 10c) Client shared 3D scene dialog refresh

@@ -106,11 +106,13 @@ coop_v46_scripts = [
     (try_end),
   ]),
   # Once a second. A lost connection kills his man, the body goes away too. Those who fell in the arena stay until the bout is over.
+  # The fugitive of a manhunt stays: a body that fades never drops its weapons (the engine drops them about 3 s after the death).
   ("coop_btl_no_corpses", [
     (try_begin),
       (multiplayer_is_server), (eq, "$g_coop_btl_mode", 1), (eq, "$g_coop_ar_state", 0),
       (try_for_agents, ":agent"),
         (agent_is_active, ":agent"), (agent_is_human, ":agent"), (neg|agent_is_alive, ":agent"),
+        (agent_get_troop_id, ":troop", ":agent"), (neq, ":troop", "trp_fugitive"),
         (agent_fade_out, ":agent"),
       (try_end),
     (try_end),

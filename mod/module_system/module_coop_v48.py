@@ -756,6 +756,41 @@ _baggage = [
     (try_end),
   ]),
 
+  # Scene server: one line in the log. INPUT: agent, item
+  ("coop_btl_pick_log", [
+    (store_script_param, ":agent", 1), (store_script_param, ":item", 2),
+    (try_begin),
+      (ge, ":agent", 0), (agent_is_active, ":agent"), (neg|agent_is_non_player, ":agent"),
+      (agent_get_player_id, ":player", ":agent"), (ge, ":player", 0), (player_is_active, ":player"),
+      (str_store_player_username, s1, ":player"), (str_store_item_name, s2, ":item"),
+      (str_store_string, s60, "@[COOP] PICKUP: {s1} took {s2} from the ground"),
+      (server_add_message_to_log, s60),
+    (try_end),
+  ]),
+
+  # Client, the key in a battle: one line in coop_metrics_client.log. Does he see things on the ground, and how far is the nearest?
+  # The engine takes a thing only within 2.7 m of the eyes. near_cm is measured from the feet, -1 = nothing lies there.
+  ("coop_client_pick_trace", [
+    (try_begin),
+      (multiplayer_get_my_player, ":me"), (ge, ":me", 0), (player_get_agent_id, ":agent", ":me"), (ge, ":agent", 0), (agent_is_active, ":agent"), (agent_is_alive, ":agent"),
+      (set_fixed_point_multiplier, 100),
+      (agent_get_position, pos50, ":agent"), (assign, reg1, 0), (assign, reg2, -1), (assign, reg3, 0), (assign, reg4, 0),
+      (try_begin), (agent_get_horse, ":horse", ":agent"), (ge, ":horse", 0), (assign, reg3, 1), (try_end),
+      (try_for_range, ":item", 1, "itm_items_end"),
+        (scene_spawned_item_get_num_instances, ":n", ":item"),
+        (try_for_range, ":i", 0, ":n"),
+          (scene_spawned_item_get_instance, ":thing", ":item", ":i"), (ge, ":thing", 0),
+          (val_add, reg1, 1),
+          (prop_instance_get_position, pos51, ":thing"), (get_distance_between_positions, ":distance", pos50, pos51),
+          (this_or_next|eq, reg2, -1), (lt, ":distance", reg2),
+          (assign, reg2, ":distance"), (assign, reg4, ":item"),
+        (try_end),
+      (try_end),
+      (str_store_string, s59, "@[COOP-PICK] things={reg1} near_cm={reg2} item={reg4} mounted={reg3}"),
+      (call_script, "script_coop_metric_write"),
+    (try_end),
+  ]),
+
   # Client: the key. Only beside a heap of baggage, so nothing is sent otherwise.
   ("coop_client_bag_key", [
     (try_begin),
