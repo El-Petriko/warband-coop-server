@@ -4,7 +4,10 @@ import io
 import os
 import unittest
 
+from header_dialogs import plyr
 from module_coop_constants import *
+from module_coop_dialogs import _analyze, _cache
+from module_dialogs import dialogs
 from module_constants import *
 import header_common
 import header_triggers
@@ -80,13 +83,14 @@ class FightInTheVillageTests(unittest.TestCase):
                          21: {"alive": True, "beast": 1, "team": 0}})
         for name in ("coop_swing_hit", "coop_btl_blow", "coop_btl_practice", "coop_btl_tell_blow", "coop_btl_send_home"):
             g.stubs[name] = lambda *a: None
-        g.sent, g.params = [], ()
+        g.sent, g.params, g.relations = [], (), {}
         pushed, base = [], g.extra_op
         def extra(code, args, get, put):
             if code == op.lua_push_int: pushed.append(get(args[0]))
             elif code == op.lua_set_top: del pushed[:]
             elif code == op.lua_call: g.sent.append(list(pushed))
             elif code in (op.agent_set_is_alarmed, op.agent_ai_set_aggressiveness): pass
+            elif code == op.team_set_relation: g.relations[get(args[0]), get(args[1])] = get(args[2])
             elif code in (op.store_trigger_param_1, op.store_trigger_param_2, op.store_trigger_param_3):
                 put(args[0], g.params[(op.store_trigger_param_1, op.store_trigger_param_2, op.store_trigger_param_3).index(code)])
             elif code == op.store_trigger_param: put(args[0], 0)
@@ -103,6 +107,14 @@ class FightInTheVillageTests(unittest.TestCase):
         g.values[header_common.reg0] = 0
         g.execute(campaign.parse_block(body)[0], {}, ())
         return g.trigger_result
+
+    def test_the_fugitive_is_an_enemy_while_the_fight_lasts(self):
+        g = self.world() # in a scene every team is a friend of every team
+        g.dictionaries[7]["@center"] = VILLAGE
+        g.run("coop_btl_manhunt_start", 71)
+        self.assertEqual({(0, 1): -1, (1, 0): -1}, g.relations)
+        g.run("coop_btl_manhunt_left", 1)
+        self.assertEqual({(0, 1): 1, (1, 0): 1}, g.relations)
 
     def test_only_the_pair_can_hurt_each_other(self):
         g = self.world()
@@ -144,6 +156,40 @@ class FightInTheVillageTests(unittest.TestCase):
         from module_coop_menus import __file__ as source
         with io.open(source.replace(".pyc", ".py"), encoding="utf-8") as f:
             self.assertNotIn("Fight the murderer", f.read())
+
+
+class FugitiveTalkTests(unittest.TestCase):
+    def test_the_reply_of_the_player_calls_the_fight(self):
+        # from the compiled talk: a row left out of it closes the window and nothing runs
+        states = _analyze()["states"]
+        reply = [i for i, d in enumerate(dialogs) if d[0] == ID_troops.trp_fugitive | plyr and d[4] == "fugitive_fight_start"][0]
+        g = V44Tests("test_the_quick_wedding_of_a_test_world").world()
+        pt, uid, party = ID_troops.trp_coop_player_01, 71, ID_parties.p_coop_player_00 + 1
+        def find(*a):
+            g.values.update({reg0: party, header_common.reg1: pt, header_common.reg2: 5})
+        def load(*a):
+            g.values.update({reg0: 1, "$g_coop_dlg_pp": party, "$g_coop_dlg_pt": pt, "$g_talk_troop": ID_troops.trp_fugitive,
+                             "$g_encountered_party": VILLAGE})
+        g.stubs["coop_dlg_find_player"], g.stubs["coop_ctx_load"] = find, load
+        for name in ("coop_dlg_ctx_enter", "coop_dlg_ctx_leave", "coop_dlg_regs_resume", "coop_dlg_lua_clear", "coop_ctx_save_and_diff",
+                     "coop_server_log"):
+            g.stubs[name] = lambda *a: None
+        g.stubs["cf_coop_scene_speaker"] = g.stubs["cf_coop_offer_current"] = lambda *a: True
+        meta = ID_parties.p_coop_player_00 + 3
+        g.parties[meta, slot_battle_meta_center] = VILLAGE
+        g.parties[party, slot_party_coop_battle] = 4
+        g.parties[party, slot_party_coop_owner_uid] = uid
+        for slot, value in ((slot_troop_coop_dlg_active, 1), (slot_troop_coop_dlg_battle_id, 5), (slot_troop_coop_dlg_center, VILLAGE),
+                            (slot_troop_coop_dlg_troop, ID_troops.trp_fugitive), (slot_troop_coop_dlg_nopts, 1),
+                            (slot_troop_coop_dlg_opt_e_begin, reply), (slot_troop_coop_dlg_opt_n_begin, states["fugitive_fight_start"])):
+            g.troops[pt, slot] = value
+        base = g.extra_op
+        g.extra_op = lambda code, args, get, put: True if code == op.lua_push_str else base(code, args, get, put)
+        for k, name in enumerate(_cache["scratch"]): # coop_dlg_take reads the talk back from the slots of the player
+            g.troops[pt, slot_troop_coop_dlg_scratch_begin + k] = {"$g_talk_troop": ID_troops.trp_fugitive}.get(name, 0)
+        g.run("coop_dlg_server_choose", 3, uid, 0)
+        self.assertEqual(VILLAGE + 1, g.parties[party, slot_party_coop_manhunt])
+        self.assertIn(("coop_ipc_campaign_send_social_res", 3, uid, coop_center_act_manhunt * 10 + 1, 0), g.lua_calls)
 
 
 class VisitorHorseTests(unittest.TestCase):

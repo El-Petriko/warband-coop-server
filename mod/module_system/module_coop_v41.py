@@ -791,6 +791,8 @@ coop_v41_scripts = [
       (assign, "$g_coop_manhunt_uid", ":uid"),
       # ponytail: the AI picks its own target in team 1; blows on anybody else are cancelled in ti_on_agent_hit
       (agent_set_team, ":man", 1),
+      # in a scene every team is a friend of every team: without this he attacks nobody
+      (team_set_relation, 0, 1, -1), (team_set_relation, 1, 0, -1),
       (agent_set_is_alarmed, ":man", 1),
       (agent_ai_set_aggressiveness, ":man", 199),
       (str_store_player_username, s1, ":p"),
@@ -821,6 +823,7 @@ coop_v41_scripts = [
       (gt, "$g_coop_manhunt", 0),
       (store_sub, ":man", "$g_coop_manhunt", 1),
       (assign, "$g_coop_manhunt", 0),
+      (team_set_relation, 0, 1, 1), (team_set_relation, 1, 0, 1),
       (try_begin), # he stays in the village as he was, when somebody else is left
         (agent_is_active, ":man"), (agent_is_alive, ":man"),
         (agent_set_team, ":man", 0), (agent_set_is_alarmed, ":man", 0), (agent_ai_set_aggressiveness, ":man", 0),

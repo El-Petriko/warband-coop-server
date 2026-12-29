@@ -70,7 +70,7 @@ _SCRATCH_PREFIXES = ("$g_talk_", "$temp", "$g_comment", "$lord_comment", "$g_tim
 
 # Islem kodlari
 _EXCLUDE_OPS = set([jump_to_scene, set_jump_mission, change_screen_mission,
-                    start_encounter, leave_encounter, set_party_battle_mode, finish_party_battle_mode,
+                    start_encounter, leave_encounter, finish_party_battle_mode,
                     party_join_as_prisoner, change_screen_loot, change_screen_exchange_members,
                     modify_visitors_at_site, set_visitor, reset_visitors,
                     set_jump_entry, start_mission_conversation, add_companion_party, change_screen_map,
@@ -80,7 +80,7 @@ _NOOP_OPS = set([talk_info_show, talk_info_set_relation_bar, talk_info_set_line,
                  set_conversation_speaker_agent, jump_to_menu, tutorial_box, tutorial_message,
                  set_achievement_stat, unlock_achievement, rest_for_hours, set_background_mesh,
                  start_presentation, dialog_box, set_mercenary_source_party,
-                 finish_mission])
+                 finish_mission, set_party_battle_mode])
 _MSG_OPS = {
   change_screen_trade: "@You can trade with me from the town menu. Leave the scene and go to the marketplace.",
   change_screen_trade_prisoners: "@Sell your prisoners to a ransom broker in a tavern or to Ramun.",
