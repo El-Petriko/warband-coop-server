@@ -5086,6 +5086,7 @@ coop_scripts = [
           (call_script, "script_coop_server_dict_add_look", ":d", ":uid", ":pl_trp"),
           (call_script, "script_coop_tn_dict", ":d", ":uid", ":center"),
           (call_script, "script_coop_wedding_dress", ":d", ":uid", ":center", ":skind"), # v44
+          (call_script, "script_coop_visit_pack", ":d", ":uid", ":pl_party", ":center", ":skind", ":pl_trp"),
           (store_add, ":new_np", ":num_p", 1),
           (dict_set_int, ":d", "@num_parties", ":new_np"),
           (dict_save, ":d", s50, 1),
@@ -5224,6 +5225,7 @@ coop_scripts = [
             (call_script, "script_coop_server_dict_add_look", ":d", ":uid", ":pl_trp"),
             (call_script, "script_coop_tn_dict", ":d", ":uid", ":center"),
             (call_script, "script_coop_wedding_dress", ":d", ":uid", ":center", ":skind"), # v44
+            (call_script, "script_coop_visit_pack", ":d", ":uid", ":pl_party", ":center", ":skind", ":pl_trp"),
 
             # Gercek NPC listesini sahne turune gore doldur (npc_{k}_t, npc_{k}_ep)
             (assign, ":npc_n", 0),
@@ -6851,6 +6853,8 @@ coop_scripts = [
         (str_store_string, s51, "@pl_{reg22}_gold"),
         (dict_get_int, ":v", ":tmp", s51, 0),
         (dict_set_int, "$g_coop_btl_dict", s51, ":v"),
+        (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_gate"),
+        (dict_get_int, ":gate", ":tmp", s51, 0), (dict_set_int, "$g_coop_btl_dict", s51, ":gate"),
         (call_script, "script_coop_hero_copy", ":tmp", "$g_coop_btl_dict", 1, ":uid"),
       (try_end),
 
@@ -7027,7 +7031,9 @@ coop_scripts = [
       (try_end),
       (try_begin), # Native village_center: a visitor of a village keeps his horse (slot 8)
         (eq, "$g_coop_btl_mode", 1),
-        (dict_get_int, ":visit", "$g_coop_btl_dict", "@skind", -1), (eq, ":visit", coop_scene_village),
+        (dict_get_int, ":visit", "$g_coop_btl_dict", "@skind", -1),
+        (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_gate"), (dict_get_int, ":gate", "$g_coop_btl_dict", s51, 0),
+        (this_or_next|eq, ":visit", coop_scene_village), (eq, ":gate", 1),
         (assign, ":eq_end", 9),
       (try_end),
       (assign, ":has_weap", 0),
@@ -7084,6 +7090,10 @@ coop_scripts = [
           (dict_get_int, ":yard", "$g_coop_btl_dict", "@skind", -1), (eq, ":yard", coop_scene_town),
           (dict_get_int, ":yard", "$g_coop_btl_dict", "@center", -1), (is_between, ":yard", castles_begin, castles_end),
           (assign, ":entry", 1),
+        (try_end),
+        (try_begin),
+          (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_gate"), (dict_get_int, ":gate", "$g_coop_btl_dict", s51, 0),
+          (eq, ":gate", 1), (assign, ":entry", 1),
         (try_end),
         (try_begin), # v44: behind the guests of the wedding
           (dict_get_int, ":yard", "$g_coop_btl_dict", "@skind", -1), (eq, ":yard", coop_scene_wedding),
@@ -9488,6 +9498,25 @@ coop_scripts = [
   ]),
 
 
+  # Who visits a scene brings his whole character: the engine gives nobody a horse or armour he has no skill for, and without this
+  # he had Riding 0 in a village. Native town_center: the first visit by day since he came to the town begins at the gate, on his horse. Later ones on foot.
+  # INPUT: dict, uid, party, center, kind of scene, troop
+  ("coop_visit_pack", [
+    (store_script_param, ":d", 1), (store_script_param, ":uid", 2), (store_script_param, ":party", 3),
+    (store_script_param, ":center", 4), (store_script_param, ":skind", 5), (store_script_param, ":trp", 6),
+    (call_script, "script_coop_hero_pack", ":d", 1, ":uid", ":trp"),
+    (assign, ":gate", 0),
+    (try_begin),
+      (eq, ":skind", coop_scene_town), (is_between, ":center", towns_begin, towns_end),
+      (party_slot_eq, ":party", coop_menu_glob_slot("$town_entered"), 0),
+      (party_set_slot, ":party", coop_menu_glob_slot("$town_entered"), 1),
+      (party_slot_eq, ":party", coop_menu_glob_slot("$sneaked_into_town"), 0),
+      (neg|is_currently_night),
+      (assign, ":gate", 1),
+    (try_end),
+    (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_gate"), (dict_set_int, ":d", s51, ":gate"),
+  ]),
+
   # script_coop_server_dict_add_look
   # INPUT: param1 = sozluk, param2 = uid, param3 = oyuncu karakteri. Isim, cinsiyet ve yuz anahtarini yazar.
   ("coop_server_dict_add_look", [
@@ -9707,6 +9736,8 @@ coop_scripts = [
           (str_store_string, s51, "@pl_{reg22}_gold"),
           (dict_get_int, ":v", ":tmp", s51, 0),
           (dict_set_int, "$g_coop_btl_dict", s51, ":v"),
+          (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_gate"),
+          (dict_get_int, ":gate", ":tmp", s51, 0), (dict_set_int, "$g_coop_btl_dict", s51, ":gate"),
           (call_script, "script_coop_hero_copy", ":tmp", "$g_coop_btl_dict", 1, ":uid"),
           (dict_free, ":tmp"),
           (assign, reg0, 1),

@@ -12,7 +12,7 @@ from module_constants import *
 import header_common
 import header_triggers
 import test_coop_phase_ab as campaign
-from test_coop_phase_ab import (ArenaWorld, MenuBridgeTests, V44Tests, ID_items, ID_parties, ID_quests, ID_troops, op)
+from test_coop_phase_ab import (ArenaWorld, MenuBridgeTests, V44Tests, WarHost, ID_items, ID_parties, ID_quests, ID_skills, ID_troops, op)
 
 VILLAGE = ID_parties.p_village_1
 reg0 = header_common.reg0
@@ -35,6 +35,7 @@ class FugitiveTests(unittest.TestCase):
         g.stubs["cf_coop_server_session_ready"] = g.stubs["cf_coop_fugitive_here"] = lambda *a: True
         g.lua_results["coop_ipc_campaign_find_free"] = 3
         g.values["$g_coop_next_battle_id"] = 40
+        g.skills[ID_troops.trp_coop_player_01, ID_skills.skl_riding] = 3
         base = g.extra_op
         g.extra_op = lambda code, args, get, put: night if code == op.is_currently_night else base(code, args, get, put)
         published = []
@@ -43,11 +44,16 @@ class FugitiveTests(unittest.TestCase):
         g.stubs["coop_server_publish_session"] = publish
         g.run("coop_server_enter_scene_do", 1, VILLAGE, coop_scene_village)
         d, = published
+        self.published = d
         return [d["@npc_%d_ep" % k] for k in range(d["@npc_n"]) if d["@npc_%d_t" % k] == ID_troops.trp_fugitive]
 
     def test_the_fugitive_stands_where_native_puts_him_and_only_by_day(self):
         self.assertEqual([45], self.enter(False))
         self.assertEqual([], self.enter(True))
+
+    def test_the_scene_is_told_how_well_he_rides(self):
+        self.enter(False) # the engine gives no horse to a troop without the skill for it
+        self.assertEqual([3], [v for k, v in self.published.items() if k.startswith("@h1_") and k.endswith("_sk%d" % ID_skills.skl_riding)])
 
     def test_killing_him_in_the_village_costs_two_points_there(self):
         for outcome, cost in ((coop_outcome_victory, -2), (coop_outcome_defeat, 0)):
@@ -195,12 +201,13 @@ class FugitiveTalkTests(unittest.TestCase):
 class VisitorHorseTests(unittest.TestCase):
     HORSE = ID_items.itm_saddle_horse
 
-    def born(self, kind, player=1):
+    def born(self, kind, player=1, gate=0):
         """One player arrives at a visit. Returns the world, the kit given to the engine and what was moved."""
         g = ArenaWorld({}, {player: 70 + player})
         g.values["$g_coop_ar_state"] = 0
         d = g.dictionaries[7]
         d["@skind"], d["@pl_%d_eq8" % (70 + player)], d["@pl_%d_side" % (70 + player)] = kind, self.HORSE, 0
+        d["@pl_%d_gate" % (70 + player)] = gate
         d["@pl_%d_name" % (70 + player)] = d["@pl_%d_face" % (70 + player)] = "-" # no look of his own
         g.player_slots[player, slot_player_coop_btl_spawned] = 0
         g.player_slots[player, slot_player_coop_btl_troop] = ID_troops.trp_coop_player_00 + player
@@ -227,6 +234,21 @@ class VisitorHorseTests(unittest.TestCase):
         self.assertEqual(self.HORSE, self.born(coop_scene_village)[1].get(8))
         for kind in (coop_scene_tavern, coop_scene_castle, coop_scene_town):
             self.assertIsNone(self.born(kind)[1].get(8), kind)
+
+    def test_the_first_visit_of_a_town_begins_at_the_gate_on_his_horse(self):
+        self.assertEqual(self.HORSE, self.born(coop_scene_town, gate=1)[1].get(8))
+        town, party = ID_parties.p_town_6, ID_parties.p_coop_player_00 + 1
+        for night, wanted in ((False, [1, 0]), (True, [0, 0])):
+            g = WarHost({})
+            g.stubs["coop_hero_pack"] = lambda *a: None
+            base = g.extra_op
+            g.extra_op = lambda code, args, get, put: night if code == op.is_currently_night else base(code, args, get, put)
+            got = []
+            for _ in range(2):
+                g.dictionaries[9] = {}
+                g.run("coop_visit_pack", 9, 71, party, town, coop_scene_town, ID_troops.trp_coop_player_01)
+                got.append(g.dictionaries[9]["@pl_71_gate"])
+            self.assertEqual(wanted, got)
 
     def test_the_second_rider_is_moved_with_his_horse(self):
         self.assertEqual([200], self.born(coop_scene_village, 1)[2])
