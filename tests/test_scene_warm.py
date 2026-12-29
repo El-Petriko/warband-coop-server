@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A menu of a town loads its scene ahead: the arena for the tournament, the streets otherwise, nothing outside towns."""
+"""A menu of a town loads its scene ahead: the arena for the tournament, the streets otherwise, the yard of a friendly village or castle."""
 import re, unittest
 from pathlib import Path
 
@@ -8,10 +8,11 @@ SEND = SOURCE.split('("coop_mnu_send", [', 1)[1].split('("coop_mnu_close", [', 1
 
 
 class SceneWarm(unittest.TestCase):
-    def test_town_menu_warms_the_scene_it_leads_to(self):
+    def test_the_menu_of_a_place_warms_the_scene_it_leads_to(self):
         steps = [r'party_get_slot, ":center", ":pp", slot_party_coop_mnu_target', r'assign, ":scene", 0', r'is_between, ":center", towns_begin, towns_end',
                  r'eq, ":menu", coop_tourn_menu', r'party_get_slot, ":scene", ":center", slot_town_arena', r'else_try',
-                 r'party_get_slot, ":scene", ":center", slot_town_center', r'try_end', r'try_end', r'call_script, "script_coop_warm_scene", ":scene"']
+                 r'party_get_slot, ":scene", ":center", slot_town_center', r'try_end', r'else_try', r'is_between, ":center", centers_begin, centers_end', r'ge, ":relation", 0',
+                 r'party_get_slot, ":scene", ":center", slot_castle_exterior', r'try_end', r'call_script, "script_coop_warm_scene", ":scene"']
         self.assertRegex(SEND, re.compile(".*?".join(map(re.escape, steps)), re.S))
 
 

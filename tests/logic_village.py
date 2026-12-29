@@ -18,6 +18,31 @@ VILLAGE = ID_parties.p_village_1
 reg0 = header_common.reg0
 
 
+class VillageWarmTests(unittest.TestCase):
+    def warmed(self, center, party_type, relation=0):
+        g = V44Tests("test_the_quick_wedding_of_a_test_world").world()
+        asked = []
+        g.stubs["coop_warm_scene"] = lambda scene: asked.append(scene)
+        g.stubs["coop_server_log"] = lambda *a: None
+        g.active_parties.add(center)
+        g.parties[center, slot_party_type] = party_type
+        g.parties[center, slot_castle_exterior] = 11 # the same slot as slot_town_center
+        g.parties[ID_parties.p_coop_player_00 + 1, slot_party_coop_mnu_target] = center
+        g.parties[center, "faction"], g.parties[ID_parties.p_coop_player_00 + 1, "faction"] = 7, 8
+        g.relations[7, 8] = relation
+        g.run("coop_mnu_send", 1)
+        return asked
+
+    def test_the_menu_of_a_village_or_castle_warms_its_scene(self):
+        self.assertEqual([11], self.warmed(VILLAGE, spt_village))
+        self.assertEqual([11], self.warmed(ID_parties.p_castle_1, spt_castle))
+
+    def test_a_town_warms_its_streets_and_a_closed_place_nothing(self):
+        self.assertEqual([11], self.warmed(ID_parties.p_town_1, spt_town, -10))
+        self.assertEqual([0], self.warmed(VILLAGE, spt_village, -10))
+        self.assertEqual([0], self.warmed(ID_parties.p_castle_1, spt_castle, -10))
+
+
 class FugitiveTests(unittest.TestCase):
     def enter(self, night):
         g = V44Tests("test_the_quick_wedding_of_a_test_world").world()
