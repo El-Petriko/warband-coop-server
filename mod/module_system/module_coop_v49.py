@@ -1089,7 +1089,10 @@ _pause = [
       (call_script, "script_cf_coop_player_owns_party", ":player"),
       (call_script, "script_coop_on_map", ":player"), (eq, reg0, 1),
       (try_begin),
-        (eq, ":held", 0), (player_set_slot, ":player", slot_player_coop_fast, 0),
+        (eq, ":held", 0), # the speed stays coop_fast_release_ms longer: short presses do not switch the world each time
+        (player_slot_ge, ":player", slot_player_coop_fast, 1),
+        (store_application_time, ":now"), (val_sub, ":now", coop_fast_hold_ms - coop_fast_release_ms),
+        (player_set_slot, ":player", slot_player_coop_fast_ms, ":now"),
       (else_try),
         (store_application_time, ":now"), (player_set_slot, ":player", slot_player_coop_fast_ms, ":now"),
         (player_slot_eq, ":player", slot_player_coop_fast, 0), (player_set_slot, ":player", slot_player_coop_fast, 1),

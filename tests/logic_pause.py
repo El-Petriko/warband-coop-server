@@ -67,6 +67,11 @@ class World(WarHost):
         self.message = iter((11, held))
         self.run("coop_server_camp_action", player)
 
+    def release(self, player):
+        """Ctrl let go, and the time the speed lasts after that is over."""
+        self.hurry(player, 0)
+        self.now += coop_fast_release_ms
+
     def click(self, player):
         self.message = iter((12, 0))
         self.run("coop_server_camp_action", player)
@@ -151,7 +156,7 @@ class StandTests(unittest.TestCase):
         self.assertEqual(1, world.turn())
         world.space(1)
         self.assertEqual(self.FAST, world.turn())
-        world.hurry(1, 0)
+        world.release(1)
         self.assertEqual(0, world.turn())
         world.space(1)
         self.assertEqual(1, world.turn())
@@ -256,8 +261,16 @@ class ServerTests(unittest.TestCase):
         self.assertEqual([self.FAST] * 2, [world.turn(), world.turn()])
         self.assertEqual([], world.told(10))
         world.hurry(1, 0)
-        self.assertEqual(0, world.turn())
+        self.assertEqual([self.FAST] * 11 + [0], [world.turn() for _ in range(coop_fast_release_ms // 25)])
         self.assertEqual([[2, 137, 42000], [0, 137, 42000]], [values for _, values in world.told(8)])
+
+    def test_a_short_let_go_of_ctrl_does_not_slow_the_world(self):
+        world = World(1)
+        seen = []
+        for held in (1, 0, 1):
+            world.hurry(1, held)
+            seen += [world.turn() for _ in range(4)]
+        self.assertEqual({self.FAST}, set(seen))
 
     def test_a_client_that_falls_silent_ends_the_speed(self):
         world = World(1)
@@ -286,10 +299,10 @@ class ServerTests(unittest.TestCase):
             other(world); world.turn()
             world.hurry(1)
             self.assertEqual([self.FAST] * 2, [world.turn(), world.turn()], name)
-            world.hurry(1, 0)
+            world.release(1)
             self.assertEqual(0, world.turn(), name)
         world.hurry(1); world.hurry(2); world.turn()
-        world.hurry(1, 0)
+        world.release(1)
 
     def test_ctrl_of_who_stands_hurries_the_ride_of_his_friend_and_no_pause(self):
         world = World(2)
@@ -502,7 +515,7 @@ class EngineTests(unittest.TestCase):
         self.frames(world, 10); world.hurry(1); del world.sent[:]
         self.assertEqual([self.FAST] * 60, self.frames(world, 60))
         self.assertEqual(1, len(world.told(8))) # his client hears of it once
-        world.hurry(1, 0)
+        world.release(1)
         self.assertEqual([0] * 60, self.frames(world, 60))
 
     def test_space_in_mid_ride_always_pauses(self):

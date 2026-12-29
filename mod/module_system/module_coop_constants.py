@@ -1606,3 +1606,5 @@ coop_act_blow = 15
 coop_blow_received  = 1 # + 1 his horse
 coop_blow_delivered = 3 # + 1 a horse with its rider
 coop_blow_charged   = 5
+
+coop_fast_release_ms = 300          # Ctrl let go: the world stays fast this much longer
