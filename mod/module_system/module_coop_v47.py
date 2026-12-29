@@ -180,7 +180,15 @@ coop_v47_scripts = [
       (player_get_party_id, ":pp", ":player"), (ge, ":pp", 0), (party_is_active, ":pp"),
       (party_slot_eq, ":pp", slot_party_coop_battle, 0), (party_slot_eq, ":pp", slot_party_coop_mnu_active, 0),
       (party_slot_eq, ":pp", slot_party_coop_interact_with, 0), (party_slot_eq, ":pp", slot_party_coop_in_post_btl, 0),
-      (party_slot_eq, ":pp", slot_party_coop_rides, 1), # L10h O1: he moves. The order never shows a click, and a click stays after he arrived
+      # rides is one turn of the engine and can miss a rider; go_ms holds when he last rode or clicked
+      (assign, ":since", -1),
+      (try_begin),
+        (player_slot_ge, ":player", slot_player_coop_go_ms, 1),
+        (player_get_slot, ":since", ":player", slot_player_coop_go_ms),
+        (store_application_time, ":now"), (val_sub, ":since", ":now"), (val_mul, ":since", -1),
+      (try_end),
+      (this_or_next|party_slot_eq, ":pp", slot_party_coop_rides, 1), # L10h O1: he moves. The order never shows a click, and a click stays after he arrived
+      (is_between, ":since", 0, coop_save_rode_ms),
       (assign, ":quiet", 0),
     (try_end),
     (try_for_range, ":scene", 0, coop_battle_max_slots), # the result of a battle waits for the save

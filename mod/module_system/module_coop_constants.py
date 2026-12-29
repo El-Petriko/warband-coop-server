@@ -1608,3 +1608,4 @@ coop_blow_delivered = 3 # + 1 a horse with its rider
 coop_blow_charged   = 5
 
 coop_fast_release_ms = 300          # Ctrl let go: the world stays fast this much longer
+coop_save_rode_ms = 2000            # a save waits this long after the last ride or click
