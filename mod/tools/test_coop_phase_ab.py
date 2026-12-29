@@ -11653,8 +11653,11 @@ class TournamentTests(unittest.TestCase):
         world.run("coop_btl_no_corpses")
         self.assertIn(mine[2], world.agents) # a bout goes on
         world.values["$g_coop_ar_state"] = 0
+        fugitive = max(world.agents) + 1 # a body that fades never drops its weapons: the fugitive of a manhunt stays
+        world.agents[fugitive] = dict(world.agents[mine[2]], troop=ID_troops.trp_fugitive, player=-1)
         world.run("coop_btl_no_corpses")
         self.assertNotIn(mine[2], world.agents)
+        self.assertIn(fugitive, world.agents)
 
     def test_nobody_waits_for_ever_and_no_blow_counts_between_rounds(self):
         g, world = self.arena((1, 2), listed=3) # the third one never comes
