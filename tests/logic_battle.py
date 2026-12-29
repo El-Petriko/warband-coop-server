@@ -234,5 +234,17 @@ class AbsentTests(Field):
 
 
 del Field
+class ChargeTests(unittest.TestCase):
+    def test_on_charge_each_man_of_a_player_goes_to_his_own_nearest_enemy(self):
+        war = campaign.WarSceneTests("test_both_sides_stand_ready_and_parties_share_the_field")
+        scene = war.scene([(0, 11, [(war.FOOT, 1)]), (1, 0, [(war.FOOT, 1)])], btl_had_player=1)
+        scene.players[5] = (11, -1, -1)
+        # the middle of the two enemies is 2.5 m from him, each of them is over 30 m away (places in cm)
+        for agent, side, at in ((101, 0, (0, 0)), (201, 1, (-4000, 0)), (202, 1, (3500, 0))):
+            scene.agents[agent] = {"alive": True, "team": side, "troop": war.FOOT, "group": 5 if side == 0 else -1}
+            scene.where[agent] = at
+        scene.run("coop_btl_advance_tick")
+        self.assertEqual((3500, 0), scene.goals.get(101))
+
 if __name__ == "__main__":
     unittest.main()
