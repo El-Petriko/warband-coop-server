@@ -341,6 +341,25 @@ class UnseenWindowTests(World):
         self.assertEqual({self.actor: 1, OWN: 3, MEN: 2}, dict(client.members[self.party]))
         self.assertTrue(any("found=1 sent=1" in line for line in self.log), self.log)
 
+    def test_the_greeting_comes_once(self):
+        client, said = self.client, []
+        base = client.early_op
+        def early(code, args, get, put):
+            if code == op.display_message: said.append(args[0])
+            if code == op.multiplayer_cur_message_get_string: client.strings[args[0]] = next(client.message); return True
+            if code == op.enable_party: return True
+            return base(code, args, get, put)
+        client.early_op = early
+        for name in ("coop_camera_bind", "coop_link_client_log", "coop_client_language"):
+            client.stubs[name] = lambda *a: None
+        counts = []
+        for _ in range(2):
+            del said[:]
+            client.message = iter([0, coop_mod_version, coop_protocol_version, self.party, 0, 0, "en"])
+            client.run("coop_client_on_message", coop_ev_s2c_welcome)
+            counts.append(len(said))
+        self.assertEqual(counts[0] - 1, counts[1], counts)
+
 
 
 class ChainTests(World):
