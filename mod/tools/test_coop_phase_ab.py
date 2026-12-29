@@ -7339,12 +7339,12 @@ class DefenceTests(unittest.TestCase):
             game.run("coop_save_may")
             return game.values[reg0]
         for player in list(game.players): game.player_slots[player, slot_player_coop_center] = 0
-        self.assertEqual([0, 0, 0, 1], [may(ms) for ms in (30000, 61000, 170000, 180000)])
+        self.assertEqual([0, 0, 0, 1], [may(ms) for ms in (30000, 61000, 598000, 601000)])
         game.values["$g_coop_save_now"] = 1
         self.assertEqual(1, may(5000))
         game.values["$g_coop_save_now"] = 0
         rides(0)
-        self.assertEqual([0, 1], [may(ms) for ms in (30000, 61000)])
+        self.assertEqual([0, 0, 1], [may(ms) for ms in (30000, 61000, 181000)]) # they stand on the map
         rides(1)
         for player in list(game.players): game.player_slots[player, slot_player_coop_center] = self.town + 1 # all of them inside
         self.assertEqual(1, may(61000))

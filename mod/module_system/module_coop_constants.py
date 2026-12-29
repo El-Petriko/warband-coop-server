@@ -384,7 +384,7 @@ coop_telemetry_interval_ms = 15000
 
 # Sunucu otomatik kayit araligi (kampanya saati). ~4 kampanya saati = 16 gercek sn -> 24 saat ~ 1.5 dk
 # (kayit ~0.3 sn suruyor; launcher sunucuyu kapatinca en fazla bu kadar ilerleme kaybolur)
-coop_autosave_interval_hours = 24
+coop_autosave_every_ms       = 300000 # real time since the last save
 # Konsol wtick bu sure gelmezse bekleyen kayit yine de yapilir.
 coop_autosave_max_wait_ms    = 10000
 
@@ -1044,7 +1044,9 @@ slot_party_old_rescue = 1320
 slot_party_old_gang = 1417
 slot_party_old_beaten = 1868
 coop_save_interval_ms = 60000         # iki kayit arasi en az sure
-coop_save_latest_ms = 180000          # v47: biri haritada gidiyorsa kayit en cok bu kadar bekler
+coop_save_stand_ms = 180000           # a wanted save waits so long for a moment when nobody is on the map, then until all of them stand
+coop_save_latest_ms = 600000          # after that it does not wait any more
+coop_save_full_ms = 10000             # no scene server is free: at once, but not again and again if saving fails
 coop_stall_ms = 150                   # v47: oyun dongusunun bu kadar durmasi kayda yazilir
 coop_stall_short_ms = 40             # L10h O3: from here on a pause of the game loop is counted for IZ-OZET
 coop_stall_long_ms = 1000             # L8: a pause this long is always written, shorter ones once in 5 seconds

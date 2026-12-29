@@ -10,6 +10,8 @@ BATTLE_SERVERS = 4   # doi jucători în lupte diferite + cele 2 libere cerute d
 READY_TIMEOUT = 150
 SAVE_TIMEOUT = 30
 SAVE_EVERY = 300     # secunde între salvările cerute de lansator; o salvare făcută de joc amână următoarea
+SAVE_ASKED = 900     # atât poate rămâne amânată o salvare cerută; serverul o face el după cel mult 10 minute
+DEFERRED = "amânată"
 KEEP_SAVES = 5
 KEEP_DAYS = 7        # plus ultima copie din fiecare zi jucată
 KEEP_HOURS = 12      # și din fiecare oră jucată
@@ -989,6 +991,7 @@ def supervise(paths, state, servers):
     next_save = time.monotonic() + (paths.save_every() if good_copies(paths) else 0)  # fără nicio copie, prima se face imediat
     visitors, played_since = Visitors(), time.monotonic()
     unsaved = 0  # salvări cerute la rând și neconfirmate
+    last_copy = time.monotonic()  # ultima salvare ajunsă între copii
     battle_restarts, given_up, heard = [[] for _ in range(BATTLE_SERVERS)], set(), {}
     while True:
         time.sleep(WATCH_EVERY)
@@ -1079,13 +1082,19 @@ def supervise(paths, state, servers):
                 if problem != NOT_FINISHED:
                     kept = stamp
                 if not problem:
-                    unsaved = 0
+                    unsaved, last_copy = 0, now
                     describe_save(paths)
                     next_save = now + paths.save_every()
                 elif problem != NOT_FINISHED:
                     print(f"Atenție: salvarea nouă {problem}; păstrez copiile vechi.")
             if now >= next_save:
-                saved = save_world(paths, state)
+                # Cât merge cineva pe hartă, serverul doar notează cererea. Fără nicio copie, prima se face pe loc.
+                asked = "wask" if good_copies(paths) else "wsave"
+                saved = save_world(paths, state, asked)
+                if saved is True:
+                    last_copy = time.monotonic()
+                elif saved == DEFERRED and now - last_copy > SAVE_ASKED + paths.save_every():
+                    saved = False
                 unsaved = 0 if saved else unsaved + 1
                 if not saved:
                     print("Salvarea periodică nu a fost confirmată; mai încerc.")
@@ -1149,15 +1158,15 @@ def ask_server(paths, command, answer, timeout=10):
     raise CoopError("Serverul nu a răspuns. Mai încearcă o dată.")
 
 
-def save_world(paths, state):
-    """Cere salvarea și așteaptă confirmarea din jurnal. Reușește doar când salvarea a ajuns și între copii.
-    La un eșec declarat mai încearcă o dată."""
+def save_world(paths, state, command="wsave"):
+    """Cere salvarea și așteaptă confirmarea din jurnal. Întoarce True doar când salvarea a ajuns și între copii.
+    La un eșec declarat mai încearcă o dată. Cu „wask”, serverul poate amâna: întoarce DEFERRED, iar salvarea vine mai târziu."""
     if state["tick"] not in session_pids(state["token"]):
         start_tick(paths, state)
     for _ in range(2):
         before = len(log_text(paths))
         temporary = paths.tick_request.with_suffix(".tmp")
-        temporary.write_text("wsave")
+        temporary.write_text(command)
         temporary.replace(paths.tick_request)
         end = time.monotonic() + SAVE_TIMEOUT
         while time.monotonic() < end and state["campaign"] in session_pids(state["token"]):
@@ -1167,6 +1176,8 @@ def save_world(paths, state):
             time.sleep(0.1)
         else:
             return False
+        if command == "wask" and results[-1].strip() == "asked":
+            return DEFERRED
         if results[-1].strip() == "verified slot=0":
             if not (problem := keep_save(paths)):
                 describe_save(paths)

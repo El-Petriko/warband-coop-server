@@ -55,8 +55,9 @@ elif exe == "campaign_coop.exe":
             for nr in chosen:
                 if line in (f"wchar{nr}", f"wnew{nr}"):
                     event(line); chosen = {k: int(k == nr and line.startswith("wchar")) for k in chosen}; log("[COOP] PERSONAJ SCHIMBAT: 0"); break
-            if line not in ("wsave", "wauto"): continue  # wauto: salvarea făcută de joc, fără cererea lansatorului
+            if line not in ("wsave", "wask", "wauto"): continue  # wauto: salvarea făcută de joc, fără cererea lansatorului
             mode = (T / "mode").read_text()
+            if line == "wask" and mode == "rides": log("[COOP] KAYIT ODA: asked"); event("asked"); continue
             if mode == "mute": event("muted"); continue
             if mode == "nosave": log("[COOP] KAYIT ODA: failed"); continue
             log("[COOP] IZ-KAYIT giris no=1")
@@ -67,7 +68,7 @@ elif exe == "campaign_coop.exe":
             time.sleep(0.2)
             (saves / "sg00.sav").write_bytes(data[:100] if mode == "small" else data)
             log("[COOP] KAYIT: dunya kaydedildi (kampanya saati=1h)"); event("saved")
-            if line == "wsave": log("[COOP] KAYIT ODA: verified slot=0")
+            if line != "wauto": log("[COOP] KAYIT ODA: verified slot=0")
         seen = len(lines); time.sleep(0.02)
 elif exe == "tick.exe":
     request = Path(args[1].removeprefix("Z:"))
@@ -543,6 +544,27 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(worlds, sorted(set(worlds), key=lambda w: int(w[4:])))
         self.assertEqual(self.coop("stop").returncode, 0)
         self.assertEqual(self.copies()[-1], self.world(self.saves() / "sg00.sav"), "oprirea păstrează ultima lume")
+
+    def test_a_postponed_save_is_no_failure(self):
+        """Cât merge cineva pe hartă, serverul amână salvarea periodică; `coop stop` salvează oricum pe loc."""
+        self.constant("SAVE_EVERY", 1)
+        self.host()
+        self.wait(self.copies)
+        write(self.root / "mode", "rides")
+        self.wait(lambda: self.events().count("asked") >= 5)
+        self.assertNotIn("nu a fost confirmată", self.output())
+        saved = self.events().count("saved")
+        self.assertEqual(self.coop("stop").returncode, 0)
+        self.assertEqual(self.events().count("saved"), saved + 1)
+
+    def test_a_postponed_save_that_never_comes_is_told(self):
+        self.constant("SAVE_EVERY", 1)
+        self.constant("SAVE_ASKED", 1)
+        self.host()
+        self.wait(self.copies)
+        write(self.root / "mode", "rides")
+        self.wait(lambda: self.output().count("nu a fost confirmată") >= 1, 30)
+        self.assertEqual(self.coop("stop").returncode, 0)
 
     def test_keeps_last_five_good_copies(self):
         module, paths = self.launcher()

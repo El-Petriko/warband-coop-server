@@ -1407,20 +1407,33 @@ _rest = [
 ]
 
 _save = [
-  # A save is wanted. Is it time? OUTPUT: reg0
+  # A save is wanted. Is it time? Approved on 29.12.2026: only while nobody is on the map; after 3 minutes without such a moment it is
+  # enough that all of them stand or the world is paused; after 10 minutes anyway. OUTPUT: reg0
   ("coop_save_may", [
-    (assign, reg0, 0),
+    (assign, ":may", 0),
     (try_begin),
       (gt, "$g_coop_autosave_due", 0),
       (store_application_time, ":now"),
       (store_sub, ":since", ":now", "$g_coop_save_last_ms"),
-      (this_or_next|eq, "$g_coop_save_now", 1),
-      (this_or_next|lt, ":since", 0), # an earlier server process
-      (ge, ":since", coop_save_interval_ms),
-      (assign, reg0, 1),
-      (is_between, ":since", 0, coop_save_latest_ms), (eq, "$g_coop_save_now", 0),
-      (call_script, "script_coop_save_quiet"), # v47
+      (try_begin),
+        (this_or_next|eq, "$g_coop_save_now", 1),
+        (lt, ":since", 0), # an earlier server process
+        (assign, ":may", 1),
+      (else_try),
+        (ge, ":since", coop_save_full_ms),
+        (call_script, "script_coop_save_servers_full"), (eq, reg0, 1),
+        (assign, ":may", 1),
+      (else_try),
+        (ge, ":since", coop_save_interval_ms),
+        (store_sub, ":wait", ":now", "$g_coop_autosave_due"),
+        (assign, ":need", 2),
+        (try_begin), (ge, ":wait", coop_save_latest_ms), (assign, ":need", 0),
+        (else_try), (ge, ":wait", coop_save_stand_ms), (assign, ":need", 1), (try_end),
+        (call_script, "script_coop_save_quiet"), (ge, reg0, ":need"),
+        (assign, ":may", 1),
+      (try_end),
     (try_end),
+    (assign, reg0, ":may"),
   ]),
 
   # The last one leaves: save at once, the room may close any moment.

@@ -1149,8 +1149,103 @@ class SaveTests(unittest.TestCase):
             for rides, quiet in (((0, 0), 1), ((1, 0), 0), ((0, 1), 0)):
                 for player in (1, 2): world.parties[world.party(player), slot_party_coop_rides] = rides[player - 1]
                 self.assertEqual(quiet, self.quiet(world), (order, rides))
-        world.parties[world.party(2), slot_party_coop_battle] = 1 # in a battle his party does not ride
+        world.parties[world.party(2), slot_party_coop_battle] = 1 # in a battle his party does not ride, the other one stands on the map
         self.assertEqual(1, self.quiet(world))
+
+    BUSY = {"town": lambda w, p: w.player_slots.__setitem__((p, slot_player_coop_center), TOWN + 1),
+            "menu": lambda w, p: w.parties.__setitem__((w.party(p), slot_party_coop_mnu_active), 5),
+            "talk": lambda w, p: w.parties.__setitem__((w.party(p), slot_party_coop_interact_with), 900),
+            "battle": lambda w, p: w.parties.__setitem__((w.party(p), slot_party_coop_battle), 1),
+            "loads": lambda w, p: w.player_slots.__setitem__((p, slot_player_coop_state), coop_state_joined),
+            "rest": lambda w, p: w.parties.__setitem__((w.party(p), slot_party_coop_mnu_rest_on), 1),
+            "captive": lambda w, p: w.parties.__setitem__((w.party(p), slot_party_coop_captive), 900)}
+
+    def test_everybody_has_to_be_busy(self):
+        for name, busy in self.BUSY.items():
+            world = World(2) # an old mark of a ride stays while he is inside
+            busy(world, 1)
+            self.assertEqual(0, self.quiet(world), name) # the other one rides
+            world.ride(2, 0)
+            self.assertEqual(1, self.quiet(world), name) # stands
+            for other in self.BUSY.values():
+                world = World(2); busy(world, 1); other(world, 2)
+                self.assertEqual(2, self.quiet(world), name)
+
+    def test_a_window_does_not_stop_his_party(self):
+        world = World(2)
+        self.BUSY["town"](world, 2)
+        world.window(1, 1)
+        world.ride(1)
+        self.assertEqual(0, self.quiet(world)) # C is open, but the world goes on and he rides
+        world.values["$g_coop_paused"] = coop_time_stands
+        self.assertEqual(2, self.quiet(world))
+
+    def test_a_pause_counts_as_standing(self):
+        world = World(1)
+        self.assertEqual(0, self.quiet(world))
+        world.values["$g_coop_paused"] = coop_time_paused
+        self.assertEqual(1, self.quiet(world))
+
+    def may(self, world, wait, since=None):
+        world.now = 5000000
+        world.values.update({"$g_coop_autosave_due": world.now - wait, "$g_coop_save_last_ms": world.now - (wait if since is None else since)})
+        world.run("coop_save_may")
+        return world.values[header_common.reg0]
+
+    def test_how_long_a_save_waits(self):
+        limits = {"busy": 60000, "stands": 180000, "rides": 600000}
+        for state, limit in limits.items():
+            world = World(1); world.ride(1, state == "rides")
+            if state == "busy": self.BUSY["menu"](world, 1)
+            self.assertEqual([0, 1], [self.may(world, limit - 1), self.may(world, limit)], state)
+            self.assertEqual(0, self.may(world, 900000, since=59000), state) # never twice in a minute
+            world.values["$g_coop_save_now"] = 1 # coop stop, or the last one leaves
+            self.assertEqual(1, self.may(world, 1, since=1), state)
+
+    def result(self, world, scene=2):
+        meta = ID_parties.p_coop_player_00 + scene
+        world.parties[meta, slot_battle_meta_active] = 0
+        world.parties[meta, slot_battle_meta_peer_pending] = 1
+
+    def test_a_result_forces_a_save_only_where_no_server_is_free(self):
+        world = World(1)
+        world.lua_results["coop_ipc_campaign_find_free"] = -1
+        self.assertEqual(0, self.may(world, 70000)) # no result waits
+        self.result(world)
+        self.assertEqual(1, self.may(world, 1, since=coop_save_full_ms)) # in mid ride, and before the minute is over
+        self.assertEqual(0, self.may(world, 1, since=coop_save_full_ms - 1)) # a save that failed is not tried in every turn
+        world.lua_results["coop_ipc_campaign_find_free"] = 3
+        self.assertEqual(0, self.may(world, 70000)) # he rides on, another server takes the next battle
+
+    def test_the_world_wants_a_save_every_five_minutes_of_real_time(self):
+        world = World(1); world.ride(1, 0); world.now = 1000000
+        world.values.update({"$g_coop_save_last_ms": world.now, "$g_coop_autosave_due": 0})
+        world.now += coop_autosave_every_ms - 1000
+        world.turn()
+        self.assertEqual(0, world.values["$g_coop_autosave_due"])
+        world.now += 1000
+        world.turn()
+        self.assertEqual(world.now, world.values["$g_coop_autosave_due"])
+
+    def test_the_launcher_only_asks(self):
+        world = World(1); world.now = 1000000
+        world.values.update({"$g_coop_save_last_ms": world.now - 300000, "$g_coop_autosave_due": 0, "$g_coop_ipc_save_slot": 0})
+        logs, saves = [], []
+        world.stubs["coop_server_log"] = lambda: logs.append(world.strings[header_common.s60])
+        def run():
+            saves.append(world.now); world.values[header_common.reg0] = 1
+        world.stubs["coop_server_autosave_run"] = run
+        def ask(text):
+            world.strings[header_common.s0] = text
+            world.run("coop_console_command", 0, 1)
+            return logs[-1]
+        self.assertIn("KAYIT_ODA: asked", ask("wask")) # he rides
+        self.assertEqual((0, 1000000), (len(saves), world.values["$g_coop_autosave_due"]))
+        self.BUSY["menu"](world, 1)
+        self.assertIn("KAYIT_ODA: verified slot=0", ask("wask"))
+        world.ride(1); world.parties[world.party(1), slot_party_coop_mnu_active] = 0
+        self.assertIn("KAYIT_ODA: verified slot=0", ask("wsave")) # coop stop does not wait
+        self.assertEqual(2, len(saves))
 
     def test_short_pauses_go_into_the_summary(self):
         world = World(1)

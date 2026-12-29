@@ -169,34 +169,70 @@ coop_v47_scripts = [
     (try_begin), (gt, ":base", 0), (eq, ":left", 0), (le, ":gain", 0), (assign, reg0, 1), (try_end),
   ]),
 
-  # Server. The save stops the world for 0.1 to 0.6 seconds. It waits until nobody rides, at most coop_save_latest_ms
-  # after the last one. OUTPUT: reg0 = 1 -> now nobody sees it
+  # Server. A save stops the world for 0.1 to 0.6 seconds, and whoever rides sees it as a jump. OUTPUT: reg0 = 2 -> nobody is on the map
+  # (settlement, menu, talk, battle, loading, rest, captivity), 1 -> those who are there stand, or the world does, 0 -> somebody rides
   ("coop_save_quiet", [
-    (assign, ":quiet", 1),
-    (try_for_players, ":player", 1),
-      (eq, ":quiet", 1),
-      (player_is_active, ":player"), (player_slot_ge, ":player", slot_player_coop_state, coop_state_hello_ok),
-      (player_slot_eq, ":player", slot_player_coop_center, 0),
-      (player_get_party_id, ":pp", ":player"), (ge, ":pp", 0), (party_is_active, ":pp"),
-      (party_slot_eq, ":pp", slot_party_coop_battle, 0), (party_slot_eq, ":pp", slot_party_coop_mnu_active, 0),
-      (party_slot_eq, ":pp", slot_party_coop_interact_with, 0), (party_slot_eq, ":pp", slot_party_coop_in_post_btl, 0),
-      # rides is one turn of the engine and can miss a rider; go_ms holds when he last rode or clicked
-      (assign, ":since", -1),
-      (try_begin),
-        (player_slot_ge, ":player", slot_player_coop_go_ms, 1),
-        (player_get_slot, ":since", ":player", slot_player_coop_go_ms),
-        (store_application_time, ":now"), (val_sub, ":since", ":now"), (val_mul, ":since", -1),
-      (try_end),
-      (this_or_next|party_slot_eq, ":pp", slot_party_coop_rides, 1), # L10h O1: he moves. The order never shows a click, and a click stays after he arrived
-      (is_between, ":since", 0, coop_save_rode_ms),
-      (assign, ":quiet", 0),
+    (assign, ":quiet", 2),
+    (assign, ":runs", 1),
+    (try_begin),
+      (this_or_next|eq, "$g_coop_paused", coop_time_paused), (eq, "$g_coop_paused", coop_time_stands),
+      (assign, ":runs", 0),
     (try_end),
-    (try_for_range, ":scene", 0, coop_battle_max_slots), # the result of a battle waits for the save
-      (store_add, ":meta", "p_coop_player_00", ":scene"),
-      (party_slot_eq, ":meta", slot_battle_meta_active, 0), (party_slot_eq, ":meta", slot_battle_meta_peer_pending, 1),
-      (assign, ":quiet", 1),
+    (try_for_players, ":player", 1),
+      (gt, ":quiet", 0),
+      (player_is_active, ":player"), (player_slot_ge, ":player", slot_player_coop_state, coop_state_hello_ok),
+      (player_get_party_id, ":pp", ":player"), (ge, ":pp", 0), (party_is_active, ":pp"),
+      (party_get_slot, ":rides", ":pp", slot_party_coop_rides),
+      (try_begin), # his window C, P or I alone does not stop his party while the world goes on for somebody else
+        (call_script, "script_coop_on_map", ":player"), (eq, reg0, 0),
+        (assign, ":window", 0),
+        (try_begin),
+          (player_slot_eq, ":player", slot_player_coop_window, 1), (eq, ":runs", 1), (eq, ":rides", 1),
+          (party_slot_eq, ":pp", slot_party_coop_battle, 0), (party_slot_eq, ":pp", slot_party_coop_captive, 0),
+          (party_slot_eq, ":pp", slot_party_coop_mnu_rest_on, 0),
+          (call_script, "script_coop_lock_windows", ":player"), (eq, reg0, 0),
+          (assign, ":window", 1),
+        (try_end),
+        (try_begin), (eq, ":window", 1), (assign, ":quiet", 0), (try_end),
+      (else_try),
+        (val_min, ":quiet", 1),
+        (eq, ":runs", 1),
+        # rides is one turn of the engine and can miss a rider; go_ms holds when he last rode or clicked
+        (assign, ":since", -1),
+        (try_begin),
+          (player_slot_ge, ":player", slot_player_coop_go_ms, 1),
+          (player_get_slot, ":since", ":player", slot_player_coop_go_ms),
+          (store_application_time, ":now"), (val_sub, ":since", ":now"), (val_mul, ":since", -1),
+        (try_end),
+        (this_or_next|eq, ":rides", 1), # L10h O1: he moves. The order never shows a click, and a click stays after he arrived
+        (is_between, ":since", 0, coop_save_rode_ms),
+        (assign, ":quiet", 0),
+      (try_end),
     (try_end),
     (assign, reg0, ":quiet"),
+  ]),
+
+  # Server. The result of a battle or a scene keeps its server until the world is saved. OUTPUT: reg0 = 1 -> one waits and no server is free
+  ("coop_save_servers_full", [
+    (assign, ":waits", 0),
+    (try_for_range, ":scene", 0, coop_battle_max_slots),
+      (store_add, ":meta", "p_coop_player_00", ":scene"),
+      (party_slot_eq, ":meta", slot_battle_meta_active, 0), (party_slot_eq, ":meta", slot_battle_meta_peer_pending, 1),
+      (assign, ":waits", 1),
+    (try_end),
+    (assign, ":full", 0),
+    (try_begin),
+      (eq, ":waits", 1),
+      (assign, ":free", 0),
+      (lua_set_top, 0),
+      (lua_push_int, -1), (lua_push_int, -1),
+      (lua_call, "@coop_ipc_campaign_find_free", 2), # only looks
+      (lua_to_int, ":free", 1),
+      (lua_set_top, 0),
+      (lt, ":free", 0),
+      (assign, ":full", 1),
+    (try_end),
+    (assign, reg0, ":full"),
   ]),
 
   # Server, every turn of the game loop: how long the last one took. The log then tells what made the map stand still.

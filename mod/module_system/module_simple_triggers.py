@@ -4311,12 +4311,8 @@ simple_triggers += [
     (multiplayer_is_campaign),
     (call_script, "script_coop_server_center_poll_tick"),
   ]),
-  # Dunya otomatik kaydi (sunucu --load-game --save-no 0 ile acilista bu kayittan devam eder)
-  (coop_autosave_interval_hours, [
-    (multiplayer_is_server),
-    (multiplayer_is_campaign),
-    (call_script, "script_coop_server_autosave"),
-  ]),
+  # The world is saved by real time now (coop_server_realtime_tick). Empty: a saved world counts the triggers.
+  (24, [(eq, 0, 1)]),
   # Adim 3: Istemci C/P ekrani stat & terfi degisikliklerini haritada ~1 sn'de bir otomatik sunucuya senkronlar
   (0.25, [
     (multiplayer_is_campaign),
