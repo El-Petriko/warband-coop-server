@@ -1165,6 +1165,10 @@ _pause = [
       (try_begin), # the first turn back on the map: he was put where he is, that was no ride. Only the turn of the engine knows, see coop_meet_watch
         (player_slot_eq, ":player", slot_player_coop_go_ms, -1),
         (assign, ":rides", 0), (party_set_slot, ":pp", slot_party_coop_rides, 0),
+        # The gate he was put before is where he stands: coop_meet_watch took it for a ride in the next turn, and the world went on for a second.
+        (set_fixed_point_multiplier, 1000), (party_get_position, pos61, ":pp"), (position_get_x, ":x", pos61), (position_get_y, ":y", pos61),
+        (set_fixed_point_multiplier, 100),
+        (player_set_slot, ":player", slot_player_coop_meet_x, ":x"), (player_set_slot, ":player", slot_player_coop_meet_y, ":y"),
         (try_begin), (eq, "$g_coop_tr_src", 0), (player_set_slot, ":player", slot_player_coop_go_ms, 0), (try_end),
       (else_try),
         (eq, ":rides", 1),

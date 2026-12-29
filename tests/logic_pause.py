@@ -667,6 +667,25 @@ class EngineTests(unittest.TestCase):
             world.space(1)
             self.assertEqual([0] * 10, self.frames(world, 10), before)
 
+    def test_who_comes_out_of_a_town_does_not_set_the_world_going(self):
+        """L24: he is put before the gate after coop_meet_watch has looked. The next turn took that for a ride: the world ran for a second."""
+        for frame in range(3): # whichever turn it is, of the engine or of the wtick
+            world = self.world()
+            world.riding, world.leaves = False, False
+            def locks():
+                world.run("coop_meet_watch", 1, world.party(1))
+                if world.leaves: world.place, world.leaves = 9000, False
+            world.stubs["coop_server_enforce_party_locks"] = locks
+            world.player_slots[1, slot_player_coop_center] = TOWN + 1
+            self.frames(world, 120 + frame)
+            world.player_slots[1, slot_player_coop_center] = 0; world.leaves = True
+            self.assertEqual([1] * 120, self.frames(world, 120), frame)
+            world.click(1); world.riding = True # and the click after that works as ever
+            self.assertEqual([0] * 60, self.frames(world, 60))
+            world.riding = False # he arrives: the second in which he meets whom he rode to stays
+            seen = self.frames(world, 120)
+            self.assertTrue(50 <= seen.count(0) <= 65 and seen[-1] == 1, seen)
+
     def test_the_world_waits_for_who_loads_the_map(self):
         """L17: from a battle back to the map. He is there while he still loads, and nothing moves before he does something."""
         world = self.world()
