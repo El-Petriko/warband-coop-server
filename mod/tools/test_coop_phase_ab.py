@@ -5774,11 +5774,16 @@ class MenuBridgeTests(unittest.TestCase):
             self.assertEqual(None, game.run("coop_manhunt_result", party, village, res) and None)
             game.parties[party, slot_party_coop_mnu_active] = 0
             game.run("coop_mnu_tick", 1)
-            self.assertEqual("coop_manhunt_end", self.menu(1))
+            if res == coop_manhunt_won: # Native opens no menu after the kill
+                self.assertEqual(0, game.parties[party, slot_party_coop_mnu_active])
+                self.assertEqual(0, game.player_slots[1, slot_player_coop_center]) # no village screen either
+            else:
+                self.assertEqual("coop_manhunt_end", self.menu(1))
             self.assertEqual(0, game.parties[party, slot_party_coop_captive])
             done.append("failed" if getattr(game, "failed_quest", None) == quest else game.quest_states[quest])
-            self.pick(1, "continue")
-            self.left(1)
+            if res == coop_manhunt_fallen:
+                self.pick(1, "continue")
+                self.left(1)
         self.assertEqual(["succeeded", "failed"], done)
 
     def test_sparring_on_a_training_field(self):

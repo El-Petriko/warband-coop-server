@@ -123,7 +123,11 @@ class FugitiveTests(unittest.TestCase):
             game.run("coop_manhunt_result", party, village, res) # only once
             game.parties[party, slot_party_coop_mnu_active] = 0
             game.run("coop_mnu_tick", 1)
-            self.assertEqual("coop_manhunt_end", h.menu(1))
+            if outcome == coop_outcome_victory: # no menu with nothing to choose, the server lets him go at once
+                self.assertEqual(0, game.parties[party, slot_party_coop_mnu_active])
+                self.assertEqual("succeeded", game.quest_states[quest])
+            else:
+                self.assertEqual("coop_manhunt_end", h.menu(1))
             self.assertEqual((10 + cost, 10), (game.parties[mine], game.parties[other]), outcome)
 
 

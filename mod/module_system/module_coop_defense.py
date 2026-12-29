@@ -278,7 +278,9 @@ _choices = [
       (is_between, ":res", coop_manhunt_won, coop_manhunt_left + 1),
       (party_set_slot, ":pp", slot_party_coop_manhunt, 0),
       (party_set_slot, ":pp", slot_party_coop_manhunt_res, ":res"),
-      (call_script, "script_coop_mnu_pend", ":pp", _own_menu("coop_manhunt_end"), ":center"),
+      # A kill has nothing to tell (Native opens no menu): without a target the player is not entered in the village.
+      (assign, ":at", ":center"), (try_begin), (eq, ":res", coop_manhunt_won), (assign, ":at", 0), (try_end),
+      (call_script, "script_coop_mnu_pend", ":pp", _own_menu("coop_manhunt_end"), ":at"),
       (assign, reg1, ":pp"), (assign, reg2, ":res"), (str_store_party_name, s1, ":center"),
       (str_store_string, s60, "@[COOP] MANHUNT_END: party={reg1} village={s1} result={reg2} (1 won, 2 fallen, 3 left)"),
       (call_script, "script_coop_server_log"),

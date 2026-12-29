@@ -122,8 +122,10 @@ coop_v41_server_menus = [
     (party_get_slot, ":res", "p_main_party", slot_party_coop_manhunt_res),
     (try_begin),
       (eq, ":res", coop_manhunt_won), (str_store_string, s1, "str_coop_v41_manhunt_won"),
-      (call_script, "script_change_player_relation_with_center", "$g_encountered_party", -2),
+      (quest_get_slot, ":village", "qst_hunt_down_fugitive", slot_quest_target_center),
+      (call_script, "script_change_player_relation_with_center", ":village", -2),
       (call_script, "script_succeed_quest", "qst_hunt_down_fugitive"),
+      (change_screen_return), # Native mt_village_center opens no menu after the kill: the quest message is all
     (else_try),
       (eq, ":res", coop_manhunt_fallen), (str_store_string, s1, "str_coop_v41_manhunt_fallen"),
       (call_script, "script_fail_quest", "qst_hunt_down_fugitive"),
