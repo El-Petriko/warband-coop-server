@@ -1500,6 +1500,11 @@ coop_scene_business      = 7          # his own enterprise, never shared
 coop_market_works        = 6          # the warehouse of his enterprise, without prices
 coop_talk_win_works      = 4
 coop_talk_win_leave      = 5          # Native finish_mission
+coop_talk_win_ransom     = 6          # Native change_screen_trade_prisoners over the talk of a scene
+coop_center_act_ransom   = 22         # campaign -> scene: kind (1 gold, 2 row, 3 open), value
+coop_center_act_ransom_left = 1000    # scene -> campaign: action = this + men of one type left in the screen, arg = troop
+coop_ev_btl_c2s_ransom   = 146        # troop, men left
+coop_ev_btl_s2c_ransom   = 147        # kind (4), value
 slot_player_coop_btl_bye = 269        # sahne sunucusu: konusma bitince haritaya doner
 slot_troop_coop_works_holder = 1990   # usta: heybesi kimin deposu, oyuncu sirasi + 1
 slot_troop_coop_works_order  = 1970   # +0..15: 1 = goods stay in the warehouse

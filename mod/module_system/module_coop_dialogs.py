@@ -771,7 +771,9 @@ def coop_dialog_scripts(all_scripts):
       if d[1] == "fugitive_1" and d[4] == "fugitive_2": # only the man who hunts him here
         cond = cond + [(call_script, "script_cf_coop_manhunt_mine")]
       if d[4] in _TALK_TRADE and any(_is_op(o) and _opcode(o) in (change_screen_trade, change_screen_trade_prisoners) for o in d[5]):
-        cons = [_NOOP]
+        # the screen opens over the talk; the answers below stay for when it does not
+        cons = [(assign, "$g_coop_talk_window", coop_talk_win_ransom)] if any(
+          _is_op(o) and _opcode(o) == change_screen_trade_prisoners for o in d[5]) else [_NOOP]
     except _Exclude:
       supported.append(False)
       excluded += 1
@@ -1557,6 +1559,11 @@ def coop_dialog_scripts(all_scripts):
           (call_script, "script_coop_dlg_lua_clear"),
           (call_script, "script_coop_dlg_take", ":pt", ":e", ":nx"),
           (assign, ":nx", reg0),
+          (try_begin),
+            (eq, "$g_coop_talk_window", coop_talk_win_ransom),
+            (assign, "$g_coop_talk_window", 0),
+            (call_script, "script_coop_talk_ransom_offer", ":slot", ":uid", ":party", ":pt"),
+          (try_end),
           (assign, ":bye", 256),
           (try_begin), (eq, "$g_coop_talk_window", coop_talk_win_works), (assign, ":nx", close_id), (try_end), # v48
           (try_begin), (gt, "$g_coop_talk_window", 0), (assign, ":bye", 512), (try_end),
@@ -1815,6 +1822,7 @@ def coop_dialog_scripts(all_scripts):
           (assign, ":want_attack", "$g_coop_dlg_want_attack"),
           (assign, ":leave", "$g_leave_encounter"),
           (assign, ":window", "$g_coop_talk_window"),
+          (try_begin), (eq, ":window", coop_talk_win_ransom), (assign, ":window", 0), (try_end), # on the map the answers alone
           (troop_set_slot, ":pt", slot_troop_coop_dlg_leave, ":leave"),
           (call_script, "script_coop_dlg_ctx_leave", ":pt"),
           (call_script, "script_coop_ctx_save_and_diff", ":pt", ":player_no"),
