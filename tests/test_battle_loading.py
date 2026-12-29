@@ -125,9 +125,10 @@ class TakeOver(unittest.TestCase):
     def test_loading_server_is_only_for_its_scene_and_spares_remain(self):
         self.assertEqual(1, self.find(33))
         self.assertEqual(2, self.ask("campaign_warm(33,%d)" % FIELD))
-        self.assertEqual(-1, self.ask("campaign_warm(34,%d)" % FIELD))  # two idle ones must stay
+        self.assertGreaterEqual(self.ask("campaign_warm(34,%d)" % FIELD), 0)
+        self.assertEqual(-1, self.ask("campaign_warm(35,%d)" % FIELD))  # one idle server must stay
         self.start(3, 50)
-        self.assertEqual([(2,)], self.sql("SELECT COUNT(*) FROM slots WHERE state=0 AND idle=1"))
+        self.assertEqual([(1,)], self.sql("SELECT COUNT(*) FROM slots WHERE state=0 AND idle=1"))
 
     def test_ready_server_goes_before_the_loading_one(self):
         self.sql("UPDATE slotscene SET scene=? WHERE slot=1", WANTED)

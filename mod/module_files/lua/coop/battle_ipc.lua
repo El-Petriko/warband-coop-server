@@ -40,6 +40,8 @@ local CMD_WARM = 15      -- Kampanya -> bos sahne sunucusu: a=sahne, onceden yuk
 local FREE, RESERVED, LOADING, ACTIVE, COMPLETING, CLEANUP = 0, 1, 2, 3, 4, 5
 local MAX_SLOTS = 12     -- coop_battle_max_slots ile ayni
 local SPARE_SLOTS = 2    -- bosta en az bu kadar sahne sunucusu dursun; baslatici gerekince yenisini acar
+-- A load ahead lasts some seconds, and an unsaved result can hold a server for minutes: it needs to leave only this many.
+local WARM_SPARE = 1
 local DLG_SEP = "\31"      -- paket icinde parca ayirici
 local DLG_CHUNK = 120      -- ag mesaji basina en fazla bayt (UTF-8 karakter bolunmez)
 
@@ -492,7 +494,7 @@ function M.campaign_find_free(want_scene, keep_scene)
 end
 
 -- A battle is likely: let an idle worker load the scene now. While it loads only a battle
--- in that same scene can take it. battle_idle makes it available for all again. SPARE_SLOTS workers always stay free.
+-- in that same scene can take it. battle_idle makes it available for all again. WARM_SPARE workers stay free meanwhile.
 -- Returns the slot, -1 = nothing to do.
 function M.campaign_warm(scene, keep_scene)
   if type(scene) ~= "number" or scene <= 0 or not open_db() then return -1 end
@@ -502,7 +504,7 @@ function M.campaign_warm(scene, keep_scene)
       WHERE s.state=0 AND s.busy=0 AND s.heartbeat>=? AND c.scene=? LIMIT 1;]], seen, scene)
     if there then return -1 end -- loaded, or still loading: its scene is written down below
     local free = query(1, "SELECT COUNT(*) FROM slots WHERE state=0 AND idle=1 AND busy=0 AND heartbeat>=?;", seen)
-    if not free or free[1] <= SPARE_SLOTS then return -1 end
+    if not free or free[1] <= WARM_SPARE then return -1 end
     local row = query(1, [[SELECT s.slot FROM slots s LEFT JOIN slotscene c ON c.slot=s.slot
       WHERE s.state=0 AND s.idle=1 AND s.busy=0 AND s.heartbeat>=?
       ORDER BY CASE WHEN c.scene=? THEN 0 ELSE 1 END, s.slot DESC LIMIT 1;]], seen, keep_scene)
