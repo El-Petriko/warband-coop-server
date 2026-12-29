@@ -316,10 +316,8 @@ coop_package3a_scripts = [
     (store_add, ":end", "trp_coop_player_00", coop_max_players),
     (try_begin,),
       (is_between, ":pt", "trp_coop_player_00", ":end"),
-      (assign, ":first_pass", 1),
       (try_begin,),
         (neg|player_slot_eq, ":player_no", slot_player_coop_quest_ready, 1),
-        (assign, ":first_pass", 0),
         (player_set_slot, ":player_no", slot_player_coop_quest_ready, 1),
         (try_for_range, ":q", all_quests_begin, all_quests_end),
           (store_add, ":sig_slot", slot_player_coop_quest_sig_begin, ":q"),
@@ -330,10 +328,8 @@ coop_package3a_scripts = [
         (multiplayer_send_composite_message_to_player, ":player_no", coop_ev_s2c_quest, coop_msg_reg),
       (try_end,),
     ] + _record(":pt") + [
-      # Every mute on the client stops what already plays, so what he was told before goes first and the news last.
       (store_sub, ":told_slot", ":pt", "trp_coop_player_00"),
       (val_add, ":told_slot", slot_quest_coop_told_begin),
-      (try_for_range, ":pass", ":first_pass", 2),
       (try_for_range, ":q", all_quests_begin, all_quests_end),
         (call_script, "script_coop_quest_state", ":q", ":pt"),
         (assign, ":state", "$g_coop_q_state"),
@@ -363,17 +359,26 @@ coop_package3a_scripts = [
           (quest_slot_eq, ":q", ":told_slot", ":state"),
           (assign, ":replayed", coop_quest_replayed),
         (try_end,),
-        (this_or_next|eq, ":pass", 1),
-        (eq, ":replayed", coop_quest_replayed),
         (store_add, ":sig_slot", slot_player_coop_quest_sig_begin, ":q"),
-        (neg|player_slot_eq, ":player_no", ":sig_slot", ":sig"),
+        (quest_get_slot, ":told", ":q", ":told_slot"),
+        (assign, ":news", 0),
+        (try_begin,), (neg|player_slot_eq, ":player_no", ":sig_slot", ":sig"), (assign, ":news", 1),
+        (else_try,), # it ended while he was in a scene, a failed one without a word
+          (eq, ":state", coop_quest_none),
+          (try_begin,), (neq, ":told", coop_quest_none), (neq, ":told", coop_quest_failed), (assign, ":news", 1), (try_end,),
+          (quest_set_slot, ":q", ":told_slot", coop_quest_none),
+        (try_end,),
+        (eq, ":news", 1),
         (player_set_slot, ":player_no", ":sig_slot", ":sig"),
         (quest_set_slot, ":q", ":told_slot", ":state"),
         (try_begin,),
           (eq, ":state", coop_quest_none),
           (assign, ":kind", coop_quest_msg_drop),
           (store_add, ":s", ":base", slot_quest_coop_rec_done),
-          (try_begin,), (quest_slot_eq, ":q", ":s", 1), (assign, ":kind", coop_quest_msg_done), (try_end,),
+          (try_begin,), # a finished quest that goes is a completed one, whoever ended it
+            (this_or_next|quest_slot_eq, ":q", ":s", 1), (gt, ":told", coop_quest_active),
+            (assign, ":kind", coop_quest_msg_done),
+          (try_end,),
           (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
           (multiplayer_message_put_int, coop_msg_reg, ":kind", 4),
           (multiplayer_message_put_int, coop_msg_reg, ":q", 8),
@@ -404,7 +409,6 @@ coop_package3a_scripts = [
           (call_script, "script_coop_server_quest_send_text", ":player_no", ":q", ":pt", coop_quest_text_extra),
         (try_end,),
       (try_end,),
-      (try_end,),
     (try_end,),
   ]),
 
@@ -431,6 +435,7 @@ coop_package3a_scripts = [
   ]),
 
   # Native Q ekrani istemcinin kendi gorev listesini gosterir. Burada yalniz o liste doldurulur.
+  # The quest operations of the engine are silent (module_sounds.py). Only what is new to the player gets a play_sound here.
   ("coop_client_recv_quest", [
     (multiplayer_cur_message_get_int, ":kind", 4),
     (set_show_messages, 0),  # syncing is silent, the server announces real quest events itself
@@ -441,7 +446,6 @@ coop_package3a_scripts = [
         (try_for_range, ":q", all_quests_begin, all_quests_end),
           (check_quest_active, ":q"),
           (call_script, "script_coop_client_quest_drop", ":q", 0),
-          (stop_all_sounds, 1), # the list is rebuilt, nothing was lost
         (try_end,),
       (else_try,),
         (multiplayer_cur_message_get_int, ":q", 8),
@@ -449,9 +453,14 @@ coop_package3a_scripts = [
         (try_begin,),
           (eq, ":kind", coop_quest_msg_drop),
           (call_script, "script_coop_client_quest_drop", ":q", 0),
+          (play_sound, "snd_coop_quest_cancelled"),
         (else_try,),
           (eq, ":kind", coop_quest_msg_done),
+          (assign, ":failed", 0), # like the engine: a failed quest ends without the fanfare
+          (try_begin,), (check_quest_active, ":q"), (check_quest_failed, ":q"), (assign, ":failed", 1), (try_end,),
           (call_script, "script_coop_client_quest_drop", ":q", 1),
+          (eq, ":failed", 0),
+          (play_sound, "snd_coop_quest_completed"),
         (else_try,),
           (eq, ":kind", coop_quest_msg_text),
           (multiplayer_cur_message_get_int, ":field", 4),
@@ -490,7 +499,7 @@ coop_package3a_scripts = [
           (try_end,),
           (call_script, "script_coop_client_quest_title_arg", ":q", -1, ":value"),
           (setup_quest_text, ":q"),
-          # The engine plays a sound for every step of a quest, so only the steps that are new here are taken.
+          # Only the steps that are new here are taken.
           (assign, ":old", coop_quest_none),
           (try_begin,),
             (check_quest_active, ":q"),
@@ -505,7 +514,6 @@ coop_package3a_scripts = [
             (try_end,),
             (eq, ":again", 1),
             (call_script, "script_coop_client_quest_drop", ":q", 0),
-            (stop_all_sounds, 1),
             (assign, ":old", coop_quest_none),
           (try_end,),
           (try_begin,),
@@ -549,8 +557,11 @@ coop_package3a_scripts = [
             (conclude_quest, ":q"),
             (add_quest_note_from_sreg, ":q", 7, "@This quest has been concluded. Talk to {s59} to finish it.", 0),
           (try_end,),
-          (eq, ":replayed", 1),
-          (stop_all_sounds, 1),
+          (eq, ":replayed", 0),
+          (try_begin,), (eq, ":state", coop_quest_succeeded), (play_sound, "snd_coop_quest_succeeded"),
+          (else_try,), (eq, ":state", coop_quest_failed), (play_sound, "snd_coop_quest_failed"),
+          (else_try,), (eq, ":state", coop_quest_concluded), (play_sound, "snd_coop_quest_concluded"),
+          (try_end,),
         (try_end,),
       (try_end,),
     (try_end,),

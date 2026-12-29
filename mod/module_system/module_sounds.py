@@ -5,12 +5,14 @@ sounds = [
  ("tutorial_1", sf_2d|sf_vol_7,["tutorial_1.ogg"]),
  ("tutorial_2", sf_2d|sf_vol_7,["tutorial_2.ogg"]),
  ("gong", sf_2d|sf_priority_9|sf_vol_7, ["s_cymbals.ogg"]),
+ # The engine plays quest_* on every quest operation, also when the client only rebuilds its list. They are empty:
+ # coop_client_recv_quest plays coop_quest_* (end of this file) when something really happened.
  ("quest_taken", sf_2d|sf_priority_9|sf_vol_7, []),
- ("quest_completed", sf_2d|sf_priority_9|sf_vol_8, ["quest_completed.ogg"]),
- ("quest_succeeded", sf_2d|sf_priority_9|sf_vol_6, ["quest_succeeded.ogg"]),
- ("quest_concluded", sf_2d|sf_priority_9|sf_vol_7, ["quest_concluded.ogg"]),
- ("quest_failed", sf_2d|sf_priority_9|sf_vol_7, ["quest_failed.ogg"]),
- ("quest_cancelled", sf_2d|sf_priority_9|sf_vol_7, ["quest_cancelled.ogg"]),
+ ("quest_completed", sf_2d|sf_priority_9|sf_vol_8, []),
+ ("quest_succeeded", sf_2d|sf_priority_9|sf_vol_6, []),
+ ("quest_concluded", sf_2d|sf_priority_9|sf_vol_7, []),
+ ("quest_failed", sf_2d|sf_priority_9|sf_vol_7, []),
+ ("quest_cancelled", sf_2d|sf_priority_9|sf_vol_7, []),
  ("rain",sf_2d|sf_priority_10|sf_vol_4|sf_looping, ["rain_1.ogg"]),
  ("money_received",sf_2d|sf_priority_10|sf_vol_4, ["coins_dropped_1.ogg"]),
  ("money_paid",sf_2d|sf_priority_10|sf_vol_10, ["coins_dropped_2.ogg"]),
@@ -234,4 +236,9 @@ sounds = [
  ("sounds_end", sf_2d|sf_priority_10|sf_vol_10, ["enemy_scored_a_point.ogg"]),
  #INVASION MODE END
  ("coop_clap", sf_priority_6|sf_vol_8, ["coop_clap.ogg"]), # own sound: tools/make_clap_sound.py
+ ("coop_quest_completed", sf_2d|sf_priority_9|sf_vol_8, ["quest_completed.ogg"]),
+ ("coop_quest_succeeded", sf_2d|sf_priority_9|sf_vol_6, ["quest_succeeded.ogg"]),
+ ("coop_quest_concluded", sf_2d|sf_priority_9|sf_vol_7, ["quest_concluded.ogg"]),
+ ("coop_quest_failed", sf_2d|sf_priority_9|sf_vol_7, ["quest_failed.ogg"]),
+ ("coop_quest_cancelled", sf_2d|sf_priority_9|sf_vol_7, ["quest_cancelled.ogg"]),
 ]
