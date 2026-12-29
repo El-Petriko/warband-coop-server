@@ -94,6 +94,52 @@ def coop_v40_scripts():
       (assign, reg0, ":sold"), (assign, reg1, ":money"),
     ]),
 
+    # The stock of the ransom screen for the client in a scene. INPUT: scene slot, uid, party, player troop
+    ("coop_talk_ransom_offer", [
+      (store_script_param, ":slot", 1), (store_script_param, ":uid", 2),
+      (store_script_param, ":party", 3), (store_script_param, ":pt", 4),
+      (store_troop_gold, ":gold", ":pt"),
+      (call_script, "script_coop_talk_ransom_send", ":slot", ":uid", 1, ":gold"),
+      (party_get_num_prisoner_stacks, ":n", ":party"),
+      (try_for_range, ":i", 0, ":n"),
+        (party_prisoner_stack_get_troop_id, ":troop", ":party", ":i"),
+        (neg|troop_is_hero, ":troop"),
+        (party_prisoner_stack_get_size, ":size", ":party", ":i"),
+        (val_min, ":size", 1023),
+        (store_mul, ":row", ":troop", 65536), (val_add, ":row", ":size"),
+        (call_script, "script_coop_talk_ransom_send", ":slot", ":uid", 2, ":row"),
+      (try_end),
+      (call_script, "script_coop_talk_ransom_send", ":slot", ":uid", 3, 0),
+    ]),
+
+    ("coop_talk_ransom_send", [
+      (store_script_param, ":slot", 1), (store_script_param, ":uid", 2),
+      (store_script_param, ":kind", 3), (store_script_param, ":value", 4),
+      (store_add, ":code", coop_center_act_ransom * 10, ":kind"),
+      (lua_set_top, 0),
+      (lua_push_int, ":slot"), (lua_push_int, ":uid"), (lua_push_int, ":code"), (lua_push_int, ":value"),
+      (lua_call, "@coop_ipc_campaign_send_social_res", 4),
+      (lua_set_top, 0),
+    ]),
+
+    # What the screen left of one type. Says what stays, not what was sold: a repeated message sells nothing.
+    # INPUT: party, player troop, troop, men left
+    ("coop_talk_ransom_sold", [
+      (store_script_param, ":party", 1), (store_script_param, ":pt", 2),
+      (store_script_param, ":troop", 3), (store_script_param, ":left", 4),
+      (try_begin),
+        (troop_get_slot, ":broker", ":pt", slot_troop_coop_dlg_troop),
+        (this_or_next|is_between, ":broker", ransom_brokers_begin, ransom_brokers_end),
+        (this_or_next|eq, ":broker", "trp_galeas"),
+        (eq, ":broker", "trp_ramun_the_slave_trader"),
+        (ge, ":left", 0),
+        (assign, "$g_coop_dlg_pp", ":party"), (assign, "$g_coop_dlg_pt", ":pt"), (assign, "$g_coop_dlg_troop", ":broker"),
+        (party_count_prisoners_of_type, ":number", ":party", ":troop"),
+        (val_sub, ":number", ":left"),
+        (call_script, "script_coop_talk_sell", ":troop", ":number"),
+      (try_end),
+    ]),
+
     # INPUT: kind, state that shows the offer again, state after the trade
     ("coop_talk_trade_options", [
       (store_script_param, ":kind", 1),
