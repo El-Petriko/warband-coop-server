@@ -241,6 +241,7 @@ coop_presentations = [
         (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_side),
         (multiplayer_send_composite_message_to_server, coop_ev_c2s_join_battle, coop_msg_reg),
         (presentation_set_duration, 0),
+        (call_script, "script_coop_client_loading_show", "$g_coop_join_btl_id", 0), # until the answer: the map is not seen
       (else_try),
         (eq, ":object", "$g_coop_bj_ov_def"),
         (call_script, "script_coop_client_party_late"), # v53: promotions first
@@ -249,6 +250,7 @@ coop_presentations = [
         (multiplayer_message_put_int, coop_msg_reg, 1, coop_bits_side),
         (multiplayer_send_composite_message_to_server, coop_ev_c2s_join_battle, coop_msg_reg),
         (presentation_set_duration, 0),
+        (call_script, "script_coop_client_loading_show", "$g_coop_join_btl_id", 0), # until the answer: the map is not seen
       (else_try),
         (eq, ":object", "$g_coop_bj_ov_skip"),
         (presentation_set_duration, 0),
