@@ -25,7 +25,7 @@ Treapta 3: `e2e_spoils` (o rulare) și `e2e_battle_two` (o rulare, două lupte) 
 - Clienții de probă scriu amândoi în același jurnal (`pfx1`), golit la începutul testului.
 
 ## De testat acum: un om, 20 de minute
-Notezi ora la ce nu merge. În titlul meniului trebuie să scrie „Beta 1.5”.
+Notezi ora la ce nu merge. În titlul meniului trebuie să scrie „Beta 1.7”.
 - [ ] Pauză cu Space și cu un click, din mers: merge din prima.
 - [ ] **Ctrl apăsat scurt, de mai multe ori, în mers:** lumea trece de fiecare dată între 1x și 10x, iar butonul de pe hartă arată la fel. *Raportat ca prost pe Alpha 1.1.*
 - [ ] **Ordine în luptă, din primele secunde:** F1 ținut, steag, eliberat; apoi un al doilea steag; apoi „Charge” și „Hold”. Oamenii ascultă imediat. *Raportat pe Alpha 1.1: ascultau abia după ~20 de secunde.*

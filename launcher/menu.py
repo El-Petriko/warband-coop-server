@@ -9,7 +9,7 @@ import texts, ui
 from texts import N, tr
 from ui import Back, Restart, ask, dialog, pick, said, view, work
 
-VERSION_NAME = "Beta 1.6"  # numele arătat în titlu; pachetul are separat fișierul VERSIUNE
+VERSION_NAME = "Beta 1.7"  # numele arătat în titlu; pachetul are separat fișierul VERSIUNE
 MAX_CHARACTERS = 16  # coop_max_players din modul
 NAME = re.compile(r"[^\W_][\w .'-]{0,39}")  # numele unei lumi e și numele folderului ei
 FIRST_WORLD = N("Lumea principală")  # numele folderului; pe ecran se traduce, cu shown()
