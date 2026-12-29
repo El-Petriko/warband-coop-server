@@ -1,4 +1,4 @@
-// probe input helper: inp.exe click X Y | move X Y | key VK | text STRING | wait MS  (client coordinates), chained
+// probe input helper: inp.exe click X Y | move X Y | key VK | down VK | up VK | drag X Y X2 Y2 | text STRING | wait MS  (client coordinates), chained
 using System; using System.Runtime.InteropServices; using System.Threading;
 class P {
  [StructLayout(LayoutKind.Sequential)] struct MI { public int dx, dy, data, flags, time; public IntPtr extra; }
@@ -30,8 +30,11 @@ class P {
   for (int n=1; n<a.Length;) { string c=a[n++];
    if (c=="wait") Thread.Sleep(int.Parse(a[n++]));
    else if (c=="key") { int v=Convert.ToInt32(a[n++],16); K(v,false); K(v,true); }
+   else if (c=="down" || c=="up") { K(Convert.ToInt32(a[n++],16), c=="up"); Thread.Sleep(100); }
    else if (c=="text") foreach (char ch in a[n++]) { int v=VkKeyScanA((byte)ch); if((v&256)!=0)K(16,false); K(v&255,false); K(v&255,true); if((v&256)!=0)K(16,true); }
    else { var p=new PT{x=int.Parse(a[n++]),y=int.Parse(a[n++])}; ClientToScreen(h, ref p);
     int w=GetSystemMetrics(0), t=GetSystemMetrics(1);
     M(0x8001,(p.x-3)*65536/w+1,p.y*65536/t+1); M(0x8001,p.x*65536/w+1,p.y*65536/t+1); PT q; GetCursorPos(out q); Console.WriteLine("want "+p.x+","+p.y+" got "+q.x+","+q.y+" scr "+w+"x"+t);
-    if (c=="click") { Thread.Sleep(150); M(2,0,0); Thread.Sleep(80); M(4,0,0); } } } } }
+    if (c=="click") { Thread.Sleep(150); M(2,0,0); Thread.Sleep(80); M(4,0,0); }
+    if (c=="drag") { var e=new PT{x=int.Parse(a[n++]),y=int.Parse(a[n++])}; ClientToScreen(h, ref e); Thread.Sleep(150); M(2,0,0); Thread.Sleep(150);
+     for (int i=1; i<=10; i++) M(0x8001,(p.x+(e.x-p.x)*i/10)*65536/w+1,(p.y+(e.y-p.y)*i/10)*65536/t+1); Thread.Sleep(150); M(4,0,0); } } } } }

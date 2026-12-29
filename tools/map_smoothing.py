@@ -10,7 +10,7 @@ from pathlib import Path
 
 T = 0.1       # seconds: how far behind the received position the icon is drawn
 T_OWN = 0.06  # the same, for the party of the player at this computer: the server puts it in every packet
-LIMIT = 2.0   # map units: a longer jump is a teleport and is drawn at once
+LIMIT = 6.0   # map units: a longer jump is a teleport and is drawn at once. With Ctrl+Space (x10) the icon is up to 5 behind
 
 HOOK, BACK, CAVE = 0x1401C3CCF, 0x1401C3CD6, 0x140515942   # mbParty::frameMove; free space at the end of .text
 ROOM = 162
@@ -82,6 +82,18 @@ CLICK = """
     jmp  back
 """
 
+# Space, Ctrl and a click in the pause are messages of the module, not orders: they waited the same way. The place is the
+# call that hands such a message to the server player (operation 3402 in mbStatement::executeWSE), on the map and in a
+# scene. rcx = the server player, the one whose time counts. The code lies in the padding after mbnetPlayer::fillPacket.
+KEY_HOOK, KEY_SEND, KEY_CAVE = 0x1401F0517, 0x1401BE600, 0x1401BEAD3   # KEY_SEND = mbnetPlayer::sendEvent
+KEY_ROOM = 13
+OLD_KEY = "e8e4e0fcff"                                     # call sendEvent
+KEY = """
+.intel_syntax noprefix
+    and  dword ptr [rcx+0x3c4], 0
+    jmp  send
+"""
+
 # Server, mbnetPlayer::getPartyReplicationPriority: a packet has room for ~190 positions and there are ~615 parties, so a
 # party waited for its turn. The player's own party now goes first. rbx = mbnetPlayer, edi = number of the party.
 OWN_HOOK, OWN_BACK, OWN_CAVE = 0x1400D5B05, 0x1400D5B1C, 0x1402CB380
@@ -129,13 +141,18 @@ def build_click():
     return jump(CLICK_HOOK, CLICK_CAVE, 5), assemble(CLICK, CLICK_CAVE, CLICK_ROOM, CLICK_SYMBOLS)
 
 
+def build_key():
+    return b"\xe8" + jump(KEY_HOOK, KEY_CAVE, 5)[1:], assemble(KEY, KEY_CAVE, KEY_ROOM, dict(send=KEY_SEND))
+
+
 def build_own():
     return jump(OWN_HOOK, OWN_CAVE, 23), assemble(OWN, OWN_CAVE, OWN_ROOM, dict(back=OWN_BACK))
 
 
 if __name__ == "__main__":
-    for name, hook, cave, old, (new, code) in (("patches", HOOK, CAVE, OLD_HOOK, build()),
-                                               ("patches", CLICK_HOOK, CLICK_CAVE, OLD_CLICK, build_click()),
-                                               ("serverPatches", OWN_HOOK, OWN_CAVE, OLD_OWN, build_own())):
+    for name, hook, cave, old, (new, code), free in (("patches", HOOK, CAVE, OLD_HOOK, build(), "00"),
+                                                     ("patches", CLICK_HOOK, CLICK_CAVE, OLD_CLICK, build_click(), "00"),
+                                                     ("patches", KEY_HOOK, KEY_CAVE, OLD_KEY, build_key(), "cc"),
+                                                     ("serverPatches", OWN_HOOK, OWN_CAVE, OLD_OWN, build_own(), "00")):
         print(f'{name}:\n\t{{{hook - FILE:#x}, "{old}", "{new.hex()}"}},')
-        print(f'\t{{{cave - FILE:#x}, "{"00" * len(code)}", "{code.hex()}"}},')
+        print(f'\t{{{cave - FILE:#x}, "{free * len(code)}", "{code.hex()}"}},')

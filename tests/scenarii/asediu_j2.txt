@@ -1,0 +1,12 @@
+# J2 besieges, J1 joins the same siege; one leaves, the siege stays with the other
+trec 1
+2 intra castle_1
+2 alege castle_start_siege
+astept castle_1.asediator=2
+1 intra castle_1
+1 alege castle_start_siege
+astept castle_1.asediator=2
+2 alege lift_siege
+astept castle_1.asediator=1
+1 alege lift_siege
+astept castle_1.asediator=- castle_1.stapan=-

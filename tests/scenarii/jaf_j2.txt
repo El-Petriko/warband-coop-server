@@ -1,0 +1,19 @@
+# Both stand in the same village and order the raid, J2 first: one plunderer, one booty
+trec 1
+dusman village_1
+porneste coop_server_v20_1_tick
+# more than 25 men: the villagers run, no fight
+1 oaste 30
+2 oaste 30
+2 intra village_1
+1 intra village_1
+2 alege village_hostile_action
+1 alege village_hostile_action
+2 alege village_loot
+1 alege village_loot
+2 alege village_loot
+1 alege village_loot
+astept 2.loc=jaf village_1.jefuitor=2 1.meniu=village
+1 alege village_leave
+trec 60
+astept village_1.stare=2 2.meniu=village_loot_complete 2.aur=1050 1.aur=1000 1.loc=harta

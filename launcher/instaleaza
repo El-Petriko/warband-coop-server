@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Instalează campania coop într-un folder gol: programul din pachet, WSE2 și DirectX, luate de la sursele lor oficiale.
 Nu pornește nimic, nu cere sudo și nu schimbă instalarea Steam. Rulat din nou pe același folder, actualizează programul."""
-import argparse, configparser, hashlib, shutil, subprocess, sys, tempfile, urllib.request
+import argparse, configparser, hashlib, os, shutil, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -88,6 +88,19 @@ def copy_program(target):
     command.symlink_to("program/launcher/coop")
 
 
+def add_command(target):
+    """Comanda `warband-coop`, din orice terminal. Întoarce ce trebuie scris ca să se deschidă meniul."""
+    folder = Path.home() / ".local/bin"
+    command = folder / "warband-coop"
+    if command.exists() and not command.is_symlink():
+        print(f"Atenție: {command} există deja și nu e al nostru; l-am lăsat așa.")
+        return str(target / "coop")
+    folder.mkdir(parents=True, exist_ok=True)
+    command.unlink(missing_ok=True)
+    command.symlink_to(target / "coop")
+    return "warband-coop" if str(folder) in os.environ.get("PATH", "").split(":") else str(command)
+
+
 def write_settings(target):
     """Lansatorul citește de aici unde este folderul. Restul setărilor din fișier rămân."""
     path = Path.home() / ".config/warband-coop.ini"
@@ -141,6 +154,7 @@ def main():
         extract_directx(fetch("directx_Jun2010_redist.exe", target, options.directx), target)
         copy_program(target)
         write_settings(target)
+        menu = add_command(target)
         missing = list(missing_things(target))
     except InstallError as error:
         print(f"Eroare: {error}", file=sys.stderr)
@@ -152,6 +166,7 @@ def main():
     print(f"\nInstalat în {target}, versiunea {version}. Gazda și prietenul trebuie să aibă aceeași versiune.")
     if missing:
         print("Mai trebuie:\n" + "\n".join(f"  - {line}" for line in missing))
+    print(f"Meniul, cu tot ce trebuie: {menu}")
     print(f"Gazda pornește cu:      {target}/coop host\nPrietenul intră cu:     {target}/coop join <adresa ZeroTier a gazdei>\n"
           f"Pașii întregi sunt în:  {target}/program/docs/ghid.md")
     return 0

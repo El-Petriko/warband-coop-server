@@ -11,7 +11,7 @@ EXES = {"client": ("mb_warband_wse2_x64.exe", "client_coop.exe"), "campaign": ("
 
 # Un singur program fals care joacă rolul lui wine: se poartă după numele executabilului cerut.
 FAKE_WINE = r'''#!%(python)s
-import os, re, signal, socket, sys, time
+import os, re, signal, socket, subprocess, sys, time
 from pathlib import Path
 T = Path("%(root)s"); args = sys.argv[1:]; exe = Path(args[0]).name
 mode = (T / "mode").read_text(); console = T / "console"
@@ -37,7 +37,7 @@ elif exe == "campaign_coop.exe":
     log("[COOP] Kampanya sunucusu kayit yuklendi" if "--load-game" in args else "[COOP] Campaign server world initialized")
     time.sleep(0.3)
     if mode == "hang": event("hanging"); time.sleep(600)
-    event("ready"); log("[COOP] HAZIR: dunya calisiyor"); seen = 0; ticks = 0
+    event("ready"); log("[COOP] HAZIR: dunya calisiyor"); seen = 0; ticks = 0; chosen = {3: 1, 5: 0}
     while True:
         lines = console.read_text().split("\n")[:-1] if console.exists() else []
         for line in lines[seen:]:
@@ -45,6 +45,16 @@ elif exe == "campaign_coop.exe":
                 ticks += 1
                 if ticks == 1: log("[COOP] Konsol IPC tetigi aktif.")
                 if ticks == 5: event("ticked")
+            if line == "wchars":  # two characters of one player, as coop_char_list writes them
+                for nr, on in chosen.items(): log(f"[COOP] PERSONAJ nr={nr} om=77 ales={on} intrat=0 nivel=4 faima=20 bani=300 oameni=12 feude={nr // 5} loc=(Praven) regat=() nume=Erou {nr}")
+                log("[COOP] PERSONAJE: 2")
+            if line == "wwho":  # the players of the file "players", as coop_who writes them
+                players = [p for p in ((T / "players").read_text().splitlines() if (T / "players").exists() else []) if p]
+                for k, p in enumerate(players): log(f"[COOP] JUCATOR om={77 + k} ping=4{k} gazda={int(k == 0)} nume={p}")
+                log(f"[COOP] JUCATORI: {len(players)} lupte={int((T / 'mode').read_text() == 'fight')}")
+            for nr in chosen:
+                if line in (f"wchar{nr}", f"wnew{nr}"):
+                    event(line); chosen = {k: int(k == nr and line.startswith("wchar")) for k in chosen}; log("[COOP] PERSONAJ SCHIMBAT: 0"); break
             if line not in ("wsave", "wauto"): continue  # wauto: salvarea făcută de joc, fără cererea lansatorului
             mode = (T / "mode").read_text()
             if mode == "mute": event("muted"); continue
@@ -68,7 +78,20 @@ elif exe == "tick.exe":
         time.sleep(0.05)
 elif exe == "battle_coop.exe":
     if mode == "battle-die": sys.exit(4)
-    s = bind(args[2]); time.sleep(600)
+    s = bind(args[2])
+    slot = re.search(r"battle_config_(\d)", args[2])[1]
+    Path("WSE/CoopCampaign").mkdir(parents=True, exist_ok=True)
+    beat = 0
+    while True:  # as battle_ipc.lua: a sign of life, unless the test froze this server ("load": froze while loading a scene)
+        freeze = T / f"freeze{slot}"
+        word = freeze.read_text() if freeze.exists() else None
+        beat += 1
+        if word != "hard": Path(f"WSE/CoopCampaign/coop_alive_{slot}.txt").write_text(f"{beat} {int(word == 'load')}")
+        if word == "load": (T / f"freeze{slot}").write_text("hard")
+        time.sleep(0.1)
+elif exe.endswith("steam.exe"):  # ca în Proton: jocul e alt proces, cu calea lui la început; steam.exe rămâne viu după el
+    subprocess.Popen(["Z:" + args[1].replace("/", "\\"), "600"], executable="/bin/sleep")
+    time.sleep(600)
 else:
     time.sleep(600)
 '''
@@ -117,7 +140,8 @@ class LauncherTest(unittest.TestCase):
         self.assertIn("\nPORT = 7240 ", code)
         write(self.root / "launcher/coop", code.replace("\nPORT = 7240 ", f"\nPORT = {self.port} "))
         self.constant("WATCH_EVERY", 0.2)
-        write(self.root / "launcher/py2run.py", (REPO / "launcher/py2run.py").read_bytes())
+        for name in ("py2run.py", "menu.py"):
+            write(self.root / "launcher" / name, (REPO / "launcher" / name).read_bytes())
         mod, go = self.root / "mod", []
         for kind, (before, after) in EXES.items():
             old = f"{kind} AAAA".encode()
@@ -177,6 +201,21 @@ class LauncherTest(unittest.TestCase):
     def coop(self, *args):
         return subprocess.run([sys.executable, str(self.root / "launcher/coop"), *args], env=self.env, capture_output=True, text=True, timeout=60)
 
+    def test_rules_of_the_host_stay_for_the_next_time(self):
+        code = (f"import importlib.util as u, importlib.machinery as m, argparse, pathlib\n"
+                f"s = u.spec_from_loader('coop', m.SourceFileLoader('coop', {str(REPO / 'launcher/coop')!r})); c = u.module_from_spec(s); s.loader.exec_module(c)\n"
+                f"p = argparse.Namespace(work=pathlib.Path({str(self.root)!r}), rules=pathlib.Path({str(self.root / 'rules.json')!r}))\n"
+                "a = lambda **k: argparse.Namespace(**{'damage': None, 'fallen': None, 'battle_size': None, **k})\n"
+                "assert c.saved_rules(p) == {}\n"
+                "c.choose_rules(p, a(damage='50', fallen='privesc')); c.choose_rules(p, a()); c.choose_rules(p, a(battle_size=300))\n"
+                "assert c.saved_rules(p) == {'damage': 50, 'fallen': 2, 'battle_size': 300}, c.saved_rules(p)\n"
+                "for bad in ('[]', 'x', '{\"damage\": 7, \"fallen\": \"2\"}'):\n"
+                "    p.rules.write_text(bad); assert c.saved_rules(p) == {}, bad\n")
+        done = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True)
+        self.assertEqual("", done.stderr)
+        for wrong in (["--damage", "30"], ["--battle-size", "9"], ["--battle-size", "x"], ["--fallen", "nu"]):
+            self.assertEqual(2, self.coop("host", *wrong).returncode)
+
     def host(self):
         """Mereu cu SIGINT ignorat, ca un job pornit cu & de bash: așa a picat testul când suita rula în fundal."""
         with open(self.root / "host.out", "w") as out:
@@ -214,6 +253,24 @@ class LauncherTest(unittest.TestCase):
                 variables = (folder / "environ").read_bytes().split(b"\0")
                 count += mark in variables and any(v.startswith(b"COOP_SESSION=") for v in variables)
         return count
+
+    def marked(self, prefix=None):
+        """{pid: linia de comandă} pentru procesele testului, eventual doar cele dintr-un prefix."""
+        found = {}
+        for folder in Path("/proc").glob("[0-9]*"):
+            with contextlib.suppress(OSError):
+                variables = (folder / "environ").read_bytes().split(b"\0")
+                if f"TEST_ROOT={self.root}".encode() in variables and (not prefix or f"WINEPREFIX={self.work / prefix}".encode() in variables):
+                    found[int(folder.name)] = (folder / "cmdline").read_bytes().decode()
+        return found
+
+    def games(self):
+        return [pid for pid, line in self.marked().items() if line.startswith("Z:") and "client_coop.exe" in line]
+
+    def kill_game(self):
+        """Omul închide jocul: moare doar procesul lui, pornitorul rămâne."""
+        self.wait(self.games)
+        os.kill(self.games()[0], signal.SIGKILL)
 
     def steam_files(self):
         return {str(p): sha(p.read_bytes()) for p in self.steam.rglob("*") if p.is_file()}
@@ -278,7 +335,7 @@ class LauncherTest(unittest.TestCase):
         self.assertFalse((game / "dinput8.dll").exists() or (game / "Modules/Altul").exists())
         self.assertEqual([(module / n).read_text() for n in ("scripts.txt", "map.txt", "Sounds/a.ogg")], ["compilat", "harta", "sunet"])
         client = (module / "client/rgl_config.ini").read_text()
-        for line in ("bWindowed=true", "iNumPlayersLimit=250", "server_address=10.147.17.5"):
+        for line in ("bWindowed=true", "iNumPlayersLimit=250", "server_address=10.147.17.5", "[Messages]\niMultiplayerKills=0"):
             self.assertIn(line, client)
         self.assertNotIn("iNumPlayersLimit=16", client)
         self.wait(lambda: any(e.startswith("start steam.exe") for e in self.events()) or any("steam.exe" in e for e in self.events()))
@@ -435,6 +492,15 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(self.coop("stop", "--force").returncode, 0)
         self.assertEqual(self.ours(), 0)
 
+    def test_frozen_campaign_tells_the_player_what_to_do(self):
+        self.constant("SAVE_EVERY", 1)
+        write(self.root / "mode", "nosave")
+        self.host()
+        self.wait(lambda: self.output().count("nu a fost confirmată") >= 4, 30)
+        self.assertEqual(self.output().count("coop stop --force"), 1)
+        self.assertLess(self.output().index("nu a fost confirmată"), self.output().index("de 3 ori la rând"))
+        self.assertEqual(self.coop("stop", "--force").returncode, 0)
+
     def test_server_dies_at_start(self):
         for mode, name in (("die", "Serverul de campanie"), ("battle-die", "Serverul de luptă 0")):
             write(self.root / "mode", mode)
@@ -556,6 +622,69 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(self.coop("stop").returncode, 0)
         self.assertEqual((host.wait(10), self.ours()), (0, 0))
 
+    def test_a_friend_comes_and_the_world_stops_after_everybody(self):
+        self.constant("ALONE_FOR", 1)
+        write(self.root / "bin/notify-send", f'#!/bin/sh\necho "$4" >> "{self.root}/told"\n')
+        (self.root / "bin/notify-send").chmod(0o755)
+        write(self.home / ".config/warband-coop.ini", "[host]\nautostop = da\n")
+        host = self.host()
+        def players(*names, word="KATILDI"):
+            write(self.root / "players", "\n".join(names))
+            with open(self.work / "game/Logs/coop_campaign_server.log", "a") as log:
+                log.write(f"12:00:00 - [COOP] {word}: player_no=1\n")
+            self.wait(lambda: [p["nume"] for p in self.state().get("players", [])] == list(names))
+        players("Eu"), players("Eu", "Ana")
+        self.wait((self.root / "told").exists)
+        self.kill_game()
+        players("Ana", word="AYRILDI")
+        time.sleep(2.5)
+        self.assertIsNone(host.poll(), "prietenul încă joacă")
+        write(self.root / "mode", "fight")
+        players(word="AYRILDI")
+        time.sleep(2.5)
+        self.assertIsNone(host.poll(), "prietenul e în luptă")
+        write(self.root / "mode", "ok")
+        self.assertEqual((host.wait(20), self.ours()), (0, 0), self.output())
+        self.assertIn("Lumea e salvată", self.output())
+        self.assertEqual("Ana a intrat în lume.\n", (self.root / "told").read_text(), "o singură dată, și nu despre gazdă")
+
+    def test_last_copy_of_each_day_stays(self):
+        module, paths = self.launcher()
+        with mock.patch.object(module.time, "strftime") as clock:
+            for day in range(1, 11):
+                for hour in (10, 20):
+                    clock.return_value = f"202601{day:02}.{hour}0000"
+                    self.assertIsNone(self.game_saves(module, paths, self.save_file(f"z{day}o{hour}")))
+        left = [self.world(p) for p in module.good_copies(paths)]
+        # ultima din 7 zile (z4 e a șaptea) și ultima din fiecare dintre ultimele 12 ore jucate (z5..z10)
+        self.assertEqual([f"z{day}o{hour}" for day in range(10, 4, -1) for hour in (20, 10)] + ["z4o20"], left)
+
+    def test_one_copy_of_each_of_the_last_hours_stays(self):
+        module, paths = self.launcher()
+        with mock.patch.object(module.time, "strftime") as clock:
+            for hour in range(14):
+                for minute in (10, 50):
+                    clock.return_value = f"20260101.{hour:02}{minute}00"
+                    self.assertIsNone(self.game_saves(module, paths, self.save_file(f"o{hour}m{minute}")))
+        left = [self.world(p) for p in module.good_copies(paths)]
+        self.assertEqual(["o13m50", "o13m10", "o12m50", "o12m10", "o11m50"] + [f"o{hour}m50" for hour in range(10, 1, -1)], left)
+
+    def test_start_keeps_the_last_logs_and_never_touches_the_world(self):
+        game = self.work / "game"
+        self.host()  # întâi lumea pregătită, apoi fișierele
+        self.assertEqual(self.coop("stop").returncode, 0)
+        old = [game / name.format(n) for name in ("Logs/coop_campaign_server.{}.log", "WSE/CoopCampaign/coop_metrics_campaign_{}_0.log") for n in range(25)]
+        world = [self.saves() / "sg00.sav.old", self.saves() / "sg01.sav", self.work / "backups/sg00-000001-20260101.000000-0123456789abcdef.sav",
+                 self.work / "backups/pusa-deoparte-1.sav", self.work / "worlds/alta/Savegames/sg00.sav", game / "WSE/CoopCampaign/coop_battle_ipc.db",
+                 game / "WSE/CoopCampaign/coop_battle_ipc.db-wal", game / "WSE/CoopCampaign/coop pb 1.ini"]
+        world += [game / f"WSE/CoopCampaign/coop_battle_{n}.dict" for n in range(25)]
+        for number, path in enumerate(old + world):
+            write(path, "x")
+            os.utime(path, (1000 + number % 25, 1000 + number % 25))
+        self.host()
+        self.assertEqual([p for p in world if not p.exists() or p.read_bytes() != b"x"], [])
+        self.assertEqual([p for p in old if p.exists()], old[6:25] + old[30:])  # al douăzecilea e jurnalul sesiunii de dinainte
+
     def test_restart_limit(self):
         host = self.host()
         self.autosave()
@@ -566,6 +695,35 @@ class LauncherTest(unittest.TestCase):
         self.assertIn("a căzut iar după 3 reporniri", self.output())
         self.assertEqual(self.ours(), 0)
         self.assertTrue(self.copies())
+
+    def battle_starts(self, slot):
+        return sum(e.startswith("start battle_coop.exe") and f"battle_config_{slot}.ini" in e for e in self.events())
+
+    def test_frozen_battle_server_is_restarted(self):
+        self.constant("FROZEN_AFTER", 1)
+        self.constant("LOAD_LIMIT", 8)
+        self.host()
+        time.sleep(2)
+        (self.root / "freeze2").write_text("load")
+        (self.root / "freeze1").write_text("hard")
+        self.wait(lambda: self.battle_starts(1) == 2)
+        (self.root / "freeze1").unlink()
+        self.assertEqual([self.battle_starts(s) for s in (0, 2, 3)], [1, 1, 1], "cel care încarcă o scenă e lăsat în pace")
+        self.wait(lambda: self.battle_starts(2) == 2, 30)  # dar nu la nesfârșit
+
+    def test_battle_server_restart_limit(self):
+        host = self.host()
+        write(self.root / "mode", "battle-die")
+        for folder in Path("/proc").glob("[0-9]*"):
+            with contextlib.suppress(OSError):
+                line = (folder / "cmdline").read_bytes()
+                if b"battle_config_0.ini" in line and str(self.root).encode() in line:
+                    os.kill(int(folder.name), signal.SIGKILL)
+        self.wait(lambda: "nu îl mai pornesc" in self.output(), 30)
+        time.sleep(1)
+        self.assertEqual(self.battle_starts(0), 1 + 3)
+        self.assertEqual(self.output().count("nu îl mai pornesc"), 1)
+        self.assertIsNone(host.poll(), "lumea merge mai departe")
 
     def test_stop_during_restart(self):
         host = self.host()
@@ -599,6 +757,67 @@ class LauncherTest(unittest.TestCase):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
             other.bind(("127.0.0.1", self.port + 3))
             self.assertIn("deja folosite", self.coop("host").stderr)
+
+    def test_a_closed_game_is_seen(self):
+        host = self.host()
+        self.wait(lambda: self.state().get("seen"))
+        starter = self.state()["client"]
+        self.assertNotIn(starter, self.games())
+        self.kill_game()
+        self.wait(lambda: not self.marked("pfx-client"))  # start.exe / steam.exe rămase sunt închise
+        self.wait(lambda: not self.state()["seen"])
+        self.assertIsNone(host.poll())
+        self.assertNotIn("a căzut", self.output())
+        self.assertTrue(self.marked("pfx"), "serverele nu sunt atinse")
+        (self.work / "open-game").touch()
+        self.wait(self.games)
+        self.assertEqual(self.coop("stop").returncode, 0)
+        self.assertEqual((host.wait(10), self.ours()), (0, 0))
+
+    def test_the_guest_can_join_again_after_closing_the_game(self):
+        self.assertEqual(self.coop("join", "10.0.0.1").returncode, 0)
+        self.assertTrue(self.state()["seen"])
+        self.assertIn("rulează deja", self.coop("join", "10.0.0.1").stderr)
+        self.kill_game()
+        result = self.coop("join", "10.0.0.1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(1, len(self.games()))
+        self.assertEqual(self.coop("stop").returncode, 0)
+
+    def test_only_the_game_itself_counts_as_the_game(self):
+        module, paths = self.launcher()
+        exe = str(paths.game / "client_coop.exe")
+        def process(*line, token="a"):
+            child = subprocess.Popen(list(line), executable="/bin/sleep", env={**self.env, "COOP_SESSION": token})
+            self.children.append(child)
+            self.addCleanup(child.kill)
+            return child.pid
+        games = [process("Z:" + exe.replace("/", "\\"), "60"), process(exe, "60")]
+        starter = process("start.exe", "60", "0")
+        process("Z:" + exe.replace("/", "\\"), "60", token="alta")
+        self.wait(lambda: sorted(module.game_pids(paths, "a")) == sorted(games), 5)
+        state = {"token": "b", "client": process("start.exe", "60", token="b"), "seen": False, "until": time.time() + 60}
+        self.wait(lambda: module.game_open(paths, state), 5)  # încă nu a apărut: nu înseamnă că s-a închis
+        self.assertFalse(module.game_open(paths, {**state, "until": time.time() - 1}))
+        self.assertFalse(module.game_open(paths, {**state, "seen": True}))
+        self.assertFalse(module.game_open(paths, {**state, "client": starter}), "pornitorul a murit fără joc")
+
+    def test_progress_bar(self):
+        module, _ = self.launcher()
+        for tty, wanted in ((False, "Compilez  [█████░░░░░]  15/30  pași\n"), (True, "\rCompilez  [█████░░░░░]  15/30  pași\x1b[K")):
+            out = io.StringIO()
+            out.isatty = lambda: tty
+            with contextlib.redirect_stdout(out):
+                module.progress("Compilez", 15, 30, "pași")
+            self.assertEqual(wanted, out.getvalue())
+
+    def test_long_steps_show_bars_in_the_log(self):
+        self.host()
+        for line in ("Copiez jocul  [██████████]", "Compilez modulul  [██████████]  1/1  scripturi", "Copiez modulul  [██████████]  8/8  foldere",
+                     "Pregătesc Proton  [██████████]  2/2  prefixe", "Pornesc serverele  [██████████]  5/5  servere"):
+            self.assertIn(line, self.output())
+        self.assertNotIn("\r", self.output())
+        self.assertEqual(self.coop("stop").returncode, 0)
 
     def test_real_tick_helper_source(self):
         """Ritmul adevărat stă în tick.exe; aici se verifică doar sursa lui, fără Wine."""

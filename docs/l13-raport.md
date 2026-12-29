@@ -3,7 +3,7 @@
 Raport din 2026-12-27, pe ramura `l12-vanilla` (`2885732`). Doar citit cod, documente și jurnale; nimic schimbat, nimic pornit în joc.
 **Cum răspunzi:** scrie ID-urile aprobate sau respinse, ori schimbă propunerea. „Aprob valul 1” e de ajuns.
 **Mărime:** mic = câteva locuri în cod; mediu = o bucată de lucru cu teste; mare = mai multe, cu probe de-ale tale pe parcurs.
-**Dovada:** ✔ = verificat de mine în cod sau jurnal; ○ = citit de un worker, cu fișier și linie; ? = presupus, cere probă în joc.
+**Dovada:** ✔ = verificat în cod sau jurnal; ○ = doar citit, cu fișier și linie; ? = presupus, cere probă în joc.
 
 ## Întâi, 6 decizii ale tale
 | # | Întrebare | Propun |
@@ -90,4 +90,3 @@ Lista de servere la trecere (acoperită, confirmat de tine), imaginea de 1024x78
 
 ## Neacoperit
 Comportamentul lorzilor și al mareșalului, căsătoria, vasalitatea, regatul propriu, captivitatea, misiunile parcurse cap-coadă, tooltip-urile de pe hartă, meniul Esc, potrivirea tuturor mesajelor dintre client și server. Propun un audit separat după valul 1.
-Detaliile, cu fișier și linie: `w1.md`–`w5.md` din folderul de note al sesiunii `2026-12-27_01_warband-l13-analiza`.

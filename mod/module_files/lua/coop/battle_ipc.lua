@@ -48,6 +48,9 @@ local HEARTBEAT_TTL = 25   -- saniye (harita yuklemesi 10 sn'yi gecebilir; sahte
 local WARMING = 2          -- slots.idle: 0 = in use or starting up, 1 = idle, WARMING = idle and loading a scene ahead
 local WARM_TTL = 10        -- seconds: a loading worker is silent. One silent for longer may be dead, a battle does not wait for it
 
+-- Measured (docs/l11h-lupta.md): a scene loaded ahead stands after 6-8 s, a battle started directly after ~3.8 s.
+local WARM_MS, DIRECT_MS = 8000, 3800
+
 local function now_sec()
   return os.time()
 end
@@ -187,9 +190,13 @@ local function exec_sql(sql)
   return true
 end
 
+-- nil = no row; nil, true = the read itself failed, so nothing may be decided (or thrown away) from it.
 local function query(columns, sql, ...)
   local stmt = M.db:prepare(sql)
-  if not stmt then return nil end
+  if not stmt then
+    log_err("SQL read failed: " .. tostring(M.db:errmsg()))
+    return nil, true
+  end
   stmt:bind_values(...)
   local rc = stmt:step()
   local row
@@ -197,8 +204,10 @@ local function query(columns, sql, ...)
     row = {}
     for i = 1, columns do row[i] = stmt:get_value(i - 1) end
   end
+  local failed = rc ~= sqlite3.ROW and rc ~= sqlite3.DONE
+  if failed then log_err("SQL read failed (" .. tostring(rc) .. "): " .. tostring(M.db:errmsg())) end
   stmt:finalize()
-  return row
+  return row, failed
 end
 
 local function write(sql, ...)
@@ -383,7 +392,8 @@ function M.campaign_recover(slot, bid, generation, world_id)
   M.campaign_worlds = M.campaign_worlds or {}
   M.campaign_worlds[slot] = world_id
   return transaction(function()
-    local row = slot_row(slot)
+    local row, failed = slot_row(slot)
+    if failed then return nil end
     if not row or row[7] == 0 then return 0 end
     if matching(row, bid, generation) and row[8] == world_id then
       if not queue_crash(slot, row) then return nil end
@@ -433,7 +443,8 @@ function M.campaign_poll()
   local id, cmd, a, b, c, slot, generation = unpack(event)
   M.campaign_cursor = id
   if cmd == CMD_READY or cmd == CMD_END or cmd == CMD_CRASH then
-    local row = slot_row(slot)
+    local row, failed = slot_row(slot)
+    if failed then return CMD_NONE, 0, 0, 0, 0, 0 end -- the event stays queued and comes back
     local expected = cmd == CMD_READY and ACTIVE or COMPLETING
     if not matching(row, b, generation) or row[8] ~= ((M.campaign_worlds or {})[slot] or 0) or row[1] ~= expected or (cmd == CMD_READY and not live(row)) then
       if cmd == CMD_END or cmd == CMD_CRASH then
@@ -465,15 +476,18 @@ function M.campaign_ack(id, slot, bid, generation)
   end) or 0
 end
 
--- A worker that has the scene, else one that is loading it (campaign_warm), else any idle one.
+-- A worker that has the scene, else one that is loading it (campaign_warm), else any idle one. One that still needs
+-- longer than a direct start goes last: it is taken only when nobody else is free.
 function M.campaign_find_free(want_scene, keep_scene)
   if not open_db() then return -1 end
+  local asked = M.warm_at and M.warm_at[want_scene]
+  local slow = asked and (now_sec() - asked) * 1000 < WARM_MS - DIRECT_MS and WARMING or -1
   local row = query(1, [[SELECT s.slot FROM slots s LEFT JOIN slotscene c ON c.slot=s.slot
     WHERE s.state=0 AND s.busy=0
       AND ((s.idle=1 AND s.heartbeat>=?) OR (s.idle=? AND c.scene=? AND s.heartbeat>=?))
-    ORDER BY CASE WHEN c.scene=? THEN s.idle-1 WHEN c.scene=? THEN 3 ELSE 2 END,
+    ORDER BY CASE WHEN s.idle=? THEN 4 WHEN c.scene=? THEN s.idle-1 WHEN c.scene=? THEN 3 ELSE 2 END,
       CASE WHEN s.slot=0 AND ?<>? THEN 1 ELSE 0 END, s.slot LIMIT 1;]],
-    now_sec() - HEARTBEAT_TTL, WARMING, want_scene, now_sec() - WARM_TTL, want_scene, keep_scene, want_scene, keep_scene)
+    now_sec() - HEARTBEAT_TTL, WARMING, want_scene, now_sec() - WARM_TTL, slow, want_scene, keep_scene, want_scene, keep_scene)
   return row and row[1] or -1
 end
 
@@ -483,7 +497,7 @@ end
 function M.campaign_warm(scene, keep_scene)
   if type(scene) ~= "number" or scene <= 0 or not open_db() then return -1 end
   local seen = now_sec() - HEARTBEAT_TTL
-  return transaction(function()
+  local slot = transaction(function()
     local there = query(1, [[SELECT 1 FROM slots s JOIN slotscene c ON c.slot=s.slot
       WHERE s.state=0 AND s.busy=0 AND s.heartbeat>=? AND c.scene=? LIMIT 1;]], seen, scene)
     if there then return -1 end -- loaded, or still loading: its scene is written down below
@@ -496,6 +510,8 @@ function M.campaign_warm(scene, keep_scene)
       or write("INSERT OR REPLACE INTO slotscene(slot,scene) VALUES (?,?);", row[1], scene) == nil then return nil end
     return push_event("battle_" .. row[1], row[1], CMD_WARM, scene, 0, 0, 0) and row[1] or nil
   end, true) or -1
+  if slot >= 0 then M.warm_at = M.warm_at or {}; M.warm_at[scene] = now_sec() end
+  return slot
 end
 
 function M.campaign_count_ready()
@@ -598,8 +614,21 @@ function M.campaign_promote_result(id, slot, bid, generation, winner)
   end) or 0
 end
 
+-- Sign of life for the launcher, which restarts a silent server. loading=true: silence is expected for a while.
+local function alive(loading)
+  local now = now_sec()
+  if not loading and now - (M.last_alive or 0) < 3 then return end
+  M.last_alive = now
+  pcall(function()
+    local file = assert(io.open("%storage%/coop_alive_" .. M.my_slot .. ".txt", "wb"))
+    file:write(now, loading and " 1" or " 0")
+    file:close()
+  end)
+end
+
 local function battle_heartbeat()
   local now = now_sec()
+  alive()
   if now - M.last_hb < 3 then return end
   if scene_write(write, "UPDATE slots SET heartbeat=? WHERE slot=? AND worker=?;", now, M.my_slot, M.worker) == 1 then
     M.last_hb = now
@@ -674,6 +703,7 @@ function M.battle_poll()
     end
     M.dlg_items = items
   end
+  if cmd == CMD_START or cmd == CMD_WARM then alive(true) end
   return cmd, a, b, c, slot, generation
 end
 

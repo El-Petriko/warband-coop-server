@@ -27,8 +27,9 @@ def _log(text):
 _world = [
   # Native reads the level of trp_player for the size of parties, the number of bandits and what they are worth. On the
   # server he never fights, so the world stayed at level 1. He gets the experience of the best character of the world.
+  # L13: experience cannot be taken away again, so what makes the world stronger reads $g_coop_level, the best of those who play now.
   ("coop_world_level", [
-    (assign, ":best", 0),
+    (assign, ":best", 0), (assign, ":level", 0),
     (try_for_range, ":k", 0, coop_max_players),
       (store_add, ":party", "p_coop_player_00", ":k"),
       (party_slot_ge, ":party", slot_party_coop_owner_uid, 1),
@@ -36,7 +37,10 @@ _world = [
       (store_add, ":actor", "trp_coop_player_00", ":k"),
       (troop_get_xp, ":xp", ":actor"),
       (val_max, ":best", ":xp"),
+      (this_or_next|party_slot_ge, ":party", slot_party_coop_player, 1), (party_slot_ge, ":party", slot_party_coop_battle, 1),
+      (store_character_level, ":his", ":actor"), (val_max, ":level", ":his"),
     (try_end),
+    (try_begin), (gt, ":level", 0), (assign, "$g_coop_level", ":level"), (try_end), # nobody here: as it was
     (troop_get_xp, ":now", "trp_player"),
     (try_begin),
       (gt, ":best", ":now"),
@@ -397,7 +401,7 @@ _field = [
     (assign, reg0, ":total"),
   ]),
 
-  # A visitor goes: his weapons go with him. INPUT: player
+  # A visitor goes: his weapons and the horse under him go with him. INPUT: player
   ("coop_btl_visitor_strip", [
     (store_script_param_1, ":player"),
     (try_begin),
@@ -408,6 +412,9 @@ _field = [
         (gt, ":item", 0),
         (agent_unequip_item, ":agent", ":item", ":slot"),
       (try_end),
+      # ponytail: a horse he got off stays until the scene ends; keep its agent in a player slot if that shows
+      (agent_get_horse, ":horse", ":agent"),
+      (try_begin), (ge, ":horse", 0), (remove_agent, ":horse"), (try_end),
     (try_end),
   ]),
 ]

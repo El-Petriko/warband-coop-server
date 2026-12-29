@@ -1,6 +1,6 @@
 #!/bin/bash
 # client-test.sh : starts, stops and controls the TEST client only (own copy of the game, hidden screen, running Steam).
-#   start [debug] | stop | status | text | shot FILE.png | click X Y | move X Y | key HEX [TIMES] | type TEXT | where REGEX
+#   start [debug] | stop | status | text | shot FILE.png | click X Y | ctrlclick X Y | drag X Y X2 Y2 | move X Y | key HEX [TIMES] | type TEXT | where REGEX
 # The client number comes from COOP_CLIENT (1 or 2, default 1). Client 2 joins the Wine session of client 1, so it starts after
 # it and stops before it. Its profile is called CoopTest2: it can enter only with `server-test.sh start --two`.
 # Nothing here runs caller-supplied commands.
@@ -10,10 +10,14 @@ B=client$N; R=$P/tmp/box-client1; SHOT=$R/tmp/shot$N.png; LOG=$P/logs/$B.log
 die() { echo "$*" >&2; exit 2; }
 input() { (coop_box $B input "$@") | grep -v fsync; }
 shot() { (coop_box $B shot) >/dev/null 2>&1; [ -s "$SHOT" ] || die "no screenshot"; }
-ocr() { shot; magick "$SHOT" -resize 200% -colorspace Gray "$R/tmp/ocr$N.png"; OMP_THREAD_LIMIT=2 timeout 20 tesseract "$R/tmp/ocr$N.png" - -l afr --psm 11 "$@" 2>/dev/null; }
+IM=$(command -v magick || command -v convert) # ImageMagick 7, else 6
+ocr() { shot; "$IM" "$SHOT" -resize 200% -colorspace Gray "$R/tmp/ocr$N.png"; OMP_THREAD_LIMIT=2 timeout 20 tesseract "$R/tmp/ocr$N.png" - -l afr --psm 11 "$@" 2>/dev/null; }
 num() { [[ $1 =~ ^[0-9]{1,4}$ ]] || die "not a number: $1"; }
 case $1 in
   start) [[ ${2:-} =~ ^(debug)?$ ]] || die "start [debug]"
+    need gamescope gamescopectl tesseract mcs ss
+    [ -n "$IM" ] || die "missing ImageMagick (see docs/mediu-de-lucru.md)"
+    tesseract --list-langs 2>/dev/null | grep -qx afr || die "missing the tesseract language 'afr' (see docs/mediu-de-lucru.md)"
     pgrep -x steam >/dev/null || die "Steam is not running; not starting it"
     [ -z "$(coop_pids $B)" ] || die "client $N already runs"
     "$T/prepare.sh" || exit 1
@@ -38,6 +42,8 @@ case $1 in
   where) ocr tsv | awk -F'\t' -v r="$2" '$12 ~ r {printf "%d %d %s\n",($7+$9/2)/2,($8+$10/2)/2,$12}';;
   shot) [[ $2 == *.png ]] || die "shot FILE.png"; shot; cp "$SHOT" "$2";;
   click|move) num "$2"; num "$3"; input $1 $2 $3;;
+  ctrlclick) num "$2"; num "$3"; input down 11 click $2 $3 up 11;;
+  drag) num "$2"; num "$3"; num "$4"; num "$5"; input drag $2 $3 $4 $5;;
   key) [[ $2 =~ ^[0-9A-Fa-f]{1,2}$ ]] || die "key HEX [TIMES]"; num "${3:-1}"; k=(); for ((i=0; i<${3:-1}; i++)); do k+=(key $2); done; input "${k[@]}";;
   type) [[ $2 =~ ^[A-Za-z0-9\ ]{1,32}$ ]] || die "letters, digits and spaces only"; input text "$2";;
   *) sed -n '2,4p' "$0"; exit 2;;

@@ -1,6 +1,6 @@
 # Proba WSE2 (WarbandTogether v0.0.91) sub Proton
 
-Data: 2026-12-25. Folder de probă: `~/Games/warband-wse2-probe` (jocul din Steam și prefixul lui nu au fost modificate).
+Data: 2026-12-25. Scripturile, capturile și jurnalele probei (`run.sh`, `act.sh`, `*.job.in` etc.) nu sunt în repo. Folder de probă: `~/Games/warband-wse2-probe` (jocul din Steam și prefixul lui nu au fost modificate).
 
 ## Verdict
 **WSE2 merge sub Proton până la lista de servere, cu două reparații mici.** Direcția nu cade, dar drumul „client conectat → hartă → luptă → înapoi” nu e dovedit:
@@ -32,7 +32,7 @@ Mai trebuie `WINEDLLOVERRIDES="winmm=n,b;dinput8=n,b;d3d9=n;d3dx9_43=n;d3dcompil
 Observație: la prima pornire serverul de campanie scrie `server cfg dict WRITE FAILED`, fiindcă `WSE/NativeCoop/` nu există încă. La a doua pornire dispare.
 
 ## Cum s-a rulat
-- Arhiva: 42092980 octeți, sha256 `38099f81d389db4a181787ff57c9e077a361c575a2f7fbe66bad70eda68aaa08`; conținutul (775 de intrări) în `ziplist.txt`.
+- Arhiva: 42092980 octeți, sha256 `38099f81d389db4a181787ff57c9e077a361c575a2f7fbe66bad70eda68aaa08`; conținutul are 775 de intrări.
 - Proton: `experimental-11.0-20261221-x86_64` (copie), prefix nou în `pfx/`. Kernel 7.4.0-3-cachyos.
 - Pornit direct cu `wine` din Proton. Cu `proton run`, procesul rămâne în `steam.exe` (ajutorul Proton) și jocul nu mai pornește; în cutie nu există Steam.
   Cu Steam pornit, prin lansarea obișnuită, nu s-a testat.
@@ -55,7 +55,7 @@ Toate comenzile se dau din `~/Games/warband-wse2-probe`, cu cutia pornită (`./b
 - clientul până la ecranul de multiplayer, din linia de comandă: `./run.sh cli < cli-addr.job.in` (opțiunea `--address 127.0.0.1:7240`);
 - clicuri, taste și capturi din client: `./act.sh click 770 470` (coordonate 1024x768, captura în `act.png`). `xdotool` nu merge aici: jocul nu-i vede clicurile;
   `act.sh` folosește `tool/inp.cs`, care trimite `SendInput` din interiorul Wine;
-- crearea profilului și găsirea serverului în listă (pașii exacți în `w1.md`);
+- crearea profilului și găsirea serverului în listă;
 - **doi clienți deodată, fără Steam și fără două conturi:** `./run.sh cli2 < cli2.job.in`. Au pornit împreună cu cele două servere, ~0,8 GB fiecare,
   cu folder de joc și prefix separate. **Netestat:** dacă serverul îi acceptă pe amândoi conectați, mai ales cu aceeași cheie.
 

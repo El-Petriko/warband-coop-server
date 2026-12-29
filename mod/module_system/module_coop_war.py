@@ -207,7 +207,7 @@ _campaign = [
         (party_set_slot, ":guest", slot_party_coop_help_bid, ":bid"),
       (try_end),
       (str_store_party_name, s55, ":lord"),
-      (str_store_string, s61, "@[BATTLE] {s55} has joined the battle!"),
+      (str_store_string, s61, "@{s55} has joined the battle!"),
       (call_script, "script_coop_news_near", ":lord"),
     (try_end),
     (assign, reg0, ":ok"),
@@ -990,17 +990,27 @@ _waves = [
     (assign, reg0, ":alive"), (assign, reg1, ":reserve"), (assign, reg2, ":ordered"),
   ]),
 
-  # How many men of a side may stand on the field? Half of battle_size, more if the other side cannot fill its half.
+  # How many men of a side may stand on the field? L13, as in Native: battle_size is divided by the strength with which the two sides came,
+  # so whoever loses men does not lose his place too. A tenth is left to the weaker one, and nobody waits for a place the other cannot fill.
   # INPUT: side. OUTPUT: reg0
   ("coop_btl_side_share", [
     (store_script_param_1, ":side"),
     (assign, ":size", "$g_coop_btl_size"), # [Coop] battle_size of the campaign server, in every battle
     (store_sub, ":other", 1, ":side"),
     (call_script, "script_coop_btl_side_count", ":other"),
-    (store_sub, ":share", ":size", reg0),
-    (val_sub, ":share", reg1),
-    (store_div, ":half", ":size", 2),
-    (val_max, ":share", ":half"),
+    (store_sub, ":free", ":size", reg0),
+    (val_sub, ":free", reg1),
+    (store_div, ":least", ":size", 10), (store_sub, ":most", ":size", ":least"),
+    (store_div, ":share", ":size", 2),
+    (assign, ":ours", "$g_coop_btl_came_0"),
+    (try_begin), (eq, ":side", 1), (assign, ":ours", "$g_coop_btl_came_1"), (try_end),
+    (store_add, ":both", "$g_coop_btl_came_0", "$g_coop_btl_came_1"),
+    (try_begin),
+      (gt, ":both", 0),
+      (store_mul, ":share", ":size", ":ours"), (val_div, ":share", ":both"),
+    (try_end),
+    (val_max, ":share", ":least"), (val_min, ":share", ":most"),
+    (val_max, ":share", ":free"),
     (assign, reg0, ":share"),
   ]),
 
@@ -1113,6 +1123,8 @@ _waves = [
     (assign, "$g_coop_btl_wave_look_ms", ":now"),
     (assign, "$g_coop_btl_wave_ms_0", ":now"),
     (assign, "$g_coop_btl_wave_ms_1", ":now"),
+    (call_script, "script_coop_btl_side_count", 0), (store_add, "$g_coop_btl_came_0", reg0, reg1),
+    (call_script, "script_coop_btl_side_count", 1), (store_add, "$g_coop_btl_came_1", reg0, reg1),
     (try_for_range, ":side", 0, 2),
       (call_script, "script_coop_btl_side_share", ":side"),
       (call_script, "script_coop_btl_wave_plan", ":side", reg0),
@@ -1178,6 +1190,7 @@ _waves = [
     (try_end),
     (try_begin),
       (gt, ":own", 0),
+      (try_begin), (eq, ":side", 0), (val_add, "$g_coop_btl_came_0", ":own"), (else_try), (val_add, "$g_coop_btl_came_1", ":own"), (try_end),
       (call_script, "script_coop_btl_side_count", ":side"),
       (assign, ":alive", reg0), (assign, ":all", reg1), (assign, ":ordered", reg2),
       (val_add, ":all", ":alive"),
@@ -1799,8 +1812,7 @@ _client = [
     (try_end),
   ]),
 
-  # Our own text comes through; coop_client_show_tick right behind it shuts the window again, so that no line of the
-  # engine slips in. INPUT: unused since v34
+  # Our own text comes through. INPUT: unused since v34
   ("coop_client_show_text", [
     (store_script_param_1, ":length"),
     (try_begin),
@@ -1811,19 +1823,13 @@ _client = [
     (try_end),
   ]),
 
-  # Every frame of a battle: the engine knows two colours for the fallen, so its lines stay off and ours are shown.
+  # Every frame of a battle. L12: the window stays open for the orders and the empty quiver, as in Native. The engine keeps its lines
+  # with the little weapon to itself (iMultiplayerKills=0, launcher).
   ("coop_client_show_tick", [
-    (assign, ":on", 1),
     (try_begin),
-      (eq, "$g_coop_kill_list", 1),
-      (eq, "$g_coop_cur_battle_mode", 0),
-      (eq, "$g_coop_btl_returning", 0),
-      (assign, ":on", 0),
-    (try_end),
-    (try_begin),
-      (neq, ":on", "$g_coop_show_on"),
-      (assign, "$g_coop_show_on", ":on"),
-      (set_show_messages, ":on"),
+      (neq, "$g_coop_show_on", 1),
+      (assign, "$g_coop_show_on", 1),
+      (set_show_messages, 1),
     (try_end),
   ]),
 
@@ -1843,7 +1849,7 @@ _client = [
     (try_end),
   ]),
 
-  # Own loss red, enemy loss green, allied loss purple. INPUT: dead, killer, 1 = wounded
+  # L12: texts and colours of Native (mbAgent::updateBlow). INPUT: dead, killer, 1 = wounded
   ("coop_client_kill_line", [
     (store_script_param, ":dead", 1),
     (store_script_param, ":killer", 2),
@@ -1851,17 +1857,17 @@ _client = [
     (try_begin),
       (neg|multiplayer_is_server),
       (neg|multiplayer_is_campaign),
-      (eq, "$g_coop_cur_battle_mode", 0),
       (eq, "$g_coop_kill_list", 1),
       (ge, ":dead", 0),
       (agent_is_active, ":dead"),
       (agent_is_human, ":dead"),
       (multiplayer_get_my_player, ":me"),
       (agent_get_team, ":side", ":dead"),
-      (assign, ":color", 0xFF66DD66),
+      (assign, ":color", 0xFF44DDAA),
       (try_begin),
         (eq, ":side", "$g_coop_cur_battle_side"),
-        (assign, ":color", 0xFFB266FF),
+        (assign, ":color", 0xFFCE1180),
+        (try_begin), (eq, ":wounded", 1), (assign, ":color", 0xFFB26FDD), (try_end),
         (try_begin),
           (agent_is_non_player, ":dead"),
           (agent_get_group, ":owner", ":dead"),
@@ -1869,7 +1875,8 @@ _client = [
           (agent_get_player_id, ":owner", ":dead"),
         (try_end),
         (eq, ":owner", ":me"),
-        (assign, ":color", 0xFFFF4040),
+        (assign, ":color", 0xFFCC4411),
+        (try_begin), (eq, ":wounded", 1), (assign, ":color", 0xFFCC9911), (try_end),
       (try_end),
       (str_store_agent_name, s52, ":dead"),
       (assign, ":by", 0),
@@ -1891,15 +1898,15 @@ _client = [
       (call_script, "script_coop_client_show_text", 1),
       (try_begin),
         (eq, ":wounded", 1), (eq, ":by", 1),
-        (display_message, "@{s52} was knocked unconscious by {s53}.", ":color"),
+        (display_message, "str_coop_l12_knocked", ":color"),
       (else_try),
         (eq, ":wounded", 1),
-        (display_message, "@{s52} was knocked unconscious.", ":color"),
+        (display_message, "str_coop_l12_out", ":color"),
       (else_try),
         (eq, ":by", 1),
-        (display_message, "@{s52} was killed by {s53}.", ":color"),
+        (display_message, "str_coop_l12_killed", ":color"),
       (else_try),
-        (display_message, "@{s52} has fallen.", ":color"),
+        (display_message, "str_coop_l12_dead", ":color"),
       (try_end),
       (call_script, "script_coop_client_show_tick"),
     (try_end),

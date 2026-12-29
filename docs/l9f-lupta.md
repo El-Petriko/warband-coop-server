@@ -3,8 +3,7 @@
 Stare 2026-12-26: **măsurătoarea e scrisă și testată fără joc; nu a rulat încă într-o luptă. Cauza nu e dovedită și nimic nu e reparat.**
 Urmează un joc cu modulul reinstalat, apoi „Cum se citește”.
 
-Lupta: 16:52:36–16:54:31, un jucător și 9 țărani. Adresele sunt din `mb_warband_wse2_x64_coop5.exe`, baza `0x140000000`, citite cu `l9a-dis.py`
-(folderul comun de note al sesiunilor).
+Lupta: 16:52:36–16:54:31, un jucător și 9 țărani. Adresele sunt din `mb_warband_wse2_x64_coop5.exe`, baza `0x140000000`.
 
 ## Ce știm sigur
 

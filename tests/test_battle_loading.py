@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD = Path(os.environ.get("COOP_TEST_DIR") or Path.home() / "Games/warband-omerf-test") / "build/module_system"
 sys.path.insert(0, str(ROOT / "mod/tools"))
 import test_coop_ipc as base
-base.LUA_DLL = Path("/usr/lib/liblua5.1.so")
+base.LUA_DLL = next((p for d in ("/usr/lib", *Path("/usr/lib").glob("*-linux-gnu"))
+                     for p in (Path(d) / "liblua5.1.so", Path(d) / "liblua5.1.so.0") if p.exists()), Path("/usr/lib/liblua5.1.so"))
 FIELD, WANTED = 7, 9
 
 
@@ -25,6 +26,10 @@ class TakeOver(unittest.TestCase):
             worker.evaluate("return ipc.battle_init(%d)" % slot)
             worker.evaluate("return ipc.battle_idle(%d)" % FIELD)
         self.assertEqual(3, self.ask("campaign_warm(%d,%d)" % (WANTED, FIELD)))
+        self.later(5)  # asked long enough ago to be worth waiting for
+
+    def later(self, seconds):
+        self.campaign.evaluate("local real = os.time; os.time = function() return real() + %d end" % seconds)
 
     def ask(self, call):
         return self.campaign.evaluate("return ipc." + call)[0]
@@ -45,6 +50,36 @@ class TakeOver(unittest.TestCase):
         self.assertEqual(1, self.ask("campaign_send_start(%d,%d,%d)" % (slot, bid, generation)))
         return generation
 
+    def test_scene_server_says_it_is_alive_and_when_it_loads(self):
+        worker = self.workers[3]
+        worker.evaluate("""signs = {}; local open = io.open; io.open = function(path, mode)
+          if not path:find("coop_alive_3", 1, true) then return open(path, mode) end
+          return {write = function(_, a, b) signs[#signs + 1] = b end, close = function() end} end""")
+        self.assertEqual(15, self.work(3, "battle_poll()")[0])  # told to load a scene
+        self.assertEqual((" 1",), worker.evaluate("return signs[#signs]"))
+        worker.evaluate("local real = os.time; os.time = function() return real() + 5 end")
+        self.work(3, "battle_poll()")
+        self.assertEqual((" 0",), worker.evaluate("return signs[#signs]"))
+
+    def test_result_waits_when_the_database_cannot_be_read(self):
+        generation = self.start(1, 70)
+        self.work(1, "battle_poll()")
+        self.assertEqual((1,), self.work(1, "battle_send_ready(70,%d)" % generation))
+        ready = self.campaign.evaluate("return ipc.campaign_poll()")
+        self.assertEqual(1, self.ask("campaign_ack(%d,1,70,%d)" % (ready[5], generation)))
+        self.assertEqual((1,), self.work(1, "battle_send_end(70,1,%d)" % generation))
+        self.campaign.evaluate("""logged = {}; print = function(text) logged[#logged + 1] = text end
+          real = ipc.db.prepare
+          ipc.db.prepare = function(db, sql) if sql:find("FROM slots WHERE slot=", 1, true) then return nil end return real(db, sql) end""")
+        self.assertEqual(0, self.campaign.evaluate("return ipc.campaign_poll()")[0])
+        self.assertEqual(("yes",), self.campaign.evaluate("return tostring(logged[1]):find('read failed') and 'yes' or 'no'"))
+        self.campaign.evaluate("ipc.db.prepare = real")
+        end = self.campaign.evaluate("return ipc.campaign_poll()")
+        self.assertEqual((3, 1, 70, 1), end[:4])
+        self.assertEqual(1, self.ask("campaign_ack(%d,1,70,%d)" % (end[5], generation)))
+        self.assertEqual(0, self.ask("campaign_ack(%d,1,70,%d)" % (end[5], generation)))  # settled once
+        self.assertEqual(0, self.campaign.evaluate("return ipc.campaign_poll()")[0])
+
     def test_battle_takes_the_server_that_loads_its_scene(self):
         self.assertEqual(3, self.find())
         self.assertEqual((15, WANTED), self.work(3, "battle_poll()")[:2])  # it began before the answer in the talk
@@ -55,6 +90,13 @@ class TakeOver(unittest.TestCase):
         self.assertEqual((1, 50), self.work(3, "battle_poll()")[:2])
         self.assertEqual((1,), self.work(3, "battle_send_ready(50,%d)" % generation))
         self.assertEqual(1, self.ask("campaign_is_ready(3,50,%d)" % generation))
+
+    def test_server_that_has_only_just_begun_to_load_goes_last(self):
+        self.later(-5)  # asked just now: a direct start is quicker than waiting for it
+        self.assertIn(self.find(), (1, 2))
+        for slot in (0, 1, 2):
+            self.assertGreater(self.ask("campaign_reserve(%d,%d,1)" % (slot, 60 + slot)), 0)
+        self.assertEqual(3, self.find())  # nobody else is free
 
     def test_order_survives_when_both_commands_wait(self):
         self.start(3, 50)
@@ -147,13 +189,21 @@ class Screen(unittest.TestCase):
                 return args[0] in self.keys
             elif code == op.jump_to_menu:
                 self.menus.append(args[0])
-            elif code in (op.overlay_set_text, op.set_fixed_point_multiplier):
+            elif code == op.overlay_set_size:
+                self.bar.append(self.width)
+            elif code in (op.overlay_set_text, op.set_fixed_point_multiplier, op.position_set_x, op.position_set_y):
                 pass
             else:
                 return base(code, args, get, put)
             return True
         world.extra_op = extra
-        world.early_op = lambda code, args, get, put: self.told.append(args[0]) if code == op.display_message else None
+        self.bar, self.width = [], None
+        def early(code, args, get, put):
+            if code == op.display_message:
+                self.told.append(args[0])
+            elif code == op.position_set_x:
+                self.width = get(args[1])
+        world.early_op = early
         entry = [p for p in pres.coop_presentations if p[0] == "coop_loading"][0]
         SCRIPTS["test_loading_run"] = [t[1] for t in entry[3] if t[0] == header_triggers.ti_on_presentation_run][0]
         self.addCleanup(SCRIPTS.pop, "test_loading_run")
@@ -240,6 +290,29 @@ class Screen(unittest.TestCase):
         self.tick()
         self.assertEqual(LOADING, self.world.presentation)
 
+    def fill(self, last_ms):
+        """The width of the bar from the first moment to the last one, in thousandths of the full bar"""
+        del self.bar[:]
+        times = range(0, last_ms + 1, 100)
+        for ms in times:
+            self.frame(1000 + ms)
+        self.assertEqual(len(times), len(self.bar))
+        self.assertEqual(sorted(self.bar), self.bar)
+        return self.bar[0] * 1000.0 / 40400, self.bar[-1] * 1000.0 / 40400
+
+    def test_bar_before_the_trip(self):
+        self.wait(); self.tick()
+        self.world.values["$g_coop_load_arriving"] = 0
+        first, last = self.fill(19900)
+        self.assertAlmostEqual(coop_bar_before, first, delta=1)
+        self.assertTrue(400 < last <= coop_bar_before + coop_bar_before_room, last)
+
+    def test_bar_after_the_trip(self):
+        self.world.values.update({"$g_coop_load_arriving": 1, "$g_coop_my_party": 0})  # back on the map, not welcomed yet
+        first, last = self.fill(59900)
+        self.assertAlmostEqual(coop_bar_after, first, delta=1)
+        self.assertTrue(990 < last <= 1000, last)
+
 
 unittest.main()
 '''
@@ -259,7 +332,7 @@ class LoadingScreen(unittest.TestCase):
             run = subprocess.run([sys.executable, "-B", str(ROOT / "launcher/py2run.py"), str(mod / "module_system"), str(logic)],
                                  capture_output=True, text=True, timeout=200)
             self.assertEqual(0, run.returncode, run.stderr[-6000:])
-            self.assertIn("Ran 6 tests", run.stderr)
+            self.assertIn("Ran 8 tests", run.stderr)
 
 
 if __name__ == "__main__":

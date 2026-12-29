@@ -4,7 +4,7 @@ Stare 2026-12-26: **cauza e găsită; reparația din modul (`party_set_position`
 Rămâne varianta din executabilul clientului, descrisă mai jos, nescrisă și neprobată. Nimic nu a fost pornit sau măsurat în joc.
 
 Adresele sunt din `mb_warband_wse2_x64_coop5.exe` (client) și `mb_warband_wse2_dedicated_campaign_x64_coop.exe` (server), citite cu simbolurile
-din `.pdb`-urile livrate cu WSE2; baza e `0x140000000`. Scriptul de citit: `l9a-dis.py`, în folderul comun de note al sesiunilor.
+din `.pdb`-urile livrate cu WSE2; baza e `0x140000000`.
 
 ## Cauza
 
@@ -66,7 +66,7 @@ Camera care urmărește partida are deja inerție proprie (`11f3b2`–`11f60e`),
 
 ## Rămas
 
-- [ ] Decizia pentru varianta din executabil (sesiunea principală și El-Petriko).
+- [ ] Decizia pentru varianta din executabil (El-Petriko).
 - [ ] Dacă da: codul, testul lui, `tests/run_all.sh --no-e2e`.
 - [ ] Proba în joc: mers lung în linie dreaptă, cu camera aproape, apoi intrare și ieșire dintr-un oraș. Prea multă netezire: iconița rămâne vizibil în urmă
   și mai alunecă după oprire. Prea puțină: se văd tot pași mici.

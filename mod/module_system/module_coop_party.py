@@ -34,22 +34,8 @@ def _soldiers(into, out):
           body(lambda way: [(val_min, ":count", 1023), _put(":unit", coop_bits_troop), _put(way, 1), _put(":count", coop_bits_count)]))
 
 
-# Client. The window is closed: what moved, and whom he promoted in it. One message with the exchange, then the
-# promotions, then the men he promoted first and put into the garrison afterwards.
-coop_garrison_sync = ("coop_client_send_garrison_sync", [
-    (call_script, "script_coop_client_gar_limit", 0),
-    (try_begin),
-      (multiplayer_is_campaign), (neg|multiplayer_is_server),
-      (gt, "$g_coop_gar_center", 0),
-      (multiplayer_get_my_player, ":me"), (player_get_troop_id, ":actor", ":me"), (gt, ":actor", 0),
-      (assign, ":lost", 0),
-      (try_begin), (eq, "$g_coop_gar_own", 1), (call_script, "script_coop_client_garrison_lost", ":actor"), (assign, ":lost", reg0), (try_end),
-      (try_begin),
-        (eq, ":lost", 1), (assign, "$g_coop_gar_own", 0),
-        (display_message, "@Garrison transfer rejected because the roster changed. Open the garrison again."),
-      (try_end),
-      (eq, ":lost", 0),
-      (assign, ":changed", 0), (assign, ":moves", 0), (assign, ":cheat", 0), (assign, ":own_known", 0),
+# What moved between the window and his own party: in/out/later of every soldier, and his picture of the own party follows.
+_moved = [
       (try_for_range, ":unit", soldiers_begin, soldiers_end),
         _slot(":s", coop_gar_base, ":unit"), (troop_get_slot, ":was", _T, ":s"),
         (party_count_members_of_type, ":now", "p_temp_party", ":unit"),
@@ -72,6 +58,10 @@ coop_garrison_sync = ("coop_client_send_garrison_sync", [
         _slot(":s", coop_gar_later, ":unit"), (troop_set_slot, _T, ":s", ":later"),
         (val_add, ":changed", ":in"), (val_add, ":changed", ":out"),
       (try_end),
+]
+
+# The promotions that explain his own party, for _promote.
+_solve = [
       (try_begin),
         (eq, "$g_coop_gar_own", 1),
         (assign, "$nr_party", "$g_coop_my_party"),
@@ -85,6 +75,46 @@ coop_garrison_sync = ("coop_client_send_garrison_sync", [
         (try_end),
         (assign, "$g_coop_gar_own", 0), (assign, ":own_known", 1),
       (try_end),
+]
+
+
+# Sends the promotions. `old` corrects the size of the stack to what the server has when the message arrives.
+def _promote(old):
+  return [
+      (try_for_range, ":move", 0, ":moves"),
+        (store_mul, ":s", ":move", 4), (val_add, ":s", 6500), # _nr_roster_moves
+        (troop_get_slot, ":unit", ":actor", ":s"),
+        (val_add, ":s", 1), (troop_get_slot, ":branch", ":actor", ":s"),
+        (val_add, ":s", 1), (troop_get_slot, ":gain", ":actor", ":s"),
+        (val_add, ":s", 1), (troop_get_slot, ":old", ":actor", ":s"),
+  ] + old + [
+        (store_add, ":batches", ":gain", 254), (val_div, ":batches", 255),
+        (try_for_range, ":unused", 0, ":batches"),
+          (assign, ":count", ":gain"), (val_min, ":count", 255),
+          (call_script, "script_nr_promote_count", ":unit", ":branch", ":old", ":count"),
+          (val_sub, ":old", ":count"), (val_sub, ":gain", ":count"),
+        (try_end),
+      (try_end),
+  ]
+
+
+# Client. The window is closed: what moved, and whom he promoted in it. One message with the exchange, then the
+# promotions, then the men he promoted first and put into the garrison afterwards.
+coop_garrison_sync = ("coop_client_send_garrison_sync", [
+    (call_script, "script_coop_client_gar_limit", 0),
+    (try_begin),
+      (multiplayer_is_campaign), (neg|multiplayer_is_server),
+      (gt, "$g_coop_gar_center", 0),
+      (multiplayer_get_my_player, ":me"), (player_get_troop_id, ":actor", ":me"), (gt, ":actor", 0),
+      (assign, ":lost", 0),
+      (try_begin), (eq, "$g_coop_gar_own", 1), (call_script, "script_coop_client_garrison_lost", ":actor"), (assign, ":lost", reg0), (try_end),
+      (try_begin),
+        (eq, ":lost", 1), (assign, "$g_coop_gar_own", 0),
+        (display_message, "@Garrison transfer rejected because the roster changed. Open the garrison again."),
+      (try_end),
+      (eq, ":lost", 0),
+      (assign, ":changed", 0), (assign, ":moves", 0), (assign, ":cheat", 0), (assign, ":own_known", 0),
+  ] + _moved + _solve + [
       # Without promotions there is nothing to wait for.
       (assign, ":waiting", 0),
       (try_for_range, ":unit", soldiers_begin, soldiers_end),
@@ -121,20 +151,9 @@ coop_garrison_sync = ("coop_client_send_garrison_sync", [
         (party_count_prisoners_of_type, ":now", "p_temp_party", ":unit"),
         _slot(":s", coop_gar_cells, ":unit"), (troop_set_slot, _T, ":s", ":now"),
       (try_end),
-      (try_for_range, ":move", 0, ":moves"),
-        (store_mul, ":s", ":move", 4), (val_add, ":s", 6500), # _nr_roster_moves
-        (troop_get_slot, ":unit", ":actor", ":s"),
-        (val_add, ":s", 1), (troop_get_slot, ":branch", ":actor", ":s"),
-        (val_add, ":s", 1), (troop_get_slot, ":gain", ":actor", ":s"),
-        (val_add, ":s", 1), (troop_get_slot, ":old", ":actor", ":s"),
+  ] + _promote([
         _slot(":s", coop_gar_later, ":unit"), (troop_get_slot, ":later", _T, ":s"), (val_add, ":old", ":later"),
-        (store_add, ":batches", ":gain", 254), (val_div, ":batches", 255),
-        (try_for_range, ":unused", 0, ":batches"),
-          (assign, ":count", ":gain"), (val_min, ":count", 255),
-          (call_script, "script_nr_promote_count", ":unit", ":branch", ":old", ":count"),
-          (val_sub, ":old", ":count"), (val_sub, ":gain", ":count"),
-        (try_end),
-      (try_end),
+  ]) + [
       (try_begin), (eq, ":cheat", 1), (call_script, "script_coop_client_cheat_roster", 1), (try_end),
       (try_begin),
         (gt, ":waiting", 0),
@@ -145,6 +164,11 @@ coop_garrison_sync = ("coop_client_send_garrison_sync", [
       # v47: both lists stand as he arranged them.
       (try_begin), (eq, ":own_known", 1), (call_script, "script_coop_client_send_order", ":actor"), (try_end),
       (call_script, "script_coop_client_garrison_order", 1),
+    (try_end),
+    (try_begin),
+      (eq, "$g_coop_gar_center", coop_gar_spoils),
+      (assign, "$g_coop_gar_center", 0),
+      (call_script, "script_coop_client_spoils_closed"),
     (try_end),
   ])
 
@@ -203,6 +227,194 @@ coop_party_scripts = [
       (assign, "$nr_window", 0), # only its picture of the own party is wanted
       (assign, "$g_coop_party_watch", 0), # v51: from here on men go to the garrison
       (assign, "$g_coop_gar_own", 1),
+    (try_end),
+  ]),
+
+  # Client. The windows after a victory, one after the other: the men, the loot, the map. The server's word moves it on.
+  ("coop_client_pb_next", [
+    (try_begin),
+      (eq, "$g_coop_pb_has_pris", 1),
+      (call_script, "script_coop_client_spoils_ask"),
+    (else_try),
+      (eq, "$g_coop_pb_has_loot", 1),
+      (call_script, "script_coop_client_open_loot"),
+    (else_try),
+      (call_script, "script_coop_client_pb_leave"),
+    (try_end),
+  ]),
+
+  # Client. What still waits on the battlefield is given up.
+  ("coop_client_pb_leave", [
+    (call_script, "script_coop_client_spoils_drop"),
+    (try_begin),
+      (multiplayer_is_campaign),
+      (neg|multiplayer_is_server),
+      (multiplayer_message_init, coop_msg_reg), _put(0, coop_bits_wse2_pad),
+      (multiplayer_send_composite_message_to_server, coop_ev_c2s_post_battle_done, coop_msg_reg),
+      (assign, "$g_coop_pb_open", 0),
+    (try_end),
+    (change_screen_map),
+  ]),
+
+  # Client. Asks for the window of the men.
+  ("coop_client_spoils_ask", [
+    (assign, "$g_coop_spoils_asked", 1),
+    (assign, "$g_coop_spoils_want", 0),
+    # The button lies under every window: one still noted as open has closed, as for the loot.
+    (try_begin), (eq, "$nr_window", window_inventory), (call_script, "script_nr_personal_finish"), (try_end),
+    (multiplayer_message_init, coop_msg_reg), _put(0, coop_bits_wse2_pad), _put(coop_spoils_open, 1),
+    _put("$g_coop_reward_bid", coop_bits_market_id), _put("$g_coop_reward_generation", coop_bits_market_id),
+    (multiplayer_send_composite_message_to_server, coop_ev_c2s_post_battle_pris, coop_msg_reg),
+    (str_store_string, s59, "@[COOP-SPOILS] client window asked"),
+    (call_script, "script_coop_metric_write"),
+  ]),
+
+  # Client. The answer. The window is the one of a garrison: the one of Native after a battle empties p_temp_party as it closes.
+  ("coop_client_recv_spoils", [
+    (multiplayer_cur_message_get_int, ":bid", coop_bits_market_id),
+    (multiplayer_cur_message_get_int, ":generation", coop_bits_market_id),
+    (try_begin),
+      (gt, "$g_coop_spoils_asked", 0),
+      (eq, "$g_coop_pb_open", 1),
+      (eq, ":bid", "$g_coop_reward_bid"),
+      (eq, ":generation", "$g_coop_reward_generation"),
+      (assign, "$g_coop_spoils_asked", 0),
+      (assign, ":show", 0),
+      (multiplayer_get_my_player, ":me"), (player_get_troop_id, ":actor", ":me"),
+      (try_begin),
+        (eq, "$g_coop_gar_wait", 0), (eq, "$nr_window", 0), (eq, "$nr_merchant", 0),
+        (eq, "$g_coop_inv_known", 1), (gt, ":actor", 0),
+        (assign, ":show", 1),
+        (party_clear, "p_temp_party"),
+      (try_end),
+      # His own things have not arrived: says so, asks for them, and coop_client_loot_stock asks again.
+      (try_begin),
+        (eq, "$g_coop_inv_known", 0),
+        (assign, "$g_coop_spoils_want", 1),
+        (call_script, "script_coop_client_trade_why", 0),
+      (try_end),
+      (assign, ":pris", 0), (assign, ":men", 0),
+      (try_for_range, ":group", 0, 2),
+        (assign, ":n", 0),
+        (multiplayer_cur_message_get_int, ":n", 6),
+        (try_for_range, ":unused", 0, ":n"),
+          (multiplayer_cur_message_get_int, ":troop", coop_bits_troop),
+          (multiplayer_cur_message_get_int, ":count", coop_bits_amount),
+          (gt, ":troop", 0), (gt, ":count", 0),
+          (try_begin),
+            (eq, ":group", 0),
+            (val_add, ":pris", ":count"),
+            (eq, ":show", 1),
+            (party_add_prisoners, "p_temp_party", ":troop", ":count"),
+          (else_try),
+            (val_add, ":men", ":count"),
+            (eq, ":show", 1),
+            (party_add_members, "p_temp_party", ":troop", ":count"),
+          (try_end),
+        (try_end),
+      (try_end),
+      (assign, "$g_coop_pb_has_pris", 0),
+      (try_begin), (this_or_next|gt, ":pris", 0), (gt, ":men", 0), (assign, "$g_coop_pb_has_pris", 1), (try_end),
+      (try_begin),
+        (eq, ":show", 1), (eq, "$g_coop_pb_has_pris", 1),
+        (call_script, "script_coop_client_mirror_to_native"), # the window shows p_main_party on its right side
+        (assign, "$g_coop_gar_center", coop_gar_spoils), # the ends of a garrison visit end this window too
+        (call_script, "script_coop_client_gar_begin"),
+        (call_script, "script_coop_client_garrison_sig"), (assign, "$g_coop_gar_sig", reg0),
+        (assign, "$g_coop_gar_wait", 1), # 2 as soon as the engine reports the window
+        (call_script, "script_coop_client_gar_limit", 1),
+        (str_store_string, s65, "@Battlefield"),
+        (party_set_name, "p_temp_party", s65),
+        (assign, reg1, ":pris"), (assign, reg2, ":men"),
+        (str_store_string, s59, "@[COOP-SPOILS] client window opened prisoners={reg1} rescued={reg2}"),
+        (call_script, "script_coop_metric_write"),
+        (change_screen_exchange_members, 1, "p_temp_party"),
+      (else_try),
+        (eq, "$g_coop_pb_has_pris", 0), # nothing to show: the window is passed over
+        (assign, "$g_coop_spoils_want", 0),
+        (assign, "$g_coop_pb_go", 1),
+        (jump_to_menu, "mnu_coop_post_battle"),
+      (try_end),
+    (try_end),
+  ]),
+
+  # Client, from the sync of the window. What still lies on the left goes to the server, which takes the rest for taken.
+  ("coop_client_spoils_closed", [
+    (multiplayer_get_my_player, ":me"), (player_get_troop_id, ":actor", ":me"),
+    (assign, ":lost", 0),
+    (try_begin), (eq, "$g_coop_gar_own", 1), (call_script, "script_coop_client_garrison_lost", ":actor"), (assign, ":lost", reg0), (try_end),
+    # The rows left, heroes aside. A message holds 63 of each: a rest cut short would pass for taken.
+    (party_get_num_companion_stacks, ":stacks", "p_temp_party"),
+    (party_get_num_prisoner_stacks, ":cells", "p_temp_party"),
+    (assign, ":n_men", 0), (assign, ":n_pris", 0), (assign, ":men", 0), (assign, ":pris", 0),
+    (try_for_range, ":i", 0, ":stacks"),
+      (party_stack_get_troop_id, ":unit", "p_temp_party", ":i"), (neg|troop_is_hero, ":unit"),
+      (party_stack_get_size, ":count", "p_temp_party", ":i"),
+      (val_add, ":n_men", 1), (val_add, ":men", ":count"),
+    (try_end),
+    (try_for_range, ":i", 0, ":cells"),
+      (party_prisoner_stack_get_troop_id, ":unit", "p_temp_party", ":i"), (neg|troop_is_hero, ":unit"),
+      (party_prisoner_stack_get_size, ":count", "p_temp_party", ":i"),
+      (val_add, ":n_pris", 1), (val_add, ":pris", ":count"),
+    (try_end),
+    (try_begin),
+      (eq, ":lost", 0), (le, ":n_men", 63), (le, ":n_pris", 63), (gt, ":actor", 0),
+      # The promotions go first, while the server has his party as it stood before the window.
+      (assign, ":moves", 0), (assign, ":cheat", 0), (assign, ":own_known", 0), (assign, ":changed", 0),
+      (try_begin),
+        (eq, "$g_coop_gar_own", 1),
+  ] + _moved + _solve + _promote([
+        _slot(":s", coop_gar_out, ":unit"), (troop_get_slot, ":moved", _T, ":s"), (val_sub, ":old", ":moved"),
+        _slot(":s", coop_gar_in, ":unit"), (troop_get_slot, ":moved", _T, ":s"), (val_add, ":old", ":moved"),
+  ]) + [
+        (try_begin), (eq, ":cheat", 1), (call_script, "script_coop_client_cheat_roster", 1), (try_end),
+      (try_end),
+      (multiplayer_message_init, coop_msg_reg), _put(0, coop_bits_wse2_pad), _put(coop_spoils_result, 1),
+      _put("$g_coop_reward_bid", coop_bits_market_id), _put("$g_coop_reward_generation", coop_bits_market_id),
+      _put(":n_pris", 6),
+      (try_for_range, ":i", 0, ":cells"),
+        (party_prisoner_stack_get_troop_id, ":unit", "p_temp_party", ":i"), (neg|troop_is_hero, ":unit"),
+        (party_prisoner_stack_get_size, ":count", "p_temp_party", ":i"), (val_min, ":count", 1023),
+        _put(":unit", coop_bits_troop), _put(":count", coop_bits_amount),
+      (try_end),
+      _put(":n_men", 6),
+      (try_for_range, ":i", 0, ":stacks"),
+        (party_stack_get_troop_id, ":unit", "p_temp_party", ":i"), (neg|troop_is_hero, ":unit"),
+        (party_stack_get_size, ":count", "p_temp_party", ":i"), (val_min, ":count", 1023),
+        _put(":unit", coop_bits_troop), _put(":count", coop_bits_amount),
+      (try_end),
+      _put(coop_spoils_end, 8),
+      (multiplayer_send_composite_message_to_server, coop_ev_c2s_post_battle_pris, coop_msg_reg),
+      (try_begin), (eq, ":own_known", 1), (call_script, "script_coop_client_send_order", ":actor"), (try_end),
+      (assign, "$g_coop_pb_has_pris", 1), # until the server says the step is over
+      (call_script, "script_coop_client_party_request"),
+      (assign, reg1, ":pris"), (assign, reg2, ":men"),
+      (str_store_string, s59, "@[COOP-SPOILS] client window closed left_prisoners={reg1} left_rescued={reg2}"),
+    (else_try),
+      (str_store_string, s59, "@[COOP-SPOILS] client window closed, nothing sent"),
+    (try_end),
+    (call_script, "script_coop_metric_write"),
+    (assign, "$g_coop_gar_own", 0),
+    (party_clear, "p_temp_party"),
+  ]),
+
+  # Client. In the menu again: a window that opened is closed now. One the engine never showed sends nothing.
+  ("coop_client_send_post_battle_pris", [
+    (try_begin),
+      (eq, "$g_coop_gar_center", coop_gar_spoils),
+      (call_script, "script_coop_client_check_trade"),
+    (try_end),
+  ]),
+
+  # Client. The menu is left or asks anew: a window that never opened is forgotten.
+  ("coop_client_spoils_drop", [
+    (assign, "$g_coop_spoils_asked", 0),
+    (assign, "$g_coop_spoils_want", 0),
+    (try_begin),
+      (eq, "$g_coop_gar_center", coop_gar_spoils),
+      (assign, "$g_coop_gar_center", 0), (assign, "$g_coop_gar_wait", 0), (assign, "$g_coop_gar_own", 0),
+      (call_script, "script_coop_client_gar_limit", 0),
+      (party_clear, "p_temp_party"),
     (try_end),
   ]),
 

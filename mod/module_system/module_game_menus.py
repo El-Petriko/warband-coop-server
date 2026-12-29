@@ -7831,7 +7831,9 @@ game_menus = [
     ],
     [
       ("continue",[],"Continue...",
-       [(party_set_slot, "$g_encountered_party", slot_village_infested_by_bandits, 0),
+       [(try_begin), # another player may have driven the bandits out while this one still fought them
+        (party_slot_ge, "$g_encountered_party", slot_village_infested_by_bandits, 1),
+        (party_set_slot, "$g_encountered_party", slot_village_infested_by_bandits, 0),
         (call_script, "script_village_set_state",  "$current_town", svs_looted),
         (party_set_slot, "$current_town", slot_village_raid_progress, 0),
         (party_set_slot, "$current_town", slot_village_recover_progress, 0),
@@ -7849,6 +7851,7 @@ game_menus = [
           (call_script, "script_end_quest", "qst_deal_with_bandits_at_lords_village"),
         (else_try),
           (call_script, "script_change_player_relation_with_center", "$g_encountered_party", -3),
+        (try_end),
         (try_end),
         (jump_to_menu, "mnu_village"),]),
     ],
@@ -12607,12 +12610,18 @@ game_menus = [
     [
       ("peace_offer_accept",[],"Accept",
        [
-         (call_script, "script_diplomacy_start_peace_between_kingdoms", "fac_player_supporters_faction", "$g_notification_menu_var1", 1),
+         (store_relation, ":relation", "fac_player_supporters_faction", "$g_notification_menu_var1"),
+         (try_begin), (lt, ":relation", 0), # asked of a king who was away, the war may be over
+           (call_script, "script_diplomacy_start_peace_between_kingdoms", "fac_player_supporters_faction", "$g_notification_menu_var1", 1),
+         (try_end),
          (change_screen_return),
         ]),
       ("peace_offer_reject",[],"Reject",
        [
-         (call_script, "script_change_player_relation_with_faction", "$g_notification_menu_var1", -5),
+         (store_relation, ":relation", "fac_player_supporters_faction", "$g_notification_menu_var1"),
+         (try_begin), (lt, ":relation", 0), # asked of a king who was away, the war may be over
+           (call_script, "script_change_player_relation_with_faction", "$g_notification_menu_var1", -5),
+         (try_end),
          (change_screen_return),
         ]),
      ]
@@ -14696,6 +14705,7 @@ def _coop_fix_option(o):
       (try_begin),
         (multiplayer_is_campaign),
         (neg|multiplayer_is_server),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, "$current_town", coop_bits_troop),
         (multiplayer_message_put_int, coop_msg_reg, 0, 4),
@@ -14713,6 +14723,7 @@ def _coop_fix_option(o):
         (neg|multiplayer_is_server),
         (assign, ":rescue_center", "$current_town"),
         (call_script, "script_coop_client_on_menu_leave"),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, ":rescue_center", coop_bits_troop),
         (multiplayer_message_put_int, coop_msg_reg, 3, 4),
@@ -14727,6 +14738,7 @@ def _coop_fix_option(o):
       (try_begin),
         (multiplayer_is_campaign),
         (neg|multiplayer_is_server),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, "$current_town", coop_bits_troop),
         (multiplayer_message_put_int, coop_msg_reg, 1, 4),
@@ -14742,6 +14754,7 @@ def _coop_fix_option(o):
       (try_begin),
         (multiplayer_is_campaign),
         (neg|multiplayer_is_server),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, "$current_town", coop_bits_troop),
         (multiplayer_message_put_int, coop_msg_reg, 2, 4),
@@ -14779,6 +14792,7 @@ def _coop_fix_option(o):
       (try_begin),
         (multiplayer_is_campaign),
         (neg|multiplayer_is_server),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, "$current_town", coop_bits_troop),
         (multiplayer_send_composite_message_to_server, coop_ev_c2s_siege_center, coop_msg_reg),
@@ -14880,6 +14894,7 @@ def _coop_fix_menu(m):
       ],
       "Register / ready up for the shared tournament.",
       [
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, 3, coop_bits_order),
         (multiplayer_message_put_int, coop_msg_reg, "$current_town", coop_bits_troop),
@@ -15223,20 +15238,20 @@ game_menus.append((
 # Native Post-Battle Screens: Prisoners & Rescued Troops + Loot
 game_menus.append((
   "coop_post_battle", 0,
-  "Victory!^^Battle contribution: {reg1}%^Loot gold: +{reg2} denars^Experience: +{reg3} XP^Renown: +{reg4}^^Take prisoners/rescued troops and loot the battlefield below.",
+  "Victory!^^Battle contribution: {reg1}%^Loot gold: +{reg2} denars^Experience: +{reg3} XP^Renown: +{reg4}",
   "none",
   [
-    (try_begin),
-      (eq, "$g_coop_pb_wait_pris", 1),
-      (assign, "$g_coop_pb_wait_pris", 0),
-      (assign, "$g_coop_pb_has_pris", 0),
-      (call_script, "script_coop_client_send_post_battle_pris"),
-    (try_end),
+    (call_script, "script_coop_client_send_post_battle_pris"), # a window of the men that has closed
     (try_begin),
       (eq, "$g_coop_pb_wait_loot", 1),
       (assign, "$g_coop_pb_wait_loot", 0),
       (assign, "$g_coop_pb_has_loot", 0),
       (call_script, "script_coop_client_send_post_battle_loot"),
+    (try_end),
+    (try_begin),
+      (eq, "$g_coop_pb_go", 1), # the server has taken the last window
+      (assign, "$g_coop_pb_go", 0),
+      (call_script, "script_coop_client_pb_next"),
     (try_end),
     (assign, reg1, "$g_coop_pb_pct"),
     (assign, reg2, "$g_coop_pb_gold"),
@@ -15244,32 +15259,18 @@ game_menus.append((
     (assign, reg4, "$g_coop_pb_renown"),
   ],
   [
-    ("coop_pb_pick", [(this_or_next|eq, "$g_coop_pb_has_pris", 1), (eq, "$g_coop_pb_has_loot", 1)],
-     "Look over the battlefield and choose.",
+    # One after the other by itself; the menu stays only when a window did not open or did not count.
+    ("coop_pb_next", [],
+     "Continue...",
      [
-       (call_script, "script_coop_client_table_send", 4, 0, 0, 0, 0, 0, 0),
+       (assign, "$g_coop_pb_tried", 1),
+       (call_script, "script_coop_client_spoils_drop"),
+       (call_script, "script_coop_client_pb_next"),
      ]),
-    ("coop_pb_take_pris", [(eq, "$g_coop_pb_has_pris", 1)],
-     "Claim prisoners and rescued troops that fit.",
+    ("coop_pb_leave", [(eq, "$g_coop_pb_tried", 1)],
+     "Leave the rest behind.",
      [
-       (call_script, "script_coop_client_battle_claim", 0),
-     ]),
-    ("coop_pb_take_loot", [(eq, "$g_coop_pb_has_loot", 1)],
-     "Claim loot into available backpack slots.",
-     [
-       (call_script, "script_coop_client_battle_claim", 1),
-     ]),
-    ("coop_pb_leave", [],
-     "Return to the map.",
-     [
-       (try_begin),
-         (multiplayer_is_campaign),
-         (neg|multiplayer_is_server),
-         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
-         (multiplayer_send_composite_message_to_server, coop_ev_c2s_post_battle_done, coop_msg_reg),
-         (assign, "$g_coop_pb_open", 0),
-       (try_end),
-       (change_screen_map),
+       (call_script, "script_coop_client_pb_leave"),
      ]),
   ]
 ))

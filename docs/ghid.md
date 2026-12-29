@@ -122,7 +122,39 @@ Numele profilului nu este numele personajului: pe acela îl alegi când îți cr
 
 ## 6. Jocul
 
-Porniți amândoi Steam și lăsați-l deschis.
+**Cel mai simplu, amândoi:** meniul.
+
+```bash
+warband-coop
+```
+
+Dacă terminalul nu găsește comanda, scrie `~/.local/bin/warband-coop`.
+
+Alegi cu săgețile și Enter sau cu cifra; `q` te duce înapoi. Meniul pornește și Steam, dacă e nevoie.
+
+- **Joacă** pornește lumea și jocul tău (gazda). **Intră la un prieten** ține minte adresele. Adresa pe care i-o dai prietenului scrie sus.
+- Meniul se poate închide: lumea merge mai departe în fundal. Se oprește din meniu, cu „Salvează și oprește lumea”, sau cu `coop stop`.
+- **Joc nou:** o campanie de la zero, cu numele ei. Cea de acum rămâne. Personajul ți-l faci în joc, la prima intrare.
+- **Încarcă un joc:** toate campaniile, cu ziua din joc și personajele fiecăreia. Le poți redenumi, copia sau șterge. O lume ștearsă trece la
+  **Lumi șterse**, de unde o aduci înapoi sau o ștergi definitiv. Singura lume nu se poate șterge.
+  Tot aici se aduce un fișier .sav de la prieten.
+- **Salvări mai vechi:** copiile automate ale lumii alese (ultimele 5 și ultima din fiecare zi jucată, 7 zile) și punctele de revenire cu nume, care rămân până le ștergi.
+  Punctele se pot redenumi și șterge; copiile automate și salvările puse deoparte se pot șterge, mai puțin copia salvării de acum. Doar cu lumea oprită.
+  Înainte de încărcare vezi ziua, personajele (nivel, faimă, bani, oameni, feude, regat, locul) și cu câte zile de joc te întorci.
+  Salvările făcute înainte de versiunea cu detalii arată doar ziua.
+- **Personaj nou** (doar gazda, cu jocul ei închis): în aceeași lume; cel de acum stă deoparte, cu tot ce are. **Schimbă personajul** te duce înapoi la unul vechi.
+  Tot de acolo se schimbă și ale prietenului, cât el nu e în joc. Încap 16 personaje într-o lume.
+  **Schimbă numele** primește litere fără diacritice, cifre și spații, cel mult 28; prietenul conectat vede numele nou pe loc.
+  **Șterge personajul** e definitivă: face întâi un punct de revenire („înainte de ștergere ...”), apoi dispar nivelul, banii, lucrurile, oamenii,
+  companionii (se întorc la taverne), misiunile și relațiile, iar feudele se întorc la regat. Nu merge cât e în joc, în luptă, în asediu sau rege.
+- **Cine e în joc** (gazda): jucătorii de pe hartă și întârzierea lor. O notificare apare când intră prietenul sau când cade serverul.
+- **Regulile lumii:** damage, mărimea bătăliei, ce se întâmplă când cazi.
+- **Setări:** limba jocului, fereastra, limita de cadre, vsync, MangoHud, cât de des se salvează, notificările și oprirea lumii când nu mai e nimeni în joc.
+- **Unelte:** verifică totul, testează conexiunea cu prietenul, fă pachetul pentru el, actualizează dintr-un pachet, pune meniul în lista de aplicații, jurnale.
+
+Când iese o versiune nouă: unul alege **Fă pachetul pentru prieten**, celălalt pune fișierul în Descărcări și alege **Actualizează dintr-un pachet**.
+
+Mai jos sunt aceleași lucruri, prin comenzi. Porniți amândoi Steam și lăsați-l deschis.
 
 **Gazda:**
 
@@ -142,6 +174,15 @@ Prima dată durează câteva minute: se copiază jocul și se pregătește modul
 
 La prima intrare fiecare își creează personajul. Data viitoare îl găsește unde l-a lăsat.
 
+- **Timpul pe hartă:** lumea merge cât călărești și stă cât stai pe loc sau ești într-un meniu. În doi, merge dacă oricare dintre voi călărește sau așteaptă.
+  - **Space** oprește lumea pentru toți, iar încă un Space sau un clic de mers o pornește; poate apăsa oricine e pe hartă. Stând pe loc, Space lasă timpul să treacă.
+  - **Butonul de peste dată** arată `Paused`, `1x` sau `10x`, iar deasupra lui scrie de ce. Un clic pe el face ce face Space; cu mouse-ul pe el vezi ce face fiecare.
+  - **Ctrl, o apăsare scurtă:** ceri sau aprobi 10x; încă una retrage. Lumea merge de zece ori mai repede când au aprobat toți cei care călăresc sau așteaptă; cine doar stă nu contează. Cât cineva e în luptă, într-o scenă sau într-un meniu, lumea merge normal. Dacă vă odihniți toți („Wait here”), timpul trece repede singur.
+- **Regulile lumii** le alege gazda la pornire și rămân și data viitoare: `coop host --damage 50` (25, 50 sau 100), `--battle-size 300` (40–500), `--fallen privesc` (când cazi, privești lupta) sau `--fallen soldat` (continui ca unul dintre oamenii tăi, implicit).
+  Cât lumea stă poți da clic unde vrei să mergi; pornești spre ultimul loc ales.
+- **Discuțiile de pe hartă** se văd în fereastra originală. Dacă ceva nu arată bine, Ctrl+D pe hartă o aduce pe cea veche.
+- **Questurile și politica** sunt ale fiecăruia: puteți lua amândoi același quest, sluji regi diferiți sau avea regatul vostru. Din orașul sau satul tău vezi rapoartele și prețurile („Show reports.”).
+- **Arena:** maestrul arenei vă primește și la lupta liberă. Dacă i-o cereți amândoi în același oraș, intrați în aceeași luptă, fiecare pentru el.
 - **Lupta** se deschide în aceeași fereastră, iar la final te întorci pe hartă. Nu închide jocul între ele.
 - **A căzut prietenul din joc?** Închide fereastra rămasă, scrie `~/Games/warband-coop/coop stop`, apoi intră din nou cu `coop join`.
 - **A căzut jocul gazdei?** Tot `coop stop`, apoi `coop host`. Asta salvează și oprește lumea pentru amândoi, deci și prietenul intră din nou după „Totul e pornit”.

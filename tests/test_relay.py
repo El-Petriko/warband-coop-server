@@ -46,6 +46,7 @@ class RelayTest(unittest.TestCase):
         return process
 
     def finish(self, process, how=signal.SIGTERM):
+        time.sleep(0.05)  # the relay sends a packet first and counts it then
         process.send_signal(how)
         self.assertEqual(process.wait(5), 0)
         return {int(port): value for port, value in json.loads(self.stats.read_text()).items()}

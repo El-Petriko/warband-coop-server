@@ -347,7 +347,7 @@ coop_table_scripts = [
     (call_script, "script_coop_table_reward_open", ":party"),
     (try_begin),
       (eq, reg0, 1),
-  ] + [i for what, text, limit, letter in ((GOODS, "@lt_n", coop_reward_loot_rows, "lt"), (MEN, "@rs_n", coop_reward_prisoner_rows, "rs"),
+  ] + [i for what, text, limit, letter in ((MEN, "@rs_n", coop_reward_prisoner_rows, "rs"), # goods: the loot window of the game
                                            (CAPTIVES, "@pr_n", coop_reward_prisoner_rows, "pr")) for i in [
       (dict_get_int, ":n", "$g_coop_tb_file", text, 0), (val_clamp, ":n", 0, limit + 1),
       (try_for_range, ":row", 0, ":n"),
@@ -701,6 +701,10 @@ coop_table_scripts = [
     (store_script_param, ":thing", 1), (store_script_param, ":row_no", 2),
     (assign, ":want", 0),
     (try_begin),
+      (eq, "$g_coop_tb_only", -1), # the loot window: the rows that no longer lie with the merchant
+      (store_add, ":pick", 29500, ":row_no"),
+      (try_begin), (eq, ":thing", 0), (troop_slot_eq, T, ":pick", 1), (assign, ":want", 1), (try_end),
+    (else_try),
       (le, "$g_coop_tb_only", 0), (assign, ":want", 9999), # the old way: everything that fits
     (else_try),
       (store_sub, ":player", "$g_coop_tb_only", 1),

@@ -468,6 +468,8 @@ _server = [
             (call_script, "script_coop_btl_may_march", ":agent"),
             (eq, reg0, 0),
             (assign, ":led", 0),
+            (agent_get_class, ":class", ":agent"), (val_clamp, ":class", 0, 9), (store_add, ":slot", slot_player_coop_btl_said, ":class"),
+            (player_slot_eq, ":chief", ":slot", 0), # an order of the F keys: coop_btl_obey leads him
             (agent_slot_eq, ":agent", slot_agent_is_in_scripted_mode, 1),
             (agent_set_slot, ":agent", slot_agent_is_in_scripted_mode, 0),
             (agent_clear_scripted_mode, ":agent"),
@@ -490,7 +492,19 @@ _server = [
             (get_distance_between_positions, ":near", pos57, pos56),
           (try_end),
           (assign, ":march", 0),
-          (try_begin),
+          (try_begin), # the men of a player on "charge": each one to his own nearest enemy, until he is near him
+            (eq, ":tactic", 0), (ge, ":chief", 0),
+            (assign, ":reach", coop_charge_reach_cm),
+            (try_begin),
+              (eq, ":class", grc_archers), (agent_get_ammo, ":ammo", ":agent", 0), (gt, ":ammo", 0),
+              (assign, ":reach", coop_charge_reach_archer_cm),
+            (try_end),
+            (gt, ":near", ":reach"), # ponytail: 200 men x all agents each second at worst, a grid if the server stutters
+            (call_script, "script_coop_btl_nearest_foe", ":agent"),
+            (ge, reg0, 0), (gt, reg1, ":reach"),
+            (agent_get_position, pos58, reg0),
+            (assign, ":march", 1),
+          (else_try),
             (gt, ":tactic", 0),
             (assign, ":reach", 1200),
             (try_begin), (eq, ":class", grc_archers), (assign, ":reach", coop_field_engage_archer_cm), (try_end),
@@ -531,7 +545,7 @@ _server = [
             (position_set_x, pos58, ":x"), (position_set_y, pos58, ":y"),
             (position_set_z_to_ground_level, pos58),
           (else_try),
-            (eq, ":tactic", 0),
+            (eq, ":tactic", 0), (lt, ":chief", 0),
             # Charge. Multiplayer bots wait until somebody comes near, so they march there and fight on their own from there.
             (assign, ":reach", coop_field_engage_cm),
             (try_begin), (eq, ":class", grc_archers), (assign, ":reach", coop_field_engage_archer_cm), (try_end),

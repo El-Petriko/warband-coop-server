@@ -3185,7 +3185,8 @@ str_coop_mt_1001_1|Ödül isteme.
 str_coop_mt_1002|{s4}, krallığın için {s3} yerini aldı. Orası kimin olsun?^^Cevap vermezsen üç gün sonra senin olur.
 str_coop_mt_1002_0|{s3} artık {s4} adlı kişinin olsun.
 str_coop_mt_1002_1|{s3} benim olacak.
-str_coop_mt_1002_2|Bunu vekilimle konuşacağım.
+str_coop_mt_1002_2|Lordlarımdan biri ona sahip olacak.
+str_coop_mt_1002_3|Bunu vekilimle konuşacağım.
 str_coop_mt_1003|Kralın {s3} haber yolladı. Bağlılık yeminini tuttuğun sürece {s2} bütün geliri ve unvanıyla senindir.
 str_coop_mt_1003_0|Devam...
 str_coop_mt_1004|Kralın {s3} haber yolladı.^^'{s2} için gösterdiğin yiğitliği duyunca çok sevindim. Ama {s2} yerini {s5} adlı kişiye veriyorum.'{s6}
@@ -3504,3 +3505,72 @@ str_coop_mt_1016|Savaşa sırtını döndün ama {s1} seni bırakmıyor. Senin t
 str_coop_mt_1016_0|Savaşa geri dön.
 str_coop_mt_1016_1|Teslim ol.
 str_coop_v50_worn|{s1} (üstünde)
+str_coop_l11_pause_on|Dünya duruyor. İstediğin yere tıklayınca ya da Boşluk'a basınca devam eder.
+str_coop_l11_pause_off|Dünya devam ediyor.
+str_coop_l17_pause_by|{s55} dünyayı durdurdu.
+str_coop_tm_more|{s55} ve {reg10} kişi daha
+str_coop_tm_off|çevrimdışı
+str_coop_tm_loads|katılıyor
+str_coop_tm_stands|duruyor
+str_coop_tm_waits|bekliyor
+str_coop_tm_rides|yolda
+str_coop_tm_rests|dinleniyor
+str_coop_tm_row|{s55}: {s56}{reg10?, 10x:}
+str_coop_tm_paused|Durdu
+str_coop_tm_paused_by|Durduran: {s55}
+str_coop_tm_window|bir menüde
+str_coop_tm_fight|savaşta
+str_coop_tm_visit|bir yeri ziyarette
+str_coop_tm_press|10x için Ctrl'ye bas
+str_coop_tm_agree|10x: {reg13} kişiden {reg12} kişi kabul etti
+str_coop_tm_wants|{s55} 10x istiyor (Ctrl)
+str_coop_tm_fast|10x
+str_coop_tm_slow|1x
+str_coop_tm_all|10x: herkes kabul etti
+str_coop_tm_all_rest|10x: herkes dinleniyor
+str_coop_tm_slow_busy|1x: {s55} {s56}
+str_coop_tm_took_back|1x: {s55} artık 10x istemiyor
+str_coop_tm_slow_no|1x: {s55} kabul etmedi
+str_coop_tm_ended|{s55} duraklatmayı bitirdi
+str_coop_tm_no_paused|Duraklatıldı: önce Boşluk'a bas
+str_coop_tm_idle|Kimse hareket etmiyor
+str_coop_tm_no_busy|10x yok: {s55} {s56}
+str_coop_l11_talk_over|Bu konuşma bitti. Pencereyi kapatmak için herhangi bir cevaba tıkla.
+str_coop_l11_talk_new|Haritadaki konuşmalar: özgün pencere. Ctrl+D ile olağan pencereye dönersin.
+str_coop_l11_talk_old|Haritadaki konuşmalar: olağan pencere.
+str_coop_l11_talk_failed|Özgün konuşma penceresi çalışmadı. Olağan pencere geri geldi.
+str_coop_l12_received|{reg1} zarar aldın.
+str_coop_l12_received_horse|At {reg1} zarar aldı.
+str_coop_l12_delivered|{reg1} zarar verildi.
+str_coop_l12_delivered_horse|Ata {reg1} zarar verildi.
+str_coop_l12_charged|At çarparak {reg1} zarar verdi.
+str_coop_l12_killed|{s52} {s53} tarafından öldürüldü.
+str_coop_l12_dead|{s52} öldü.
+str_coop_l12_knocked|{s52} {s53} tarafından bayıltıldı.
+str_coop_l12_out|{s52} bayıldı.
+str_coop_mt_88_9|Raporları göster.
+str_coop_mt_108_24|Raporları göster.
+str_coop_mt_134|Üretim:^(Not: temel/hammaddeye göre/hammadde ve refaha göre)^{s1}
+str_coop_mt_134_0|Diğer mallar.
+str_coop_mt_1017|{s3} hangi lordunuzun olsun?
+str_coop_mt_1017_0|{s5} (topraklar: {reg0})
+str_coop_mt_1017_1|{s5} (topraklar: {reg0})
+str_coop_mt_1017_2|{s5} (topraklar: {reg0})
+str_coop_mt_1017_3|{s5} (topraklar: {reg0})
+str_coop_mt_1017_4|{s5} (topraklar: {reg0})
+str_coop_mt_1017_5|{s5} (topraklar: {reg0})
+str_coop_mt_1017_6|{s5} (topraklar: {reg0})
+str_coop_mt_1017_7|{s5} (topraklar: {reg0})
+str_coop_mt_1017_8|Diğer lordlar.
+str_coop_mt_1017_9|Baştakilere dön.
+str_coop_mt_1017_10|Bir daha düşüneyim.
+str_coop_mt_1019|Üretim:^(Not: temel/hammaddeye göre/hammadde ve refaha göre)^{s1}
+str_coop_mt_1019_0|Diğer mallar.
+str_coop_mt_1020|Üretim:^(Not: temel/hammaddeye göre/hammadde ve refaha göre)^{s1}
+str_coop_mt_1020_0|Diğer mallar.
+str_coop_mt_1021|Üretim:^(Not: temel/hammaddeye göre/hammadde ve refaha göre)^{s1}
+str_coop_mt_1021_0|Diğer mallar.
+str_coop_mt_1022|Üretim:^(Not: temel/hammaddeye göre/hammadde ve refaha göre)^{s1}
+str_coop_mt_1022_0|Diğer mallar.
+str_coop_mt_1023|Üretim:^(Not: temel/hammaddeye göre/hammadde ve refaha göre)^{s1}
+str_coop_arm_result|Dövüş senin için bitti. Arena ustası nasıl dövüştüğünü söyleyecek.

@@ -486,6 +486,9 @@ simple_triggers = [
          #If non-player center, adding income to wealth
          (neg|party_slot_eq, ":center_no", slot_town_lord, "trp_player"), #center does not belong to player.
          (party_slot_ge, ":center_no", slot_town_lord, 1), #center belongs to someone.
+         (party_get_slot, ":coop_lord", ":center_no", slot_town_lord), # COOP: nor to one of the players
+         (store_add, ":coop_end", "trp_coop_player_00", coop_max_players),
+         (neg|is_between, ":coop_lord", "trp_coop_player_00", ":coop_end"),
          (party_get_slot, ":cur_wealth", ":center_no", slot_town_wealth),
          (party_get_slot, ":prosperity", ":center_no", slot_town_prosperity),
          (store_mul, ":added_wealth", ":prosperity", 15),
@@ -786,6 +789,8 @@ simple_triggers = [
        (try_for_range, ":center_no", walled_centers_begin, walled_centers_end),         
          (party_get_slot, ":center_lord", ":center_no", slot_town_lord),
          (neq, ":center_lord", "trp_player"),
+         (store_add, ":coop_end", "trp_coop_player_00", coop_max_players), # COOP: nor one of the players
+         (neg|is_between, ":center_lord", "trp_coop_player_00", ":coop_end"),
          
          (assign, ":xp_gain", 3000), #xp gain in two days of period for each center, average : 3000.
          
@@ -1059,6 +1064,7 @@ simple_triggers = [
 		  #but this rule should not applied for player's faction and player_supporters_faction so thats why here 1 is added to num_centers in that case.
 		  (try_begin), 
 		    (this_or_next|eq, ":faction", "$players_kingdom"),
+		    (this_or_next|is_between, ":faction", coop_kingdoms_begin, coop_kingdoms_end), # COOP L14: the realm of a player
 			(eq, ":faction", "fac_player_supporters_faction"),
 			(val_add, ":num_centers", 1),
 		  (try_end),
@@ -1094,6 +1100,7 @@ simple_triggers = [
               (str_store_faction_name_link, s2, ":new_faction"),	
               (str_store_faction_name_link, s3, ":faction"),
               (call_script, "script_change_troop_faction", ":troop_no", ":new_faction"),
+              (try_begin), (multiplayer_is_campaign), (call_script, "script_coop_lord_left", ":troop_no", ":faction", ":new_faction"), (try_end), # COOP L14
               (try_begin),
                 (ge, "$cheat_mode", 1),
                 (str_store_troop_name, s4, ":troop_no"),
@@ -1111,6 +1118,8 @@ simple_triggers = [
 			(try_end),
           (else_try),	
             (neq, ":faction_leader", "trp_player"),
+			(store_add, ":coop_end", "trp_coop_player_00", coop_max_players), # COOP L14: a player who is king decides himself
+			(neg|is_between, ":faction_leader", "trp_coop_player_00", ":coop_end"),
 			(call_script, "script_troop_get_relation_with_troop", ":troop_no", ":faction_leader"),
 			(le, reg0, -50), #was -75
             (call_script, "script_indict_lord_for_treason", ":troop_no", ":faction"),
@@ -2643,6 +2652,8 @@ simple_triggers = [
     (try_for_range, ":center_no", walled_centers_begin, walled_centers_end),
       (party_get_slot, ":town_lord", ":center_no", slot_town_lord),
       (gt, ":town_lord", 0),
+      (store_add, ":coop_end", "trp_coop_player_00", coop_max_players), # COOP: nor one of the players
+      (neg|is_between, ":town_lord", "trp_coop_player_00", ":coop_end"),
       (party_get_num_prisoner_stacks, ":num_stacks", ":center_no"),
       (try_for_range_backwards, ":i_stack", 0, ":num_stacks"),
         (party_prisoner_stack_get_troop_id, ":stack_troop", ":center_no", ":i_stack"),
@@ -2759,6 +2770,9 @@ simple_triggers = [
           (check_quest_active, "qst_deal_with_night_bandits"),
           (quest_slot_eq, "qst_deal_with_night_bandits", slot_quest_target_center, ":center_no"),
           (neg|check_quest_succeeded, "qst_deal_with_night_bandits"),
+          (assign, ":continue", 1),
+        (else_try), # COOP L19: the second holder of the quest
+          (call_script, "script_cf_coop_quest_open", "qst_deal_with_night_bandits", slot_quest_target_center, ":center_no"),
           (assign, ":continue", 1),
         (else_try),
           (store_random_in_range, ":random_no", 0, 100),
@@ -3171,6 +3185,7 @@ simple_triggers = [
             (remove_party, ":cur_party"),
             (try_begin),
               #Fail quest if the party is the quest party
+              (neg|multiplayer_is_campaign), # COOP L14: module_coop_life.py looks for every player
               (check_quest_active, "qst_move_cattle_herd"),
               (neg|check_quest_concluded, "qst_move_cattle_herd"),
               (quest_slot_eq, "qst_move_cattle_herd", slot_quest_target_party, ":cur_party"),
@@ -3218,7 +3233,8 @@ simple_triggers = [
                   (multiplayer_is_campaign),
                   (quest_slot_ge, ":cur_quest", slot_quest_coop_owner, 1),
                   (try_begin),
-                    (call_script, "script_coop_quest_expire", ":cur_quest"),
+                    (quest_get_slot, ":coop_owner", ":cur_quest", slot_quest_coop_owner),
+                    (call_script, "script_coop_quest_expire", ":cur_quest", ":coop_owner"),
                   (try_end),
                 (else_try),
                   (call_script, "script_abort_quest", ":cur_quest", 1),
@@ -4250,8 +4266,8 @@ simple_triggers = [
 _COOP_SP_ONLY_ST = set([
   # Legacy save migration, singleton UI, personal morale/luck and mercenary contracts.
   1, 3, 4, 5, 8, 10, 14, 15,
-  # Single-player faction recovery, recruit escape history, tournament UI and faction defeat.
-  62, 63, 71, 72, 76,
+  # Single-player faction recovery, recruit escape history and tournament UI. L14: 76, the fall of a kingdom, runs on the server.
+  62, 63, 71, 72,
   # Already handled by the personal co-op reading tick.
   79,
 ])
@@ -4281,6 +4297,7 @@ simple_triggers += [
   (1.0, [
     (multiplayer_is_server),
     (multiplayer_is_campaign),
+    (call_script, "script_coop_away_hour"), # L13
   ]),
   # Native eats every fourteen campaign hours.
   (14.0, [
@@ -4340,5 +4357,6 @@ simple_triggers += [
 # COOP_CAMPAIGN END
 
 # v41: these work for every player now (module_coop_life.py).
-from module_coop_life import silence_simple
+from module_coop_life import silence_simple, tell_news
 silence_simple(simple_triggers)
+tell_news([t[1] for t in simple_triggers])

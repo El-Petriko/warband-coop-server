@@ -2509,6 +2509,7 @@ str_coop_mt_88_5|Einige Zeit hier warten.
 str_coop_mt_88_6|{reg5?Treibt weiter Steuern ein:Treibt Steuern ein}, die {s1} zustehen.
 str_coop_mt_88_7|Bildet die Bauern aus.
 str_coop_mt_88_8|Feindliche Handlung vornehmen.
+str_coop_mt_88_9|Berichte zeigen.
 str_coop_mt_88_11|Gegen den gefundenen Mörder kämpfen.
 str_coop_mt_88_12|Eure Rast beenden.
 str_coop_mt_88_13|{s1} angreifen und die Plünderer vertreiben.
@@ -2579,6 +2580,7 @@ str_coop_mt_108_14|Stationiert eine Garnison hier ...
 str_coop_mt_108_15|Wartet hier eine Weile{s1}.
 str_coop_mt_108_17|{reg5?Treibt weiter Steuern ein:Treibt Steuern ein}, die {s1} zustehen.
 str_coop_mt_108_18|Verlassen ...
+str_coop_mt_108_24|Berichte zeigen.
 str_coop_mt_108_26|Macht beim Turnier mit.
 str_coop_mt_108_28|Eure Rast beenden.
 str_coop_mt_108_29|Einen Ausfall gegen die Belagerer führen.
@@ -2627,6 +2629,12 @@ str_coop_mt_129_0|Weiter ...
 str_coop_mt_130|Die Banditen sind geschlagen! Die wenigen noch übrig gebliebenen nehmen aus Furcht vor den Bauern und ihrem neuen Helden die Beine in die Hand. Die Dörfler nennen nach dieser Tortur nur noch wenig ihr Eigen, bieten Euch aber aus Dankbarkeit alles an, was sie haben.
 str_coop_mt_130_0|Nehmt es; es steht Euch zu.
 str_coop_mt_130_1|Weist das Angebot zurück; sie brauchen es dringender als Ihr.
+str_coop_mt_133|Stadt: {s1}^Pachteinkünfte: {reg1} Dinare^Zolleinkünfte: {reg2} Dinare^Nahrungsvorräte: für {reg3} Tage
+str_coop_mt_133_0|Preise und Produktion einsehen.
+str_coop_mt_133_1|Zurück.
+str_coop_mt_134|Produktion:^(Hinweis: Grundwert/mit Rohstoffen/mit Rohstoffen und Wohlstand)^{s1}
+str_coop_mt_134_0|Weitere Waren.
+str_coop_mt_134_1|Zurück.
 str_coop_mt_135|Ihr macht Euch zum Marktplatz auf.
 str_coop_mt_135_0|Begutachtet die lokalen Preise.
 str_coop_mt_135_1|Handelt mit dem Waffenhändler.
@@ -2762,7 +2770,8 @@ str_coop_mt_1001_1|Verlangt keine Belohnung.
 str_coop_mt_1002|{s4} hat {s3} für Euer Königreich erobert. Wer soll es halten?^^Ohne Antwort gehört es in drei Tagen Euch.
 str_coop_mt_1002_0|{s4} soll {s3} halten.
 str_coop_mt_1002_1|Ich halte {s3} selbst.
-str_coop_mt_1002_2|Ich spreche darüber mit meinem Minister.
+str_coop_mt_1002_2|Einer meiner Lords soll es erhalten.
+str_coop_mt_1002_3|Ich spreche darüber mit meinem Minister.
 str_coop_mt_1003|Ihr erhaltet eine Botschaft Eures Monarchen {s3}. {s2} gehört Euch mit allen Einkünften und Titeln, solange Ihr Euren Treueeid haltet.
 str_coop_mt_1003_0|Weiter ...
 str_coop_mt_1004|Ihr erhaltet eine Botschaft Eures Monarchen {s3}.^^'Mit großer Freude hörte ich von Eurem tapferen Einsatz bei der Eroberung von {s2}. Doch {s2} gebe ich {s5}.'{s6}
@@ -2796,6 +2805,34 @@ str_coop_mt_1015_1|Zurück.
 str_coop_mt_1016|Ihr habt dem Kampf den Rücken gekehrt, doch {s1} lässt Euch nicht ziehen. Eure Seite kämpft noch. Reitet zurück oder ergebt Euch. Wird die Schlacht ohne Euch gewonnen, seid Ihr frei.
 str_coop_mt_1016_0|Zurück in die Schlacht reiten.
 str_coop_mt_1016_1|Ergeben.
+str_coop_mt_1017|Welcher Eurer Lords soll {s3} erhalten?
+str_coop_mt_1017_0|{s5} (Ländereien: {reg0})
+str_coop_mt_1017_1|{s5} (Ländereien: {reg0})
+str_coop_mt_1017_2|{s5} (Ländereien: {reg0})
+str_coop_mt_1017_3|{s5} (Ländereien: {reg0})
+str_coop_mt_1017_4|{s5} (Ländereien: {reg0})
+str_coop_mt_1017_5|{s5} (Ländereien: {reg0})
+str_coop_mt_1017_6|{s5} (Ländereien: {reg0})
+str_coop_mt_1017_7|{s5} (Ländereien: {reg0})
+str_coop_mt_1017_8|Andere Lords.
+str_coop_mt_1017_9|Zurück zu den ersten.
+str_coop_mt_1017_10|Lasst mich noch einmal nachdenken.
+str_coop_mt_1018|Der Bau {s0} in {s4} wurde vollendet.
+str_coop_mt_1018_0|Weiter ...
+str_coop_mt_1019|Produktion:^(Hinweis: Grundwert/mit Rohstoffen/mit Rohstoffen und Wohlstand)^{s1}
+str_coop_mt_1019_0|Weitere Waren.
+str_coop_mt_1019_1|Zurück.
+str_coop_mt_1020|Produktion:^(Hinweis: Grundwert/mit Rohstoffen/mit Rohstoffen und Wohlstand)^{s1}
+str_coop_mt_1020_0|Weitere Waren.
+str_coop_mt_1020_1|Zurück.
+str_coop_mt_1021|Produktion:^(Hinweis: Grundwert/mit Rohstoffen/mit Rohstoffen und Wohlstand)^{s1}
+str_coop_mt_1021_0|Weitere Waren.
+str_coop_mt_1021_1|Zurück.
+str_coop_mt_1022|Produktion:^(Hinweis: Grundwert/mit Rohstoffen/mit Rohstoffen und Wohlstand)^{s1}
+str_coop_mt_1022_0|Weitere Waren.
+str_coop_mt_1022_1|Zurück.
+str_coop_mt_1023|Produktion:^(Hinweis: Grundwert/mit Rohstoffen/mit Rohstoffen und Wohlstand)^{s1}
+str_coop_mt_1023_0|Zurück.
 str_coop_profile_noble|Verarmter Adel
 str_coop_profile_merchant|Reisende Händler
 str_coop_profile_guard|Alter Krieger
@@ -2965,6 +3002,7 @@ str_coop_v41_brawl_won|Der Betrunkene liegt zwischen den Bänken. Er hat angefan
 str_coop_v41_escaped|{reg1} {s55} sind in der Nacht aus Eurer Truppe geflohen.
 str_coop_v41_retreat_price|Ihr habt das Feld vor einem stärkeren Feind geräumt. {reg1} Eurer Männer haben es nicht geschafft.
 str_coop_v41_marshal|Ihr seid jetzt Marschall des Reiches. Sagt einem seiner Lords, er solle das Heer sammeln, und sie werden Euch folgen.
+str_coop_arm_result|Der Kampf ist für Euch vorbei. Der Arenameister sagt Euch, wie Ihr Euch geschlagen habt.
 str_coop_dlg_more|(Zeigt mir die anderen.)
 str_coop_tn_listed|{s54} hat sich zum Turnier in {s55} gemeldet. Es beginnt in {reg1} Sekunden, jeder in der Stadt kann noch mitmachen.
 str_coop_tn_nobody|niemand
@@ -3063,6 +3101,49 @@ str_coop_v49_lord_asks_later|{s55} hat seinen König verlassen und bittet, Euch 
 str_coop_v49_gate_shut|Der Ort wird belagert und die Tore sind geschlossen, niemand kommt jetzt hinein. Sobald der Sturm beginnt, könnt Ihr von außen in den Kampf eingreifen.
 str_coop_v49_arena_keys|Geht zu einem anderen Spieler und drückt F, um ihn zum Duell zu fordern. Die übrigen Kämpfe richtet der Turniermeister aus.
 str_coop_v50_worn|{s1} (angelegt)
+str_coop_l11_pause_on|Die Welt steht still. Klickt an, wohin Ihr wollt, oder drückt die Leertaste, dann geht es weiter.
+str_coop_l11_pause_off|Die Welt geht weiter.
+str_coop_l17_pause_by|{s55} hat die Welt angehalten.
+str_coop_tm_more|{s55} und {reg10} weitere
+str_coop_tm_off|nicht im Spiel
+str_coop_tm_loads|kommt dazu
+str_coop_tm_stands|steht
+str_coop_tm_waits|wartet
+str_coop_tm_rides|reitet
+str_coop_tm_rests|ruht sich aus
+str_coop_tm_row|{s55}: {s56}{reg10?, 10x:}
+str_coop_tm_paused|Pause
+str_coop_tm_paused_by|Pause von {s55}
+str_coop_tm_window|in einem Menü
+str_coop_tm_fight|im Kampf
+str_coop_tm_visit|zu Besuch an einem Ort
+str_coop_tm_press|Drückt Strg für 10x
+str_coop_tm_agree|10x: {reg12} von {reg13} stimmen zu
+str_coop_tm_wants|{s55} {reg11?wollen:will} 10x (Strg)
+str_coop_tm_fast|10x
+str_coop_tm_slow|1x
+str_coop_tm_all|10x: Alle stimmen zu
+str_coop_tm_all_rest|10x: Alle ruhen sich aus
+str_coop_tm_slow_busy|1x: {s55} {reg11?sind:ist} {s56}
+str_coop_tm_took_back|1x: {s55} will nicht mehr 10x
+str_coop_tm_slow_no|1x: {s55} {reg11?haben:hat} nicht zugestimmt
+str_coop_tm_ended|{s55} hat die Pause beendet
+str_coop_tm_no_paused|Pause: Drückt zuerst die Leertaste
+str_coop_tm_idle|Niemand bewegt sich
+str_coop_tm_no_busy|Kein 10x: {s55} {reg11?sind:ist} {s56}
+str_coop_l11_talk_over|Dieses Gespräch ist vorbei. Klickt auf eine Antwort, um das Fenster zu schließen.
+str_coop_l11_talk_new|Gespräche auf der Karte: Originalfenster. Strg+D wechselt zurück zum gewohnten Fenster.
+str_coop_l11_talk_old|Gespräche auf der Karte: gewohntes Fenster.
+str_coop_l11_talk_failed|Das ursprüngliche Gesprächsfenster hat nicht funktioniert. Das gewohnte Fenster ist wieder da.
+str_coop_l12_received|{reg1} Schaden erlitten.
+str_coop_l12_received_horse|Pferd erlitt {reg1} Schaden.
+str_coop_l12_delivered|{reg1} Schaden zugefügt.
+str_coop_l12_delivered_horse|Pferd {reg1} Schaden zugefügt.
+str_coop_l12_charged|Pferd griff an und erzeugte {reg1} Schaden.
+str_coop_l12_killed|{s52} getötet von {s53}.
+str_coop_l12_dead|{s52} verendet.
+str_coop_l12_knocked|{s52} von {s53} bewusstlos geschlagen.
+str_coop_l12_out|{s52} fiel bewusstlos um.
 mno_coop_settlement_rest|Einige Zeit hier warten.
 mno_coop_settlement_end_rest|Eure Rast beenden.
 mno_coop_settlement_speaker|Mit dem Dorfältesten sprechen.
@@ -3110,11 +3191,9 @@ mno_coop_cp_release_3|Einen {s34} freilassen.
 mno_coop_cp_release_4|Einen {s35} freilassen.
 mno_coop_cp_release_5|Einen {s36} freilassen.
 mno_coop_cp_back|Zurück.
-menu_coop_post_battle|Sieg!^^Anteil an der Schlacht: {reg1}%^Beute: +{reg2} Denar^Erfahrung: +{reg3} EP^Ruhm: +{reg4}^^Nehmt unten Gefangene und befreite Truppen auf und plündert das Schlachtfeld.
-mno_coop_pb_pick|Das Schlachtfeld ansehen und auswählen.
-mno_coop_pb_take_pris|Gefangene und befreite Truppen aufnehmen, soweit Platz ist.
-mno_coop_pb_take_loot|Beute in freie Plätze im Gepäck nehmen.
-mno_coop_pb_leave|Zur Karte zurückkehren.
+menu_coop_post_battle|Sieg!^^Anteil an der Schlacht: {reg1}%^Beute: +{reg2} Denar^Erfahrung: +{reg3} EP^Ruhm: +{reg4}
+mno_coop_pb_next|Weiter...
+mno_coop_pb_leave|Den Rest zurücklassen.
 mno_coop_market_buy_list|Die Waren des Händlers ansehen.
 mno_coop_market_sell_list|Die Waren in Eurem Gepäck ansehen.
 mno_coop_market_check|Den letzten Handel prüfen.
@@ -3523,10 +3602,6 @@ qstr_[SIEGE]_{s55}_your_s|[BELAGERUNG] {s55}, Eure Feste, wird von {s56} belager
 qstr_[SIEGE]_{s56}_is_stor|[BELAGERUNG] {s56} stürmt {s55}, Eure Feste! Helft bei der Verteidigung über das Menü des Ortes.
 qstr_[SIEGE]_{s55}_your_st|[BELAGERUNG] {s55}, Eure Feste, ist an {s56} gefallen!
 qstr_[SIEGE]_{s55}_your_str|[BELAGERUNG] {s55}, Eure Feste, hat standgehalten. Die Belagerung ist vorbei.
-qstr_{s52}_was_knocked_un|{s52} wurde von {s53} bewusstlos geschlagen.
-qstr_{s52}_was_knocked_unc|{s52} wurde bewusstlos geschlagen.
-qstr_{s52}_was_killed_by_|{s52} wurde von {s53} getötet.
-qstr_{s52}_has_fallen.|{s52} ist gefallen.
 qstr_Group_{reg61}|Gruppe {reg61}
 qstr_You_meet_{s53}.|Ihr trefft {s53}.
 qstr_{s53}_would_like_to_|{s53} möchte mit Euch handeln. Nehmt Ihr an?
@@ -3568,6 +3643,7 @@ qstr_Duel_wager_void:_a_p|Einsatz hinfällig: ein Spieler hat aufgegeben oder di
 qstr_Duel_wager_void:_the|Einsatz hinfällig: das Duell wurde nicht zu Ende gekämpft.
 qstr_Duel_wager_void:_the_|Einsatz hinfällig: der Szenenserver oder das Ergebnis war nicht verfügbar.
 qstr_You_are_free_from_ca|Ihr seid wieder frei.
+qstr_{s55}_has_left_your_|{s55} hat Euer Königreich verlassen und dient nun {s56}.
 qstr_Kingdom_of_{s55}|Königreich von {s55}
 qstr_You_do_not_have_enou|Ihr habt nicht genug Geld, um diese Soldaten zu befördern.
 qstr_These_soldiers_were_|Diese Soldaten wurden nicht befördert, weil sich Eure Truppe geändert hat. Versucht es noch einmal.
@@ -3595,3 +3671,5 @@ qstr_{s10}_ready_to_promo|{s10} bereit zur Beförderung: {reg15}.
 qstr_Field_party._Choose_|Eure Truppe. Wählt, wen Ihr in die Garnison schickt.
 qstr_Garrison._Choose_a_s|Garnison. Wählt, wen Ihr in Eure Truppe nehmt.
 qstr_{s10}:_{reg1}_total_|{s10}: {reg1} insgesamt, {reg2} verwundet, {reg3} bereit zur Beförderung.
+qstr_Battlefield|Schlachtfeld
+qstr_There_was_no_room_fo|Für {reg5} der gewählten Männer war kein Platz. Sie warten noch auf dem Schlachtfeld.

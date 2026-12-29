@@ -34,7 +34,7 @@ IPC komutu 14 (`WITHDRAW`, iki yönlü; a = savaş kimliği, b = partinin savaş
 | 128 · Teklif isteği | Merkez (16), işlem türü (4), pazar imleci ya da bina türü (8). Tür 1 alış, 2 satış, 3 inşaat, 4 son işlem durumu. |
 | 250 · Teklif | Merkez (16), tür (4), stok yuvası/bina türü (8), teklif numarası (30), kayıt seri numarası (30), mal/bina (16), miktar/gün (8), dinar (24). Teklif numarası 0 ise işlem yapılamaz. |
 | 129 · Teklifi kabul et | Merkez (16), teklif numarası (30), kayıt seri numarası (30). |
-| 251 · İşlem sonucu | Merkez (16), durum (4). 0 kabul edilmedi, 1 kaydedildi, 2 kayıt onayı bekliyor, 3 işlem geçmişi boş, 4 ortak kayıt aralığı henüz dolmadı. |
+| 251 · İşlem sonucu | Merkez (16), durum (4). 0 kabul edilmedi, 1 kaydedildi, 2 kayıt onayı bekliyor, 3 işlem geçmişi boş, 4 ortak kayıt aralığı henüz dolmadı, 5 ganimet penceresinde alınan bir şey hâlâ yerde (menü ganimeti yeniden sunar). |
 
 Sunucu fiyatı, stoğu, kasaları ve timar sahipliğini kabul sırasında yeniden doğrular. Teklif bağlantıya bağlıdır ve 15 saniye geçerlidir. Yuva 485 son uygulanan seri numarasını kampanya kaydında tutar. Yuva 486 son doğrulanmış seriyi tutar. Kayıt doğrulanamazsa durum sorgusu aynı mutasyonu tekrar uygulamadan kayıt onayını dener. 205 ve merkez güncellemesi paketi inşaat durumunu, bitiş saatini ve bina bayraklarını da taşır. Eski 121 çağrısı emekliye ayrıldı. Kampanya kayıt şeması 1601.
 
@@ -255,7 +255,7 @@ Ortak arena sahnesinde F → panel (rol 6 = arena; `asker2` = şehirde turnuva v
 | 114 | `coop_ev_c2s_tourn_reg` | Oyuncu → Sunucu | `action` (4), `center` (16) | Native `slot_town_has_tournament` süresine bağlı ortak turnuva kaydı (`1`=kayıt, `2`=iptal, `3`=hazır/erken başlat). |
 | 115 | `coop_ev_c2s_char_sync` | Oyuncu → Sunucu | `STR..CHA` (4×8), 14 beceri (14×4), 6 silah ustalığı (6×10) | `C` ekranı gelişimini `init_attr + lvl + 4` tavanıyla doğrular ve kaydeder. |
 | 116 | `coop_ev_c2s_party_upgrade` | Oyuncu → Sunucu | `troop` (16), `branch` (4), `count` (8) | `P` ekranı asker terfisi; sunucu doğrular, ücreti düşer ve `204` ile onaylar. |
-| 117 | `coop_ev_c2s_post_battle_pris` | Oyuncu → Sunucu | `n` (6), n × [`troop` (16), `count` (8)] | Native `change_screen_exchange_with_party` sonrası fark (delta) bazlı esir doğrulaması (`coop_pb_<uid>`). |
+| 117 | `coop_ev_c2s_post_battle_pris` = `coop_ev_s2c_spoils` | Ambele | Toate încep cu `0` (8). Cerere C→S: `op=0` (1), `bid` (30), `generation` (30). Răspuns S→C: `bid`, `generation`, `n_pris` (6), n × [`troop` (16), `count` (10)], `n_salv` (6), n × [...]. Rezultat C→S: `op=1`, `bid`, `generation`, ce a rămas în fereastră (aceleași două grupe, cel mult 63 de rânduri fiecare), `173` (8). | Fereastra de schimb cu prizonierii și salvații. Serverul dă diferența dintre oferit și rămas, o singură dată pe cerere; ce e peste ofertă e scos din partida jucătorului. |
 | 118 | `coop_ev_c2s_post_battle_loot` | Oyuncu → Sunucu | `n` (8), n × [`slot` (8), `item` (16), `mod` (8), `amt` (8)] | Native `change_screen_loot` sonrası yuva değişimlerini koruyarak yalnızca artış kadarını `coop_pb_<uid>` havuzundan onaylar. |
 | 215 | `coop_ev_s2c_tavern_info` | Sunucu → Oyuncu | merkez, esir, paralı asker, yoldaşlar | Hızlı han menüsü bilgisi. |
 | 216 | `coop_ev_s2c_map_dlg_line` | Sunucu → Oyuncu | `troop` (16), `n_opts` (8), `close` (4), `text` (str) | Harita etkileşim diyaloğu başlık ve metni (`prsnt_coop_dialog`). |

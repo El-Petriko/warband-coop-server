@@ -194,6 +194,69 @@ _siege = [
     (assign, reg0, ":found"),
   ]),
 
+  # The one rule for a siege of players: it stands as long as one of them camps there, and it is his then.
+  # INPUT: center, party that gives up (-1 = nobody). OUTPUT: reg0 = 1 it goes on, 0 nobody is left (the caller lifts it)
+  ("coop_siege_pass", [
+    (store_script_param, ":center", 1),
+    (store_script_param, ":leaver", 2),
+    (store_add, ":pl_end", "p_coop_player_00", coop_max_players),
+    (store_faction_of_party, ":owner", ":center"),
+    (assign, ":heir", -1),
+    (try_for_range, ":party", "p_coop_player_00", ":pl_end"),
+      (neq, ":party", ":leaver"),
+      (party_is_active, ":party"), # without a connection he is not on the map
+      (party_slot_eq, ":party", slot_party_coop_captive, 0),
+      (party_slot_eq, ":party", coop_menu_glob_slot("$g_player_besiege_town"), ":center"), # he besieges it, he does not just pass by
+      (store_distance_to_party_from_party, ":distance", ":party", ":center"),
+      (le, ":distance", coop_zone_max_dist),
+      (store_faction_of_party, ":fac", ":party"),
+      (store_relation, ":relation", ":fac", ":owner"),
+      (lt, ":relation", 0),
+      (this_or_next|lt, ":heir", 0),
+      (party_slot_eq, ":center", slot_center_is_besieged_by, ":party"), # whoever has it keeps it
+      (assign, ":heir", ":party"),
+    (try_end),
+    (assign, reg0, 0),
+    (try_begin),
+      (ge, ":heir", 0),
+      (party_set_slot, ":center", slot_center_is_besieged_by, ":heir"),
+      (assign, reg0, 1),
+    (try_end),
+  ]),
+
+  # INPUT: center, party. Passes if the place is free, he besieges it, or a friend of his does: he can join that siege
+  ("cf_coop_siege_open", [
+    (store_script_param, ":center", 1),
+    (store_script_param, ":party", 2),
+    (party_get_slot, ":besieger", ":center", slot_center_is_besieged_by),
+    (assign, ":open", 1),
+    (try_begin),
+      (ge, ":besieger", 0),
+      (neq, ":besieger", ":party"),
+      (assign, ":open", 0),
+      (store_add, ":pl_end", "p_coop_player_00", coop_max_players),
+      (is_between, ":besieger", "p_coop_player_00", ":pl_end"),
+      (store_faction_of_party, ":fac", ":party"),
+      (store_faction_of_party, ":his", ":besieger"),
+      (store_relation, ":relation", ":fac", ":his"),
+      (ge, ":relation", 0),
+      (assign, ":open", 1),
+    (try_end),
+    (eq, ":open", 1),
+  ]),
+
+  # A player stops besieging. INPUT: center, his party
+  ("coop_siege_leave", [
+    (store_script_param, ":center", 1),
+    (store_script_param, ":party", 2),
+    (try_begin),
+      (party_slot_eq, ":center", slot_center_is_besieged_by, ":party"),
+      (call_script, "script_coop_siege_pass", ":center", ":party"),
+      (eq, reg0, 0),
+      (call_script, "script_lift_siege", ":center", 0),
+    (try_end),
+  ]),
+
   # The siege is over without a conquest. INPUT: center, hours without a new one
   ("coop_siege_lift", [
     (store_script_param, ":center", 1),
@@ -208,7 +271,7 @@ _siege = [
       (call_script, "script_coop_siege_owner", ":center"),
       (gt, reg0, 0),
       (str_store_party_name, s55, ":center"),
-      (str_store_string, s61, "@[SIEGE] The siege of {s55} has ended."),
+      (str_store_string, s61, "@The siege of {s55} has ended."),
   ] + _tell_all() + [
     (try_end),
     (assign, reg1, ":center"), (assign, reg2, ":besieger"),
@@ -256,13 +319,13 @@ _siege = [
     (try_end),
     (try_begin),
       (eq, ":kind", coop_mail_besieged),
-      (str_store_string, s61, "@[SIEGE] {s55}, your stronghold, has been besieged by {s56}!"),
+      (str_store_string, s61, "@{s55}, your stronghold, has been besieged by {s56}!"),
     (else_try),
       (eq, ":kind", coop_mail_storm),
-      (str_store_string, s61, "@[SIEGE] {s56} is storming {s55}, your stronghold! Join the defence from its menu."),
+      (str_store_string, s61, "@{s56} is storming {s55}, your stronghold! Join the defence from its menu."),
     (else_try),
       (eq, ":kind", coop_mail_fallen),
-      (str_store_string, s61, "@[SIEGE] {s55}, your stronghold, has fallen to {s56}!"),
+      (str_store_string, s61, "@{s55}, your stronghold, has fallen to {s56}!"),
     (else_try),
       (eq, ":kind", coop_mail_raided),
       (str_store_string, s61, "str_coop_v39_raided"),
@@ -270,7 +333,7 @@ _siege = [
       (eq, ":kind", coop_mail_looted), # v48
       (str_store_string, s61, "str_coop_v48_looted"),
     (else_try),
-      (str_store_string, s61, "@[SIEGE] {s55}, your stronghold, has held out. The siege is over."),
+      (str_store_string, s61, "@{s55}, your stronghold, has held out. The siege is over."),
     (try_end),
   ]),
 
@@ -537,7 +600,7 @@ _siege = [
       (assign, ":owner", reg0),
       (str_store_party_name, s55, ":center"),
       (str_store_party_name, s56, ":besieger"),
-      (str_store_string, s61, "@[SIEGE] {s56} is storming {s55}! Join the defence from its menu."),
+      (str_store_string, s61, "@{s56} is storming {s55}! Join the defence from its menu."),
       (try_for_players, ":player", 1),
         (player_is_active, ":player"),
         (player_slot_eq, ":player", slot_player_coop_center, ":visit"),
@@ -636,6 +699,8 @@ _siege = [
         (assign, ":camp", 1),
       (try_end),
       (eq, ":camp", 0),
+      (call_script, "script_coop_siege_pass", ":center", ":besieger"),
+      (eq, reg0, 0),
       (call_script, "script_coop_siege_lift", ":center", 0),
     (else_try),
       (neg|is_between, ":besieger", "p_coop_player_00", ":pl_end"),
@@ -714,7 +779,7 @@ _siege = [
       (assign, "$g_recalculate_ais", 1),
       (str_store_party_name, s55, ":center"),
       (str_store_faction_name, s56, ":fac"),
-      (str_store_string, s61, "@[CONQUEST] {s55} has been captured by {s56}!"),
+      (str_store_string, s61, "@{s55} has been captured by {s56}!"),
   ] + _tell_all() + [
       (assign, "$g_coop_fief_sig", 1),
       (assign, "$g_coop_fief_ms", -4000),
@@ -748,9 +813,11 @@ _parties = [
       (try_end),
       (party_get_num_companions, ":men", ":party"),
       (le, ":men", 0), # taken by storm
-      (check_quest_active, "qst_destroy_bandit_lair"),
-      (quest_slot_eq, "qst_destroy_bandit_lair", slot_quest_target_party, ":party"),
-      (call_script, "script_succeed_quest", "qst_destroy_bandit_lair"),
+      (try_for_range, ":holder", "p_coop_player_00", ":pl_end"), # L14: everybody who was sent there
+        (party_slot_ge, ":holder", slot_party_coop_owner_uid, 1),
+        (call_script, "script_coop_life_center", ":holder", "qst_destroy_bandit_lair", slot_quest_target_party), (eq, reg0, ":party"),
+        (call_script, "script_coop_life_event", ":holder", 4),
+      (try_end),
     (try_end),
     (try_begin),
       (party_is_active, ":party"),

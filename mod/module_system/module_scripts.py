@@ -899,6 +899,7 @@ scripts = [
       (try_end),
       # COOP_CAMPAIGN BEGIN
       (call_script, "script_coop_on_game_start"),
+      (call_script, "script_coop_client_drop_own_parties"),
       # COOP_CAMPAIGN END
     ]),
 
@@ -3249,6 +3250,7 @@ scripts = [
                 (quest_slot_eq, "qst_lend_surgeon", slot_quest_giver_troop, ":cur_troop_id"),
                 (call_script, "script_abort_quest", "qst_lend_surgeon", 0),
               (try_end),
+              (call_script, "script_coop_surgeon_lost", ":cur_troop_id"), # COOP L19
               
               (call_script, "script_remove_troop_from_prison", ":cur_troop_id"),
                               
@@ -13879,6 +13881,7 @@ scripts = [
       #if player has level of 0 then ideal limit will be exactly same, if player has level of 80 then ideal limit will be multiplied by 2 ((80 + 80) / 80)
       #below code will increase limits a little as the game progresses and player gains level
       (store_character_level, ":level", "trp_player"),
+      (try_begin), (gt, "$g_coop_level", 0), (assign, ":level", "$g_coop_level"), (try_end), # COOP L13: the best of those who play now
       (val_min, ":level", 80),
       (store_add, ":level_factor", 80, ":level"),
       (val_mul, ":limit", ":level_factor"),
@@ -14144,6 +14147,7 @@ scripts = [
   ("update_party_creation_random_limits",
     [
       (store_character_level, ":player_level", "trp_player"),
+      (try_begin), (gt, "$g_coop_level", 0), (assign, ":player_level", "$g_coop_level"), (try_end), # COOP L13: the best of those who play now
       (store_mul, ":upper_limit", ":player_level", 3),
       (val_add, ":upper_limit", 25),
       (val_min, ":upper_limit", 100),
@@ -18289,6 +18293,7 @@ scripts = [
 				(try_end),
 
 				(ge, ":cur_object_troop", 0),
+				(call_script, "script_cf_coop_lord_quest_free", ":quest_no", ":cur_object_troop"), # COOP L19
 							
 				(troop_get_slot, ":giver_troop_confirm", ":cur_object_troop", slot_troop_father),  # just to make sure
 				(eq, ":giver_troop", ":giver_troop_confirm"), # just to make sure
@@ -21717,6 +21722,10 @@ scripts = [
           (check_quest_active, "qst_move_cattle_herd"),
           (quest_slot_eq, "qst_move_cattle_herd", slot_quest_target_party, ":cur_party"),
           (assign, ":subcontinue", 0),
+        (else_try), # COOP L14: nor the herd another player was given
+          (multiplayer_is_campaign),
+          (call_script, "script_cf_coop_quest_party", "qst_move_cattle_herd", ":cur_party"),
+          (assign, ":subcontinue", 0),
         (try_end),
         (eq, ":subcontinue", 1),
         (party_add_members, ":cur_party", "trp_cattle", ":amount"),
@@ -22452,6 +22461,13 @@ scripts = [
                (store_relation, ":reln", ":besieger_faction", ":center_faction"),
                (ge, ":reln", 0),
                (assign, ":siege_lifted", 1),
+             (try_end),
+             # A player who camps there takes it over first
+             (try_begin),
+               (eq, ":siege_lifted", 1),
+               (call_script, "script_coop_siege_pass", ":center_no", ":besieger_party"),
+               (eq, reg0, 1),
+               (assign, ":siege_lifted", 0),
              (try_end),
 			 
 			 
@@ -25421,6 +25437,8 @@ scripts = [
         (store_faction_of_party, ":besieger_party_faction_no", ":besieger_party"),
         (this_or_next|eq, ":besieger_party_faction_no", ":kingdom_a"),
         (eq, ":besieger_party_faction_no", ":kingdom_b"),
+        (call_script, "script_coop_siege_pass", ":cur_center", ":besieger_party"), # a friend still at war keeps it
+        (eq, reg0, 0),
         (call_script, "script_lift_siege", ":cur_center", 0),
       (try_end),
       
@@ -25436,7 +25454,11 @@ scripts = [
         (this_or_next|eq, ":besieged_center_faction_no", ":kingdom_a"),
         (eq, ":besieged_center_faction_no", ":kingdom_b"),
 
-        (call_script, "script_lift_siege", "$g_player_besiege_town", 0),
+        (try_begin),
+          (call_script, "script_coop_siege_pass", "$g_player_besiege_town", -1),
+          (eq, reg0, 0),
+          (call_script, "script_lift_siege", "$g_player_besiege_town", 0),
+        (try_end),
         (assign, "$g_player_besiege_town", -1),
       (try_end),
 
@@ -25458,6 +25480,8 @@ scripts = [
 		(store_add, ":truce_slot", ":kingdom_b", slot_faction_truce_days_with_factions_begin),
 		(val_sub, ":truce_slot", kingdoms_begin),
 	    (faction_set_slot, ":kingdom_a", ":truce_slot", 40),
+        (call_script, "script_coop_peace_offer_drop", ":kingdom_a", ":kingdom_b"),
+        (call_script, "script_coop_peace_offer_drop", ":kingdom_b", ":kingdom_a"),
 		(store_add, ":slot_war_damage_inflicted_on_b", ":kingdom_b", slot_faction_war_damage_inflicted_on_factions_begin),
 		(val_sub, ":slot_war_damage_inflicted_on_b", kingdoms_begin),
 		#(faction_get_slot, ":damage_inflicted_by_a", ":kingdom_a", ":slot_war_damage_inflicted_on_b"),
@@ -31860,6 +31884,11 @@ scripts = [
 	   (gt, "$g_coop_dlg_pt", 0),
 	   (quest_set_slot, ":quest_no", slot_quest_coop_owner, "$g_coop_dlg_pt"),
 	 (try_end),
+	 (try_begin), # COOP: the dialogue global is not there on the map, the messenger is remembered with the quest
+	   (eq, ":quest_no", "qst_incriminate_loyal_commander"),
+	   (quest_set_slot, ":quest_no", slot_quest_target_amount, "$incriminate_quest_sacrificed_troop"),
+	   (quest_set_slot, ":quest_no", slot_quest_object_center, 0),
+	 (try_end),
 	 
      (try_begin),
 	   (eq, ":giver_troop_no", -1),
@@ -32273,6 +32302,14 @@ scripts = [
            (party_set_slot, ":village_no", slot_village_infested_by_bandits, 0),
            (call_script, "script_abort_quest", "qst_deal_with_bandits_at_lords_village", 2),
          (try_end),
+       (else_try), # COOP L14: the second holder of the quest
+         (call_script, "script_cf_coop_quest_record_has", "qst_eliminate_bandits_infesting_village", slot_quest_target_center, ":village_no"),
+       (else_try),
+         (call_script, "script_cf_coop_quest_record_has", "qst_deal_with_bandits_at_lords_village", slot_quest_target_center, ":village_no"),
+       (else_try),
+         (call_script, "script_cf_coop_quest_record_has", "qst_collect_taxes", slot_quest_target_center, ":village_no"),
+       (else_try),
+         (call_script, "script_cf_coop_quest_record_has", "qst_train_peasants_against_bandits", slot_quest_target_center, ":village_no"),
        (else_try),
          (party_set_slot, ":village_no", slot_village_infested_by_bandits, 0),
          (store_random_in_range, ":random_no", 0, 100),
@@ -32299,6 +32336,7 @@ scripts = [
            (assign, ":bandit_troop", "trp_forest_bandit"),
          (try_end),
          (party_set_slot, ":village_no", slot_village_infested_by_bandits, ":bandit_troop"),
+         (party_set_slot, ":village_no", slot_party_coop_bandits_gone, 0), # COOP L19
          #Reduce prosperity of the village by 3: reduce to -1
          (call_script, "script_change_center_prosperity", ":village_no", -1),
 		 (val_add, "$newglob_total_prosperity_from_bandits", -1),
@@ -33067,7 +33105,10 @@ scripts = [
                (agent_get_troop_id, ":troop_no", ":agent_no"),
                (store_troop_faction, ":team_faction_no", ":troop_no"),
              (try_end),
-             (faction_get_slot, ":banner_mesh", ":team_faction_no", slot_faction_banner),
+             (try_begin), # COOP: in a talk there is no real team, the engine then answers an unknown faction
+               (is_between, ":team_faction_no", "fac_no_faction", "fac_ccoop_all_stars"),
+               (faction_get_slot, ":banner_mesh", ":team_faction_no", slot_faction_banner),
+             (try_end),
            (else_try),
              (agent_get_rider, ":rider_agent_no", ":agent_no"),
              #(agent_get_position, pos1, ":agent_no"),
@@ -33082,7 +33123,10 @@ scripts = [
                (agent_is_active, ":rider_agent_no"),
                (agent_get_team, ":rider_agent_team", ":rider_agent_no"),
                (team_get_faction, ":rider_team_faction_no", ":rider_agent_team"),
-               (faction_get_slot, ":banner_mesh", ":rider_team_faction_no", slot_faction_banner),
+               (try_begin),
+                 (is_between, ":rider_team_faction_no", "fac_no_faction", "fac_ccoop_all_stars"),
+                 (faction_get_slot, ":banner_mesh", ":rider_team_faction_no", slot_faction_banner),
+               (try_end),
              (else_try),
                (assign, ":banner_mesh", "mesh_banners_default_c"),
              (try_end),                   
@@ -33811,6 +33855,7 @@ scripts = [
          (store_troop_faction, ":faction_no", ":troop_no"),
          (faction_get_slot, ":tier_1_troop", ":faction_no", slot_faction_tier_1_troop),
          (store_character_level, ":level", "trp_player"),
+         (try_begin), (gt, "$g_coop_level", 0), (assign, ":level", "$g_coop_level"), (try_end), # COOP L13: the best of those who play now
          (store_mul, ":max_number_to_add", ":level", 2),
          (val_add, ":max_number_to_add", 11),
          (store_random_in_range, ":number_to_add", 10, ":max_number_to_add"),
@@ -34242,6 +34287,16 @@ scripts = [
        (try_begin),
          (party_slot_eq, ":center_no", slot_town_lord, "trp_player"),
          (display_message, "@Prosperity of {s2} has changed from {s3} to {s4}."),
+       (else_try), # COOP L14: its lord is one of the players
+         (multiplayer_is_campaign),
+         (party_get_slot, ":coop_lord", ":center_no", slot_town_lord), (store_add, ":coop_end", "trp_coop_player_00", coop_max_players),
+         (is_between, ":coop_lord", "trp_coop_player_00", ":coop_end"),
+         (val_sub, ":coop_lord", "trp_coop_player_00"), (val_add, ":coop_lord", "p_coop_player_00"),
+         (party_get_slot, ":coop_player", ":coop_lord", slot_party_coop_player), (val_sub, ":coop_player", 1),
+         (ge, ":coop_player", 0), (player_is_active, ":coop_player"),
+         (str_store_party_name, s2, ":center_no"),
+         (str_store_string, s61, "@Prosperity of {s2} has changed from {s3} to {s4}."),
+         (call_script, "script_coop_server_notice", ":coop_player"),
        (try_end),
        (call_script, "script_update_center_notes", ":center_no"),
      (else_try),
@@ -35167,6 +35222,12 @@ scripts = [
         (this_or_next|quest_slot_eq, "qst_persuade_lords_to_make_peace", slot_quest_target_troop, ":troop_no"),
         (quest_slot_eq, "qst_persuade_lords_to_make_peace", slot_quest_object_troop, ":troop_no"),
         (assign, ":quest_target", 1),
+      (else_try), # COOP L19: the second holder of the quest
+        (call_script, "script_cf_coop_quest_record_has", "qst_persuade_lords_to_make_peace", slot_quest_target_troop, ":troop_no"),
+        (assign, ":quest_target", 1),
+      (else_try),
+        (call_script, "script_cf_coop_quest_record_has", "qst_persuade_lords_to_make_peace", slot_quest_object_troop, ":troop_no"),
+        (assign, ":quest_target", 1),
       (else_try),
         (ge, ":troop_no", "trp_sea_raider_leader"),
         (lt, ":troop_no", "trp_bandit_leaders_end"),
@@ -35352,6 +35413,10 @@ scripts = [
          (try_for_range, ":quest", all_quests_begin, all_quests_end),
            (check_quest_active, ":quest"),
            (quest_slot_eq, ":quest", slot_quest_target_troop, ":stack_troop"),
+           (assign, ":can_escape", 0),
+         (try_end),
+         (try_for_range, ":quest", all_quests_begin, all_quests_end), # COOP L14
+           (call_script, "script_cf_coop_quest_record_has", ":quest", slot_quest_target_troop, ":stack_troop"),
            (assign, ":can_escape", 0),
          (try_end),
        (try_end),
@@ -36379,6 +36444,10 @@ scripts = [
         (try_begin),
           (check_quest_active, "qst_move_cattle_herd"),
           (quest_slot_eq, "qst_move_cattle_herd", slot_quest_target_party, ":cur_party"),
+          (assign, ":subcontinue", 0),
+        (else_try), # COOP L14: nor the herd another player was given
+          (multiplayer_is_campaign),
+          (call_script, "script_cf_coop_quest_party", "qst_move_cattle_herd", ":cur_party"),
           (assign, ":subcontinue", 0),
         (try_end),
         (eq, ":subcontinue", 1),
@@ -51209,6 +51278,16 @@ scripts += [
 		(is_between, ":actor", "trp_coop_player_00", ":end"),
 		(assign, ":replacement", -1),
 		(try_begin),
+			(eq, ":window_no", window_character),
+			(eq, "$g_coop_new_sheet", 3), # opened by a script for a new character: whatever the engine says of it
+			(assign, "$g_coop_new_sheet", 0),
+			(call_script, "script_nr_personal_begin", ":actor", ":window_no"),
+		(else_try),
+			(eq, ":window_no", window_inventory),
+			(eq, "$g_coop_loot_state", 2),
+			(assign, "$g_coop_loot_state", 3),
+			(call_script, "script_nr_personal_begin", ":actor", ":window_no"),
+		(else_try),
 			(eq, ":window_no", window_inventory),
 			(eq, ":window_param_1", iwm_view),
 			(eq, ":window_param_2", 0),
@@ -51229,6 +51308,15 @@ scripts += [
 			(this_or_next|eq, ":window_param_2", "trp_player"),
 			(eq, ":window_param_2", ":actor"),
 			(call_script, "script_nr_personal_begin", ":actor", ":window_no"),
+		(try_end),
+		(try_begin), (gt, "$nr_window", 0), (call_script, "script_coop_client_window_say", 1), (try_end),
+		(try_begin),
+			(eq, ":window_no", window_party),
+			(assign, reg1, ":window_no"), (assign, reg2, ":window_param_1"), (assign, reg3, ":window_param_2"),
+			(assign, reg4, "$g_coop_party_watch"), (assign, reg5, 0),
+			(try_begin), (eq, "$nr_window", window_party), (assign, reg5, 1), (try_end),
+			(str_store_string, s59, "@[COOP-PARTY] client window opened window={reg1} p1={reg2} p2={reg3} armed={reg4} known={reg5}"),
+			(call_script, "script_coop_metric_write"),
 		(try_end),
 		(set_trigger_result, ":replacement"),
 	(else_try),
@@ -51454,3 +51542,7 @@ from module_coop_v48 import coop_v48_scripts
 scripts += coop_v48_scripts
 from module_coop_v49 import coop_v49_scripts
 scripts += coop_v49_scripts
+from module_coop_metrics import coop_probe_scripts # last: no other script changes its number
+scripts += coop_probe_scripts
+from module_coop_life import tell_news
+tell_news([s[1] for s in scripts])

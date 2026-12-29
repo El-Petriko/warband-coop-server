@@ -5,18 +5,46 @@
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 . tools/box.sh
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; bad=0
-cp -r mod "$W/mod"; cp launcher/py2run.py "$W/"; ln -s /usr/lib/liblua5.1.so "$W/lua5164.dll"
+cp -r mod "$W/mod"; cp launcher/py2run.py "$W/"; need lua5.1
+# the Lua 5.1 library: Arch, then Debian (liblua5.1-0-dev or only liblua5.1-0)
+LUA_LIB=$(ls /usr/lib/liblua5.1.so /usr/lib/*-linux-gnu/liblua5.1.so /usr/lib/*-linux-gnu/liblua5.1.so.0 2>/dev/null | head -1)
+[ -n "$LUA_LIB" ] || { echo "missing the Lua 5.1 library (see docs/mediu-de-lucru.md)"; exit 1; }
+ln -s "$LUA_LIB" "$W/lua5164.dll"
 cp "$P"/build/module_system/ID_*.py "$W/mod/module_system/" || { echo "no module build in $P/build"; exit 1; }
 mkdir -p "$W/built"; cp "$P/game/Modules/CoopCampaign/scripts.txt" "$W/built/"
-box() { bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 --ro-bind /etc /etc \
+# 1200 s only stops a test that hangs: a hot laptop may keep these waiting for minutes.
+box() { bwrap --unshare-all --die-with-parent "${ROOTFS[@]}" --ro-bind /etc /etc \
   --proc /proc --dev /dev --tmpfs /tmp --tmpfs /home --bind "$W" /w --clearenv --setenv PATH /usr/bin --setenv HOME /tmp --setenv LANG C.UTF-8 \
-  --setenv PYTHONDONTWRITEBYTECODE 1 --chdir /w/mod timeout 300 "$@"; }
+  --setenv PYTHONDONTWRITEBYTECODE 1 --chdir /w/mod timeout 1200 "$@"; }
 names=(); pids=()
 job() { local n=$1; shift; "$@" >"$W/$n.log" 2>&1 & names+=("$n"); pids+=($!); }
 grep -oP '^class \K\w+(?=\(.*Test)' mod/tools/test_coop_phase_ab.py | awk -v w="$W" '{print > (w "/part" NR%6)}'
 for i in 0 1 2 3 4 5; do job logic$i box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/test_coop_phase_ab.py $(cat "$W/part$i"); done
-cp mod/tools/test_coop_phase_ab.py "$W/mod/module_system/"; cp tests/logic_pause.py "$W/mod/tools/" # it takes the campaign in memory from there
+cp mod/tools/test_coop_phase_ab.py "$W/mod/module_system/"; cp tests/logic_ransom.py tests/logic_ghosts.py tests/logic_pause.py tests/logic_battle.py tests/logic_talk.py tests/logic_text.py tests/logic_quests.py tests/logic_life.py tests/logic_fiefs.py tests/logic_realm.py tests/logic_arena.py tests/logic_chars.py tests/logic_char.py tests/logic_loot.py tests/logic_spoils.py tests/logic_menus_two.py tests/logic_talk_two.py tests/logic_quests_two.py tests/logic_world_two.py tests/logic_rechecks.py tests/logic_village.py "$W/mod/tools/" # it takes the campaign in memory from there
+job ghosts box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_ghosts.py
+job ransom box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_ransom.py
 job pause box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_pause.py
+job battle box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_battle.py
+job char box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_char.py
+job loot box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_loot.py
+job spoils box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_spoils.py
+job menus_two box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_menus_two.py
+job talk box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_talk.py
+job talk_two box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_talk_two.py
+job quests_two box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_quests_two.py
+job world_two box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_world_two.py
+job text box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_text.py
+job rechecks box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_rechecks.py
+job quests box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_quests.py SameQuestTests KingdomTests PassedHimByTests
+for t in handed_in run_out given_up; do job quests_$t box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_quests.py EveryQuestTests.test_$t; done
+job life box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_life.py
+job fiefs box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_fiefs.py
+job realm box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_realm.py
+job chars box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_chars.py
+job arena box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_arena.py
+job village box python3 /w/py2run.py /w/mod/module_system /w/mod/tools/logic_village.py
+job sim timeout 1200 python3 -B tests/sim.py tests/scenarii/*.txt
+job sim_random timeout 1200 python3 -B tests/sim.py --random 100 --seed 1
 job ipc box python3 tools/test_coop_ipc.py
 job metrics box python3 tools/test_connection_metrics.py
 job strings box python3 tools/validate_coop_strings.py

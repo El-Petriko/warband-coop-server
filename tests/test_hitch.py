@@ -41,6 +41,21 @@ def lua(body):
 
 
 class Hitch(unittest.TestCase):
+    def test_an_order_key_is_written_at_once_and_leaves_the_stutter_measure_alone(self):
+        body = """walk(100); assert(coop_metric_write(-1, "[COOP-KEY] t ms=9 key=1 down=0 order=-1 menu=1 classes=511 ctrl=0 window=0") == 1)
+                  assert(#out == 1 and out[1]:find("t_ms=9 key=1", 1, true)); walk(100); coop_metric_write(-1, LINK)"""
+        _, rows = lua(body)
+        self.assertEqual(1, len(rows))
+        self.assertRegex(rows[0], r"kind=sum n=(199|200) ")
+
+    def test_the_lines_of_a_blow_are_written(self):
+        swing = "[COOP-SWING] ms=9 agent=1 faza=2 stare=3 inamic=-1 cm=-1 lateral=-20 inainte=0 lovit=0"
+        hit = "[COOP-HIT] ms=9 atacator=1 victima=0 damage=17"
+        body = f"""walk(100); assert(coop_metric_write(-1, "{swing}") == 1); assert(coop_metric_write(1, "{hit}") == 1)
+                   assert(#out == 2 and out[1]:find("COOP-SWING", 1, true) and out[2]:find("COOP-HIT", 1, true)); walk(100); coop_metric_write(-1, LINK)"""
+        _, rows = lua(body)
+        self.assertEqual(1, len(rows))
+
     def test_client_quiet_fight_leaves_only_the_summary(self):
         opened, rows = lua("walk(600); assert(opened == 0); assert(coop_metric_write(-1, LINK) == 1)")
         self.assertEqual(opened, 1)

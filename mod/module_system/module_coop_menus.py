@@ -39,12 +39,12 @@ training_ground_training_result captivity_rescue_lord_taken_prisoner""".split() 
 _SKIP = frozenset("""battle_debrief siege_started_defender siege_join_defense town_tournament total_victory castle_taken
 siege_attack_meets_sally castle_besiege_inner_battle castle_attack_walls_simulate retirement_verify end_game
 camp_cheat cheat_find_item cheat_change_weather
-castle_meeting castle_meeting_selected center_reports price_and_production camp_action_read_book
+castle_meeting castle_meeting_selected camp_action_read_book
 camp_action_read_book_start enter_your_own_castle
 join_order_attack order_attack_2""".split())
 _HIDE = frozenset("""join_tournament town_dungeon town_enterprise town_merchant town_alley
 action_retire action_rename_kingdom
-action_modify_banner village_reports""".split())
+action_modify_banner""".split())
 _CLIENT = {
   ("village", "village_buy_food"): (coop_menu_do_market, coop_market_goods),
   ("town_trade", "trade_with_goods_merchant"): (coop_menu_do_market, coop_market_goods),
@@ -78,14 +78,27 @@ _FIGHT = {
   ("join_battle", "join_order_attack"): coop_menu_act_join_auto,
 }
 # A battle that is being fought in 3D takes men only together with their leader.
+_MY_RAID = [(party_slot_eq, "$current_town", slot_village_state, svs_being_raided),
+            (party_slot_eq, "$current_town", slot_village_raided_by, "p_main_party")]
 _AND = {
   ("castle_outside", "approach_gates"): [(eq, "$g_coop_shut", 0)], # v49
   ("castle_outside", "town_sneak"): [(eq, "$g_coop_shut", 0)],
   ("simple_encounter", "encounter_leave"): [(party_slot_eq, "p_main_party", slot_party_coop_fled_hard, 0)], # v49: he ran from the battle
   ("simple_encounter", "encounter_retreat"): [(party_slot_eq, "p_main_party", slot_party_coop_fled_hard, 0)],
+  # the friend may have been faster, or the raid is over
+  ("village_start_attack", "village_raid_attack"): [(party_slot_eq, "$current_town", slot_village_state, svs_normal)],
+  ("village_loot_no_resist", "village_loot"): [(party_slot_eq, "$current_town", slot_village_state, svs_normal)],
+  ("village_loot_continue", "disembark_yes"): _MY_RAID,
+  ("village_loot_continue", "disembark_no"): _MY_RAID,
+  ("enemy_offer_ransom_for_prisoner", "ransom_accept"): [ # he may have fled or been let go since
+    (party_count_prisoners_of_type, ":there", "$g_ransom_offer_party", "$g_ransom_offer_troop"), (gt, ":there", 0)],
   ("join_battle", "join_order_attack"): [(party_slot_eq, "$g_ally_party", slot_party_coop_battle, 0),
                                          (party_slot_eq, "$g_enemy_party", slot_party_coop_battle, 0)],
 }
+# Taken as they were drawn. Every other option is checked again when it is chosen, see coop_mnu_still.
+_AS_DRAWN = frozenset([
+  ("permanent_damage", "s0"), # the condition throws dice
+])
 _ENCOUNTERS = ("pre_join", "join_battle", "simple_encounter")
 _SORTIE = ([(eq, 1, 0), # v49, his wish: no longer offered. The row stays, the numbers of the others hang on it
             (party_get_slot, ":besieger", "$current_town", slot_center_is_besieged_by), (gt, ":besieger", 0),
@@ -175,8 +188,6 @@ _EXTRA = {
      "Settle it with the drunk from the tavern.", coop_menu_do_server, coop_menu_act_brawl),
   ] + _DEFEND + [_GIVE_UP],
   "village": [
-    ([(store_add, ":mark", "$current_town", 1), (party_slot_eq, "p_main_party", slot_party_coop_manhunt, ":mark"), (neg|troop_is_wounded, "trp_player")],
-     "Fight the murderer you have found.", coop_menu_do_server, coop_menu_act_manhunt),
     (_RESTING, "End your rest.", coop_menu_do_rest, 0),
     (_RAIDED + [(neg|troop_is_wounded, "trp_player")], "Attack {s1} and drive the raiders away.",
      coop_menu_do_server, coop_menu_act_raiders),
@@ -244,9 +255,40 @@ _cache = {}
 _OWN = 1000
 
 
+_GOODS = 6 # trade goods on one page of the price report
+
+
+def _price_pages():
+  """Native price_and_production, cut in pages: one menu for all goods is too long for the window."""
+  from module_game_menus import coop_native_menus
+  from module_items import items
+  ids = ["itm_" + i[0] for i in items]
+  count = (ids.index(trade_goods_end) - ids.index(trade_goods_begin) + _GOODS - 1) // _GOODS
+  native = [m for m in coop_native_menus if m[0] == "price_and_production"][0]
+  name = lambda k: "price_and_production" if k == 0 else "coop_prices_%d" % k
+  pages = []
+  for k in range(count):
+    block = list(native[4])
+    at = block.index((try_for_range, ":cur_good", trade_goods_begin, trade_goods_end)) + 1
+    block[at:at] = [(store_sub, ":page", ":cur_good", trade_goods_begin), (val_div, ":page", _GOODS), (eq, ":page", k)]
+    options = list(native[5])
+    if k + 1 < count:
+      options = [("more_goods", [], "More goods.", [(jump_to_menu, "mnu_" + name(k + 1))])] + options
+    pages.append((name(k), native[1], native[2].replace("^^Price factors are:^{s2}", ""), native[3], block, options))
+  return pages
+
+
 def _own_menus():
   from module_coop_v41 import coop_v41_server_menus
-  return coop_v41_server_menus
+  if "own" not in _cache:
+    _cache["own"] = coop_v41_server_menus + _price_pages()[1:]
+  return _cache["own"]
+
+
+def _reports(menu):
+  """Native shows the reports of a place only with cheats. Here its lord reads them."""
+  menu[5] = [(o[0], [(party_slot_eq, "$current_town", slot_town_lord, "trp_player")], "Show reports.", o[3])
+             if o[0] in ("center_reports", "village_reports") else o for o in menu[5]]
 
 
 def _mine_only(block):
@@ -264,7 +306,14 @@ def _mine_only(block):
 def _patched(menu):
   """Native menus with one line changed for the bridge."""
   menu = list(menu)
-  if menu[0] == "reports":
+  if menu[0] in ("town", "village"):
+    _reports(menu)
+  if menu[0] == "price_and_production":
+    return _price_pages()[0]
+  elif menu[0] == "center_reports": # castles have no market
+    menu[5] = [(o[0], [(neg|is_between, "$g_encountered_party", castles_begin, castles_end)], o[2], o[3])
+               if o[0] == "to_price_and_productions" else o for o in menu[5]]
+  elif menu[0] == "reports":
     menu[5] = [(o[0], o[1], o[2], [(jump_to_menu, "mnu_coop_budget")]) if o[0] == "view_weekly_budget_report" else o for o in menu[5]]
   elif menu[0] == "simple_encounter": # v49: who left the battle with Tab attacks again or surrenders
     menu[4] = list(menu[4]) + [(try_begin,), (party_slot_eq, "p_main_party", slot_party_coop_fled_hard, 1), (assign, "$cant_leave_encounter", 1), (try_end,)]
@@ -272,6 +321,8 @@ def _patched(menu):
     menu[5] = [(o[0], o[1], o[2], [(troop_set_slot, "$love_interest_in_town", slot_lady_last_suitor, "trp_player"),
                                    (assign, "$g_coop_mnu_act", coop_menu_act_lady), (change_screen_return,)])
                if any(_script(e) == "setup_meet_lady" for e in _tuples(o[3])) else o for o in menu[5]]
+  elif menu[0] == "village_loot_no_resist": # it is being raided already: the village menu says so
+    menu[4] = [(try_begin,), (neg|party_slot_eq, "$current_town", slot_village_state, svs_normal), (jump_to_menu, "mnu_village"), (try_end,)]
   elif menu[0] == "castle_besiege":
     change = {"siege_request_meeting": [(assign, "$cant_talk_to_enemy", 1), (assign, "$g_enemy_surrenders", 0), (assign, "$g_castle_left_to_player", 0),
                                         (assign, "$g_coop_mnu_act", coop_menu_act_parley), (change_screen_return,)],
@@ -292,8 +343,19 @@ def _patched(menu):
   elif menu[0] == "castle_outside": # whoever is in the town in disguise finds it open when he comes back from the streets
     menu[4] = list(menu[4]) + [(try_begin,), (call_script, "script_cf_coop_sneaked", "p_main_party", "$g_encountered_party"),
                                (assign, "$sneaked_into_town", 1), (jump_to_menu, "mnu_town"), (try_end,)]
+    menu[5] = [(o[0], _join_siege(o[1]), o[2], o[3]) + tuple(o[4:]) if o[0] == "castle_start_siege" else o for o in menu[5]]
   elif menu[0] in ("sneak_into_town_suceeded", "sneak_into_town_caught_dispersed_guards"):
     menu[5] = [(o[0], o[1], o[2], [(call_script, "script_coop_sneak_in", "p_main_party", "$g_encountered_party")] + list(o[3])) for o in menu[5]]
+  elif menu[0] == "village_infestation_removed": # module_coop_life.py ends the quest of those who did not fight
+    menu[4] = [(party_set_slot, "$g_encountered_party", slot_party_coop_bandits_gone, 1)] + list(menu[4])
+  elif menu[0] == "village_infest_bandits_result":
+    razed = [(try_begin), (party_slot_ge, "$g_encountered_party", slot_village_infested_by_bandits, 1), # not saved meanwhile
+             (party_set_slot, "$g_encountered_party", slot_party_coop_bandits_gone, 2), (try_end)]
+    menu[5] = [(o[0], o[1], o[2], razed + list(o[3])) for o in menu[5]]
+    menu[4] = list(menu[4]) + [(try_begin), (neq, "$g_battle_result", 1),
+      (neg|party_slot_ge, "$g_encountered_party", slot_village_infested_by_bandits, 1), # saved meanwhile: nothing burns
+      (str_store_string, s9, "@Try as you might, you could not defeat the bandits. But your companions have already driven the rest of them off, and the village stands."),
+      (set_background_mesh, "mesh_pic_bandits"), (try_end)]
   elif menu[0] == "captivity_rescue_lord_taken_prisoner":
     menu[4] = [(assign, "$capturer_party", "$g_encountered_party")] + list(menu[4])
   elif menu[0] == "town":
@@ -310,6 +372,18 @@ def _patched(menu):
   elif menu[0] == "companion_report":
     menu[4] = _mine_only(_tuples(menu[4]))
   return tuple(menu)
+
+
+def _join_siege(condition):
+  """Native "Besiege" is for a free place or the own siege; as with a siege of a lord in vanilla, the friend's can be joined."""
+  out = []
+  for o in _tuples(condition):
+    if _is_op(o) and len(o) == 4 and o[2] == slot_center_is_besieged_by:
+      if o[3] == "p_main_party":
+        out.append((call_script, "script_cf_coop_siege_open", o[1], o[3]))
+    else:
+      out.append(o)
+  return out
 
 
 def _collect():
@@ -383,6 +457,9 @@ def _prepare(block, names, renamed, menu=None, fight=0):
       out += [(assign, "$g_coop_mnu_act", act), (assign, "$g_coop_mnu_next", -2)]
       if menu == "simple_encounter" and not act:
         out += [(try_begin), (eq, "$g_enemy_surrenders", 1), (assign, "$g_coop_mnu_act", coop_menu_act_yield), (try_end)]
+      continue
+    if menu == "castle_besiege" and call == "lift_siege":
+      out += [(call_script, "script_coop_siege_leave", args[1], "p_main_party"), (assign, "$g_siege_method", 0)]
       continue
     if call == "add_notification_menu":
       out.append((call_script, "script_coop_note_own", args[1], args[2], args[3]))
@@ -551,7 +628,7 @@ def coop_menu_scripts(all_scripts):
     (party_is_active, "$g_encountered_party"),
     (party_get_template_id, "$g_encountered_party_template", "$g_encountered_party"), (try_end,)]}
   entries, options, results = {}, {}, {}
-  hidden = []
+  hidden, still = [], {}
   for name in sorted(names, key=lambda n: menus[n][0]):
     index, menu = menus[name]
     out.append(("coop_me_%d" % index, convert(fresh.get(name, []) + _tuples(menu[4]), name)))
@@ -584,6 +661,11 @@ def coop_menu_scripts(all_scripts):
             results[e] = True
       if condition:
         out.append(("coop_mc_%d" % e, condition))
+        if not isinstance(option[0], _dlg._basestr) or (name, option[0]) not in _AS_DRAWN:
+          # $g_coop_shut belongs to whoever opened a gate menu last
+          gate = convert([(call_script, "script_coop_gate_shut", "p_main_party", "$g_encountered_party"),
+                          (assign, "$g_coop_shut", reg0)], name) if name == "castle_outside" else []
+          still[e] = [(assign, ":ok", 0)] + gate + [(try_begin,), (call_script, "script_coop_mc_%d" % e), (assign, ":ok", 1), (try_end,)]
       body += [(try_begin,)] + ([(call_script, "script_coop_mc_%d" % e)] if condition else []) + ([(party_slot_eq, "p_main_party", slot_party_coop_world_test_mode, 1)] if action == coop_menu_do_cheat else []) + [
         (call_script, "script_coop_dlg_prep"),
         (str_store_string, OS, "str_coop_mt_%d_%d" % (index, k)),
@@ -668,6 +750,9 @@ def coop_menu_scripts(all_scripts):
     list(options), ":m", lambda k: [(call_script, "script_coop_mo_%d" % k)])))
   out.append(("coop_mnu_dk", [(store_script_param, ":e", 1)] + _dlg._tree(
     list(results), ":e", lambda k: results[k] if isinstance(results[k], list) else [(call_script, "script_coop_mk_%d" % k)])))
+  # The world went on while he read the menu. INPUT: option. OUTPUT: reg0 = 1 it can still be chosen
+  out.append(("coop_mnu_still", [(store_script_param, ":e", 1), (assign, ":ok", 1)] + _dlg._tree(
+    list(still), ":e", lambda k: still[k]) + [(assign, reg0, ":ok")]))
   out += _bridge_scripts(a, menus)
   blocked = sorted(_cache.get("blocked", ()))
   print("[COOP] Menu koprusu: %d menu, %d secenek, %d kopya betik, karsiligi olmadigi icin gizlenen: %s" % (
@@ -835,6 +920,11 @@ def _bridge_scripts(a, menus):
         (call_script, "script_coop_dlg_ctx_enter", ":pt", 0),
         (assign, "$talk_context", 0),
         (store_faction_of_party, "$g_coop_mnu_fac", ":pp"),
+        (try_begin,), # a prisoner's party is neutral on the map: his side still decides who holds him
+          (party_slot_ge, ":pp", slot_party_coop_captive, 1),
+          (call_script, "script_coop_party_home_faction", ":pp"),
+          (assign, "$g_coop_mnu_fac", reg0),
+        (try_end,),
         (call_script, "script_coop_dlg_lua_clear"),
         (assign, "$g_coop_mnu_next", -1),
         (assign, "$g_coop_mnu_rest", -1),
@@ -844,7 +934,16 @@ def _bridge_scripts(a, menus):
         (try_begin,),
           (ge, ":opt", 0),
           (call_script, "script_coop_mnu_regs_load", ":pp"),
-          (call_script, "script_coop_mnu_dk", ":opt"),
+          (call_script, "script_coop_mnu_still", ":opt"),
+          (assign, ":still", reg0),
+          (try_begin,),
+            (eq, ":still", 1),
+            (call_script, "script_coop_mnu_regs_load", ":pp"),
+            (call_script, "script_coop_mnu_dk", ":opt"),
+          (else_try,), # the menu is drawn again below as things are now
+            (str_store_string, s61, "@This is no longer possible."),
+            (call_script, "script_coop_server_notice", ":player"),
+          (try_end,),
           (try_begin,),
             (gt, "$g_coop_mnu_act", 0), (assign, ":cur", -2),
           (else_try,),
@@ -1063,6 +1162,18 @@ def _bridge_scripts(a, menus):
       (try_end,),
     ]),
 
+    # Others opened his cell: the next menu is the one of freedom, no chance of Native's cell check. INPUT: party
+    ("coop_mnu_release", [
+      (store_script_param, ":pp", 1),
+      (party_get_slot, ":holder", ":pp", slot_party_coop_captive),
+      (val_sub, ":holder", 1),
+      (party_set_slot, ":pp", slot_party_coop_mnu_rest_on, 0),
+      (party_set_slot, ":pp", slot_party_coop_captive, 1), # nobody holds him any more, whoever has the place next
+      (store_add, ":resume", mid["captivity_end_exchanged_with_prisoner"], 1),
+      (party_set_slot, ":pp", slot_party_coop_captive_menu, ":resume"), # also after a lost connection
+      (call_script, "script_coop_mnu_pend", ":pp", mid["captivity_end_exchanged_with_prisoner"], ":holder"),
+    ]),
+
     ("coop_mnu_set_free", [
       (store_script_param, ":pp", 1),
       (party_set_slot, ":pp", slot_party_coop_captive, 0),
@@ -1121,6 +1232,11 @@ def _bridge_scripts(a, menus):
       (party_get_slot, ":quiet", ":pp", slot_party_coop_interact_cd),
       (party_get_slot, ":free", ":pp", slot_party_coop_free_ms),
       (val_max, ":quiet", ":free"),
+      (try_begin), (party_slot_eq, ":pp", slot_party_coop_fresh, 1), (store_add, ":quiet", ":now", 1), (try_end), # L17: he has just come to the map
+      (try_begin), # L17: C, P or I is open
+        (party_get_slot, ":player", ":pp", slot_party_coop_player), (val_sub, ":player", 1), (ge, ":player", 0),
+        (player_slot_eq, ":player", slot_player_coop_window, 1), (store_add, ":quiet", ":now", 1),
+      (try_end),
       (this_or_next|eq, ":wants", 1),
       (ge, ":now", ":quiet"),
     ]),
@@ -1545,7 +1661,7 @@ def _bridge_scripts(a, menus):
       (call_script, "script_coop_server_make_hostile", ":pp", ":fac"),
       (str_store_party_name, s55, ":center"),
       (assign, reg1, ":hours"),
-      (str_store_string, s61, "@[RAID] Raiding {s55} ({reg1} campaign hours). Moving away will cancel the raid!"),
+      (str_store_string, s61, "@Raiding {s55} ({reg1} campaign hours). Moving away will cancel the raid!"),
       (call_script, "script_coop_server_notice", ":player"),
       (call_script, "script_coop_server_send_world_state", ":player"),
     ]),
@@ -1927,8 +2043,7 @@ def _bridge_scripts(a, menus):
         (eq, ":fac", ":owner"),
         (party_set_slot, ":pp", _glob("$g_player_besiege_town"), -1),
         (party_set_slot, ":pp", _glob("$g_siege_method"), 0),
-        (party_slot_eq, ":center", slot_center_is_besieged_by, ":pp"),
-        (call_script, "script_lift_siege", ":center", 0),
+        (call_script, "script_coop_siege_leave", ":center", ":pp"),
       (try_end,),
     ]),
 
@@ -2071,6 +2186,7 @@ coop_menu_client_scripts = [
   ]),
   ("coop_client_nm_send", [
     (store_script_param_1, ":idx"),
+    (call_script, "script_coop_client_party_late"), # v53: a choice may start a fight
     (store_and, ":serial", "$g_coop_nm_serial", 65535),
     (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
     (multiplayer_message_put_int, coop_msg_reg, ":serial", 16),
@@ -2103,6 +2219,7 @@ coop_menu_client_scripts = [
         (call_script, "script_coop_client_dlg_pick_any", ":arg"),
       (else_try),
         (eq, ":action", coop_menu_do_tournament),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, ":arg", coop_bits_order),
         (multiplayer_message_put_int, coop_msg_reg, "$current_town", coop_bits_troop),

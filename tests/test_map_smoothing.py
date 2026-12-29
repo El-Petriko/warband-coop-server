@@ -47,7 +47,8 @@ class Client:
         libc.mmap.restype = ctypes.c_void_p
         libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_long]
         for page in {a & ~0xFFF for a in (smooth.HOOK, smooth.CAVE, *smooth.SYMBOLS.values(), smooth.CLICK_HOOK, smooth.CLICK_SYMBOLS["players"],
-                                               smooth.OWN_HOOK, smooth.OWN_CAVE, contact.HOOK)}:
+                                               smooth.OWN_HOOK, smooth.OWN_CAVE, smooth.KEY_HOOK, smooth.KEY_CAVE,
+                                               smooth.KEY_SEND, contact.HOOK)}:
             got = libc.mmap(page, 4096, mmap.PROT_READ | mmap.PROT_WRITE | mmap.PROT_EXEC,
                             mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS | 0x100000, -1, 0)  # MAP_FIXED_NOREPLACE
             assert got == page, (hex(page), ctypes.get_errno())
@@ -56,7 +57,7 @@ class Client:
         ctypes.memmove(smooth.SYMBOLS["game"], struct.pack("<Q", ctypes.addressof(self.game)), 8)
         ctypes.memmove(smooth.CLICK_SYMBOLS["players"], struct.pack("<Q", ctypes.addressof(self.player)), 8)
         back = ctypes.cast(self.lib.back, ctypes.c_void_p).value
-        for place in (smooth.BACK, smooth.CLICK_BACK, smooth.OWN_BACK, contact.BACK):
+        for place in (smooth.BACK, smooth.CLICK_BACK, smooth.OWN_BACK, smooth.KEY_SEND, contact.BACK):
             ctypes.memmove(place, b"\xff\x25\0\0\0\0" + struct.pack("<Q", back), 14)
         ctypes.memmove(smooth.SYMBOLS["one"], struct.pack("<f", 1), 4)
         self.scale(SCALE)
@@ -164,6 +165,9 @@ class MapSmoothing(unittest.TestCase):
                                                (SERVER, smooth.OWN_HOOK, smooth.OWN_CAVE, smooth.OLD_OWN, smooth.build_own())):
             self.assertEqual(changes.get(hook - smooth.FILE), (bytes.fromhex(old), code[0]))
             self.assertEqual(changes.get(cave - smooth.FILE), (bytes(len(code[1])), code[1]))
+        hook, code = smooth.build_key()
+        self.assertEqual(CHANGES.get(smooth.KEY_HOOK - smooth.FILE), (bytes.fromhex(smooth.OLD_KEY), hook))
+        self.assertEqual(CHANGES.get(smooth.KEY_CAVE - smooth.FILE), (b"\xcc" * len(code), code))  # padding between two functions
         size = bytearray(bytes.fromhex("05495100"))
         old, new = CHANGES[0x250]
         self.assertEqual(size[:len(old)], old)
@@ -199,6 +203,23 @@ class MapSmoothing(unittest.TestCase):
         self.assertLess(abs(struct.unpack("<d", client.player[0x3C0:0x3C8])[0]), 1e-9)
         after = struct.unpack("<16Q", bytes(client.regs)[:128])
         self.assertEqual((after[0], after[15]), (client.stack.value, client.stack.value - 16))  # rax = old rsp, two pushes
+
+    def test_key_leaves_at_once(self):
+        """The call that sends a message of the module to the server: the server player is in rcx."""
+        for place, old in ((smooth.KEY_CAVE, b""), (smooth.KEY_HOOK, bytes.fromhex(smooth.OLD_KEY))):
+            code = CHANGES.get(place - smooth.FILE, (0, old))[1]
+            ctypes.memmove(place, code, len(code))
+        client.entry.value = smooth.KEY_HOOK
+        client.player[0x3C0:0x3C8] = struct.pack("<d", 12345.678)
+        regs = [0x1111111111111111 * (i % 15 + 1) for i in range(15)] + [0] * 33
+        regs[GPR.index("rcx")] = ctypes.addressof(client.player)
+        client.regs[:] = before = struct.pack("<48Q", *regs)
+        client.lib.run()
+        self.assertLess(abs(struct.unpack("<d", client.player[0x3C0:0x3C8])[0]), 1e-9)
+        after = bytes(client.regs)
+        self.assertEqual(after[:120] + after[128:], before[:120] + before[128:])  # sendEvent gets what the game gave it
+        self.assertEqual(struct.unpack("<Q", after[120:128])[0], client.stack.value - 8)  # it returns behind the call
+        self.assertEqual(ctypes.c_uint64.from_address(client.stack.value - 8).value, smooth.KEY_HOOK + 5)
 
     def test_own_party_is_first_in_the_packet(self):
         self.put(SERVER, smooth.OWN_HOOK, smooth.OWN_CAVE)
@@ -253,13 +274,13 @@ class MapSmoothing(unittest.TestCase):
         self.near(client.frame(received, drawn, 0, check=True), received)
 
     def test_walk(self):
-        for own, speed, fps in itertools.product((False, True), (0.5, 1.5, 3.8), (60, 75, 90)):
+        for own, speed, fps in itertools.product((False, True), (0.5, 1.5, 3.8, 15, 38), (60, 75, 90)):  # the last two: Ctrl+Space, x10
             with self.subTest(own=own, speed=speed, fps=fps):
                 still, biggest, delay, slide = seen(walk(client, speed, fps, gaps=NEW, own=own), speed, fps)
                 self.assertEqual(still, 0)
                 self.assertLess(biggest, 1.6)
                 self.assertLess(delay, 110)
-                self.assertLess(slide, 400)
+                self.assertLess(slide, 400 if speed < 10 else 500)
 
 
 def table():

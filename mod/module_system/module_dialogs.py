@@ -10558,9 +10558,10 @@ dialogs = [
     ], "Yes... I am weary of fighting you. I could offer you a truce of forty days. If you keep your word and do not molest my lands and subjects, we may talk again...", "lord_truce_offer",[]], 
 
   [anyone|plyr,"lord_truce_offer",
+   [], "I accept. Let us stop making war upon each other, for the time being anyway", "close_window",
    [
    (call_script, "script_diplomacy_start_peace_between_kingdoms", "$g_talk_troop_faction", "$players_kingdom", 1), #moto fix here 
-    ], "I accept. Let us stop making war upon each other, for the time being anyway", "close_window",[]], 
+    ]], 
  
    [anyone|plyr,"lord_truce_offer",
    [], "On second thought, such an accord would not be in my interests.", "lord_pretalk",[]], 
@@ -15611,7 +15612,10 @@ I suppose there are plenty of bounty hunters around to get the job done . . .", 
   [anyone,"lord_tell_mission", [], "No {playername}. I do not need your help at this time.", "lord_pretalk",[]],
 
 
-  [anyone|plyr,"lord_mission_told", [], "You can count on me, {s65}.", "lord_mission_accepted",[]],
+  [anyone|plyr,"lord_mission_told", [
+      (quest_get_slot, ":lady", "$random_quest_no", slot_quest_object_troop), # COOP L19: offered to two, taken by one
+      (call_script, "script_cf_coop_lord_quest_free", "$random_quest_no", ":lady"),
+    ], "You can count on me, {s65}.", "lord_mission_accepted",[]],
   [anyone|plyr,"lord_mission_told", [], "I fear I cannot accept such a mission at the moment.", "lord_mission_rejected",[]],
 
   [anyone,"lord_mission_accepted", [], "Excellent, {playername}, excellent. I have every confidence in you.", "close_window",
@@ -26364,3 +26368,20 @@ I suppose there are plenty of bounty hunters around to get the job done . . .", 
   [anyone|plyr,"free", [[neg|in_meta_mission]], " [Leave]", "close_window",[]],
 #  [anyone,"free", [], "NO MATCHING SENTENCE!", "close_window",[]],
 ]
+
+# L11d2: a talk of the campaign server in the original window. One state, only on the client, always last (the server scripts skip it, see _analyze).
+# The scripts are in module_coop_v49.py.
+dialogs += [
+  [anyone,"coop_talk", [(call_script, "script_coop_talk_check"), (gt, "$g_coop_od_end", 0)], "{!}...", "close_window",[]],
+  [anyone,"coop_talk", [(call_script, "script_coop_talk_line")], "{!}{s54}", "coop_talk",[]],
+  [anyone|plyr,"coop_talk", [(eq, "$g_coop_od_wait", 0), (eq, "$g_coop_od_end", 0),
+    (this_or_next|eq, "$g_coop_dlg_close", 1), (eq, "$g_coop_dlg_n", 0)], "{!}...", "close_window",[(call_script, "script_coop_talk_pick", 255)]],
+] + [
+  [anyone|plyr,"coop_talk", [(eq, "$g_coop_od_wait", 0), (eq, "$g_coop_od_end", 0), (eq, "$g_coop_dlg_close", 0), (gt, "$g_coop_dlg_n", k),
+    (assign, reg20, k), (str_store_string, s53, "@o{reg20}"), (dict_get_str, s55, "$g_coop_dlg_dict", s53, "@...")],
+   "{!}{s55}", "coop_talk",[(call_script, "script_coop_talk_pick", k)]] for k in range(20)
+]
+
+# The original window in a scene opens in the state "start" (start_mission_conversation takes no state). Last here, so that no state or
+# line changes its number; process_dialogs.py writes it first, so that it wins (engine_order).
+dialogs.append([anyone,"start", [(eq, "$g_coop_od_scene", 1), (call_script, "script_coop_talk_line")], "{!}{s54}", "coop_talk",[]])

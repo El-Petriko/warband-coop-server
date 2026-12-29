@@ -72,12 +72,12 @@ _discard = [
     (assign, reg0, ":n"),
   ]),
 
-  # May he arrange his things now? The same rules for the layout (103) and for what he throws away (142).
+  # May he arrange his things now? The same rules for the layout (103) and for what he throws away (142). Battle and captivity
+  # say no in cf_coop_player_can_manage. The menu after a battle may not: its loot window ends with these very messages.
   ("cf_coop_may_arrange", [
     (store_script_param, ":player", 1), (store_script_param, ":center", 2),
     (call_script, "script_cf_coop_player_can_manage", ":player"),
     (player_get_party_id, ":party", ":player"),
-    (party_slot_eq, ":party", slot_party_coop_in_post_btl, 0),
     (party_slot_eq, ":party", slot_party_coop_raid_center, 0),
     (assign, ":ok", 0),
     (try_begin),
@@ -483,6 +483,7 @@ _map = [
       (assign, "$g_coop_map_top_ms", ":now"),
       (try_begin), (neq, "$g_coop_music", -3), (call_script, "script_coop_client_music", -3, 0), (call_script, "script_coop_close_grounds"), (try_end), # v44: the music of the map again
       (call_script, "script_coop_client_talk_tick"),
+      (call_script, "script_coop_client_new_sheet_tick"),
       (call_script, "script_coop_client_party_late"), # v51
       (call_script, "script_coop_client_give_tick"), # v46
       (call_script, "script_coop_client_nm_poll"), # a menu that is open on the server and nowhere here comes back

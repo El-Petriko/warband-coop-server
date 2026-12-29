@@ -97,7 +97,7 @@ coop_packageb_scripts = [
       (val_sub, ":holder", 1),
       (player_is_active, ":holder"),
       (str_store_faction_name, s56, ":target"),
-      (str_store_string, s61, "@[DIPLOMACY] You are now at war with {s56}."),
+      (str_store_string, s61, "@You are now at war with {s56}."),
       (call_script, "script_coop_server_notice", ":holder"),
       (call_script, "script_coop_server_send_world_state", ":holder"),
     (try_end),
@@ -169,6 +169,15 @@ coop_packageb_scripts = [
         (party_is_active, ":p"),
         (party_slot_ge, ":p", slot_party_coop_player, 1),
         (party_slot_eq, ":p", slot_party_coop_char_created, 1),
+        # L14: the oath sworn or renounced in a Native talk. Marshal, oaths and budget read the party.
+        (store_sub, ":actor", ":p", "p_coop_player_00"), (val_add, ":actor", "trp_coop_player_00"),
+        (troop_get_slot, ":sworn", ":actor", slot_troop_coop_kingdom),
+        (try_begin),
+          (this_or_next|neg|troop_slot_eq, ":actor", slot_troop_coop_has_homage, 1),
+          (troop_slot_eq, ":actor", slot_troop_coop_own_kingdom_fac, ":sworn"),
+          (assign, ":sworn", 0),
+        (try_end),
+        (party_set_slot, ":p", slot_party_coop_vassal_fac, ":sworn"),
         (party_slot_eq, ":p", slot_party_coop_captive, 0),
         (store_faction_of_party, ":fac", ":p"),
         (neg|is_between, ":fac", npc_kingdoms_begin, kingdoms_end),
@@ -316,10 +325,9 @@ coop_packageb_scripts = [
         (party_remove_prisoners, ":center", ":troop", 1),
       (try_end),
       (store_add, ":mark", ":center", 1),
-      (store_current_hours, ":now"),
       (try_for_range, ":p", "p_coop_player_00", ":end"),
         (party_slot_eq, ":p", slot_party_coop_captive, ":mark"),
-        (call_script, "script_coop_mnu_release", ":p", ":now"),
+        (call_script, "script_coop_mnu_release", ":p"),
       (try_end),
 
       (party_clear, ":center"),
@@ -349,8 +357,15 @@ coop_packageb_scripts = [
 
       # A king holds what he took. A vassal asks for it (v41, mnu_castle_taken_2). Until then the lords guard it.
       (party_set_slot, ":center", slot_center_coop_claim, 0),
+      # Native castle_taken: the king with lords under him says who holds it.
+      (assign, ":alone", 0),
       (try_begin),
         (eq, ":king", 1),
+        (call_script, "script_coop_fief_lord", ":center", ":actor", 0), (lt, reg0, 0),
+        (assign, ":alone", 1),
+      (try_end),
+      (try_begin),
+        (eq, ":alone", 1),
         (party_set_slot, ":center", slot_town_lord, ":actor"),
         (troop_get_slot, ":banner", ":actor", slot_troop_banner_scene_prop),
         (try_begin),
@@ -387,7 +402,7 @@ coop_packageb_scripts = [
 
       (str_store_party_name, s55, ":center"),
       (str_store_faction_name, s56, ":fac"),
-      (str_store_string, s61, "@[CONQUEST] {s55} has been captured by {s56}!"),
+      (str_store_string, s61, "@{s55} has been captured by {s56}!"),
   ] + _tell_all() + [
       (assign, "$g_coop_fief_sig", 1), # send the new map at once
       (assign, "$g_coop_fief_ms", -4000),
@@ -399,14 +414,6 @@ coop_packageb_scripts = [
       (neg|is_between, ":winner", "p_coop_player_00", ":end"),
       (call_script, "script_coop_conquest_ai", ":center", ":winner"),
     (try_end),
-  ]),
-
-  # The prison door is open. INPUT: party, hour
-  ("coop_mnu_release", [
-    (store_script_param, ":p", 1),
-    (store_script_param, ":now", 2),
-    (party_set_slot, ":p", slot_party_coop_captive, 1),
-    (party_set_slot, ":p", slot_party_coop_mnu_rest_until, ":now"),
   ]),
 
   # An empty fortress falls without a fight. INPUT: player, center
@@ -448,7 +455,7 @@ coop_packageb_scripts = [
       (call_script, "script_village_set_state", ":center", svs_under_siege),
       (str_store_party_name, s55, ":center"),
       (str_store_party_name, s56, ":pp"),
-      (str_store_string, s61, "@[SIEGE] {s56} is laying siege to {s55}."),
+      (str_store_string, s61, "@{s56} is laying siege to {s55}."),
   ] + _tell_all() + [
       (try_for_players, ":player", 1),
         (player_is_active, ":player"),
@@ -741,6 +748,11 @@ coop_packageb_scripts = [
       (str_store_party_name, s4, ":center"),
       (str_store_string, s61, "@Building of {s0} in {s4} has been completed."),
       (call_script, "script_coop_server_notice", ":holder"),
+    (else_try),
+      (is_between, ":owner", "trp_coop_player_00", ":end"), # away: it waits for him
+      (store_sub, ":party", ":owner", "trp_coop_player_00"),
+      (val_add, ":party", "p_coop_player_00"),
+      (call_script, "script_coop_built_note", ":party", ":center", ":project"),
     (try_end),
   ]),
 ]

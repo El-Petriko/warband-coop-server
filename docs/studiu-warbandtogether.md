@@ -12,7 +12,7 @@ Căile fără alt prefix sunt din primul repo; `WT/` = `wse2work/Native-Coop-mas
    Are licență (CC BY-NC-SA 4.0: folosire și modificare necomercială, cu atribuire și aceeași licență), WSE2 curent și mult mai multe sisteme.
    E însă foarte nou, iar versiunile v41–v51 sunt notate chiar de autor „oyunda denenmedi” (neîncercate în joc).
 4. Cifra „46 din 181 gata” e prea bună: 11 dintre ele sunt „Not in coop” (excluse). Funcționează **35 din 181, adică 19%**.
-5. Toate căile cad dacă WSE2 nu merge sub Proton. Proba din sesiunea soră decide prima.
+5. Toate căile cad dacă WSE2 nu merge sub Proton. Proba WSE2 (`docs/proba-wse2.md`) decide prima.
 
 **Ordinea propusă:** proba WSE2 → proba Warband-Together (OmerF-CS) sub Proton, cu doi jucători → dacă trece, pornim de la el; dacă nu, varianta mică proprie.
 
@@ -138,7 +138,7 @@ Fapte despre motor și idei; le reimplementăm din descriere, fără codul lor d
 
 ## 6. Comparația căilor
 
-Efortul e relativ la varianta mică proprie (= 1×) **[estimare]**. Reperul din notele sesiunii `2026-12-25_04`: 3–5 mii de linii, ~$50–140, 5–16 h active pentru un prototip.
+Efortul e relativ la varianta mică proprie (= 1×) **[estimare]**. Reper: 3–5 mii de linii pentru un prototip.
 
 | Cale | Ce avem primul | Efort | Risc principal | Când eșuează |
 |---|---|---|---|---|

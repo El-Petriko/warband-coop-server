@@ -4,6 +4,82 @@ from header_operations import *
 from module_constants import *
 from module_coop_constants import *
 
+# Measuring logs for two open bugs: how the street walkers move on both sides, and how late a key of the map is answered.
+coop_walk_rows_max = 20 # per scene and per side
+coop_key_rows_max = 60 # per session
+coop_key_wait_ms = 5000 # a press with no new state after this is forgotten
+
+coop_probe_scripts = [
+  # Three walkers of a street, from the moment a player stands in the scene. Server and client pick the same agents.
+  ("coop_walk_log", [
+    (assign, ":here", 0),
+    (try_begin),
+      (multiplayer_is_server),
+      (try_for_players, ":p", 1),
+        (player_is_active, ":p"), (player_get_agent_id, ":pa", ":p"), (ge, ":pa", 0),
+        (assign, ":here", 1),
+      (try_end),
+    (else_try),
+      (multiplayer_get_my_player, ":p"), (ge, ":p", 0), (player_is_active, ":p"),
+      (player_get_agent_id, ":pa", ":p"), (ge, ":pa", 0),
+      (assign, ":here", 1),
+    (try_end),
+    (eq, ":here", 1),
+    (set_fixed_point_multiplier, 100),
+    (assign, ":seen", 0),
+    (try_for_agents, ":agent"),
+      (lt, ":seen", 3), (lt, "$g_coop_walk_rows", coop_walk_rows_max),
+      (agent_is_active, ":agent"), (agent_is_human, ":agent"), (agent_is_alive, ":agent"),
+      (agent_get_troop_id, ":troop", ":agent"), (is_between, ":troop", walkers_begin, walkers_end),
+      (val_add, ":seen", 1), (val_add, "$g_coop_walk_rows", 1),
+      (agent_get_speed, pos1, ":agent"), (position_get_x, ":x", pos1), (position_get_y, ":y", pos1),
+      (store_mul, ":speed", ":x", ":x"), (val_mul, ":y", ":y"), (val_add, ":speed", ":y"),
+      (convert_to_fixed_point, ":speed"), (store_sqrt, ":speed", ":speed"), (convert_from_fixed_point, ":speed"),
+      (assign, reg1, ":agent"), (assign, reg2, ":troop"), (assign, reg3, ":speed"),
+      (try_begin),
+        (multiplayer_is_server),
+        (str_store_string, s59, "@[COOP-WALK] side=server agent={reg1} troop={reg2} speed={reg3}"),
+      (else_try),
+        (agent_get_animation, reg4, ":agent", 0), # lower body
+        (str_store_string, s59, "@[COOP-WALK] side=client agent={reg1} troop={reg2} speed={reg3} anim={reg4}"),
+      (try_end),
+      (call_script, "script_coop_metric_write"),
+    (try_end),
+  ]),
+  # Client, map. A key that asks for another pace of the world: 1 = space, 2 = Ctrl, 4 = click while it stands.
+  ("coop_key_mark", [
+    (store_script_param_1, ":kind"),
+    (assign, "$g_coop_key_kind", ":kind"),
+    (store_application_time, "$g_coop_key_ms"),
+    (assign, "$g_coop_key_paused", "$g_coop_paused"),
+  ]),
+  # Every frame: has the new state arrived?
+  ("coop_key_seen", [
+    (try_begin), # never fails: the frame script that calls it would end here
+      (gt, "$g_coop_key_kind", 0),
+      (store_application_time, ":now"), (store_sub, ":ms", ":now", "$g_coop_key_ms"),
+      (try_begin),
+        (neg|is_between, ":ms", 0, coop_key_wait_ms),
+        (assign, "$g_coop_key_kind", 0),
+      (else_try),
+        (neq, "$g_coop_paused", "$g_coop_key_paused"),
+        (try_begin),
+          (lt, "$g_coop_key_rows", coop_key_rows_max),
+          (val_add, "$g_coop_key_rows", 1),
+          (try_begin), (eq, "$g_coop_key_kind", 1), (str_store_string, s58, "@space"),
+          (else_try), (eq, "$g_coop_key_kind", 2), (str_store_string, s58, "@ctrl"),
+          (else_try), (str_store_string, s58, "@click"),
+          (try_end),
+          (assign, reg1, ":ms"),
+          (str_store_string, s59, "@[COOP-KEY] key={s58} ms={reg1}"),
+          (call_script, "script_coop_metric_write"),
+        (try_end),
+        (assign, "$g_coop_key_kind", 0),
+      (try_end),
+    (try_end),
+  ]),
+]
+
 coop_link_scripts = [
   ("coop_link_log", [
     (store_script_param, ":stage", 1), (store_script_param, ":conn", 2),

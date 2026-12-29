@@ -35,6 +35,28 @@ def _btn(var, text, x, y):
     (overlay_set_position, var, pos1),
   ]
 
+def _loading_bar(ms):
+  # Uses pos1. The full bar is 40400 wide; the parts are in module_coop_constants.py
+  return [
+    (try_begin),
+      (eq, "$g_coop_load_arriving", 1),
+      (store_mul, ":bar", ms, coop_bar_after_room),
+      (store_add, ":bar_time", ms, coop_bar_after_half_ms),
+      (val_div, ":bar", ":bar_time"),
+      (val_add, ":bar", coop_bar_after),
+    (else_try),
+      (store_mul, ":bar", ms, coop_bar_before_room),
+      (store_add, ":bar_time", ms, coop_bar_before_half_ms),
+      (val_div, ":bar", ":bar_time"),
+      (val_add, ":bar", coop_bar_before),
+    (try_end),
+    (val_mul, ":bar", 40400),
+    (val_div, ":bar", 1000),
+    (position_set_x, pos1, ":bar"), (position_set_y, pos1, 1000),
+    (overlay_set_size, "$g_coop_load_ov_bar", pos1),
+  ]
+
+
 coop_presentations = [
   # prsnt_coop_center_menu (Adim 2a)
   # Istemcide sunucudan S2C_CENTER_MENU gelince acilir. Veriler $g_coop_cm_* global'lerinde.
@@ -213,6 +235,7 @@ coop_presentations = [
       (store_trigger_param_1, ":object"),
       (try_begin),
         (eq, ":object", "$g_coop_bj_ov_att"),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, "$g_coop_join_btl_id", coop_bits_battle_id),
         (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_side),
@@ -220,6 +243,7 @@ coop_presentations = [
         (presentation_set_duration, 0),
       (else_try),
         (eq, ":object", "$g_coop_bj_ov_def"),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, "$g_coop_join_btl_id", coop_bits_battle_id),
         (multiplayer_message_put_int, coop_msg_reg, 1, coop_bits_side),
@@ -280,118 +304,6 @@ coop_presentations = [
     ]),
   ]),
 
-
-  # prsnt_coop_npc_panel
-  # Ortak 3B sahnede NPC'nin yaninda F: rolune gore islem dugmeleri. Veri: $g_coop_np_* (235).
-  ("coop_npc_panel", prsntf_manual_end_only, 0, [
-    (ti_on_presentation_load, [
-      (set_fixed_point_multiplier, 1000),
-      (assign, "$g_coop_np_ov_act", -1),
-      (assign, "$g_coop_np_ov_act2", -1),
-      (assign, "$g_coop_np_act2", 0),
-      (assign, "$g_coop_np_ov_close", -1),
-      (create_mesh_overlay, ":bg", "mesh_white_plane"),
-      (overlay_set_color, ":bg", 0x101010),
-      (overlay_set_alpha, ":bg", 0xE0),
-      (position_set_x, pos1, 30000), (position_set_y, pos1, 14000),
-      (overlay_set_size, ":bg", pos1),
-      (position_set_x, pos1, 200), (position_set_y, pos1, 280),
-      (overlay_set_position, ":bg", pos1),
-      (str_store_troop_name, s1, "$g_coop_np_troop"),
-    ] + _txt(":t_title", "@{s1}", 240, 530, 1600, 0xFFDD88) + [
-      (assign, reg1, "$g_coop_np_count"),
-      (assign, reg2, "$g_coop_np_cost"),
-      (try_begin),
-        (eq, "$g_coop_np_role", coop_npc_role_merc),
-        (gt, "$g_coop_np_count", 0),
-        (str_store_troop_name_by_count, s2, "$g_coop_np_troop2", "$g_coop_np_count"),
-        (store_mul, reg3, "$g_coop_np_count", "$g_coop_np_cost"),
-        (str_store_string, s3, "@{reg1} {s2} ready to join your service. {reg2} each, {reg3} denars total."),
-        (str_store_string, s4, "@Hire mercenaries"),
-        (assign, "$g_coop_np_act", coop_center_act_merc),
-        (assign, "$g_coop_np_arg", 0),
-      (else_try),
-        (eq, "$g_coop_np_role", coop_npc_role_broker),
-        (str_store_string, s3, "@I will pay a fair price for your prisoners."),
-        (str_store_string, s4, "@Sell prisoners"),
-        (assign, "$g_coop_np_act", coop_center_act_prisoners),
-        (assign, "$g_coop_np_arg", 0),
-      (else_try),
-        (eq, "$g_coop_np_role", coop_npc_role_companion),
-        (str_store_string, s3, "@I am ready to join you. My fee is {reg2} denars."),
-        (str_store_string, s4, "@Recruit companion"),
-        (assign, "$g_coop_np_act", coop_center_act_companion),
-        (assign, "$g_coop_np_arg", "$g_coop_np_troop"),
-      (else_try),
-        (eq, "$g_coop_np_role", coop_npc_role_elder),
-        (gt, "$g_coop_np_count", 0),
-        (str_store_troop_name_by_count, s2, "$g_coop_np_troop2", "$g_coop_np_count"),
-        (str_store_string, s3, "@{reg1} {s2} volunteers available in this village. 10 denars each."),
-        (str_store_string, s4, "@Recruit volunteers"),
-        (assign, "$g_coop_np_act", coop_center_act_volunteers),
-        (assign, "$g_coop_np_arg", 0),
-      (else_try),
-        (eq, "$g_coop_np_role", coop_npc_role_arena),
-        (try_begin),
-          (gt, "$g_coop_np_count", 0),
-          (str_store_string, s3, "@A match is currently underway in the arena. Come back when it ends."),
-          (assign, "$g_coop_np_act", 0),
-        (else_try),
-          (try_begin),
-            (gt, "$g_coop_np_troop2", 0),
-            (str_store_string, s3, "str_coop_v46_tourney_how"),
-          (else_try),
-            (str_store_string, s3, "@Practice melee with blunt weapons: fight for glory and denars."),
-          (try_end),
-          (str_store_string, s4, "@Practice melee"),
-          (assign, "$g_coop_np_act", coop_arena_act_practice),
-          (assign, "$g_coop_np_arg", 0),
-        (try_end),
-      (else_try),
-        (eq, "$g_coop_np_role", coop_npc_role_lord),
-        (str_store_string, s3, "@Walk up to the lord and press F to speak."),
-        (assign, "$g_coop_np_act", 0),
-      (else_try),
-        (str_store_string, s3, "@You have no business with this person."),
-        (assign, "$g_coop_np_act", 0),
-      (try_end),
-    ] + _txt(":t_body", "@{s3}", 240, 470, 1000, 0xFFFFFF) + [
-      (try_begin),
-        (gt, "$g_coop_np_act", 0),
-      ] + _btn("$g_coop_np_ov_act", "@{s4}", 330, 380) + [
-      (try_end),
-      (try_begin),
-        (gt, "$g_coop_np_act2", 0),
-      ] + _btn("$g_coop_np_ov_act2", "@{s5}", 330, 320) + [
-      (try_end),
-    ] + _btn("$g_coop_np_ov_close", "@Close", 620, 380) + [
-      (presentation_set_duration, 999999),
-    ]),
-    (ti_on_presentation_event_state_change, [
-      (store_trigger_param_1, ":obj"),
-      (try_begin),
-        (eq, ":obj", "$g_coop_np_ov_act"),
-        (gt, "$g_coop_np_act", 0),
-        (call_script, "script_coop_btl_client_npc_action", "$g_coop_np_act", "$g_coop_np_arg"),
-        (presentation_set_duration, 0),
-      (else_try),
-        (eq, ":obj", "$g_coop_np_ov_act2"),
-        (gt, "$g_coop_np_act2", 0),
-        (call_script, "script_coop_btl_client_npc_action", "$g_coop_np_act2", 0),
-        (presentation_set_duration, 0),
-      (else_try),
-        (eq, ":obj", "$g_coop_np_ov_close"),
-        (presentation_set_duration, 0),
-      (try_end),
-    ]),
-    (ti_on_presentation_run, [
-      (try_begin),
-        (this_or_next|key_clicked, key_escape),
-        (is_presentation_active, "prsnt_coop_dialog"),
-        (presentation_set_duration, 0),
-      (try_end),
-    ]),
-  ]),
 
   # prsnt_coop_dialog (v18.2 — Safe Native aged parchment + live 3D NPC camera)
   ("coop_dialog", prsntf_manual_end_only, mesh_load_window, [
@@ -623,6 +535,14 @@ coop_presentations = [
       (set_fixed_point_multiplier, 1000),
       (store_application_time, "$g_coop_load_t0"),
       (assign, "$g_coop_load_dirty", 0),
+      # Which half of the trip: the first one, or the end of it (after the screens of the engine)
+      (assign, "$g_coop_load_arriving", "$g_coop_load_curtain"),
+      (assign, "$g_coop_load_curtain", 0),
+      (try_begin),
+        (multiplayer_is_campaign),
+        (le, "$g_coop_my_party", 0),
+        (assign, "$g_coop_load_arriving", 1),
+      (try_end),
 
       (create_mesh_overlay, ":bar_border", "mesh_white_plane"),
       (overlay_set_color, ":bar_border", 0x1A1510),
@@ -643,8 +563,7 @@ coop_presentations = [
       (create_mesh_overlay, "$g_coop_load_ov_bar", "mesh_white_plane"),
       (overlay_set_color, "$g_coop_load_ov_bar", 0x921A12),
       (overlay_set_alpha, "$g_coop_load_ov_bar", 0xFF),
-      (position_set_x, pos1, 3000), (position_set_y, pos1, 1000),
-      (overlay_set_size, "$g_coop_load_ov_bar", pos1),
+    ] + _loading_bar(0) + [
       (position_set_x, pos1, 96), (position_set_y, pos1, 82),
       (overlay_set_position, "$g_coop_load_ov_bar", pos1),
 
@@ -673,6 +592,7 @@ coop_presentations = [
       (store_application_time, ":now"),
       (store_sub, ":el", ":now", "$g_coop_load_t0"),
       (val_max, ":el", 0),
+    ] + _loading_bar(":el") + [
       (assign, ":timeout", coop_load_timeout_ms),
       (try_begin),
         (multiplayer_is_campaign),
@@ -680,7 +600,6 @@ coop_presentations = [
         (assign, ":timeout", coop_client_entry_timeout_ms),
         (ge, ":el", ":timeout"),
         (eq, "$g_coop_load_close", 0),
-        (display_log_message, "@[COOP-ENTRY] client_entry_timeout"),
         (call_script, "script_coop_link_client_log", 106, coop_kick_entry_timeout),
         (display_message, "@The campaign did not answer. Go back to the launcher and join again.", 0xFFFF4444),
         (assign, "$g_coop_load_close", 1),
@@ -697,6 +616,7 @@ coop_presentations = [
       (try_end),
       (try_begin),
         (neg|multiplayer_is_campaign),
+        (eq, "$g_coop_load_arriving", 1), # on the way back he may still stand on the field
         (multiplayer_get_my_player, ":me"),
         (ge, ":me", 0),
         (player_is_active, ":me"),
@@ -801,10 +721,10 @@ coop_presentations += [
         (str_store_string, s10, "@Loading current stock and prices."),
       (else_try),
         (eq, "$g_coop_board_status", coop_market_saved),
-        (str_store_string, s10, "@Transaction saved."),
+        (str_store_string, s10, "@Trade complete."),
       (else_try),
         (eq, "$g_coop_board_status", coop_market_pending),
-        (str_store_string, s10, "@Trade applied. Waiting for a confirmed save."),
+        (str_store_string, s10, "@Completing the trade..."),
       (else_try),
         (eq, "$g_coop_board_status", coop_market_busy),
         (str_store_string, s10, "@The campaign is saving. Confirm again shortly."),

@@ -2670,6 +2670,7 @@ str_coop_mt_88_5|在 这 里 待 一 会 儿 。
 str_coop_mt_88_6|为 {s1}{reg5?继 续 征 税 :征 税 }。 
 str_coop_mt_88_7|训 练 这 些 农 民 。 
 str_coop_mt_88_8|做 一 些 带 有 敌 意 的 事 情 。 
+str_coop_mt_88_9|查 看 报 告 。
 str_coop_mt_88_11|与 你 找 到 的 凶 手 战 斗 。
 str_coop_mt_88_12|结 束 休 息 。
 str_coop_mt_88_13|攻 击 {s1}， 赶 走 劫 掠 者 。
@@ -2741,6 +2742,7 @@ str_coop_mt_108_14|管 理 {s10}驻 军
 str_coop_mt_108_15|在 这 里 休 息 一 会 儿 {s1}。 
 str_coop_mt_108_17|为 {s1}{reg5?继 续 征 税 :征 税 }。 
 str_coop_mt_108_18|离 开 … … 
+str_coop_mt_108_24|查 看 报 告 。
 str_coop_mt_108_26|加 入 竞 技 大 会 。 
 str_coop_mt_108_27|访 问 你 的 {s3}。 
 str_coop_mt_108_28|结 束 休 息 。
@@ -2790,6 +2792,12 @@ str_coop_mt_129_0|继 续 … …
 str_coop_mt_130|这 些 强 盗 被 打 败 了 ！ 那 些 还 活 着 的 和 意 识 还 清 醒 的 都 夹 着 尾 巴 逃 跑 了 ， 他 们 惧 怕 这 些 农 民 和 他 们 的 新 教 官 。 经 过 他 们 的 抢 劫 以 后 ， 村 民 几 乎 没 有 什 么 东 西 剩 下 了 ， 但 他 们 还 是 拿 出 了 任 何 他 们 有 的 东 西 以 表 达 感 激 之 情 。 
 str_coop_mt_130_0|我 接 受 你 们 的 赠 品 。 
 str_coop_mt_130_1|你 们 比 我 更 需 要 这 些 东 西 。 你 们 的 感 谢 已 经 足 够 了 。 
+str_coop_mt_133|镇 名 ： {s1}^ 租 金 收 入 ： {reg1}第 纳 尔 ^ 税 收 ： {reg2}第 纳 尔 ^ 食 物 储 备 ： 供 应 {reg3}日 
+str_coop_mt_133_0|报 告 价 格 与 产 品 。 
+str_coop_mt_133_1|后 退 。 
+str_coop_mt_134|产 量 ：^（ 注 ： 基 础 值 /受 原 料 影 响 /受 原 料 和 繁 荣 度 影 响 ）^{s1}
+str_coop_mt_134_0|更 多 货 物 。
+str_coop_mt_134_1|后 退 。 
 str_coop_mt_135|你 向 市 场 走 去 。 
 str_coop_mt_135_0|估 价 。 
 str_coop_mt_135_1|与 武 器 商 人 交 易 。 
@@ -2933,7 +2941,8 @@ str_coop_mt_1001_1|什 么 也 不 要 求 。
 str_coop_mt_1002|{s4}已 为 你 的 王 国 夺 取 {s3}。 由 谁 来 掌 管 ？^^若 不 答 复 ， 三 天 后 它 将 归 你 所 有 。
 str_coop_mt_1002_0|由 {s4}掌 管 {s3}。
 str_coop_mt_1002_1|我 亲 自 掌 管 {s3}。
-str_coop_mt_1002_2|我 会 与 大 臣 商 议 此 事 。
+str_coop_mt_1002_2|让 我 的 一 位 领 主 来 掌 管 它 。
+str_coop_mt_1002_3|我 会 与 大 臣 商 议 此 事 。
 str_coop_mt_1003|你 收 到 君 主 {s3}的 消 息 。 只 要 你 恪 守 效 忠 誓 言 ， {s2}及 其 一 切 收 入 和 头 衔 都 归 你 所 有 。
 str_coop_mt_1003_0|继 续 … … 
 str_coop_mt_1004|你 收 到 君 主 {s3}的 消 息 。^^“ 得 知 你 在 攻 取 {s2}时 的 英 勇 表 现 ， 我 甚 感 欣 慰 。 但 我 将 {s2}授 予 {s5}。 ” {s6}
@@ -2967,6 +2976,34 @@ str_coop_mt_1015_1|后 退 。
 str_coop_mt_1016|你 背 弃 了 战 斗 ， 但 {s1}不 会 放 你 走 。 你 的 一 方 仍 在 战 斗 。 回 去 作 战 ， 或 者 投 降 。 如 果 没 有 你 也 打 赢 了 ， 你 就 自 由 了 。
 str_coop_mt_1016_0|骑 马 返 回 战 斗 。
 str_coop_mt_1016_1|投 降 。
+str_coop_mt_1017|让 哪 位 领 主 掌 管 {s3}？
+str_coop_mt_1017_0|{s5}（ 领 地 ： {reg0}）
+str_coop_mt_1017_1|{s5}（ 领 地 ： {reg0}）
+str_coop_mt_1017_2|{s5}（ 领 地 ： {reg0}）
+str_coop_mt_1017_3|{s5}（ 领 地 ： {reg0}）
+str_coop_mt_1017_4|{s5}（ 领 地 ： {reg0}）
+str_coop_mt_1017_5|{s5}（ 领 地 ： {reg0}）
+str_coop_mt_1017_6|{s5}（ 领 地 ： {reg0}）
+str_coop_mt_1017_7|{s5}（ 领 地 ： {reg0}）
+str_coop_mt_1017_8|其 他 领 主 。
+str_coop_mt_1017_9|回 到 开 头 。
+str_coop_mt_1017_10|让 我 再 想 想 。
+str_coop_mt_1018|{s4}的 建 筑 物 {s0}已 经 完 工 了 。 
+str_coop_mt_1018_0|继 续 … … 
+str_coop_mt_1019|产 量 ：^（ 注 ： 基 础 值 /受 原 料 影 响 /受 原 料 和 繁 荣 度 影 响 ）^{s1}
+str_coop_mt_1019_0|更 多 货 物 。
+str_coop_mt_1019_1|后 退 。 
+str_coop_mt_1020|产 量 ：^（ 注 ： 基 础 值 /受 原 料 影 响 /受 原 料 和 繁 荣 度 影 响 ）^{s1}
+str_coop_mt_1020_0|更 多 货 物 。
+str_coop_mt_1020_1|后 退 。 
+str_coop_mt_1021|产 量 ：^（ 注 ： 基 础 值 /受 原 料 影 响 /受 原 料 和 繁 荣 度 影 响 ）^{s1}
+str_coop_mt_1021_0|更 多 货 物 。
+str_coop_mt_1021_1|后 退 。 
+str_coop_mt_1022|产 量 ：^（ 注 ： 基 础 值 /受 原 料 影 响 /受 原 料 和 繁 荣 度 影 响 ）^{s1}
+str_coop_mt_1022_0|更 多 货 物 。
+str_coop_mt_1022_1|后 退 。 
+str_coop_mt_1023|产 量 ：^（ 注 ： 基 础 值 /受 原 料 影 响 /受 原 料 和 繁 荣 度 影 响 ）^{s1}
+str_coop_mt_1023_0|后 退 。 
 str_coop_profile_noble|没 落 贵 族
 str_coop_profile_merchant|行 商
 str_coop_profile_guard|老 兵
@@ -3136,6 +3173,7 @@ str_coop_v41_brawl_won|醉 汉 倒 在 长 凳 之 间 。 酒 馆 老 板 说 �
 str_coop_v41_escaped|{reg1}名 {s55}在 夜 里 从 你 的 部 队 逃 走 。
 str_coop_v41_retreat_price|你 在 强 敌 面 前 撤 离 战 场 。 {reg1}名 部 下 没 能 逃 出 。
 str_coop_v41_marshal|你 现 在 是 王 国 的 元 帅 。 让 一 位 领 主 召 集 军 队 ， 他 们 就 会 跟 随 你 。
+str_coop_arm_result|你 的 战 斗 结 束 了 。 竞 技 场 主 会 告 诉 你 表 现 如 何 。
 str_coop_dlg_more|（ 给 我 看 看 其 他 人 。 ）
 str_coop_tn_listed|{s54}报 名 参 加 {s55}的 比 武 大 会 。 {reg1}秒 后 开 始 ， 城 里 的 人 仍 可 加 入 。
 str_coop_tn_nobody|无 人
@@ -3234,6 +3272,49 @@ str_coop_v49_lord_asks_later|{s55}离 开 了 他 的 国 王 ， 请 求 为 �
 str_coop_v49_gate_shut|此 地 正 被 围 攻 ， 城 门 紧 闭 ， 现 在 谁 也 进 不 去 。 攻 城 开 始 后 ， 你 可 以 从 城 外 加 入 战 斗 。
 str_coop_v49_arena_keys|走 到 另 一 名 玩 家 身 边 按 F键 即 可 发 起 决 斗 。 其 他 比 赛 由 竞 技 场 主 管 安 排 。
 str_coop_v50_worn|{s1}（ 已 装 备 ）
+str_coop_l11_pause_on|世 界 静 止 。 点 击 想 去 的 地 方 或 按 空 格 键 ， 世 界 就 会 继 续 。
+str_coop_l11_pause_off|世 界 继 续 运 转 。
+str_coop_l17_pause_by|{s55} 让 世 界 静 止 。
+str_coop_tm_more|{s55} 和 另 外 {reg10} 人
+str_coop_tm_off|离 线
+str_coop_tm_loads|正 在 加 入
+str_coop_tm_stands|站 立
+str_coop_tm_waits|等 待 中
+str_coop_tm_rides|行 进 中
+str_coop_tm_rests|休 息 中
+str_coop_tm_row|{s55}： {s56}{reg10?， 10x:}
+str_coop_tm_paused|已 暂 停
+str_coop_tm_paused_by|{s55} 暂 停 了 游 戏
+str_coop_tm_window|在 菜 单 中
+str_coop_tm_fight|在 战 斗 中
+str_coop_tm_visit|在 访 问 某 地
+str_coop_tm_press|按 Ctrl键 开 启 10x
+str_coop_tm_agree|10x： {reg13} 人 中 {reg12} 人 同 意
+str_coop_tm_wants|{s55} 想 要 10x（ Ctrl）
+str_coop_tm_fast|10x
+str_coop_tm_slow|1x
+str_coop_tm_all|10x： 所 有 人 都 同 意
+str_coop_tm_all_rest|10x： 所 有 人 都 在 休 息
+str_coop_tm_slow_busy|1x： {s55} {s56}
+str_coop_tm_took_back|1x： {s55} 取 消 了 10x
+str_coop_tm_slow_no|1x： {s55} 尚 未 同 意
+str_coop_tm_ended|{s55} 结 束 了 暂 停
+str_coop_tm_no_paused|已 暂 停 ： 请 先 按 空 格 键
+str_coop_tm_idle|没 有 人 在 移 动
+str_coop_tm_no_busy|无 法 10x： {s55} {s56}
+str_coop_l11_talk_over|对 话 结 束 。 点 击 任 一 回 答 以 关 闭 窗 口 。
+str_coop_l11_talk_new|地 图 上 的 对 话 ： 原 版 窗 口 。 Ctrl+D 切 回 常 用 窗 口 。
+str_coop_l11_talk_old|地 图 上 的 对 话 ： 常 用 窗 口 。
+str_coop_l11_talk_failed|原 版 对 话 窗 口 失 效 。 常 用 窗 口 已 恢 复 。
+str_coop_l12_received|受 到 {reg1}点 伤 害 。 
+str_coop_l12_received_horse|马 受 到 {reg1}点 伤 害 。 
+str_coop_l12_delivered|给 对 方 {reg1}点 伤 害 。 
+str_coop_l12_delivered_horse|给 对 方 的 马 {reg1}点 伤 害 。 
+str_coop_l12_charged|马 冲 撞 对 方 {reg1}点 伤 害 。 
+str_coop_l12_killed|{s52}被 {s53}杀 了 。 
+str_coop_l12_dead|{s52}死 了 。 
+str_coop_l12_knocked|{s52}被 {s53}击 昏 了 。 
+str_coop_l12_out|{s52}被 击 昏 了 。 
 mno_coop_settlement_rest|在 这 里 待 一 会 儿 。 
 mno_coop_settlement_end_rest|结 束 休 息 。
 mno_coop_settlement_speaker|与 村 长 交 谈 。
@@ -3277,11 +3358,9 @@ mno_coop_cp_release_3|释 放 一 名 {s34}。
 mno_coop_cp_release_4|释 放 一 名 {s35}。
 mno_coop_cp_release_5|释 放 一 名 {s36}。
 mno_coop_cp_back|后 退 。 
-menu_coop_post_battle|胜 利 ！^^战 斗 贡 献 ： {reg1}%^战 利 金 ： +{reg2}第 纳 尔^经 验 ： +{reg3}^声 望 ： +{reg4}^^可 在 下 方 收 下 俘 虏 和 获 救 士 兵 ， 并 搜 刮 战 场 。
-mno_coop_pb_pick|查 看 战 场 并 挑 选 。
-mno_coop_pb_take_pris|收 下 容 得 下 的 俘 虏 和 获 救 士 兵 。
-mno_coop_pb_take_loot|把 战 利 品 放 入 行 囊 空 位 。
-mno_coop_pb_leave|返 回 地 图 。
+menu_coop_post_battle|胜 利 ！^^战 斗 贡 献 ： {reg1}%^战 利 金 ： +{reg2}第 纳 尔^经 验 ： +{reg3}^声 望 ： +{reg4}
+mno_coop_pb_next|继续……
+mno_coop_pb_leave|放弃其余的。
 mno_coop_market_buy_list|查 看 商 人 的 货 物 。
 mno_coop_market_sell_list|查 看 行 囊 中 的 货 物 。
 mno_coop_market_check|查 看 上 一 笔 交 易 。
@@ -3691,10 +3770,6 @@ qstr_[SIEGE]_{s55}_your_s|[围 城 ] 你 的 据 点 {s55}被 {s56}围 攻 ！
 qstr_[SIEGE]_{s56}_is_stor|[围 城 ] {s56}正 在 强 攻 你 的 据 点 {s55}！ 请 从 其 菜 单 参 加 防 守 。
 qstr_[SIEGE]_{s55}_your_st|[围 城 ] 你 的 据 点 {s55}已 落 入 {s56}之 手 ！
 qstr_[SIEGE]_{s55}_your_str|[围 城 ] 你 的 据 点 {s55}守 住 了 。 围 城 结 束 。
-qstr_{s52}_was_knocked_un|{s52}被 {s53}击 晕 。
-qstr_{s52}_was_knocked_unc|{s52}被 击 晕 。
-qstr_{s52}_was_killed_by_|{s52}被 {s53}杀 死 。
-qstr_{s52}_has_fallen.|{s52}倒 下 了 。
 qstr_Group_{reg61}|第 {reg61}组
 qstr_You_meet_{s53}.|你 遇 到 了 {s53}。
 qstr_{s53}_would_like_to_|{s53}想 与 你 交 易 。 你 接 受 吗 ？
@@ -3736,6 +3811,7 @@ qstr_Duel_wager_void:_a_p|决 斗 赌 注 作 废 ： 一 名 玩 家 退 出 �
 qstr_Duel_wager_void:_the|决 斗 赌 注 作 废 ： 玩 家 未 完 成 决 斗 。
 qstr_Duel_wager_void:_the_|决 斗 赌 注 作 废 ： 场 景 服 务 器 或 结 果 不 可 用 。
 qstr_You_are_free_from_ca|你 已 脱 离 囚 禁 。
+qstr_{s55}_has_left_your_|{s55}离 开 了 你 的 王 国 ， 投 奔 了 {s56}。
 qstr_Kingdom_of_{s55}|{s55}的 王 国
 qstr_You_do_not_have_enou|你 没 有 足 够 的 钱 让 这 些 士 兵 晋 升 。
 qstr_These_soldiers_were_|由 于 部 队 已 变 动 ， 这 些 士 兵 没 有 晋 升 。 请 再 试 。
@@ -3763,3 +3839,5 @@ qstr_{s10}_ready_to_promo|可 晋 升 的 {s10}： {reg15}。
 qstr_Field_party._Choose_|你 的 部 队 。 选 择 要 送 往 驻 军 的 士 兵 。
 qstr_Garrison._Choose_a_s|驻 军 。 选 择 要 带 入 部 队 的 士 兵 。
 qstr_{s10}:_{reg1}_total_|{s10}： 共 {reg1}， 负 伤 {reg2}， 可 晋 升 {reg3}。
+qstr_Battlefield|战 场
+qstr_There_was_no_room_fo|你 挑 选 的 士 兵 中 有 {reg5}人 没 有 位 置 。 他 们 仍 在 战 场 上 等 候 。

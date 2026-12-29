@@ -56,7 +56,7 @@ Nu există `pfx2`. Clientul 2 intră în **aceeași sesiune Wine și același pr
 - `server_address` folosit de modul la plecarea în luptă și la întoarcere, cu altă adresă decât `127.0.0.1`: doar teste de logică.
 - Conectarea de la alt calculator, cu alt cont: abia la L7.
 
-## Pentru sesiunea principală
+## De făcut la unire
 - La unire: opriți întâi ce a fost pornit cu uneltele vechi; `coop_pids` caută acum după `COOP_ID`.
 - Pentru ghid (L7): cei doi jucători au nevoie de nume de profil diferite, altfel al doilea e refuzat de motor.
 - `launcher/coop:244` și `docs/l4-lansator.md` spun încă „modulul nu o citește”: de corectat la unire (nu am atins `launcher/`).

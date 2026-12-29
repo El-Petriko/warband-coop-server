@@ -181,6 +181,17 @@ class InstallTest(InstallBase):
         launched = subprocess.run([self.target / "coop", "stop"], env={"HOME": str(self.home), "PATH": str(self.bin)}, capture_output=True, text=True)
         self.assertEqual((launched.returncode, launched.stdout), (0, "Nu rulează nimic pornit de lansator.\n"), launched.stderr)
 
+    def test_one_command_from_anywhere(self):
+        command = self.home / ".local/bin/warband-coop"
+        self.assertIn(str(command), self.install().stdout)  # the folder is not in PATH: the whole path is shown
+        self.install()  # an update keeps it
+        launched = subprocess.run([command, "stop"], env={"HOME": str(self.home), "PATH": str(self.bin)}, capture_output=True, text=True)
+        self.assertEqual((launched.returncode, launched.stdout), (0, "Nu rulează nimic pornit de lansator.\n"), launched.stderr)
+        command.unlink()
+        command.write_text("somebody else's")
+        self.assertIn("nu e al nostru", self.install().stdout)
+        self.assertEqual("somebody else's", command.read_text())
+
     def test_update_changes_the_program_and_keeps_the_rest(self):
         self.install()
         for name in ("backups/sg00-000001.sav", "pfx/user.reg", "game/mb_warband.exe"):

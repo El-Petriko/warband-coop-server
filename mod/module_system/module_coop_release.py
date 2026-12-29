@@ -83,7 +83,11 @@ _windows = [
           (is_presentation_active, "prsnt_coop_center_menu"),
           (val_add, ":mask", 1),
         (try_end),
-        (try_begin), (is_presentation_active, "prsnt_coop_dialog"), (val_add, ":mask", 2), (try_end),
+        (try_begin),
+          (is_presentation_active, "prsnt_coop_dialog"), (val_add, ":mask", 2),
+        (else_try),
+          (gt, "$g_coop_od_on", 0), (eq, "$g_coop_od_end", 0), (val_add, ":mask", 2), # L11d2: the original window
+        (try_end),
         (try_begin), (eq, "$g_coop_pb_open", 1), (val_add, ":mask", 4), (try_end),
       (try_end),
       (store_application_time, ":now"),
@@ -255,14 +259,24 @@ _moves = [
     (try_end),
   ]),
 
+  # Client: C, P or I opened (1) or closed (0). The server cannot see it, and he is in a menu like any other.
+  ("coop_client_window_say", [
+    (store_script_param_1, ":open"),
+    (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
+    (multiplayer_message_put_int, coop_msg_reg, 12, coop_bits_order),
+    (val_add, ":open", 1),
+    (multiplayer_message_put_int, coop_msg_reg, ":open", coop_bits_troop),
+    (multiplayer_send_composite_message_to_server, coop_ev_c2s_camp_action, coop_msg_reg),
+  ]),
+
   # Every frame on the map of the client. Native: a click, Esc or space ends the rest.
   ("coop_client_rest_frame", [
-    # L11b: Space on the open map asks the server for a pause, or takes the request back. Before the rest, so that one key does not do both.
+    (call_script, "script_coop_key_seen"), # measuring only
+    # L11b: Space on the open map stops the world or lets it go on. Before the rest, so that one key does not do both.
     (try_begin),
       (multiplayer_is_campaign),
       (neg|multiplayer_is_server),
-      (key_clicked, key_space),
-      (neg|key_is_down, key_left_control), (neg|key_is_down, key_right_control),
+      (this_or_next|key_clicked, key_left_mouse_button), (key_clicked, key_space),
       (map_free),
       (eq, "$g_coop_resting", 0),
       (eq, "$g_coop_boot_guard_done", 1),
@@ -271,10 +285,51 @@ _moves = [
       (neg|is_presentation_active, "prsnt_coop_loading"),
       (neg|is_presentation_active, "prsnt_coop_battle_join"),
       (neg|is_presentation_active, "prsnt_coop_chat"),
-      (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
-      (multiplayer_message_put_int, coop_msg_reg, 10, coop_bits_order),
-      (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_troop),
-      (multiplayer_send_composite_message_to_server, coop_ev_c2s_camp_action, coop_msg_reg),
+      (try_begin),
+        (key_clicked, key_space), (call_script, "script_coop_time_space"),
+      (else_try), # L13: a click, the world may stand and has to go on. Not one on the button of the time: that is Space
+        (eq, "$g_coop_tm_hover", 0),
+        (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused),
+        (call_script, "script_coop_time_send", 12, 0),
+      (try_end),
+    (try_end),
+    # L23: Ctrl counts when it is let go, and only if nothing else was pressed with it (Ctrl+D, Ctrl+U, Ctrl and a click, AltGr).
+    # $g_coop_ctrl: 0 = up, 1 = down alone, 2 = down with something else, or not on the open map
+    (try_begin),
+      (multiplayer_is_campaign),
+      (neg|multiplayer_is_server),
+      (store_application_time, ":now"),
+      (assign, ":open", 0),
+      (try_begin),
+        (map_free),
+        (eq, "$g_coop_resting", 0),
+        (eq, "$g_coop_boot_guard_done", 1),
+        (eq, "$g_coop_nm_active", 0), (eq, "$nr_window", 0), (eq, "$g_coop_in_center", 0),
+        (neg|is_presentation_active, "prsnt_coop_dialog"),
+        (neg|is_presentation_active, "prsnt_coop_loading"),
+        (neg|is_presentation_active, "prsnt_coop_battle_join"),
+        (neg|is_presentation_active, "prsnt_coop_chat"),
+        (assign, ":open", 1),
+      (try_end),
+      (try_begin), # no frame of the map for a while: a window was on top, and Ctrl was let go there
+        (gt, "$g_coop_ctrl", 0),
+        (store_sub, ":since", ":now", "$g_coop_ctrl_ms"), (neg|is_between, ":since", 0, coop_ctrl_gap_ms),
+        (assign, ":open", 0),
+      (try_end),
+      (assign, "$g_coop_ctrl_ms", ":now"),
+      (try_begin),
+        (this_or_next|key_is_down, key_left_control), (key_is_down, key_right_control),
+        (val_max, "$g_coop_ctrl", 1),
+        (try_begin), (eq, ":open", 0), (assign, "$g_coop_ctrl", 2), (try_end),
+        (try_for_range, ":key", key_escape, coop_key_end), # not is_down: D also moves the camera
+          (neq, ":key", key_left_control), (neq, ":key", key_right_control),
+          (key_clicked, ":key"), (assign, "$g_coop_ctrl", 2),
+        (try_end),
+      (else_try),
+        (assign, ":was", "$g_coop_ctrl"), (assign, "$g_coop_ctrl", 0),
+        (eq, ":was", 1), (eq, ":open", 1),
+        (call_script, "script_coop_time_ctrl"),
+      (try_end),
     (try_end),
     (try_begin),
       (multiplayer_is_campaign),
@@ -738,12 +793,30 @@ coop_release_scripts = _windows + _moves + _meeting + _rest
 
 # Stands at the end of the script list.
 coop_go_scripts = [
+  # Campaign server, every turn. A battle is settled as soon as it is won, but its player walks over the field until he presses Tab, or
+  # his connection broke meanwhile. His party is free again and nobody leads it: nobody may meet or attack it. It leaves the map as it
+  # does when he goes, and comes back with him (enable_party when he joins). A party in a place or at a siege stays where it is.
+  ("coop_server_absent_parties", [
+    (store_add, ":end", "p_coop_player_00", coop_max_players),
+    (try_for_range, ":pp", "p_coop_player_00", ":end"),
+      (party_slot_eq, ":pp", slot_party_coop_player, 0),
+      (party_slot_ge, ":pp", slot_party_coop_owner_uid, 1), (party_slot_eq, ":pp", slot_party_coop_battle, 0),
+      (party_slot_eq, ":pp", slot_party_coop_captive, 0),
+      (party_slot_eq, ":pp", slot_party_coop_raid_center, 0), (party_slot_eq, ":pp", slot_party_coop_siege_center, 0),
+      (party_is_active, ":pp"),
+      (party_get_attached_to, ":host", ":pp"), (lt, ":host", 0),
+      (disable_party, ":pp"),
+      (assign, reg1, ":pp"),
+  ] + _log("@[COOP] IZ-YOK: parti=#{reg1} oyuncusu haritada degil, donene kadar haritadan alindi") + [
+    (try_end),
+  ]),
+
   # "Connect to the battle" went to this player. INPUT: player
   ("coop_go_sent", [
     (store_script_param_1, ":player"),
     (store_application_time, ":now"),
     (val_max, ":now", 1),
-    (player_set_slot, ":player", slot_player_coop_go_ms, ":now"),
+    (player_set_slot, ":player", slot_player_coop_call_ms, ":now"),
   ]),
 
   # He is still on the map although his battle waits for him: a window held him back. Tell him again. INPUT: player, party
@@ -751,13 +824,13 @@ coop_go_scripts = [
     (store_script_param, ":player", 1),
     (store_script_param, ":pp", 2),
     (try_begin),
-      (player_get_slot, ":sent", ":player", slot_player_coop_go_ms),
+      (player_get_slot, ":sent", ":player", slot_player_coop_call_ms),
       (gt, ":sent", 0),
       (party_get_slot, ":slot", ":pp", slot_party_coop_battle),
       (val_sub, ":slot", 1),
       (try_begin),
         (neg|is_between, ":slot", 0, coop_battle_max_slots),
-        (player_set_slot, ":player", slot_player_coop_go_ms, 0),
+        (player_set_slot, ":player", slot_player_coop_call_ms, 0),
       (else_try),
         (store_application_time, ":now"),
         (store_sub, ":since", ":now", ":sent"),

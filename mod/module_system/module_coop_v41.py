@@ -22,6 +22,8 @@ def _talk_start():
   return module_coop_dialogs._analyze()["states"]["start"]
 
 
+_FIEF_OPEN = [(party_slot_eq, "$g_notification_menu_var1", slot_center_coop_claim, "$g_notification_menu_var2"),
+              (neg|party_slot_ge, "$g_notification_menu_var1", slot_town_lord, 1)]
 coop_v41_server_menus = [
   ("coop_budget", 0, "{s1}", "none", [
     (call_script, "script_coop_budget_lines", "p_main_party", "trp_player"),
@@ -39,7 +41,7 @@ coop_v41_server_menus = [
     ("no_claim", [], "Ask no rewards.", [(change_screen_return)]),
   ]),
 
-  # The king is a player. var1 = place, var2 = who took it
+  # The king is a player. var1 = place, var2 = who took it. After three days an open menu decides nothing any more.
   ("coop_fief_ask", 0, "{s4} has taken {s3} for your kingdom. Who shall hold it?^^Without an answer it will be yours in three days.", "none", [
     (str_store_party_name, s3, "$g_notification_menu_var1"), (str_store_troop_name, s4, "$g_notification_menu_var2"),
     (try_begin),
@@ -48,17 +50,22 @@ coop_v41_server_menus = [
       (change_screen_return),
     (try_end),
   ], [
-    ("give", [], "{s4} shall hold {s3}.", [
+    ("give", _FIEF_OPEN + [(neq, "$g_notification_menu_var2", "trp_player")], "{s4} shall hold {s3}.", [
       (call_script, "script_coop_fief_give", "$g_notification_menu_var1", "$g_notification_menu_var2"),
       (store_sub, ":party", "$g_notification_menu_var2", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
       (call_script, "script_coop_note_push", ":party", _OWN_FIEF_GOT, "$g_notification_menu_var1", 0),
       (change_screen_return)]),
-    ("keep", [], "I will hold {s3} myself.", [
+    ("keep", _FIEF_OPEN, "I will hold {s3} myself.", [
       (call_script, "script_coop_fief_give", "$g_notification_menu_var1", "trp_player"),
-      (store_sub, ":party", "$g_notification_menu_var2", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
-      (call_script, "script_coop_note_push", ":party", _OWN_FIEF_OTHER, "$g_notification_menu_var1", 0),
+      (try_begin), (neq, "$g_notification_menu_var2", "trp_player"),
+        (store_sub, ":party", "$g_notification_menu_var2", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
+        (call_script, "script_coop_note_push", ":party", _OWN_FIEF_OTHER, "$g_notification_menu_var1", 0),
+      (try_end),
       (change_screen_return)]),
-    ("later", [], "I will speak with my minister about it.", [
+    # Native award_fief_to_vassal: a lord of his kingdom
+    ("lords", _FIEF_OPEN + [(call_script, "script_coop_fief_lord", "$g_notification_menu_var1", "$g_notification_menu_var2", 0), (ge, reg0, 0)],
+     "One of my lords shall hold it.", [(party_set_slot, "$g_notification_menu_var1", slot_center_coop_claim_as, 2), (jump_to_menu, "mnu_coop_fief_lords")]),
+    ("later", _FIEF_OPEN, "I will speak with my minister about it.", [
       (party_set_slot, "$g_notification_menu_var1", slot_center_coop_claim, 0), (change_screen_return)]),
   ]),
 
@@ -112,12 +119,19 @@ coop_v41_server_menus = [
 
   # Native mt_village_center: the end of the fight with the fugitive.
   ("coop_manhunt_end", 0, "{s1}", "none", [
+    (party_get_slot, ":res", "p_main_party", slot_party_coop_manhunt_res),
     (try_begin),
-      (eq, "$g_battle_result", 1), (str_store_string, s1, "str_coop_v41_manhunt_won"),
+      (eq, ":res", coop_manhunt_won), (str_store_string, s1, "str_coop_v41_manhunt_won"),
+      (call_script, "script_change_player_relation_with_center", "$g_encountered_party", -2),
       (call_script, "script_succeed_quest", "qst_hunt_down_fugitive"),
     (else_try),
-      (str_store_string, s1, "str_coop_v41_manhunt_lost"), (call_script, "script_fail_quest", "qst_hunt_down_fugitive"),
+      (eq, ":res", coop_manhunt_fallen), (str_store_string, s1, "str_coop_v41_manhunt_fallen"),
+      (call_script, "script_fail_quest", "qst_hunt_down_fugitive"),
+    (else_try),
+      (str_store_string, s1, "str_coop_v41_manhunt_lost"),
+      (eq, ":res", coop_manhunt_left), (call_script, "script_fail_quest", "qst_hunt_down_fugitive"),
     (try_end),
+    (party_set_slot, "p_main_party", slot_party_coop_manhunt_res, 0),
   ], [("continue", [], "Continue...", [(change_screen_return)])]),
 
   # Native kill_local_merchant_begin and mt_back_alley_kill_local_merchant.
@@ -158,12 +172,51 @@ coop_v41_server_menus += [
 from module_coop_v48_menus import coop_v48_server_menus # v48: append only
 coop_v41_server_menus += coop_v48_server_menus
 
+_LORDS = 8 # lords on one page
+_LORD_AT = [(party_get_slot, ":page", "$g_notification_menu_var1", slot_center_coop_claim_as), (val_sub, ":page", 2), (val_mul, ":page", _LORDS)]
+
+
+def _lord_option(k):
+  at = _LORD_AT + [(val_add, ":page", k),
+                   (call_script, "script_coop_fief_lord", "$g_notification_menu_var1", "$g_notification_menu_var2", ":page"),
+                   (assign, ":lord", reg0), (ge, ":lord", 0)]
+  return ("lord_%d" % k, _FIEF_OPEN + at + [(str_store_troop_name, s5, ":lord"), (call_script, "script_coop_fief_points", ":lord")],
+          "{s5} (estates: {reg0})", at + [
+            (call_script, "script_give_center_to_lord", "$g_notification_menu_var1", ":lord", 0),
+            (call_script, "script_coop_fief_given", "$g_notification_menu_var1", ":lord", "$g_notification_menu_var2"),
+            (change_screen_return)])
+
+
+coop_v41_server_menus += [ # append only
+  ("coop_fief_lords", 0, "Which of your lords shall hold {s3}?", "none", [
+    (str_store_party_name, s3, "$g_notification_menu_var1"),
+    (try_begin),
+      (this_or_next|neg|party_slot_eq, "$g_notification_menu_var1", slot_center_coop_claim, "$g_notification_menu_var2"),
+      (party_slot_ge, "$g_notification_menu_var1", slot_town_lord, 1),
+      (change_screen_return),
+    (try_end),
+  ], [_lord_option(k) for k in range(_LORDS)] + [
+    ("more", _FIEF_OPEN + _LORD_AT + [(val_add, ":page", _LORDS),
+              (call_script, "script_coop_fief_lord", "$g_notification_menu_var1", "$g_notification_menu_var2", ":page"), (ge, reg0, 0)],
+     "Other lords.", [(party_get_slot, ":page", "$g_notification_menu_var1", slot_center_coop_claim_as), (val_add, ":page", 1),
+                      (party_set_slot, "$g_notification_menu_var1", slot_center_coop_claim_as, ":page"), (jump_to_menu, "mnu_coop_fief_lords")]),
+    ("first", _FIEF_OPEN + [(neg|party_slot_eq, "$g_notification_menu_var1", slot_center_coop_claim_as, 2)], "Back to the first ones.",
+     [(party_set_slot, "$g_notification_menu_var1", slot_center_coop_claim_as, 2), (jump_to_menu, "mnu_coop_fief_lords")]),
+    ("think", [], "Let me think again.", [(jump_to_menu, "mnu_coop_fief_ask")]),
+  ]),
+  ("coop_built", 0, "Building of {s0} in {s4} has been completed.", "none", [
+    (call_script, "script_get_improvement_details", "$g_notification_menu_var2"),
+    (str_store_party_name, s4, "$g_notification_menu_var1"),
+  ], [("continue", [], "Continue...", [(change_screen_return)])]),
+]
+
 _OWN_MENU = dict((m[0], 1000 + i) for i, m in enumerate(coop_v41_server_menus)) # _OWN in module_coop_menus.py
 assert _OWN_MENU["coop_fief_got"] + 1 == _OWN_FIEF_GOT and _OWN_MENU["coop_fief_other"] + 1 == _OWN_FIEF_OTHER and _OWN_MENU["coop_break_won"] == _OWN_BREAK
 assert _OWN_MENU["coop_tourn"] == coop_tourn_menu, _OWN_MENU["coop_tourn"]
 
 _MARSHAL_STATE = slot_troop_coop_dlg_pg_begin + 12  # "$player_marshal_ai_state" of that player (COOP_DLG_PLAYER_GLOBALS)
 _MARSHAL_OBJECT = slot_troop_coop_dlg_pg_begin + 13 # "$player_marshal_ai_object"
+_RENOUNCED = slot_troop_coop_dlg_pg_begin + 8 # "$players_oath_renounced_against_kingdom", then _begin_time and _given_center
 
 coop_v41_scripts = [
   # The next pay day as it looks now. Changes nothing. INPUT: party, troop. OUTPUT: s1
@@ -204,6 +257,12 @@ coop_v41_scripts = [
       (store_current_day, ":day"), (party_slot_ge, ":party", slot_party_coop_merc_days, ":day"),
       (party_slot_ge, ":party", slot_party_coop_merc_faction, 1),
       (call_script, "script_coop_mercenary_rates", ":party"), (gt, reg1, 0), (val_add, ":total", reg1),
+      (str_store_string, s1, "str_coop_v41_budget_service"),
+    (try_end),
+    (try_begin), # L14: an NPC lord hired him in the Native talk
+      (troop_get_slot, ":lord", ":troop", slot_troop_coop_kingdom), (is_between, ":lord", npc_kingdoms_begin, npc_kingdoms_end),
+      (troop_slot_eq, ":troop", slot_troop_coop_has_homage, 0),
+      (call_script, "script_coop_mercenary_rates", ":party"), (val_add, ":total", reg1),
       (str_store_string, s1, "str_coop_v41_budget_service"),
     (try_end),
     (call_script, "script_coop_field_wages", ":party"), (assign, ":wages", reg0), (val_sub, ":total", ":wages"),
@@ -368,6 +427,22 @@ coop_v41_scripts = [
     (str_store_troop_name, s55, ":king"), (str_store_faction_name, s56, ":new"),
     (str_store_string, s61, "str_coop_v41_realm_done"),
     (try_for_players, ":all", 1), (player_is_active, ":all"), (call_script, "script_coop_server_notice", ":all"), (try_end),
+  ]),
+
+  # L14. A lord of a player's kingdom went over to another: Native says it in the log, the king must hear it. INPUT: lord, old, new
+  ("coop_lord_left", [
+    (store_script_param, ":lord", 1), (store_script_param, ":old", 2), (store_script_param, ":new", 3),
+    (try_begin),
+      (is_between, ":old", coop_kingdoms_begin, coop_kingdoms_end),
+      (faction_get_slot, ":king", ":old", slot_faction_coop_owner_troop),
+      (store_sub, ":party", ":king", "trp_coop_player_00"),
+      (is_between, ":party", 0, coop_max_players), (val_add, ":party", "p_coop_player_00"),
+      (party_get_slot, ":player", ":party", slot_party_coop_player), (val_sub, ":player", 1),
+      (ge, ":player", 0), (player_is_active, ":player"),
+      (str_store_troop_name, s55, ":lord"), (str_store_faction_name, s56, ":new"),
+      (str_store_string, s61, "@{s55} has left your kingdom for {s56}."),
+      (call_script, "script_coop_server_notice", ":player"),
+    (try_end),
   ]),
 
   # "Come to me!": the party shines through the fog of the map for everybody. INPUT: party
@@ -666,7 +741,14 @@ coop_v41_scripts = [
     (try_begin),
       (eq, "$g_talk_troop", "trp_fugitive"),
       (store_add, ":center", "$g_encountered_party", 1), (party_set_slot, "$g_coop_dlg_pp", slot_party_coop_manhunt, ":center"),
-      (str_store_string, s62, "str_coop_v41_manhunt"), (call_script, "script_coop_dlg_msg"),
+      # the scene of the village fights it out, see coop_btl_manhunt_start
+      (party_get_slot, ":slot", "$g_coop_dlg_pp", slot_party_coop_battle), (val_sub, ":slot", 1),
+      (party_get_slot, ":uid", "$g_coop_dlg_pp", slot_party_coop_owner_uid),
+      (store_mul, ":code", coop_center_act_manhunt, 10), (val_add, ":code", 1),
+      (lua_set_top, 0),
+      (lua_push_int, ":slot"), (lua_push_int, ":uid"), (lua_push_int, ":code"), (lua_push_int, 0),
+      (lua_call, "@coop_ipc_campaign_send_social_res", 4),
+      (lua_set_top, 0),
     (else_try), # the drunk picks a fight
       (eq, "$g_talk_troop", "trp_belligerent_drunk"),
       (store_add, ":center", "$g_encountered_party", 1), (party_set_slot, "$g_coop_dlg_pp", slot_party_coop_brawl, ":center"),
@@ -684,6 +766,109 @@ coop_v41_scripts = [
     (try_end),
   ]),
 
+  # Does the man who talks hunt the fugitive here? (in the talk, on the campaign)
+  ("cf_coop_manhunt_mine", [
+    (assign, ":keep", reg0),
+    (call_script, "script_coop_life_center", "$g_coop_dlg_pp", "qst_hunt_down_fugitive", slot_quest_target_center),
+    (assign, ":there", reg0), (assign, reg0, ":keep"),
+    (eq, ":there", "$g_encountered_party"),
+  ]),
+
+  # ---- the fight with the fugitive, in the scene of the village (Native mt_village_center)
+  # "$g_coop_manhunt" = his agent + 1, 0 = no fight. "$g_coop_manhunt_uid" = the only man who fights him.
+  ("coop_btl_manhunt_start", [
+    (store_script_param_1, ":uid"),
+    (assign, ":man", -1),
+    (try_for_agents, ":agent"),
+      (agent_is_active, ":agent"), (agent_is_alive, ":agent"), (agent_is_human, ":agent"),
+      (agent_get_troop_id, ":trp", ":agent"), (eq, ":trp", "trp_fugitive"),
+      (assign, ":man", ":agent"),
+    (try_end),
+    (try_for_players, ":p", 1),
+      (player_is_active, ":p"), (player_get_unique_id, ":pu", ":p"), (eq, ":pu", ":uid"),
+      (eq, "$g_coop_manhunt", 0), (ge, ":man", 0),
+      (store_add, "$g_coop_manhunt", ":man", 1),
+      (assign, "$g_coop_manhunt_uid", ":uid"),
+      # ponytail: the AI picks its own target in team 1; blows on anybody else are cancelled in ti_on_agent_hit
+      (agent_set_team, ":man", 1),
+      # in a scene every team is a friend of every team: without this he attacks nobody
+      (team_set_relation, 0, 1, -1), (team_set_relation, 1, 0, -1),
+      (agent_set_is_alarmed, ":man", 1),
+      (agent_ai_set_aggressiveness, ":man", 199),
+      (str_store_player_username, s1, ":p"),
+      (str_store_string, s60, "@[COOP] MANHUNT_START: {s1} fights the fugitive"),
+      (server_add_message_to_log, s60),
+    (try_end),
+  ]),
+
+  # Is this a blow between the fugitive and the man who hunts him? Their horses count as they do.
+  ("cf_coop_manhunt_pair", [
+    (store_script_param, ":a", 1), (store_script_param, ":b", 2),
+    (gt, "$g_coop_manhunt", 0),
+    (store_sub, ":man", "$g_coop_manhunt", 1),
+    (ge, ":a", 0), (ge, ":b", 0), (agent_is_active, ":a"), (agent_is_active, ":b"),
+    (try_begin), (neg|agent_is_human, ":a"), (agent_get_rider, ":r", ":a"), (ge, ":r", 0), (assign, ":a", ":r"), (try_end),
+    (try_begin), (neg|agent_is_human, ":b"), (agent_get_rider, ":r2", ":b"), (ge, ":r2", 0), (assign, ":b", ":r2"), (try_end),
+    (try_begin), (eq, ":b", ":man"), (assign, ":b", ":a"), (assign, ":a", ":man"), (try_end),
+    (eq, ":a", ":man"),
+    (agent_is_human, ":b"), (neg|agent_is_non_player, ":b"),
+    (agent_get_player_id, ":p", ":b"), (ge, ":p", 0), (player_is_active, ":p"),
+    (player_get_unique_id, ":uid", ":p"), (eq, ":uid", "$g_coop_manhunt_uid"),
+  ]),
+
+  # The fight is over, the campaign is told once. INPUT: coop_manhunt_*
+  ("coop_btl_manhunt_over", [
+    (store_script_param_1, ":res"),
+    (try_begin),
+      (gt, "$g_coop_manhunt", 0),
+      (store_sub, ":man", "$g_coop_manhunt", 1),
+      (assign, "$g_coop_manhunt", 0),
+      (team_set_relation, 0, 1, 1), (team_set_relation, 1, 0, 1),
+      (try_begin), # he stays in the village as he was, when somebody else is left
+        (agent_is_active, ":man"), (agent_is_alive, ":man"),
+        (agent_set_team, ":man", 0), (agent_set_is_alarmed, ":man", 0), (agent_ai_set_aggressiveness, ":man", 0),
+      (try_end),
+      (dict_get_int, ":center", "$g_coop_btl_dict", "@center", -1),
+      (store_mul, ":packed", coop_center_act_manhunt_end, 65536), (val_add, ":packed", ":res"),
+      (lua_set_top, 0),
+      (lua_push_int, "$g_coop_manhunt_uid"), (lua_push_int, ":packed"), (lua_push_int, ":center"),
+      (lua_call, "@coop_ipc_battle_send_social", 3),
+      (lua_set_top, 0),
+      (assign, reg1, ":res"),
+      (str_store_string, s60, "@[COOP] MANHUNT_END: result={reg1} (1 won, 2 fallen, 3 left)"),
+      (server_add_message_to_log, s60),
+    (try_end),
+  ]),
+
+  # The fugitive is down, or the man who hunts him. INPUT: agent
+  ("coop_btl_manhunt_down", [
+    (store_script_param_1, ":dead"),
+    (try_begin),
+      (gt, "$g_coop_manhunt", 0),
+      (ge, ":dead", 0), (agent_is_active, ":dead"),
+      (try_begin),
+        (store_add, ":mark", ":dead", 1), (eq, ":mark", "$g_coop_manhunt"),
+        (call_script, "script_coop_btl_manhunt_over", coop_manhunt_won),
+      (else_try),
+        (agent_is_human, ":dead"), (neg|agent_is_non_player, ":dead"),
+        (agent_get_player_id, ":p", ":dead"), (ge, ":p", 0), (player_is_active, ":p"),
+        (player_get_unique_id, ":uid", ":p"), (eq, ":uid", "$g_coop_manhunt_uid"),
+        (call_script, "script_coop_btl_manhunt_over", coop_manhunt_fallen),
+        (call_script, "script_coop_btl_send_home", ":p"),
+      (try_end),
+    (try_end),
+  ]),
+
+  # A player leaves the scene. INPUT: player
+  ("coop_btl_manhunt_left", [
+    (store_script_param_1, ":player"),
+    (try_begin),
+      (gt, "$g_coop_manhunt", 0),
+      (player_get_unique_id, ":uid", ":player"), (eq, ":uid", "$g_coop_manhunt_uid"),
+      (call_script, "script_coop_btl_manhunt_over", coop_manhunt_left),
+    (try_end),
+  ]),
+
   # What a quest of this player says about a place. INPUT: party, quest, slot. OUTPUT: reg0, 0 = he has no such task
   ("coop_life_center", [
     (store_script_param, ":party", 1), (store_script_param, ":quest", 2), (store_script_param, ":field", 3),
@@ -697,6 +882,19 @@ coop_v41_scripts = [
     (try_end),
     (assign, "$g_coop_dlg_pt", ":keep"),
     (assign, reg0, ":value"),
+  ]),
+
+  # L14. Was this party given to some player for this quest? INPUT: quest, party. reg0 stays
+  ("cf_coop_quest_party", [
+    (store_script_param, ":quest", 1), (store_script_param, ":of", 2),
+    (assign, ":keep", reg0), (assign, ":found", 0), _END,
+    (try_for_range, ":party", "p_coop_player_00", ":pl_end"),
+      (eq, ":found", 0), (party_slot_ge, ":party", slot_party_coop_owner_uid, 1),
+      (call_script, "script_coop_life_center", ":party", ":quest", slot_quest_target_party), (eq, reg0, ":of"),
+      (assign, ":found", 1),
+    (try_end),
+    (assign, reg0, ":keep"),
+    (eq, ":found", 1),
   ]),
 
   # Does somebody look for the fugitive here? INPUT: village
@@ -765,14 +963,18 @@ coop_v41_scripts = [
       (player_get_party_id, ":party", ":player"), (player_get_troop_id, ":actor", ":player"),
       (call_script, "script_coop_ctx_load", ":actor"), (eq, reg0, 1),
       (troop_get_slot, ":own", ":actor", slot_troop_coop_own_kingdom_fac),
-      # the old king goes, the claimant sits down
+      # the old king goes, the claimant sits down. A second player who fought for him finds him seated.
       (faction_get_slot, ":usurper", ":fac", slot_faction_leader),
+      (try_begin),
+        (neq, ":usurper", ":claimant"),
+        (call_script, "script_coop_oaths_end", ":fac"), # L14: whoever served the usurper is free
       (try_begin), (is_between, ":usurper", active_npcs_begin, active_npcs_end), (troop_set_slot, ":usurper", slot_troop_change_to_faction, "fac_commoners"), (try_end),
       (faction_set_slot, ":fac", slot_faction_state, sfs_active),
       (faction_set_slot, ":fac", slot_faction_leader, ":claimant"),
       (faction_set_slot, ":fac", slot_faction_marshall, -1),
       (faction_set_slot, ":fac", slot_faction_political_issue, 0),
       (faction_set_slot, ":fac", slot_faction_ai_state, sfai_default), (faction_set_slot, ":fac", slot_faction_ai_object, -1),
+      (try_end),
       (troop_set_faction, ":claimant", ":fac"),
       (troop_set_slot, ":claimant", slot_troop_occupation, slto_kingdom_hero), (troop_set_slot, ":claimant", slot_troop_renown, 1000),
       (troop_set_slot, ":claimant", slot_troop_prisoner_of_party, -1), (troop_set_slot, ":claimant", slot_troop_cur_center, 0),
@@ -806,11 +1008,18 @@ coop_v41_scripts = [
       (slot_troop_coop_dlg_tparty, ":old_target"), (slot_troop_coop_dlg_ctx, ":old_ctx"),
       (slot_troop_coop_dlg_center, ":old_center"))] + [
       (call_script, "script_coop_realm_joined", ":actor", ":own", ":fac"),
-      (call_script, "script_appoint_faction_marshall", ":fac", ":actor"),
+      (try_begin), (faction_slot_eq, ":fac", slot_faction_marshall, -1), (call_script, "script_appoint_faction_marshall", ":fac", ":actor"), (try_end),
       (assign, ":menu", "mnu_notification_rebels_switched_to_faction"), (val_add, ":menu", 1),
       (call_script, "script_coop_note_push", ":party", ":menu", ":fac", ":claimant"),
       (store_add, ":talk", ":claimant", coop_note_talk),
       (call_script, "script_coop_note_push", ":party", ":talk", 0, tc_rebel_thanks),
+      # L14: the war of whoever else fought for this claimant is won too, also of the one who is away
+      (try_for_range, ":index", 0, coop_max_players), (store_add, ":other", "p_coop_player_00", ":index"),
+        (neq, ":other", ":party"), (party_slot_eq, ":other", coop_menu_glob_slot("$supported_pretender"), ":claimant"),
+        (party_set_slot, ":other", coop_menu_glob_slot("$supported_pretender"), 0),
+        (party_set_slot, ":other", coop_menu_glob_slot("$supported_pretender_old_faction"), 0),
+        (call_script, "script_coop_note_push", ":other", ":menu", ":fac", ":claimant"),
+      (try_end),
       (assign, "$g_recalculate_ais", 1),
       (try_for_players, ":all", 1), (player_is_active, ":all"), (call_script, "script_coop_server_send_world_fiefs", ":all"), (try_end),
       (call_script, "script_coop_server_autosave"),
@@ -1145,10 +1354,10 @@ coop_v41_scripts = [
       (val_add, ":freed", 1),
     (try_end),
     _END,
-    (store_add, ":mark", ":center", 1), (store_current_hours, ":now"),
+    (store_add, ":mark", ":center", 1),
     (try_for_range, ":friend", "p_coop_player_00", ":pl_end"),
       (party_slot_eq, ":friend", slot_party_coop_captive, ":mark"),
-      (call_script, "script_coop_mnu_release", ":friend", ":now"), (val_add, ":freed", 1),
+      (call_script, "script_coop_mnu_release", ":friend"), (val_add, ":freed", 1),
     (try_end),
     (assign, reg0, ":freed"),
   ]),
@@ -1312,6 +1521,56 @@ coop_v41_scripts = [
     (try_end),
   ]),
 
+  # The lords of the kingdom who may get the place, the players last. INPUT: center, troop who took it (has his own answer), index
+  # OUTPUT: reg0 = troop or -1
+  ("coop_fief_lord", [
+    (store_script_param, ":center", 1), (store_script_param, ":taker", 2), (store_script_param, ":index", 3),
+    (store_faction_of_party, ":fac", ":center"),
+    (faction_get_slot, ":king", ":fac", slot_faction_leader),
+    (assign, ":found", -1),
+    (try_for_range, ":lord", active_npcs_begin, active_npcs_end),
+      (lt, ":found", 0), (neq, ":lord", ":king"), (neq, ":lord", ":taker"),
+      (troop_slot_eq, ":lord", slot_troop_occupation, slto_kingdom_hero),
+      (store_troop_faction, ":his", ":lord"), (eq, ":his", ":fac"),
+      (try_begin), (eq, ":index", 0), (assign, ":found", ":lord"), (try_end),
+      (val_sub, ":index", 1),
+    (try_end),
+    (try_for_range, ":k", 0, coop_max_players),
+      (store_add, ":lord", "trp_coop_player_00", ":k"),
+      (lt, ":found", 0), (neq, ":lord", ":king"), (neq, ":lord", ":taker"),
+      (troop_slot_eq, ":lord", slot_troop_coop_kingdom, ":fac"), (troop_slot_eq, ":lord", slot_troop_coop_has_homage, 1),
+      (try_begin), (eq, ":index", 0), (assign, ":found", ":lord"), (try_end),
+      (val_sub, ":index", 1),
+    (try_end),
+    (assign, reg0, ":found"),
+  ]),
+
+  # The king gave it to a lord, with what Native does: thanks, jealousy, the villages. INPUT: center, troop, troop who took it
+  # (the menu calls script_give_center_to_lord itself: only there it runs in the name of the king)
+  ("coop_fief_given", [
+    (store_script_param, ":center", 1), (store_script_param, ":lord", 2), (store_script_param, ":taker", 3),
+    (call_script, "script_coop_fief_give", ":center", ":lord"),
+    (store_faction_of_party, ":fac", ":center"),
+    (faction_get_slot, ":king", ":fac", slot_faction_leader),
+    (store_add, ":end", "trp_coop_player_00", coop_max_players),
+    (try_begin),
+      (is_between, ":lord", "trp_coop_player_00", ":end"),
+      (store_sub, ":party", ":lord", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
+      (call_script, "script_coop_note_push", ":party", _OWN_FIEF_GOT, ":center", 0),
+    (try_end),
+    (try_begin),
+      (neq, ":taker", ":king"),
+      (store_sub, ":party", ":taker", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
+      (call_script, "script_coop_note_push", ":party", _OWN_FIEF_OTHER, ":center", 0),
+    (try_end),
+  ]),
+
+  # A building is ready and its lord is not at the game. INPUT: party, center, improvement
+  ("coop_built_note", [
+    (store_script_param, ":party", 1), (store_script_param, ":center", 2), (store_script_param, ":project", 3),
+    (call_script, "script_coop_note_push", ":party", _OWN_MENU["coop_built"] + 1, ":center", ":project"),
+  ]),
+
   # The place gets its lord. INPUT: center, troop
   ("coop_fief_give", [
     (store_script_param, ":center", 1), (store_script_param, ":lord", 2),
@@ -1344,11 +1603,13 @@ coop_v41_scripts = [
           (neg|troop_slot_eq, ":actor", slot_troop_coop_kingdom, ":fac"),
           (party_set_slot, ":center", slot_center_coop_claim, 0),
         (else_try),
-          (party_slot_eq, ":center", slot_center_coop_claim_as, 2),
+          (party_slot_ge, ":center", slot_center_coop_claim_as, 2), # 2 + page of the list of lords
           (ge, ":age", 72), # no answer is a no: the king keeps it
           (faction_get_slot, ":king", ":fac", slot_faction_leader), (gt, ":king", 0),
           (call_script, "script_coop_fief_give", ":center", ":king"),
-          (call_script, "script_coop_note_push", ":party", _OWN_MENU["coop_fief_other"] + 1, ":center", 0),
+          (try_begin), (neq, ":king", ":actor"),
+            (call_script, "script_coop_note_push", ":party", _OWN_MENU["coop_fief_other"] + 1, ":center", 0),
+          (try_end),
         (else_try),
           (party_slot_eq, ":center", slot_center_coop_claim_as, 1),
           (ge, ":age", 48),
@@ -1421,6 +1682,35 @@ coop_v41_scripts = [
       (is_between, ":party", 0, coop_max_players), (val_add, ":party", "p_coop_player_00"),
       (assign, ":menu", "mnu_question_peace_offer"), (val_add, ":menu", 1),
       (call_script, "script_coop_note_push", ":party", ":menu", ":from", 0),
+    (try_end),
+  ]),
+
+  # A peace was made: an offer of it still waiting for the king is stale, a later war must not end by it.
+  # INPUT: the kingdom that offered, the kingdom that was asked
+  ("coop_peace_offer_drop", [
+    (store_script_param, ":from", 1), (store_script_param, ":to", 2),
+    (faction_get_slot, ":king", ":to", slot_faction_leader),
+    (store_sub, ":party", ":king", "trp_coop_player_00"),
+    (try_begin),
+      (is_between, ":party", 0, coop_max_players), (val_add, ":party", "p_coop_player_00"),
+      (assign, ":menu", "mnu_question_peace_offer"), (val_add, ":menu", 1),
+      (assign, ":at", -1),
+      (try_for_range, ":k", 0, coop_note_max),
+        (eq, ":at", -1),
+        (store_mul, ":slot", ":k", 3), (val_add, ":slot", slot_party_coop_note_begin),
+        (party_slot_eq, ":party", ":slot", ":menu"),
+        (store_add, ":one", ":slot", 1), (party_slot_eq, ":party", ":one", ":from"),
+        (assign, ":at", ":slot"),
+      (try_end),
+      (neq, ":at", -1),
+      (try_for_range, ":slot", ":at", slot_party_coop_note_begin + 3 * coop_note_max - 3),
+        (store_add, ":next", ":slot", 3),
+        (party_get_slot, ":value", ":party", ":next"),
+        (party_set_slot, ":party", ":slot", ":value"),
+      (try_end),
+      (try_for_range, ":slot", slot_party_coop_note_begin + 3 * coop_note_max - 3, slot_party_coop_note_begin + 3 * coop_note_max),
+        (party_set_slot, ":party", ":slot", 0),
+      (try_end),
     (try_end),
   ]),
 
@@ -1560,6 +1850,14 @@ coop_v41_scripts = [
   # A kingdom is no more: nobody serves it. INPUT: kingdom
   ("coop_oaths_end", [
     (store_script_param_1, ":fac"),
+    (try_for_range, ":index", 0, coop_max_players), # L14: who left that kingdom owes it nothing any more
+      (store_add, ":actor", "trp_coop_player_00", ":index"), (store_add, ":party", "p_coop_player_00", ":index"),
+      (party_slot_ge, ":party", slot_party_coop_owner_uid, 1),
+      (troop_slot_eq, ":actor", _RENOUNCED, ":fac"),
+      (try_for_range, ":slot", _RENOUNCED, _RENOUNCED + 3), (troop_set_slot, ":actor", ":slot", 0), (try_end), # kingdom, time, place
+      (assign, ":menu", "mnu_notification_oath_renounced_faction_defeated"), (val_add, ":menu", 1),
+      (call_script, "script_coop_note_push", ":party", ":menu", ":fac", 0),
+    (try_end),
     (try_for_range, ":index", 0, coop_max_players),
       (store_add, ":actor", "trp_coop_player_00", ":index"), (store_add, ":party", "p_coop_player_00", ":index"),
       (party_slot_ge, ":party", slot_party_coop_owner_uid, 1),
@@ -1692,9 +1990,9 @@ coop_v41_strings = [
   ("coop_v41_ransom_request", "{s53} offers {reg10} denars for the freedom of {s55}. Do you accept?"),
   ("coop_v41_ransom_paid", "{s55} is free. The ransom of {reg10} denars has been paid."),
   ("coop_v41_ransom_failed", "The ransom could not be paid. No gold has changed hands."),
-  ("coop_v41_manhunt", "He draws his sword! Leave the talk and fight him from the menu of this place."),
   ("coop_v41_manhunt_won", "The murderer lies dead at your feet. The lord who sent you will be glad to hear of it."),
-  ("coop_v41_manhunt_lost", "When you come to your senses the man is gone, and nobody in the village has seen where he went."),
+  ("coop_v41_manhunt_fallen", "A heavy blow from the fugitive sends you to the ground, and your vision spins and goes dark. Time passes. When you open your eyes again you find yourself battered and bloody, but luckily none of the wounds appear to be lethal."),
+  ("coop_v41_manhunt_lost", "You left the village and the man got away. Nobody there has seen where he went."),
   ("coop_v41_alley_won", "The merchant drops his weapon and falls to his knees."),
   ("coop_v41_alley_lost", "The merchant was a better fighter than he looked. He is gone, and he will not walk alone again."),
   ("coop_v41_brawl_won", "The drunk lies between the benches. He started it, says the tavern keeper, and hands you his sword and his purse: 50 denars."),

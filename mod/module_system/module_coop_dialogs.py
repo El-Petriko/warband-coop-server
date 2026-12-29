@@ -21,6 +21,7 @@ import re
 
 from header_common import *
 from header_operations import *
+from header_parties import ai_bhvr_hold
 from header_dialogs import *
 from module_constants import *
 from module_coop_constants import *
@@ -55,13 +56,21 @@ COOP_DLG_PLAYER_GLOBALS = [
 # Konusma baglami: her adimdan once konusan oyuncununkiyle degistirilir, sonra sunucununki geri yuklenir.
 COOP_DLG_CTX_GLOBALS = ["$talk_context", "$current_town", "$g_encountered_party", "$g_encountered_party_type", "$g_encountered_party_faction", "$g_encountered_party_relation"]
 
+# What a quest remembers between two talks (the parties it spawned, the order to the caravan). Scratch variables are emptied
+# when a talk begins, these are read back from the slots of the player.
+_QUEST_MEMORY = ("$caravan_escort_party_id", "$caravan_escort_destination_town", "$caravan_escort_agreed_reward",
+                 "$escort_merchant_caravan_mode", "$incriminate_quest_sacrificed_troop", "$qst_deliver_wine_debt",
+                 "$qst_kill_local_merchant_center", "$qst_follow_spy_spy_party", "$qst_follow_spy_spy_partners_party",
+                 "$qst_bring_back_runaway_serfs_party_1", "$qst_bring_back_runaway_serfs_party_2",
+                 "$qst_bring_back_runaway_serfs_party_3")
+
 # Diyalog disinda yazilsa bile oyuncu basina saklanmasi gereken konusma degiskenleri
 _SCRATCH_PREFIXES = ("$g_talk_", "$temp", "$g_comment", "$lord_comment", "$g_time_since_last_talk",
                      "$g_romantic_comment", "$skip_lord_assumes", "$bypass_female_vassal", "$g_done_wedding")
 
 # Islem kodlari
 _EXCLUDE_OPS = set([jump_to_scene, set_jump_mission, change_screen_mission,
-                    start_encounter, leave_encounter, set_party_battle_mode, finish_party_battle_mode,
+                    start_encounter, leave_encounter, finish_party_battle_mode,
                     party_join_as_prisoner, change_screen_loot, change_screen_exchange_members,
                     modify_visitors_at_site, set_visitor, reset_visitors,
                     set_jump_entry, start_mission_conversation, add_companion_party, change_screen_map,
@@ -71,7 +80,7 @@ _NOOP_OPS = set([talk_info_show, talk_info_set_relation_bar, talk_info_set_line,
                  set_conversation_speaker_agent, jump_to_menu, tutorial_box, tutorial_message,
                  set_achievement_stat, unlock_achievement, rest_for_hours, set_background_mesh,
                  start_presentation, dialog_box, set_mercenary_source_party,
-                 finish_mission])
+                 finish_mission, set_party_battle_mode])
 _MSG_OPS = {
   change_screen_trade: "@You can trade with me from the town menu. Leave the scene and go to the marketplace.",
   change_screen_trade_prisoners: "@Sell your prisoners to a ransom broker in a tavern or to Ramun.",
@@ -149,7 +158,9 @@ def _map_arg(a, dup_names):
 # Slot numaralari nesne turune gore tekrar kullanilir. Yalnizca ilgili
 # opcode'un slot parametresini degistir, sart zincirlerini bolme.
 _PERSONAL = (slot_troop_player_relation, slot_troop_last_talk_time, slot_troop_met,
-             slot_troop_player_debt, slot_troop_met_previously, slot_troop_turned_down_twice)
+             slot_troop_player_debt, slot_troop_met_previously, slot_troop_turned_down_twice,
+             slot_lady_courtship_heroic_recited, slot_lady_courtship_allegoric_recited, slot_lady_courtship_comic_recited,
+             slot_lady_courtship_mystic_recited, slot_lady_courtship_tragic_recited) # a poem one of them said is new from the other
 def _personal_field(code, op):
   if code in (troop_get_slot, troop_set_slot, troop_slot_eq, troop_slot_ge, troop_slot_gt):
     idx = 3 if code == troop_get_slot else 2
@@ -190,7 +201,22 @@ def _business(code, op):
   return [(call_script, "script_coop_business_get", op[1], what), (_flags(op) | test, "$g_coop_business", op[3])]
 
 
+_MELEE_DROP = (modify_visitors_at_site, set_visitor, reset_visitors, jump_to_scene)
+
+def _melee(block):
+  """L14: the free melee of the arena is fought on the scene server, and its prize is paid once."""
+  if any(_is_op(o) and _opcode(o) == set_jump_mission and o[1] == "mt_arena_melee_fight" for o in block):
+    return [(call_script, "script_coop_arm_go", "$g_coop_dlg_pp") if _opcode(o) == set_jump_mission else o
+            for o in block if _opcode(o) not in _MELEE_DROP and not (_opcode(o) == assign and o[1] == "$g_mt_mode")]
+  out = []
+  for o in block:
+    out.append(o)
+    if _is_op(o) and _opcode(o) == assign and tuple(o[1:]) == ("$last_training_fight_town", -1):
+      out.append((call_script, "script_coop_arm_paid", "$g_coop_dlg_pp"))
+  return out
+
 def _transform_block(block, dup_names, strict, msg_sreg):
+  block = _melee(block)
   out = []
   fields = {}
   for op in block:
@@ -215,6 +241,11 @@ def _transform_block(block, dup_names, strict, msg_sreg):
     if field:
       idx, base = field
       args[idx - 1] = fields.setdefault(base, ":coop_personal_%d" % base)
+    if code == store_relation and "$g_coop_cur_player_fac" in args[1:]:
+      # L14: friend and foe are those of the kingdom he serves (the faction of his party), his own one sleeps meanwhile
+      out += [(store_faction_of_party, ":coop_home", "$g_coop_dlg_pp"),
+              (op[0], args[0]) + tuple(":coop_home" if a == "$g_coop_cur_player_fac" else a for a in args[1:])]
+      continue
     if code == store_partner_quest:
       out += [(assign, args[0], -1),
               (try_for_range, ":coop_q", all_quests_begin, all_quests_end),
@@ -256,6 +287,9 @@ def _transform_block(block, dup_names, strict, msg_sreg):
       continue
     if code == finish_mission and strict: # v48
       out.append((call_script, "script_coop_talk_over"))
+      continue
+    if code == add_companion_party: # L14: the freed girl waits on the map, he finds her where he won
+      out += [(set_spawn_radius, 1), (spawn_around_party, "$g_coop_dlg_pp", "pt_kidnapped_girl"), (party_set_ai_behavior, reg0, ai_bhvr_hold)]
       continue
     if code in _EXCLUDE_OPS:
       if strict:
@@ -507,10 +541,24 @@ def _tree(keys, var, leaf):
 # ---------------------------------------------------------------------------
 _cache = {}
 
+def talk_state():
+  # L11d2: the number of the state "coop_talk", counted as process_dialogs.py does it (15 states are fixed)
+  from module_dialogs import dialogs
+  fixed = ("start", "party_encounter", "prisoner_liberated", "enemy_defeated", "party_relieved", "event_triggered", "close_window", "trade",
+           "exchange_members", "trade_prisoners", "buy_mercenaries", "view_char", "training", "member_chat", "prisoner_chat")
+  return len(fixed) + len(set(d[4] for d in dialogs) - set(fixed)) - 1
+
+
+def engine_order(rows):
+  # the order of the rows in conversation.txt: the scene's way into coop_talk before every other "start"
+  return sorted(range(len(rows)), key=lambda i: not (rows[i][1] == "start" and rows[i][4] == "coop_talk"))
+
+
 def _analyze():
   if "a" in _cache:
     return _cache["a"]
   from module_dialogs import dialogs
+  dialogs = [d for d in dialogs if d[1] != "coop_talk" and d[4] != "coop_talk"] # L11d2: only shown on the client, last in the list, so every index stays
   texts = [d[3] for d in dialogs]
   used_s, used_r = _text_regs(texts)
   name_sreg = None
@@ -646,6 +694,9 @@ def coop_dialog_scripts(all_scripts):
   for g in COOP_DLG_PLAYER_GLOBALS + COOP_DLG_CTX_GLOBALS + list(coop_ctx_native_globals):
     scratch.discard(g)
   scratch = sorted(scratch)
+  # get_quest writes these too, so the rule above leaves them to the world: "stay here" of one player would stop the caravan of
+  # the other, and the messenger of one would replace that of the other. At the end, the slots of the saved ones stay.
+  scratch += ["$escort_merchant_caravan_mode", "$incriminate_quest_sacrificed_troop"]
   if len(scratch) > coop_dlg_scratch_max:
     raise Exception("COOP: diyalog kazima globali cok fazla: %d" % len(scratch))
   _cache["scratch"] = scratch  # module_coop_menus: hangi degiskenin sahibi diyalog koprusu
@@ -717,8 +768,12 @@ def coop_dialog_scripts(all_scripts):
     try:
       cond = _transform_block(d[2], dup, True, MS)
       cons = _transform_block(d[5], dup, True, MS)
+      if d[1] == "fugitive_1" and d[4] == "fugitive_2": # only the man who hunts him here
+        cond = cond + [(call_script, "script_cf_coop_manhunt_mine")]
       if d[4] in _TALK_TRADE and any(_is_op(o) and _opcode(o) in (change_screen_trade, change_screen_trade_prisoners) for o in d[5]):
-        cons = [_NOOP]
+        # the screen opens over the talk; the answers below stay for when it does not
+        cons = [(assign, "$g_coop_talk_window", coop_talk_win_ransom)] if any(
+          _is_op(o) and _opcode(o) == change_screen_trade_prisoners for o in d[5]) else [_NOOP]
     except _Exclude:
       supported.append(False)
       excluded += 1
@@ -863,6 +918,30 @@ def coop_dialog_scripts(all_scripts):
         (eq, ":st", states[name]),
         (call_script, "script_coop_talk_trade_options", _TALK_TRADE[name][0], states[_TALK_TRADE[name][1]], states[_TALK_TRADE[name][2]]),
       (try_end,))]))
+  # The world went on while he read the answers: the chosen one must still pass its own condition.
+  checked = dict((i, states[d[1]]) for i, d in enumerate(dialogs)
+                 if i in dc and supported[i] and d[0] & plyr)
+  # INPUT: player troop, option, state it leads to. OUTPUT: reg0 = state to go on with; a refused option draws the answers again
+  out.append(("coop_dlg_take", [
+    (store_script_param, ":pt", 1), (store_script_param, ":e", 2), (store_script_param, ":nx", 3),
+    (assign, ":back", -1),
+  ] + _tree(list(checked), ":e", lambda k: [
+      (try_begin,), (call_script, "script_coop_dc_%d" % k), (else_try,), (assign, ":back", checked[k]), (try_end,)]) + [
+    # The check leaves no trace in what the consequences read.
+    (call_script, "script_coop_dlg_regs_resume", ":pt"),
+  ] + [(troop_get_slot, g, ":pt", slot_troop_coop_dlg_scratch_begin + k) for k, g in enumerate(scratch)] + [
+    (try_begin,),
+      (ge, ":back", 0),
+      (str_store_string, MS, "@This is no longer possible."),
+      (call_script, "script_coop_dlg_msg"),
+      (troop_set_slot, ":pt", slot_troop_coop_dlg_page_last, 1),
+      (store_add, ":nx", ":back", coop_dlg_more_state),
+    (else_try,),
+      (ge, ":e", 0),
+      (call_script, "script_coop_dlg_dk_disp", ":e"),
+    (try_end,),
+    (assign, reg0, ":nx"),
+  ]))
   out.append(("coop_dlg_dk_disp", [
     (store_script_param, ":e", 1),
   ] + _tree(list(dk.keys()), ":e", lambda k: [(call_script, "script_coop_dk_%d" % k)]) + [
@@ -924,6 +1003,8 @@ def coop_dialog_scripts(all_scripts):
   ctx_enter += [(try_begin,), (eq, ":fresh", 0)]
   ctx_enter += [(troop_get_slot, g, ":pt", slot_troop_coop_dlg_scratch_begin + k) for k, g in enumerate(scratch)]
   ctx_enter += [(else_try,), (party_set_slot, "$g_coop_dlg_pp", slot_party_coop_sale_troop, 0)] + [(assign, g, 0) for g in scratch] + [(try_end,)]
+  ctx_enter += [(troop_get_slot, g, ":pt", slot_troop_coop_dlg_scratch_begin + k)
+                for k, g in enumerate(scratch) if g in _QUEST_MEMORY]
   # These Native counters indicate a learned poem. Keep their old scratch indices
   # for save compatibility, but restore the durable per-character mask on every dialogue.
   poems = ["$%s_poem_recitations" % kind for kind in ("allegoric", "mystic", "tragic", "heroic", "comic")]
@@ -934,6 +1015,7 @@ def coop_dialog_scripts(all_scripts):
                   (val_or, ":poems", 1 << i), (try_end,),
                   (store_and, g, ":poems", 1 << i), (val_min, g, 1)]
   ctx_enter += [(troop_set_slot, ":pt", slot_troop_coop_poems_mask, ":poems")]
+  ctx_enter.append((call_script, "script_coop_arm_talk", "$g_coop_dlg_pp")) # L14: what he did in the arena
   ctx_enter.append((call_script, "script_coop_mnu_glob_in", "$g_coop_dlg_pp"))
   ctx_enter += [(troop_get_slot, ":vol_center", ":pt", slot_troop_coop_dlg_center),
                 (call_script, "script_coop_mnu_volunteers", "$g_coop_dlg_pp", 0, ":vol_center")]
@@ -1243,8 +1325,7 @@ def coop_dialog_scripts(all_scripts):
       (eq, ":tt", "trp_farmer_from_bandit_village"),
       (try_begin,),
         (eq, ":kind", coop_scene_tavern),
-        (neg|check_quest_active, "qst_eliminate_bandits_infesting_village"),
-        (neg|check_quest_active, "qst_deal_with_bandits_at_lords_village"),
+        (call_script, "script_cf_coop_farmer_wanted"),
         (try_for_range, ":v", villages_begin, villages_end),
           (party_slot_eq, ":v", slot_village_bound_center, ":center"),
           (party_slot_ge, ":v", slot_village_infested_by_bandits, 1),
@@ -1278,15 +1359,22 @@ def coop_dialog_scripts(all_scripts):
 
   # Son tarihte ceza Native tarafindan, kayitli oyuncunun partisine uygulanir.
   out.append(("coop_quest_expire", [
-    (store_script_param, ":quest", 1),
+    (store_script_param, ":quest", 1), (store_script_param, ":pt", 2),
     (multiplayer_is_campaign,),
     (multiplayer_is_server,),
-    (check_quest_active, ":quest"),
-    (neg|check_quest_concluded, ":quest"),
-    (quest_slot_eq, ":quest", slot_quest_expiration_days, 1),
-    (quest_get_slot, ":pt", ":quest", slot_quest_coop_owner),
     (store_add, ":end", "trp_coop_player_00", coop_max_players),
     (is_between, ":pt", "trp_coop_player_00", ":end"),
+    (call_script, "script_coop_quest_state", ":quest", ":pt"),
+    (neq, "$g_coop_q_state", coop_quest_none), (neq, "$g_coop_q_state", coop_quest_concluded),
+    (assign, ":keep", "$g_coop_dlg_pt"), (assign, "$g_coop_dlg_pt", ":pt"),
+    (call_script, "script_coop_quest_locate", ":quest", slot_quest_expiration_days),
+    (assign, "$g_coop_dlg_pt", ":keep"),
+    (quest_slot_eq, ":quest", "$g_coop_q_slot", 1),
+    (call_script, "script_coop_quest_abort_for", ":quest", ":pt", 2),
+  ]))
+  # A quest ends for a player who is not in a talk. INPUT: quest, player troop, abort type
+  out.append(("coop_quest_abort_for", [
+    (store_script_param, ":quest", 1), (store_script_param, ":pt", 2), (store_script_param, ":fail", 3),
     (call_script, "script_coop_ctx_load", ":pt"),
     (eq, reg0, 1),
     (store_sub, ":index", ":pt", "trp_coop_player_00"),
@@ -1296,10 +1384,24 @@ def coop_dialog_scripts(all_scripts):
     (call_script, "script_coop_dlg_ctx_enter", ":pt", 1),
     (call_script, "script_coop_dlg_lua_clear"),
     (try_begin,),
-      (call_script, "script_coop_dx_abort_quest", ":quest", 2),
+      (call_script, "script_coop_dx_abort_quest", ":quest", ":fail"),
     (try_end,),
     (call_script, "script_coop_dlg_ctx_leave", ":pt"),
     (call_script, "script_coop_ctx_save_and_diff", ":pt", -1),
+  ]))
+  # The lord lost a battle: the surgeon lent to him comes back to a second holder too (Native sees only the first). INPUT: lord
+  out.append(("coop_surgeon_lost", [
+    (store_script_param, ":lord", 1),
+    (store_add, ":end", "trp_coop_player_00", coop_max_players),
+    (try_for_range, ":pt", "trp_coop_player_00", ":end"),
+      (store_sub, ":s", ":pt", "trp_coop_player_00"),
+      (val_mul, ":s", coop_quest_rec_size),
+      (val_add, ":s", slot_quest_coop_rec_begin + slot_quest_coop_rec_state),
+      (neg|quest_slot_eq, "qst_lend_surgeon", ":s", coop_quest_none),
+      (val_add, ":s", slot_quest_giver_troop - slot_quest_coop_rec_state),
+      (quest_slot_eq, "qst_lend_surgeon", ":s", ":lord"),
+      (call_script, "script_coop_quest_abort_for", "qst_lend_surgeon", ":pt", 0),
+    (try_end),
   ]))
   out.append(("coop_dlg_find_player", [
     (store_script_param, ":uid", 1),
@@ -1455,9 +1557,12 @@ def coop_dialog_scripts(all_scripts):
           (assign, "$g_coop_dlg_rep", ":rep"),
           (assign, "$g_coop_talk_window", 0),
           (call_script, "script_coop_dlg_lua_clear"),
+          (call_script, "script_coop_dlg_take", ":pt", ":e", ":nx"),
+          (assign, ":nx", reg0),
           (try_begin),
-            (ge, ":e", 0),
-            (call_script, "script_coop_dlg_dk_disp", ":e"),
+            (eq, "$g_coop_talk_window", coop_talk_win_ransom),
+            (assign, "$g_coop_talk_window", 0),
+            (call_script, "script_coop_talk_ransom_offer", ":slot", ":uid", ":party", ":pt"),
           (try_end),
           (assign, ":bye", 256),
           (try_begin), (eq, "$g_coop_talk_window", coop_talk_win_works), (assign, ":nx", close_id), (try_end), # v48
@@ -1705,10 +1810,8 @@ def coop_dialog_scripts(all_scripts):
           (troop_get_slot, "$g_leave_encounter", ":pt", slot_troop_coop_dlg_leave),
           (assign, "$g_coop_talk_window", 0),
           (call_script, "script_coop_dlg_lua_clear"),
-          (try_begin),
-            (ge, ":e", 0),
-            (call_script, "script_coop_dlg_dk_disp", ":e"),
-          (try_end),
+          (call_script, "script_coop_dlg_take", ":pt", ":e", ":nx"),
+          (assign, ":nx", reg0),
           (try_begin),
             (eq, ":nx", close_id),
             (troop_set_slot, ":pt", slot_troop_coop_dlg_active, 0),
@@ -1719,6 +1822,7 @@ def coop_dialog_scripts(all_scripts):
           (assign, ":want_attack", "$g_coop_dlg_want_attack"),
           (assign, ":leave", "$g_leave_encounter"),
           (assign, ":window", "$g_coop_talk_window"),
+          (try_begin), (eq, ":window", coop_talk_win_ransom), (assign, ":window", 0), (try_end), # on the map the answers alone
           (troop_set_slot, ":pt", slot_troop_coop_dlg_leave, ":leave"),
           (call_script, "script_coop_dlg_ctx_leave", ":pt"),
           (call_script, "script_coop_ctx_save_and_diff", ":pt", ":player_no"),

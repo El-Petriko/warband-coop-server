@@ -1,0 +1,8 @@
+# J1 is given a village, J2 another one: neither gets the other's
+trec 1
+1 primeste village_1
+astept village_1.stapan=1 village_2.stapan=-
+2 primeste village_2
+astept village_1.stapan=1 village_2.stapan=2
+2 intra village_1
+astept village_1.stapan=1

@@ -37,7 +37,7 @@ Stare 2026-12-26: cod și teste comise pe `l11a-blocaj`. Nimic nu a fost încerc
 ## Limite
 - Ecranul apare la cel mult ~250 ms după ce serverul a pornit lupta, nu chiar în cadrul clicului. Pentru zero întârziere, în `module_coop_scripts.py`,
   `coop_server_battle_start`, imediat după `(player_set_slot, ":player_no", slot_player_coop_wait_slot, ":wait_slot"),`
-  (neaplicat, neîncercat; fișierul e al lui L11b):
+  (neaplicat, neîncercat):
   ```python
           (call_script, "script_coop_server_loading_tick", ":player_no"),
   ```
@@ -53,6 +53,5 @@ Stare 2026-12-26: cod și teste comise pe `l11a-blocaj`. Nimic nu a fost încerc
 `git revert` pe commiturile ramurii. Baza de date nu se schimbă; `idle=2` rămas de la versiunea nouă e șters la pornirea serverului de scenă.
 
 ## Deschis
-Nimic în teste: `tests/run_all.sh --no-e2e` iese cu 0. Două așteptări vechi din `mod/tools/test_coop_ipc.py` au fost schimbate, cu acordul
-sesiunii principale: serverul care încarcă poate fi luat pentru scena lui, dar pentru altă scenă `campaign_find_free` întoarce tot -1.
-Rămân proba în joc și rândul opțional din „Limite”, pe care îl hotărăște sesiunea principală la unirea ramurilor.
+Nimic în teste: `tests/run_all.sh --no-e2e` iese cu 0. Două așteptări vechi din `mod/tools/test_coop_ipc.py` au fost schimbate: serverul care încarcă poate fi luat pentru scena lui, dar pentru altă scenă `campaign_find_free` întoarce tot -1.
+Rămân proba în joc și rândul opțional din „Limite”, de hotărât la unirea ramurilor.

@@ -1,7 +1,9 @@
 # L11b: Space oprește toată lumea
 
-Stare 2026-12-26: **scris, compilat și testat în memorie; neîncercat în joc.** Peticul serverului (pasul 1), serverul, tasta, ceasul și testele sunt comise pe `l11b-pauza`.
-Lumea stă când toți cei aflați pe hartă au cerut pauză. Al doilea Space sau un clic de mers retrage cererea; cine e în luptă, oraș, meniu ori scenă nu se numără.
+**Regulile de acum (cine oprește, cine pornește, Ctrl, ferestrele C, P, I) sunt în `l17-timp.md`.** Aici rămâne cum lucrează motorul.
+
+Stare 2026-12-26: pauza (L11b) e confirmată de El-Petriko. **L11f (Ctrl+Space) și L11g (clicul în pauză) sunt scrise și testate fără joc, neîncercate în joc**; descrierea lor e la sfârșit.
+Regulile din „Ce s-a schimbat” despre clicul care anulează pauza și despre oprirea grupului la Space **nu mai sunt valabile**.
 Adresele: serverul `mb_warband_wse2_dedicated_campaign_x64_coop.exe` (suma `9cdcc5eb…`), clientul `mb_warband_wse2_x64_coop5.exe`.
 
 ## Mecanismul ales: varianta A (octetul de pauză și pasul 0)
@@ -10,7 +12,7 @@ Adresele: serverul `mb_warband_wse2_dedicated_campaign_x64_coop.exe` (suma `9cdc
 Un 0 pus din mers ar putea rămâne în fișier și serverul ar porni data viitoare cu lumea oprită. Nici nu am găsit altă scriere în cod decât citirea configurării, deci ar cere un petic în plus.
 
 **Peticul:** `tools/world_pause.py` tipărește rândul din `serverPatches`; suma nouă a serverului e `b9d703ff…`. `tests/test_pause.py` pornește de la executabilul original
-(doar citit), aplică toată lista prin `launcher/coop` și verifică suma. **Testele Go nu au rulat: pe calculator nu există Go** (`docs/test-omerf.md`, linia 148).
+(doar citit), aplică toată lista prin `launcher/coop` și verifică suma. **Testele Go nu au rulat: pe calculator nu există Go** (`docs/test-omerf.md`, linia 149).
 Lista `want` din `files_test.go` era deja în urmă cu cinci rânduri față de `files.go`; acum e completă, dar neîncercată.
 
 ## Dovedit din codul executabilelor
@@ -59,15 +61,32 @@ Declanșatorul din `module_triggers.py` pornește acum și la Space.
 **De ținut minte:** protecția de 15 s după captivitate merge pe timp real, deci și în pauză.
 Cine are deschisă fereastra C, P sau I se numără pe hartă: serverul nu o vede. Textele noi apar în engleză până la traduceri (`module_files/languages`).
 
-## Pentru L11f (Ctrl+Space), neimplementat
+## L11g: clicul în pauză
 
-Aceiași 24 de octeți ajung și pentru viteză: `movzx eax, byte [rdi+0x40c]; dec eax; cvtsi2ss xmm0, eax; mulss xmm1, xmm0` are 17. Atunci 1 = pauză, 2 = normal, 3 = de două ori.
-Mai trebuie ca `stop_time` să scrie numărul primit: la `0xff20e`, `cmp`+`setne` (6 octeți) devin `mov ecx, [r9]` și 3 × `90`. Neîncercat.
-Clientul are nevoie de același factor pentru ceasul lui.
+**Cauza (dovedită din cod):** la Space, clientul însuși punea ordinul „stai” și îl trimitea serverului (`0x11e205`–`0x11e2e6`). Orice clic dat în pauză era deci șters de Space-ul care pornea lumea,
+iar un drum început înainte se pierdea la primul Space. Serverul nu poate reda un mers oprit (`docs/l10d-intalniri.md`), deci nu se putea repara de acolo.
+**Reparația:** un salt în client (`0x11e1f2`, `jne` devine `jmp`): Space face ce făcea deja Ctrl+Space, adică nimic. Ordinul rămâne scris pe server, lumea stă, iar la pornire grupul merge spre ultimul clic.
+Serverul nu mai atinge ordinul și nici urmărirea unui prieten; cererea de pauză o încheie doar Space sau plecarea de pe hartă.
+
+**Urmare:** în doi, cine cere primul pauza merge mai departe până o cere și celălalt.
+
+## L11f: Ctrl+Space
+
+- **Octeții** (`tools/world_pause.py`): pasul se înmulțește cu (numărul − 1), iar `stop_time` scrie numărul primit, nu 0 sau 1. 0 = normal, 1 = stă, 11 = de zece ori mai repede.
+  Factorul e `coop_fast_times`; executabilul acceptă orice număr, deci se schimbă doar constanta.
+- **Serverul:** acțiunea 11 (`coop_fast_ask`), slotul `slot_player_coop_fast` 7634. `$g_coop_paused`: 0 normal, 1 stă, 2 repede. Pornește când toți de pe hartă cer și niciun jucător nu e în luptă.
+  Ctrl+Space de la oricine o oprește, Space de la oricine de pe hartă la fel. O discuție, un meniu sau o luptă o încheie și nu revine singură.
+- **Mesajele:** tipul 8 are acum 2 biți pentru stare; tipul 10 = cine cere viteză. Clientul și serverul trebuie să fie din același pachet.
+- **Ceasul clientului** adaugă la fiecare cadru de (factor − 1) ori cât a numărat motorul; diferențele rămase le prinde din urmă ca înainte.
+
+**De ce 10 (L12):** `mbGame::frameMove` înmulțește pasul cu 10 la Ctrl+Space (`0x1400dca0e`), la o viteză de bază de 0,25 ore pe secundă, ca serverul.
+
+**Presupus:** mersul rămâne lin (iconița urmărește poziția primită, pașii sunt de zece ori mai lungi); un clic în pauză pe un grup lipit de tine poate deschide discuția imediat, ceea ce încheie pauza.
 
 ## De încercat în joc
 
-Singur: Space oprește tot, Space sau un clic de mers pornește, ora nu sare. În doi: o singură cerere nu oprește lumea; cine e în oraș își poate folosi meniul cât lumea stă.
+Singur: Space din mers, apoi Space: drumul continuă. Space, două clicuri în locuri diferite, Space: pleacă spre ultimul. Ctrl+Space: repede, încă o dată: normal; din viteză, Space oprește lumea.
+În doi: o singură cerere nu schimbă lumea; cine e în oraș își poate folosi meniul cât lumea stă.
 
 ## Cum se dă înapoi
 

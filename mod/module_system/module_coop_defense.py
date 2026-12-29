@@ -268,6 +268,24 @@ _garrison = [
 
 _choices = [
   # Called at the end of a menu step. INPUT: player, coop_menu_act_*
+  # The fight with the fugitive ended in the scene of the village. It counts once. INPUT: party, village, coop_manhunt_*
+  ("coop_manhunt_result", [
+    (store_script_param, ":pp", 1), (store_script_param, ":center", 2), (store_script_param, ":res", 3),
+    (assign, reg0, 0),
+    (store_add, ":mark", ":center", 1),
+    (try_begin),
+      (party_slot_eq, ":pp", slot_party_coop_manhunt, ":mark"),
+      (is_between, ":res", coop_manhunt_won, coop_manhunt_left + 1),
+      (party_set_slot, ":pp", slot_party_coop_manhunt, 0),
+      (party_set_slot, ":pp", slot_party_coop_manhunt_res, ":res"),
+      (call_script, "script_coop_mnu_pend", ":pp", _own_menu("coop_manhunt_end"), ":center"),
+      (assign, reg1, ":pp"), (assign, reg2, ":res"), (str_store_party_name, s1, ":center"),
+      (str_store_string, s60, "@[COOP] MANHUNT_END: party={reg1} village={s1} result={reg2} (1 won, 2 fallen, 3 left)"),
+      (call_script, "script_coop_server_log"),
+      (assign, reg0, 1),
+    (try_end),
+  ]),
+
   ("coop_def_act", [
     (store_script_param, ":player", 1),
     (store_script_param, ":act", 2),
@@ -338,10 +356,6 @@ _choices = [
     (else_try),
       (eq, ":act", coop_menu_act_break),
       (call_script, "script_coop_break_fight", ":player", ":pp", ":target"),
-    (else_try),
-      (eq, ":act", coop_menu_act_manhunt),
-      (party_set_slot, ":pp", slot_party_coop_manhunt, 0),
-      (call_script, "script_coop_man_fight", ":player", ":pp", ":target", "trp_fugitive", _own_menu("coop_manhunt_end")),
     (else_try),
       (eq, ":act", coop_menu_act_brawl),
       (party_set_slot, ":pp", slot_party_coop_brawl, 0),
@@ -552,7 +566,7 @@ _choices = [
         (eq, ":auto", 0),
         (str_store_party_name, s55, ":center"),
         (str_store_party_name, s56, ":pp"),
-        (str_store_string, s61, "@[SIEGE] {s56} defends the walls of {s55}. Enter {s55} to join the defence."),
+        (str_store_string, s61, "@{s56} defends the walls of {s55}. Enter {s55} to join the defence."),
   ] + _tell_all() + [
       (try_end),
     (try_end),
@@ -618,7 +632,7 @@ _rosters = [
       (dict_set_int, ":d", s51, 1),
       (val_add, ":num", 1),
       (str_store_party_name, s55, ":party"),
-      (str_store_string, s61, "@[BATTLE] {s55} has joined the battle!"),
+      (str_store_string, s61, "@{s55} has joined the battle!"),
       (call_script, "script_coop_news_near", ":party"),
     (try_end),
     (assign, reg0, ":num"),
@@ -888,6 +902,18 @@ _result = [
       (party_is_active, ":p"),
       (neg|is_between, ":p", "p_coop_player_00", ":pl_end"),
       (neg|is_between, ":p", centers_begin, centers_end),
+      # L14: the kidnapped girl goes with the one who was sent for her
+      (try_begin),
+        (party_count_prisoners_of_type, ":girl", ":p", "trp_kidnapped_girl"), (gt, ":girl", 0),
+        (party_remove_prisoners, ":p", "trp_kidnapped_girl", 1),
+        (assign, ":with", ":captor"),
+        (try_for_range, ":holder", "p_coop_player_00", ":pl_end"),
+          (party_slot_ge, ":holder", slot_party_coop_owner_uid, 1),
+          (call_script, "script_coop_life_center", ":holder", "qst_kidnapped_girl", slot_quest_target_party), (eq, reg0, ":p"),
+          (assign, ":with", ":holder"),
+        (try_end),
+        (call_script, "script_coop_hero_freed", ":with", "trp_kidnapped_girl"),
+      (try_end),
       (party_slot_eq, ":p", slot_party_type, spt_kingdom_hero_party),
       (party_get_num_prisoner_stacks, ":n", ":p"),
       (try_for_range_backwards, ":k", 0, ":n"),
@@ -908,7 +934,7 @@ _result = [
       (assign, "$g_recalculate_ais", 1),
     (try_end),
 
-    # The besiegers are beaten: the siege is over.
+    # The besiegers are beaten: the siege is over, unless a player who was not beaten camps there.
     (party_get_slot, ":center", ":meta", slot_battle_meta_lead_1),
     (try_begin),
       (eq, ":winner", 1),
@@ -917,12 +943,14 @@ _result = [
       (party_get_slot, ":besieger", ":center", slot_center_is_besieged_by),
       (assign, ":enemy", 0),
       (try_begin), (party_is_active, ":besieger"), (store_faction_of_party, ":enemy", ":besieger"), (try_end),
+      (call_script, "script_coop_siege_pass", ":center", -1),
+      (eq, reg0, 0),
       (call_script, "script_lift_siege", ":center", 0),
       (call_script, "script_coop_siege_calm", ":center", coop_siege_quiet_hours),
       (call_script, "script_coop_siege_tell", ":center", ":enemy", coop_mail_held),
       (call_script, "script_coop_siege_show"),
       (str_store_party_name, s55, ":center"),
-      (str_store_string, s61, "@[SIEGE] The siege of {s55} has been broken!"),
+      (str_store_string, s61, "@The siege of {s55} has been broken!"),
   ] + _tell_all() + [
     (try_end),
 
@@ -1096,6 +1124,9 @@ _hunt = [
     (call_script, "script_cf_coop_player_can_manage", ":player"),
     (player_get_party_id, ":pp", ":player"),
     (party_slot_eq, ":pp", slot_party_coop_interact_with, 0),
+    (party_slot_eq, ":pp", slot_party_coop_fresh, 0), # L17: he has just come to the map
+    (party_slot_eq, ":pp", slot_party_coop_mnu_active, 0), (player_slot_eq, ":player", slot_player_coop_window, 0), # L17: he has a menu or C, P, I open
+    (player_slot_eq, ":player", slot_player_coop_table, 0),
     (party_slot_eq, ":pp", slot_party_coop_in_post_btl, 0),
     (party_slot_eq, ":pp", slot_party_coop_post_btl_ready, 0),
     (party_slot_eq, ":pp", slot_party_coop_mnu_pending, 0),
@@ -1323,7 +1354,7 @@ _hunt = [
         (store_add, ":visit", ":center", 1),
         (str_store_party_name, s55, ":center"),
         (str_store_party_name, s56, ":besieger"),
-        (str_store_string, s61, "@[SIEGE] {s56} is storming {s55}! Join the defence from its menu."),
+        (str_store_string, s61, "@{s56} is storming {s55}! Join the defence from its menu."),
         (try_for_players, ":player", 1),
           (player_is_active, ":player"),
           (player_get_troop_id, ":actor", ":player"),

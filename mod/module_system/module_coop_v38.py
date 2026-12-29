@@ -51,6 +51,9 @@ _campaign = [
       (eq, "$g_coop_lord_help", coop_lord_help_all),
       (assign, "$g_coop_join_window", coop_battle_join_window_all),
       (assign, "$g_coop_join_cap", coop_battle_max_reinf_all),
+    (else_try), # L12: as in Native, only who stands near when the battle begins is in it (coop_war_nearby), nobody rides in later
+      (eq, "$g_coop_lord_help", coop_lord_help_called),
+      (assign, "$g_coop_join_window", 0),
     (try_end),
     (assign, reg1, "$g_coop_rule_ff"), (assign, reg2, "$g_coop_rule_damage"), (assign, reg3, "$g_coop_lord_help"), (assign, reg4, "$g_coop_rule_loot"), (assign, reg5, "$g_coop_rule_soldier"),
     (str_store_string, s60, "@[COOP] Dunya kurallari: friendly_fire={reg1} player_damage={reg2} lord_help={reg3} loot={reg4} soldier={reg5}"),
@@ -454,6 +457,10 @@ _scene = [
       (neq, ":cur", ":scene"),
       (assign, "$g_coop_btl_warming", 1), # coop_btl_report_idle ends it when the scene stands
       (assign, "$g_coop_btl_mode", 0),
+      (store_application_time, "$g_coop_btl_warm_ms"), (val_max, "$g_coop_btl_warm_ms", 1),
+      (assign, reg1, "$g_coop_btl_slot"), (assign, reg2, ":scene"), (assign, reg3, "$g_coop_btl_warm_ms"),
+      (str_store_string, s59, "@[COOP-WARM] slot={reg1} scene={reg2} asked app_ms={reg3}"),
+      (call_script, "script_coop_metric_write"),
       (start_multiplayer_mission, "mt_coop_battle", ":scene", 1),
       (finish_mission, 0),
     (else_try),
@@ -493,6 +500,7 @@ _client = [
       (assign, "$g_coop_load_dirty", 1),
       (str_store_string, s64, "str_coop_v38_curtain"),
       (neg|is_presentation_active, "prsnt_coop_loading"),
+      (assign, "$g_coop_load_curtain", 1), # the bar goes on from where the engine left it
       (start_presentation, "prsnt_coop_loading"),
     (try_end),
   ]),

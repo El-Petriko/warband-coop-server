@@ -47,10 +47,9 @@ Cererea lui: întâi harta lumii pusă la punct (mersul, întâlnirile dintre gr
 
 ## Unelte și locuri
 
-- Filmările: `~/Videos/Screencasts/Screencast_20261226_165019.webm` (harta la secundele 0–14 și 259–309) și `Screencast_20261226_170257.webm` (harta; primele ~52 s sunt din prizonierat).
+- Filmările (nu sunt în repo): cea de la 16:50 (harta la secundele 0–14 și 259–309) și cea de la 17:02 (harta; primele ~52 s sunt din prizonierat).
   Pierd cam o treime din cadre, la intervale regulate de 17 și 33 ms: se compară deplasarea cu timpul dintre cadre, nu cadrele între ele.
 - Jurnale: `~/Games/warband-coop/logs/`, `~/Games/warband-coop/game/Logs/`, `~/Games/warband-coop/game/WSE/CoopCampaign/`, iar ale clientului în
   `~/Games/warband-coop/pfx-client/drive_c/users/steamuser/Documents/Mount&Blade Warband WSE2/WSE/CoopCampaign/`.
   Jurnalul serverului de campanie se păstrează la repornire; `coop_battle_*.log` se suprascriu.
-- Copii git libere, la zi cu `main` până la `5b97547` sau mai vechi: `~/Projects/warband-coop-wt/l9-harta`, `l9-scene`.
 - Reinstalare: `tools/package.py build`, dezarhivat într-un folder gol, `./instaleaza`. Refuză dacă jocul e pornit. Lumea, personajul și cheia rămân.

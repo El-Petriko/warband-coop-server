@@ -51,8 +51,8 @@ respect|{s1} respects you for that. (+1)""".split("\n")
 _LINES = [l.split("|", 1) for l in _LINES]
 L = dict((l[0], k) for k, l in enumerate(_LINES))
 coop_v44_strings = [("coop_v44_" + name, text) for name, text in _LINES] + [
-  ("coop_v44_wedding", "[WEDDING] {s55} marries {s56} in {s57}! Everybody is invited: ride there. The ceremony begins when {s55} enters the castle hall, within {reg1} hours."),
-  ("coop_v44_ceremony", "[WEDDING] {s55} enters the church in {s57}. The ceremony begins in about a minute: go to the castle hall there now."),
+  ("coop_v44_wedding", "{s55} marries {s56} in {s57}! Everybody is invited: ride there. The ceremony begins when {s55} enters the castle hall, within {reg1} hours."),
+  ("coop_v44_ceremony", "{s55} enters the church in {s57}. The ceremony begins in about a minute: go to the castle hall there now."),
   ("coop_v44_end", "coop_v44_end"),
 ]
 
@@ -1162,6 +1162,8 @@ _client = [
       (str_clear, s2), (try_begin), (gt, ":other", 0), (str_store_troop_name, s2, ":other"), (try_end),
       (is_between, ":line", 0, len(_LINES)),
       (call_script, "script_coop_client_line", ":line"),
+    (else_try),
+      (eq, ":type", coop_act_blow), (call_script, "script_coop_client_blow"), # L12
     (else_try),
       (ge, ":type", 4), (call_script, "script_coop_client_act_more", ":type"), # v45
     (else_try),

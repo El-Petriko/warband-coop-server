@@ -2391,6 +2391,7 @@ str_coop_mt_88_5|Attendre ici pendant un certain temps.
 str_coop_mt_88_6|{reg5?Continuer de collecter les impôts:Collecter les impôts} dûs à {s1}.
 str_coop_mt_88_7|Entraîner les paysans.
 str_coop_mt_88_8|Entreprendre une action hostile.
+str_coop_mt_88_9|Voir les rapports.
 str_coop_mt_88_11|Combattre le meurtrier que vous avez trouvé.
 str_coop_mt_88_12|Mettre fin à votre repos.
 str_coop_mt_88_13|Attaquer {s1} et chasser les pillards.
@@ -2461,6 +2462,7 @@ str_coop_mt_108_14|Poster une garnison ici...
 str_coop_mt_108_15|Attendre ici pendant un certain temps{s1}.
 str_coop_mt_108_17|{reg5?Continuer de collecter les impôts:Collecter les impôts} dûs à {s1}.
 str_coop_mt_108_18|Quitter...
+str_coop_mt_108_24|Voir les rapports.
 str_coop_mt_108_26|Rejoindre le tournoi.
 str_coop_mt_108_28|Mettre fin à votre repos.
 str_coop_mt_108_29|Mener une sortie contre les assiégeants.
@@ -2509,6 +2511,12 @@ str_coop_mt_129_0|Continuer...
 str_coop_mt_130|Les bandits sont vaincus ! Les quelques survivants s'enfuient la queue entre les jambes, terrifiés par les paysans et leur nouveau champion. Les villageois n'ont plus beaucoup de richesses à vous offrir après leur calvaire, mais ils vous donnent tout ce qu'ils trouvent pour vous montrer leur gratitude.! 
 str_coop_mt_130_0|Prendre ce qui vous revient de droit.
 str_coop_mt_130_1|Refuser, déclarant qu'ils ont davantage besoin de ces objets que vous.
+str_coop_mt_133|Nom du bourg : {s1}^Revenus des rentes : {reg1} deniers^Revenus des taxes : {reg2} deniers^Réserve de nourriture : pour {reg3} jour(s).
+str_coop_mt_133_0|Afficher les prix et les productions.
+str_coop_mt_133_1|Retour.
+str_coop_mt_134|Production :^(Note : base/selon les matières premières/selon les matières et la prospérité)^{s1}
+str_coop_mt_134_0|Autres marchandises.
+str_coop_mt_134_1|Retour.
 str_coop_mt_135|Se diriger vers la place du marché.
 str_coop_mt_135_0|Évaluer les prix de la région.
 str_coop_mt_135_1|Faire affaire avec le marchand d'armes.
@@ -2644,7 +2652,8 @@ str_coop_mt_1001_1|Ne demander aucune récompense.
 str_coop_mt_1002|{s4} a pris {s3} pour votre royaume. Qui doit le tenir ?^^Sans réponse, il sera à vous dans trois jours.
 str_coop_mt_1002_0|{s4} tiendra {s3}.
 str_coop_mt_1002_1|Je tiendrai {s3} moi-même.
-str_coop_mt_1002_2|J'en parlerai à mon ministre.
+str_coop_mt_1002_2|Un de mes seigneurs le tiendra.
+str_coop_mt_1002_3|J'en parlerai à mon ministre.
 str_coop_mt_1003|Vous recevez un message de votre monarque, {s3}. {s2} est à vous, avec tous ses revenus et titres, tant que vous respecterez votre serment d'hommage.
 str_coop_mt_1003_0|Continuer...
 str_coop_mt_1004|Vous recevez un message de votre monarque, {s3}.^^'J'ai été ravi d'apprendre vos vaillants efforts lors de la prise de {s2}. Mais {s2}, je le donne à {s5}.'{s6}
@@ -2678,6 +2687,34 @@ str_coop_mt_1015_1|Retour.
 str_coop_mt_1016|Vous avez tourné le dos à la bataille, mais {s1} ne vous laissera pas partir. Votre camp se bat encore. Retournez-y ou rendez-vous. Si la bataille est gagnée sans vous, vous êtes libre.
 str_coop_mt_1016_0|Retourner dans la bataille.
 str_coop_mt_1016_1|Se rendre.
+str_coop_mt_1017|Lequel de vos seigneurs tiendra {s3} ?
+str_coop_mt_1017_0|{s5} (domaines : {reg0})
+str_coop_mt_1017_1|{s5} (domaines : {reg0})
+str_coop_mt_1017_2|{s5} (domaines : {reg0})
+str_coop_mt_1017_3|{s5} (domaines : {reg0})
+str_coop_mt_1017_4|{s5} (domaines : {reg0})
+str_coop_mt_1017_5|{s5} (domaines : {reg0})
+str_coop_mt_1017_6|{s5} (domaines : {reg0})
+str_coop_mt_1017_7|{s5} (domaines : {reg0})
+str_coop_mt_1017_8|D'autres seigneurs.
+str_coop_mt_1017_9|Revenir aux premiers.
+str_coop_mt_1017_10|Laissez-moi y réfléchir encore.
+str_coop_mt_1018|La construction de la {s0} de {s4} est terminée.
+str_coop_mt_1018_0|Continuer...
+str_coop_mt_1019|Production :^(Note : base/selon les matières premières/selon les matières et la prospérité)^{s1}
+str_coop_mt_1019_0|Autres marchandises.
+str_coop_mt_1019_1|Retour.
+str_coop_mt_1020|Production :^(Note : base/selon les matières premières/selon les matières et la prospérité)^{s1}
+str_coop_mt_1020_0|Autres marchandises.
+str_coop_mt_1020_1|Retour.
+str_coop_mt_1021|Production :^(Note : base/selon les matières premières/selon les matières et la prospérité)^{s1}
+str_coop_mt_1021_0|Autres marchandises.
+str_coop_mt_1021_1|Retour.
+str_coop_mt_1022|Production :^(Note : base/selon les matières premières/selon les matières et la prospérité)^{s1}
+str_coop_mt_1022_0|Autres marchandises.
+str_coop_mt_1022_1|Retour.
+str_coop_mt_1023|Production :^(Note : base/selon les matières premières/selon les matières et la prospérité)^{s1}
+str_coop_mt_1023_0|Retour.
 str_coop_profile_noble|Noblesse appauvrie
 str_coop_profile_merchant|Marchands itinérants
 str_coop_profile_guard|Vieux guerrier
@@ -2847,6 +2884,7 @@ str_coop_v41_brawl_won|L'ivrogne gît entre les bancs. C'est lui qui a commencé
 str_coop_v41_escaped|{reg1} {s55} se sont échappés de votre troupe pendant la nuit.
 str_coop_v41_retreat_price|Vous avez quitté le champ devant un ennemi plus fort. {reg1} de vos hommes ne s'en sont pas sortis.
 str_coop_v41_marshal|Vous êtes désormais le maréchal du royaume. Dites à l'un de ses seigneurs de rassembler l'armée et ils vous suivront.
+str_coop_arm_result|Le combat est terminé pour vous. Le maître de l'arène vous dira ce que vous avez valu.
 str_coop_dlg_more|(Montrez-moi les autres.)
 str_coop_tn_listed|{s54} s'est inscrit au tournoi de {s55}. Il commence dans {reg1} secondes, toute personne en ville peut encore participer.
 str_coop_tn_nobody|personne
@@ -2945,6 +2983,49 @@ str_coop_v49_lord_asks_later|{s55} a quitté son roi et demande à vous servir. 
 str_coop_v49_gate_shut|La place est assiégée et ses portes sont fermées, personne n'entre maintenant. Quand l'assaut commencera, vous pourrez rejoindre le combat de l'extérieur.
 str_coop_v49_arena_keys|Approchez-vous d'un autre joueur et appuyez sur F pour le défier en duel. Le maître du tournoi organise les autres combats.
 str_coop_v50_worn|{s1} (porté)
+str_coop_l11_pause_on|Le monde est figé. Il repart quand vous cliquez où vous voulez aller ou appuyez sur Espace.
+str_coop_l11_pause_off|Le monde reprend son cours.
+str_coop_l17_pause_by|{s55} a arrêté le monde.
+str_coop_tm_more|{s55} et {reg10} de plus
+str_coop_tm_off|hors ligne
+str_coop_tm_loads|arrive
+str_coop_tm_stands|immobile
+str_coop_tm_waits|attend
+str_coop_tm_rides|chevauche
+str_coop_tm_rests|se repose
+str_coop_tm_row|{s55}: {s56}{reg10?, 10x:}
+str_coop_tm_paused|Pause
+str_coop_tm_paused_by|Pause par {s55}
+str_coop_tm_window|dans un menu
+str_coop_tm_fight|au combat
+str_coop_tm_visit|en visite
+str_coop_tm_press|Appuyez sur Ctrl pour 10x
+str_coop_tm_agree|10x : {reg12} sur {reg13} d'accord
+str_coop_tm_wants|{s55} {reg11?veulent:veut} 10x (Ctrl)
+str_coop_tm_fast|10x
+str_coop_tm_slow|1x
+str_coop_tm_all|10x : tout le monde est d'accord
+str_coop_tm_all_rest|10x : tout le monde se repose
+str_coop_tm_slow_busy|1x : {s55} {reg11?sont:est} {s56}
+str_coop_tm_took_back|1x : {s55} ne veut plus 10x
+str_coop_tm_slow_no|1x : {s55} {reg11?n'ont:n'a} pas donné son accord
+str_coop_tm_ended|{s55} a mis fin à la pause
+str_coop_tm_no_paused|Pause : appuyez d'abord sur Espace
+str_coop_tm_idle|Personne ne bouge
+str_coop_tm_no_busy|Pas de 10x : {s55} {reg11?sont:est} {s56}
+str_coop_l11_talk_over|Cette discussion est terminée. Cliquez sur une réponse pour fermer la fenêtre.
+str_coop_l11_talk_new|Discussions sur la carte : fenêtre d'origine. Ctrl+D revient à la fenêtre habituelle.
+str_coop_l11_talk_old|Discussions sur la carte : fenêtre habituelle.
+str_coop_l11_talk_failed|La fenêtre de discussion d'origine n'a pas fonctionné. La fenêtre habituelle est revenue.
+str_coop_l12_received|Vous subissez {reg1} point(s) de dégât.
+str_coop_l12_received_horse|Votre cheval subit {reg1} point(s) de dégât.
+str_coop_l12_delivered|Vous infligez {reg1} point(s) de dégât.
+str_coop_l12_delivered_horse|Vous infligez {reg1} point(s) de dégât au cheval.
+str_coop_l12_charged|Votre cheval a chargé l'ennemi pour {reg1} point(s) de dégât.
+str_coop_l12_killed|{s52} a été tué par {s53}.
+str_coop_l12_dead|{s52} est mort.
+str_coop_l12_knocked|{s52} a été assommé par {s53}.
+str_coop_l12_out|{s52} est tombé inconscient.
 mno_apprentice|A craftsman's apprentice.
 mno_stockboy|A shop assistant.
 mno_urchin|A street urchin.
@@ -3000,11 +3081,9 @@ mno_coop_cp_release_3|Libérer un {s34}.
 mno_coop_cp_release_4|Libérer un {s35}.
 mno_coop_cp_release_5|Libérer un {s36}.
 mno_coop_cp_back|Retour.
-menu_coop_post_battle|Victoire !^^Part dans la bataille : {reg1}%^Butin : +{reg2} deniers^Expérience : +{reg3} XP^Renommée : +{reg4}^^Prenez ci-dessous les prisonniers et les troupes libérées et pillez le champ de bataille.
-mno_coop_pb_pick|Parcourir le champ de bataille et choisir.
-mno_coop_pb_take_pris|Prendre les prisonniers et les troupes libérées selon la place.
-mno_coop_pb_take_loot|Prendre le butin dans les places libres du sac.
-mno_coop_pb_leave|Retourner à la carte.
+menu_coop_post_battle|Victoire !^^Part dans la bataille : {reg1}%^Butin : +{reg2} deniers^Expérience : +{reg3} XP^Renommée : +{reg4}
+mno_coop_pb_next|Continuer...
+mno_coop_pb_leave|Laisser le reste.
 mno_coop_market_buy_list|Regarder les marchandises du marchand.
 mno_coop_market_sell_list|Regarder les marchandises de votre sac.
 mno_coop_market_check|Vérifier la dernière transaction.
@@ -3413,10 +3492,6 @@ qstr_[SIEGE]_{s55}_your_s|[SIÈGE] {s55}, votre forteresse, est assiégé par {s
 qstr_[SIEGE]_{s56}_is_stor|[SIÈGE] {s56} donne l'assaut à {s55}, votre forteresse ! Rejoignez la défense depuis son menu.
 qstr_[SIEGE]_{s55}_your_st|[SIÈGE] {s55}, votre forteresse, est tombé aux mains de {s56} !
 qstr_[SIEGE]_{s55}_your_str|[SIÈGE] {s55}, votre forteresse, a tenu bon. Le siège est fini.
-qstr_{s52}_was_knocked_un|{s52} a été assommé par {s53}.
-qstr_{s52}_was_knocked_unc|{s52} a été assommé.
-qstr_{s52}_was_killed_by_|{s52} a été tué par {s53}.
-qstr_{s52}_has_fallen.|{s52} est tombé.
 qstr_Group_{reg61}|Groupe {reg61}
 qstr_You_meet_{s53}.|Vous rencontrez {s53}.
 qstr_{s53}_would_like_to_|{s53} voudrait commercer avec vous. Acceptez-vous ?
@@ -3458,6 +3533,7 @@ qstr_Duel_wager_void:_a_p|Mise annulée : un joueur s'est retiré ou a été dé
 qstr_Duel_wager_void:_the|Mise annulée : le duel n'a pas été mené à terme.
 qstr_Duel_wager_void:_the_|Mise annulée : le serveur de scène ou le résultat était indisponible.
 qstr_You_are_free_from_ca|Vous n'êtes plus captif.
+qstr_{s55}_has_left_your_|{s55} a quitté votre royaume pour {s56}.
 qstr_Kingdom_of_{s55}|Royaume de {s55}
 qstr_You_do_not_have_enou|Vous n'avez pas assez d'argent pour promouvoir ces soldats.
 qstr_These_soldiers_were_|Ces soldats n'ont pas été promus, car votre troupe a changé. Réessayez.
@@ -3490,3 +3566,5 @@ qstr_{s10}_ready_to_promo|{s10} prêts à être promus : {reg15}.
 qstr_Field_party._Choose_|Votre troupe. Choisissez qui envoyer à la garnison.
 qstr_Garrison._Choose_a_s|Garnison. Choisissez qui prendre dans votre troupe.
 qstr_{s10}:_{reg1}_total_|{s10} : {reg1} au total, {reg2} blessés, {reg3} prêts à être promus.
+qstr_Battlefield|Champ de bataille
+qstr_There_was_no_room_fo|Pas de place pour {reg5} des hommes pris. Ils attendent toujours sur le champ de bataille.

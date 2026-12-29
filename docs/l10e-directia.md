@@ -84,7 +84,17 @@ Cu 80 ms și 1% din pachete pierdute (o rulare separată, nu e în test), pasul 
 
 `git revert` pe commitul `feat: Shortened the delay between a map click and the party turning`, apoi reinstalare. Lansatorul reface ambele executabile din cele originale.
 
+## Space, Ctrl și clicul din pauză (2026-12-28)
+
+Sunt mesaje ale modulului (`multiplayer_send_composite_message_to_server`, operația 3402), nu comenzi de mers, deci așteptau și ele pachetul (0–33 ms).
+Acum apelul `sendEvent` care trimite un asemenea mesaj la server (`1f0517`, `mbStatement::executeWSE`) pune întâi momentul ultimului pachet la 0
+(`0x1ef917`, `0x1bded3` în umplutura de după `mbnetPlayer::fillPacket`). Prin locul ăsta trec doar mesajele clientului spre server.
+
+Se aplică și în scene și lupte, fără limită: modulul trimite acolo mesaje la acțiuni ale jucătorului, cel mai des din sine la 500 ms (Ctrl, doar pe hartă)
+și la 2 s (fereastră deschisă). Cel mult un pachet în plus de mesaj, adică vreo două pe secundă. Probat doar pe procesor, nu în joc.
+
 ## De încercat în joc
+- [ ] Space, Ctrl și clicul în pauză: lumea răspunde fără întârziere.
 
 - [ ] Serverul și clientul pornesc, harta se deschide.
 - [ ] Clicuri repezi în direcții opuse: grupul se întoarce repede.

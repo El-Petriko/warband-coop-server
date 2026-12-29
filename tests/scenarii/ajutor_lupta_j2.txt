@@ -1,0 +1,13 @@
+# J2 fights a lord, J1 steps into the same fight (coop_def_reinforce): each takes his own loot once
+trec 1
+2 lupta
+1 lupta
+astept 2.loc=lupta 1.loc=lupta
+2 victorie
+astept 2.loc=dupa_lupta 1.loc=dupa_lupta
+1 ia
+2 ia
+2 inchide
+1 inchide
+trec 1
+astept 2.loc=harta 1.loc=harta
