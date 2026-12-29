@@ -191,7 +191,7 @@ La prima intrare fiecare își creează personajul. Data viitoare îl găsește 
 - **Prietenul termină:** iese din meniul jocului, apoi `~/Games/warband-coop/coop stop`. „Nu rulează nimic” e un răspuns bun: jocul era deja închis.
 - **Gazda termină:** tot `~/Games/warband-coop/coop stop`. Salvează lumea, apoi oprește serverele. Nu opri calculatorul înainte să scrie „Oprit.”
 
-Lumea se salvează singură cel puțin o dată la 5 minute, de obicei mai des. Ultimele 5 copii bune stau în `~/Games/warband-coop/backups`; ele pot acoperi doar
+Lumea se salvează singură cam o dată la 5 minute, când niciun jucător nu merge pe hartă: din mers, o salvare s-ar vedea ca un salt. După 10 minute fără ocazie salvează oricum, iar `coop stop` salvează mereu pe loc. Ultimele 5 copii bune stau în `~/Games/warband-coop/backups`; ele pot acoperi doar
 ultimele câteva minute.
 
 ## Dacă ceva nu merge

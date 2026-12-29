@@ -314,7 +314,7 @@ Ortak arena sahnesinde F → panel (rol 6 = arena; `asker2` = şehirde turnuva v
 
 Sunucunun doğumdan sonra verdiği taraf ve bölük istemciye kendiliğinden gitmez, 243 bunu taşır. Yeni giren oyuncuya bütün canlı askerler, sonra yalnız değişenler gider.
 
-Savaş dosyasına `field` (0 açık alan, köy ve sığınak için `coop_field_*`) ve `battle_size` eklendi. IPC komutları aynı. Konsol komutu `wsave` kaydı hemen alır ve `KAYIT_ODA` satırını yazar (başlatıcı oda kapanırken kullanır).
+Savaş dosyasına `field` (0 açık alan, köy ve sığınak için `coop_field_*`) ve `battle_size` eklendi. IPC komutları aynı. Konsol komutu `wsave` kaydı hemen alır ve `KAYIT_ODA` satırını yazar (başlatıcı oda kapanırken kullanır). L24: `wask` only asks: the server saves when nobody is on the map and answers `KAYIT_ODA: asked` when that is not now (the periodic save of the launcher).
 
 ## v32 (Paket S1)
 
