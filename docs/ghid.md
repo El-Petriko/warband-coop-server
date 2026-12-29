@@ -130,12 +130,15 @@ warband-coop
 
 Dacă terminalul nu găsește comanda, scrie `~/.local/bin/warband-coop`.
 
-Alegi cu săgețile și Enter sau cu cifra; `q` te duce înapoi. Meniul pornește și Steam, dacă e nevoie.
+Alegi cu săgețile și Enter sau cu cifra; `q` sau Esc te duce înapoi. În dreapta vezi lumea, cine e în joc și ce face rândul ales.
+Tot ce se întâmplă apare în meniu: progresul, întrebările, erorile, jurnalele. Meniul pornește și Steam, dacă e nevoie.
 
-- **Joacă** pornește lumea și jocul tău (gazda). **Intră la un prieten** ține minte adresele. Adresa pe care i-o dai prietenului scrie sus.
-- Meniul se poate închide: lumea merge mai departe în fundal. Se oprește din meniu, cu „Salvează și oprește lumea”, sau cu `coop stop`.
+La prima pornire meniul ia limba sistemului: română sau engleză. O schimbi oricând din primul ecran, la **Limba / Language**; rămâne ținută minte.
+
+- **Joacă** pornește lumea și jocul tău (gazda). **Intră la un prieten** ține minte adresele. Adresa pe care i-o dai prietenului scrie în dreapta.
+- Pornirea durează; cu Esc o lași să meargă în fundal. Meniul se poate închide: lumea merge mai departe în fundal. Se oprește din meniu, cu **Salvează și oprește**, sau cu `coop stop`.
 - **Joc nou:** o campanie de la zero, cu numele ei. Cea de acum rămâne. Personajul ți-l faci în joc, la prima intrare.
-- **Încarcă un joc:** toate campaniile, cu ziua din joc și personajele fiecăreia. Le poți redenumi, copia sau șterge. O lume ștearsă trece la
+- **Lumi și salvări:** toate campaniile, cu ziua din joc și personajele fiecăreia. Le poți redenumi, copia sau șterge. O lume ștearsă trece la
   **Lumi șterse**, de unde o aduci înapoi sau o ștergi definitiv. Singura lume nu se poate șterge.
   Tot aici se aduce un fișier .sav de la prieten.
 - **Salvări mai vechi:** copiile automate ale lumii alese (ultimele 5 și ultima din fiecare zi jucată, 7 zile) și punctele de revenire cu nume, care rămân până le ștergi.
@@ -147,12 +150,13 @@ Alegi cu săgețile și Enter sau cu cifra; `q` te duce înapoi. Meniul porneșt
   **Schimbă numele** primește litere fără diacritice, cifre și spații, cel mult 28; prietenul conectat vede numele nou pe loc.
   **Șterge personajul** e definitivă: face întâi un punct de revenire („înainte de ștergere ...”), apoi dispar nivelul, banii, lucrurile, oamenii,
   companionii (se întorc la taverne), misiunile și relațiile, iar feudele se întorc la regat. Nu merge cât e în joc, în luptă, în asediu sau rege.
-- **Cine e în joc** (gazda): jucătorii de pe hartă și întârzierea lor. O notificare apare când intră prietenul sau când cade serverul.
+- **Cine e în joc** (gazda, la unelte): jucătorii de pe hartă și întârzierea lor. O notificare apare când intră prietenul sau când cade serverul.
 - **Regulile lumii:** damage, mărimea bătăliei, ce se întâmplă când cazi.
-- **Setări:** limba jocului, fereastra, limita de cadre, vsync, MangoHud, cât de des se salvează, notificările și oprirea lumii când nu mai e nimeni în joc.
-- **Unelte:** verifică totul, testează conexiunea cu prietenul, fă pachetul pentru el, actualizează dintr-un pachet, pune meniul în lista de aplicații, jurnale.
+- **Setări:** limba jocului, fereastra, limita de cadre, vsync, MangoHud, regulile lumii, cât de des se salvează, notificările și oprirea lumii când nu mai e nimeni în joc.
+- **Unelte și verificări:** verifică totul, testează conexiunea cu prietenul, fă pachetul pentru el, actualizează dintr-un pachet, pune meniul în lista de aplicații, jurnale, ghidul.
+  Un text lung se derulează cu săgețile, PgUp și PgDn; `/` caută în el, `n` sare la următorul loc.
 
-Când iese o versiune nouă: unul alege **Fă pachetul pentru prieten**, celălalt pune fișierul în Descărcări și alege **Actualizează dintr-un pachet**.
+Când iese o versiune nouă: unul alege **Fă pachetul pentru prieten**, celălalt pune fișierul în Descărcări și alege **Actualizează dintr-un pachet**. Amândouă sunt la **Unelte și verificări**.
 
 Mai jos sunt aceleași lucruri, prin comenzi. Porniți amândoi Steam și lăsați-l deschis.
 

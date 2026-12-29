@@ -141,7 +141,7 @@ class LauncherTest(unittest.TestCase):
         self.assertIn("\nPORT = 7240 ", code)
         write(self.root / "launcher/coop", code.replace("\nPORT = 7240 ", f"\nPORT = {self.port} "))
         self.constant("WATCH_EVERY", 0.2)
-        for name in ("py2run.py", "menu.py"):
+        for name in ("py2run.py", "menu.py", "ui.py", "texts.py", "english.py", "guide.en.md"):
             write(self.root / "launcher" / name, (REPO / "launcher" / name).read_bytes())
         mod, go = self.root / "mod", []
         for kind, (before, after) in EXES.items():

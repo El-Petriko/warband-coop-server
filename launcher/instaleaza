@@ -5,6 +5,11 @@ import argparse, configparser, hashlib, os, shutil, subprocess, sys, tempfile, u
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE / "launcher"), str(HERE)]  # în pachet, apoi în sursă
+sys.dont_write_bytecode = True
+import texts
+from texts import tr
+
 DOWNLOADS = {  # nume: (adresă, sumă SHA-256, mărime)
     "WSE2.zip": ("https://github.com/Ruslan-700/WSE2-Releases/releases/download/v1.1.5.8/WSE2.zip",
                  "3aa3290f92d128b267db3385679ae004fe66c2264e355925f98a384585db2e1d", "79 MB"),
@@ -25,15 +30,15 @@ def file_sum(path):
 
 def check_target(target):
     if "steamapps" in target.parts:
-        raise InstallError(f"{target} este în instalarea Steam; alege alt folder.")
+        raise InstallError(tr("{target} este în instalarea Steam; alege alt folder.", target=target))
     if target.exists() and not target.is_dir():
-        raise InstallError(f"{target} nu este un folder.")
+        raise InstallError(tr("{target} nu este un folder.", target=target))
     if target.exists() and any(target.iterdir()) and not (target / MARK).exists():
-        raise InstallError(f"{target} nu este gol și nu a fost făcut de acest script. Alege un folder nou.")
+        raise InstallError(tr("{target} nu este gol și nu a fost făcut de acest script. Alege un folder nou.", target=target))
     if (target / "state.json").exists():
-        raise InstallError(f"Jocul pare pornit din {target}. Oprește-l întâi cu: {target}/coop stop")
+        raise InstallError(tr("Jocul pare pornit din {target}. Oprește-l întâi cu: {target}/coop stop", target=target))
     if HERE == target or target in HERE.parents or HERE in target.parents:
-        raise InstallError("Folderul de instalare trebuie să fie separat de cel în care ai dezarhivat pachetul.")
+        raise InstallError(tr("Folderul de instalare trebuie să fie separat de cel în care ai dezarhivat pachetul."))
 
 
 def fetch(name, target, local):
@@ -48,14 +53,14 @@ def fetch(name, target, local):
         if local:
             shutil.copyfile(local, partial)
         else:
-            print(f"Descarc {name} ({size}) de la {address.split('/')[2]}...")
+            print(tr("Descarc {name} ({size}) de la {site}...", name=name, size=size, site=address.split('/')[2]))
             with urllib.request.urlopen(address, timeout=60) as source, open(partial, "wb") as file:
                 shutil.copyfileobj(source, file, 1 << 20)
     except OSError as error:
-        raise InstallError(f"Nu am putut lua {name}: {error}. Rulează din nou scriptul.") from None
+        raise InstallError(tr("Nu am putut lua {name}: {error}. Rulează din nou scriptul.", name=name, error=error)) from None
     if file_sum(partial) != wanted:
         partial.unlink()
-        raise InstallError(f"{name} nu este fișierul așteptat (suma SHA-256 diferă). Nu l-am folosit.")
+        raise InstallError(tr("{name} nu este fișierul așteptat (suma SHA-256 diferă). Nu l-am folosit.", name=name))
     return partial.replace(path)
 
 
@@ -69,7 +74,7 @@ def extract_directx(archive, target):
                 subprocess.run(["cabextract", "-q", "-d", temporary, "-F", wanted, str(source)], stdin=subprocess.DEVNULL, capture_output=True)
             found = Path(temporary) / dll
             if not found.exists():
-                raise InstallError(f"Nu am putut scoate {dll} din arhiva DirectX.")
+                raise InstallError(tr("Nu am putut scoate {dll} din arhiva DirectX.", dll=dll))
             found.replace(folder / dll)
 
 
@@ -93,7 +98,7 @@ def add_command(target):
     folder = Path.home() / ".local/bin"
     command = folder / "warband-coop"
     if command.exists() and not command.is_symlink():
-        print(f"Atenție: {command} există deja și nu e al nostru; l-am lăsat așa.")
+        print(tr("Atenție: {command} există deja și nu e al nostru; l-am lăsat așa.", command=command))
         return str(target / "coop")
     folder.mkdir(parents=True, exist_ok=True)
     command.unlink(missing_ok=True)
@@ -110,7 +115,7 @@ def write_settings(target):
         config.add_section("paths")
     before = config["paths"].get("work")
     if before and Path(before).expanduser() != target:
-        print(f"Atenție: comanda coop folosea folderul {before}; de acum folosește {target}.")
+        print(tr("Atenție: comanda coop folosea folderul {before}; de acum folosește {target}.", before=before, target=target))
     config["paths"].update(work=str(target), wse2=str(target / "descarcari/WSE2.zip"))
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as file:
@@ -125,29 +130,31 @@ def missing_things(target):
     sys.dont_write_bytecode = True
     loader.exec_module(module)
     paths = module.Paths()
-    for find, advice in ((paths.steam_game, "Warband: instalează-l din Steam."),
-                         (paths.proton, "Proton Experimental: în Steam, Bibliotecă, caută „Proton Experimental” și instalează-l.")):
+    for find, advice in ((paths.steam_game, tr("Warband: instalează-l din Steam.")),
+                         (paths.proton, tr("Proton Experimental: în Steam, Bibliotecă, caută „Proton Experimental” și instalează-l."))):
         try:
             find()
         except module.CoopError:
             yield advice
     if not shutil.which("gamescope"):
-        yield "gamescope: necesar doar pe calculatorul gazdei."
+        yield tr("gamescope: necesar doar pe calculatorul gazdei.")
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="instaleaza", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("folder", nargs="?", default="~/Games/warband-coop", help="folder nou sau gol (implicit %(default)s)")
-    parser.add_argument("--wse2", metavar="FIȘIER", help="WSE2.zip 1.1.5.8 deja descărcat")
-    parser.add_argument("--directx", metavar="FIȘIER", help="directx_Jun2010_redist.exe deja descărcat")
+    texts.use(texts.stored() or texts.system())
+    parser = argparse.ArgumentParser(prog="instaleaza", description=tr("Instalează campania coop într-un folder gol: programul din pachet, WSE2 și DirectX, luate de la sursele lor oficiale.\n"
+                                     "Nu pornește nimic, nu cere sudo și nu schimbă instalarea Steam. Rulat din nou pe același folder, actualizează programul."), formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("folder", nargs="?", default="~/Games/warband-coop", help=tr("folder nou sau gol (implicit %(default)s)"))
+    parser.add_argument("--wse2", metavar=tr("FIȘIER"), help=tr("WSE2.zip 1.1.5.8 deja descărcat"))
+    parser.add_argument("--directx", metavar=tr("FIȘIER"), help=tr("directx_Jun2010_redist.exe deja descărcat"))
     options = parser.parse_args()
     target = Path(options.folder).expanduser().resolve()
     try:
         if not (HERE / "launcher/coop").exists():
-            raise InstallError("Rulează scriptul din pachetul dezarhivat, nu din sursa proiectului.")
+            raise InstallError(tr("Rulează scriptul din pachetul dezarhivat, nu din sursa proiectului."))
         check_target(target)
         if not shutil.which("cabextract"):
-            raise InstallError("Lipsește cabextract. Instalează-l din magazinul sau managerul de pachete al sistemului și încearcă din nou.")
+            raise InstallError(tr("Lipsește cabextract. Instalează-l din magazinul sau managerul de pachete al sistemului și încearcă din nou."))
         target.mkdir(parents=True, exist_ok=True)
         (target / MARK).touch()
         fetch("WSE2.zip", target, options.wse2)
@@ -157,18 +164,18 @@ def main():
         menu = add_command(target)
         missing = list(missing_things(target))
     except InstallError as error:
-        print(f"Eroare: {error}", file=sys.stderr)
+        print(tr("Eroare: {error}", error=error), file=sys.stderr)
         return 1
     except OSError as error:
-        print(f"Eroare: {error}", file=sys.stderr)
+        print(tr("Eroare: {error}", error=error), file=sys.stderr)
         return 1
     version = (HERE / "VERSIUNE").read_text().strip()
-    print(f"\nInstalat în {target}, versiunea {version}. Gazda și prietenul trebuie să aibă aceeași versiune.")
+    print(tr("\nInstalat în {target}, versiunea {version}. Gazda și prietenul trebuie să aibă aceeași versiune.", target=target, version=version))
     if missing:
-        print("Mai trebuie:\n" + "\n".join(f"  - {line}" for line in missing))
-    print(f"Meniul, cu tot ce trebuie: {menu}")
-    print(f"Gazda pornește cu:      {target}/coop host\nPrietenul intră cu:     {target}/coop join <adresa ZeroTier a gazdei>\n"
-          f"Pașii întregi sunt în:  {target}/program/docs/ghid.md")
+        print(tr("Mai trebuie:") + "\n" + "\n".join(f"  - {line}" for line in missing))
+    print(tr("Meniul, cu tot ce trebuie: {menu}", menu=menu))
+    print(tr("Gazda pornește cu:      {target}/coop host\nPrietenul intră cu:     {target}/coop join <adresa ZeroTier a gazdei>\n"
+          "Pașii întregi sunt în:  {target}/program/docs/ghid.md", target=target))
     return 0
 
 

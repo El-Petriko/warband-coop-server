@@ -5,6 +5,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 MOD = HERE.parent / "mod"
+sys.path.insert(0, str(HERE))
+import texts
+from texts import N, tr
+
 PORT = 7240          # harta; luptele folosesc PORT + 1 + 2 * slot
 BATTLE_SERVERS = 4   # doi jucători în lupte diferite + cele 2 libere cerute de battle_ipc.lua (SPARE_SLOTS)
 READY_TIMEOUT = 150
@@ -101,7 +105,7 @@ class Paths:
         for path in [custom] if custom else candidates:
             if (path / required).exists():
                 return path
-        raise CoopError(f"Nu găsesc {what}. Scrie calea în ~/.config/warband-coop.ini, la [paths], {name} = ...")
+        raise CoopError(tr("Nu găsesc {what}. Scrie calea în ~/.config/warband-coop.ini, la [paths], {name} = ...", what=what, name=name))
 
     def _steam_common(self):
         for root in (Path.home() / ".local/share/Steam", Path.home() / ".steam/root"):
@@ -111,14 +115,14 @@ class Paths:
                 yield library / "steamapps/common"
 
     def steam_game(self):
-        return self._find("game", [c / "MountBlade Warband" for c in self._steam_common()], "mb_warband.exe", "jocul Warband")
+        return self._find("game", [c / "MountBlade Warband" for c in self._steam_common()], "mb_warband.exe", tr("jocul Warband"))
 
     def proton(self):
         return self._find("proton", [c / "Proton - Experimental" for c in self._steam_common()], "files/bin/wine", "Proton Experimental")
 
     def wse2_zip(self):
         downloads = sorted((Path.home() / "Downloads").glob("WSE2*.zip"))
-        return self._find("wse2", [*downloads, Path.home() / "Games/warband-omerf-test/dl/WSE2.zip"], "", "arhiva WSE2 1.1.5.8")
+        return self._find("wse2", [*downloads, Path.home() / "Games/warband-omerf-test/dl/WSE2.zip"], "", tr("arhiva WSE2 1.1.5.8"))
 
     def directx_archive(self):
         """Arhiva Microsoft aflată deja pe disc, sau None."""
@@ -129,7 +133,7 @@ class Paths:
 def check_work_folder(paths):
     work, original = paths.work.resolve(), paths.steam_game().resolve()
     if "steamapps" in work.parts or work == original or original in work.parents or work in original.parents:
-        raise CoopError(f"Folderul de lucru {work} atinge instalarea Steam; alege altul.")
+        raise CoopError(tr("Folderul de lucru {work} atinge instalarea Steam; alege altul.", work=work))
 
 
 def progress(label, done, total, unit):
@@ -169,14 +173,14 @@ def patch_tables():
 
 def patched(data, name, sha_before, sha_after, changes):
     if sha256(data) != sha_before:
-        raise CoopError(f"{name} nu este din WSE2 1.1.5.8 (suma SHA-256 diferă). Nu îl modific.")
+        raise CoopError(tr("{name} nu este din WSE2 1.1.5.8 (suma SHA-256 diferă). Nu îl modific.", name=name))
     result = bytearray(data)
     for offset, old, new in changes:
         if result[offset:offset + len(old)] != old:
-            raise CoopError(f"{name}: octeți neașteptați la {offset:#x}. Nu îl modific.")
+            raise CoopError(tr("{name}: octeți neașteptați la {offset:#x}. Nu îl modific.", name=name, offset=offset))
         result[offset:offset + len(new)] = new
     if sha256(result) != sha_after:
-        raise CoopError(f"{name}: rezultatul modificării nu are suma SHA-256 așteptată.")
+        raise CoopError(tr("{name}: rezultatul modificării nu are suma SHA-256 așteptată.", name=name))
     return bytes(result)
 
 
@@ -190,7 +194,7 @@ def prepare_wse2(paths):
         try:
             results = [patched(archive.read(name), name, *rest) for name, _, *rest in tables]
         except KeyError as error:
-            raise CoopError(f"Arhiva WSE2 nu e completă: {error}") from None
+            raise CoopError(tr("Arhiva WSE2 nu e completă: {error}", error=error)) from None
         copy_game(paths)
         archive.extractall(paths.game)
     for path, data in zip(done, results):
@@ -200,7 +204,7 @@ def prepare_wse2(paths):
 def copy_game(paths):
     if paths.game.exists():
         return
-    print("Copiez jocul (o singură dată)...")
+    print(tr("Copiez jocul (o singură dată)..."))
     partial = paths.work / "game.partial"
     shutil.rmtree(partial, ignore_errors=True)
     source = paths.steam_game()
@@ -221,7 +225,7 @@ def copy_game(paths):
         shutil.copy2(origin, target)
         done += 1
         if 10 * done // total != 10 * (done - 1) // total:  # zece rânduri, nu unul de fiecare fișier
-            progress("Copiez jocul", done, total, "fișiere")
+            progress(tr("Copiez jocul"), done, total, tr("fișiere"))
 
     shutil.copytree(source, partial, ignore=skip, copy_function=copy)
     partial.rename(paths.game)
@@ -230,9 +234,9 @@ def copy_game(paths):
 def extract_directx(archive, folder):
     """Scoate din arhiva Microsoft doar cele două biblioteci; nu rulează nimic din ea."""
     if sha256(archive.read_bytes()) != DIRECTX_SHA:
-        raise CoopError(f"{archive} nu este arhiva DirectX așteptată (suma SHA-256 diferă). Nu o folosesc.")
+        raise CoopError(tr("{archive} nu este arhiva DirectX așteptată (suma SHA-256 diferă). Nu o folosesc.", archive=archive))
     if not shutil.which("cabextract"):
-        raise CoopError("Lipsește cabextract, necesar pentru bibliotecile DirectX.")
+        raise CoopError(tr("Lipsește cabextract, necesar pentru bibliotecile DirectX."))
     folder.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder.parent) as temporary:
         for dll, cab in DIRECTX.items():
@@ -240,7 +244,7 @@ def extract_directx(archive, folder):
                 subprocess.run(["cabextract", "-q", "-d", temporary, "-F", wanted, str(source)], stdin=subprocess.DEVNULL, capture_output=True)
             found = Path(temporary) / dll
             if not found.exists():
-                raise CoopError(f"Nu am putut scoate {dll} din {archive}.")
+                raise CoopError(tr("Nu am putut scoate {dll} din {archive}.", dll=dll, archive=archive))
             found.replace(folder / dll)
 
 
@@ -251,8 +255,8 @@ def prepare_directx(paths):
     if not all((folder / dll).exists() for dll in DIRECTX):
         archive = paths.directx_archive()
         if not archive:
-            print("Atenție: lipsesc bibliotecile DirectX, deci jocul nu va porni. Pune directx_Jun2010_redist.exe de la Microsoft pe disc și "
-                  "scrie calea în ~/.config/warband-coop.ini, la [paths], directx = ...")
+            print(tr("Atenție: lipsesc bibliotecile DirectX, deci jocul nu va porni. Pune directx_Jun2010_redist.exe de la Microsoft pe disc și "
+                  "scrie calea în ~/.config/warband-coop.ini, la [paths], directx = ..."))
             return
         extract_directx(archive, folder)
     for source in (*(folder / dll for dll in DIRECTX), paths.proton() / "files/lib/wine/dxvk/x86_64-windows/d3d9.dll"):
@@ -276,7 +280,7 @@ def prepare_module(paths):
     stamp, fingerprint = paths.module / ".coop-source", source_fingerprint()
     if stamp.exists() and stamp.read_text() == fingerprint:
         return
-    print("Compilez modulul (1-2 minute)...")
+    print(tr("Compilez modulul (1-2 minute)..."))
     build, out = paths.work / "build/module_system", paths.work / "build/CoopCampaign"
     shutil.rmtree(paths.work / "build", ignore_errors=True)
     shutil.copytree(MOD / "module_system", build)
@@ -284,13 +288,13 @@ def prepare_module(paths):
     (build / "module_info.py").write_text(f'export_dir = "{out}/"\n', encoding="utf-8")
     steps = re.search(r'set "STEPS=(.*?)"', (build / "build_module.bat").read_text(encoding="utf-8")).group(1).split()
     for number, step in enumerate(steps):
-        progress("Compilez modulul", number, len(steps), "scripturi")
+        progress(tr("Compilez modulul"), number, len(steps), tr("scripturi"))
         run = subprocess.run([sys.executable, str(HERE / "py2run.py"), str(build), step], capture_output=True, text=True, errors="replace")
         if run.returncode:
-            raise CoopError(f"Compilarea modulului a eșuat la {step}:\n{(run.stdout + run.stderr)[-1500:]}")
-    progress("Compilez modulul", len(steps), len(steps), "scripturi")
+            raise CoopError(tr("Compilarea modulului a eșuat la {step}:\n{output}", step=step, output=(run.stdout + run.stderr)[-1500:]))
+    progress(tr("Compilez modulul"), len(steps), len(steps), tr("scripturi"))
     copies = 1 + len(NATIVE_DIRS)  # modulul compilat, apoi fiecare folder din Native
-    progress("Copiez modulul", 0, copies, "foldere")
+    progress(tr("Copiez modulul"), 0, copies, tr("foldere"))
     shutil.copytree(MOD / "module_files", out, dirs_exist_ok=True)
     native = paths.game / "Modules/Native"
     shutil.copy2(native / "map.txt", out)
@@ -299,26 +303,26 @@ def prepare_module(paths):
         shutil.copy2(client_settings, out / "client/rgl_config.ini")
     shutil.copytree(out, paths.module, dirs_exist_ok=True)
     for number, name in enumerate(NATIVE_DIRS, 1):
-        progress("Copiez modulul", number, copies, "foldere")
+        progress(tr("Copiez modulul"), number, copies, tr("foldere"))
         for source in (path for path in (native / name).rglob("*") if path.is_file()):
             target = paths.module / source.relative_to(native)
             if not target.exists():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, target)
-    progress("Copiez modulul", copies, copies, "foldere")
+    progress(tr("Copiez modulul"), copies, copies, tr("foldere"))
     stamp.write_text(fingerprint)
 
 
 def prepare_prefix(paths, prefix):
     ready = prefix / ".coop-ready"
     if not ready.exists():
-        print("Pregătesc prefixul Proton...")
+        print(tr("Pregătesc prefixul Proton..."))
         (paths.work / "home").mkdir(exist_ok=True)
         with open(paths.logs / "wineboot.log", "ab") as log:
             env = wine_env(paths, HOME=str(paths.work / "home"), WINEPREFIX=str(prefix))
             code = subprocess.run([wine(paths), "wineboot", "-u"], env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, timeout=180).returncode
         if code or not prefix.exists():
-            raise CoopError(f"Prefixul Proton nu s-a putut pregăti; vezi {log.name}")
+            raise CoopError(tr("Prefixul Proton nu s-a putut pregăti; vezi {name}", name=log.name))
         ready.touch()
     language = prefix / "drive_c/users/steamuser/AppData/Roaming/Mount&Blade Warband WSE2/language.txt"
     if not language.exists():
@@ -338,11 +342,11 @@ def prepare(paths):
     for prefix in prefixes:
         new = not (prefix / ".coop-ready").exists()
         if new:
-            progress("Pregătesc Proton", done, missing, "prefixe")
+            progress(tr("Pregătesc Proton"), done, missing, tr("prefixe"))
         prepare_prefix(paths, prefix)
         done += new
     if missing:
-        progress("Pregătesc Proton", missing, missing, "prefixe")
+        progress(tr("Pregătesc Proton"), missing, missing, tr("prefixe"))
 
 
 # ---------------------------------------------------------------- configurațiile
@@ -361,7 +365,7 @@ RULES = {"damage": ("player_damage", {"25": 25, "50": 50, "100": 100}), "fallen"
 
 def battle_size(text):
     if not text.isdecimal() or int(text) not in RULES["battle_size"][1]:
-        raise argparse.ArgumentTypeError("scrie un număr între 40 și 500")
+        raise argparse.ArgumentTypeError(tr("scrie un număr între 40 și 500"))
     return int(text)
 
 
@@ -426,23 +430,23 @@ def valid_address(text):
     try:
         address = ipaddress.IPv4Address(text)
     except ValueError:
-        raise CoopError(f"Adresă invalidă: {text!r}. Scrie IPv4-ul gazdei, de exemplu 10.147.17.5.") from None
+        raise CoopError(tr("Adresă invalidă: {text!r}. Scrie IPv4-ul gazdei, de exemplu 10.147.17.5.", text=text)) from None
     if address.is_unspecified or address.is_multicast or address.is_reserved:
-        raise CoopError(f"Adresa {address} nu poate fi a unui calculator.")
+        raise CoopError(tr("Adresa {address} nu poate fi a unui calculator.", address=address))
     return str(address)
 
 
 # ---------------------------------------------------------------- salvările
 
 SAVING, SAVED = "[COOP] IZ-KAYIT giris", "[COOP] KAYIT: dunya kaydedildi"  # începutul și confirmarea unei salvări, în jurnal
-NOT_FINISHED = "nu e confirmată de jurnalul serverului"
+NOT_FINISHED = N("nu e confirmată de jurnalul serverului")  # se compară, deci se traduce doar la afișare
 
 
 def save_problem(paths, data):
     version = int(re.search(r"(?m)^compatible_savegame_module_version\s*=\s*(\d+)", (paths.module / "module.ini").read_text(encoding="utf-8"))[1])
     if len(data) < 12 or data[:4] != b"WRDR":
-        return "e stricată"
-    return None if struct.unpack("<I", data[8:12])[0] == version else "e făcută cu altă versiune a modulului"
+        return tr("e stricată")
+    return None if struct.unpack("<I", data[8:12])[0] == version else tr("e făcută cu altă versiune a modulului")
 
 
 def write_safely(path, data):
@@ -515,14 +519,14 @@ def keep_save(paths):
             return None
         # ponytail: formatul .sav nu are sumă de control; o scădere bruscă e singurul semn al unui fișier trunchiat, dar „confirmat”.
         if copies and len(data) < copies[0].stat().st_size / 2:
-            return f"are sub jumătate din mărimea copiei {copies[0].name}"
+            return tr("are sub jumătate din mărimea copiei {name}", name=copies[0].name)
         paths.backups.mkdir(exist_ok=True)
         number = max(map(copy_number, all_copies(paths)), default=0) + 1
         target = paths.backups / f"sg00-{number:06}-{time.strftime('%Y%m%d.%H%M%S')}-{digest}.sav"
         write_safely(target, data)
         copies = good_copies(paths)
         if target not in copies:
-            return f"nu s-a copiat corect în {target}"
+            return tr("nu s-a copiat corect în {target}", target=target)
         kept = set(copies[:KEEP_SAVES])
         for length, count in ((8, KEEP_DAYS), (11, KEEP_HOURS)):  # data: AAAALLZZ.OOMMSS
             newest = {}
@@ -533,7 +537,7 @@ def keep_save(paths):
             old.unlink()
             old.with_suffix(".json").unlink(missing_ok=True)
     except OSError as error:
-        return f"nu se poate copia: {error}"
+        return tr("nu se poate copia: {error}", error=error)
     return None
 
 
@@ -542,7 +546,7 @@ def choose_save(paths):
     lasă locul celei mai noi copii bune. Fără copii, refuză când o lume nouă ar putea acoperi una veche."""
     save, engine_backup, copies = paths.saves / "sg00.sav", paths.saves / "last_savegame_backup.sav", good_copies(paths)
     data = save.read_bytes() if save.exists() else None
-    problem = "lipsește" if data is None else save_problem(paths, data)
+    problem = tr("lipsește") if data is None else save_problem(paths, data)
     if not problem and not any(path.stem.endswith(sha256(data)[:16]) for path in copies):
         text = log_text(paths)
         if copies or text.rfind(SAVING) > text.rfind(SAVED):
@@ -550,19 +554,19 @@ def choose_save(paths):
     if not problem:
         return True
     if copies:
-        print(f"Ultima salvare {problem}. Revin la cea mai nouă copie bună: {copies[0].name}")
+        print(tr("Ultima salvare {problem}. Revin la cea mai nouă copie bună: {name}", problem=tr(problem), name=copies[0].name))
         good = copies[0].read_bytes()
         if data is not None:
             aside = paths.backups / f"pusa-deoparte-{time.time_ns()}.sav"
             save.rename(aside)
-            print(f"Fișierul înlocuit e păstrat: {aside}")
+            print(tr("Fișierul înlocuit e păstrat: {aside}", aside=aside))
         paths.saves.resolve().mkdir(parents=True, exist_ok=True)
         write_safely(save, good)
         return True
     if data is not None:
-        raise CoopError(f"Salvarea {save} {problem} și nu există nicio copie bună. Nu o ating.")
+        raise CoopError(tr("Salvarea {save} {problem} și nu există nicio copie bună. Nu o ating.", save=save, problem=tr(problem)))
     if engine_backup.exists():
-        raise CoopError(f"Lipsește {save}, dar există copia {engine_backup}. Nu creez o lume nouă peste ea.")
+        raise CoopError(tr("Lipsește {save}, dar există copia {engine_backup}. Nu creez o lume nouă peste ea.", save=save, engine_backup=engine_backup))
     return False
 
 
@@ -710,9 +714,9 @@ def wait_until(condition, timeout, process, what):
     end = time.monotonic() + timeout
     while not condition():
         if process.poll() is not None:
-            raise CoopError(f"{what} s-a închis la pornire (cod {process.returncode}). Vezi jurnalele din folderul de lucru.")
+            raise CoopError(tr("{what} s-a închis la pornire (cod {returncode}). Vezi jurnalele din folderul de lucru.", what=what, returncode=process.returncode))
         if time.monotonic() > end:
-            raise CoopError(f"{what} nu a răspuns în {timeout} de secunde.")
+            raise CoopError(tr("{what} nu a răspuns în {timeout} de secunde.", what=what, timeout=timeout))
         time.sleep(0.1)
 
 
@@ -723,15 +727,15 @@ def log_text(paths):
 def start_display(paths, state):
     """Ecran invizibil pentru servere, ca ferestrele lor să nu apară pe desktop."""
     if not shutil.which("gamescope"):
-        raise CoopError("Lipsește gamescope, necesar pentru ferestrele serverelor.")
+        raise CoopError(tr("Lipsește gamescope, necesar pentru ferestrele serverelor."))
     path = paths.work / "display"
     path.unlink(missing_ok=True)
     shell = 'echo "$DISPLAY" > "$0.tmp"; mv "$0.tmp" "$0"; exec sleep infinity'
     process = start(paths, state, "display", ["gamescope", "--backend", "headless", "-W", "1280", "-H", "720", "--", "sh", "-c", shell, str(path)], os.environ)
-    wait_until(path.exists, 20, process, "Ecranul invizibil")
+    wait_until(path.exists, 20, process, tr("Ecranul invizibil"))
     display = path.read_text().strip()
     if not display or display == os.environ.get("DISPLAY"):
-        raise CoopError("Ecranul invizibil nu are un DISPLAY propriu.")
+        raise CoopError(tr("Ecranul invizibil nu are un DISPLAY propriu."))
     return display
 
 
@@ -777,7 +781,7 @@ def start_client(paths, state, address):
         code = process.wait(3)
     except subprocess.TimeoutExpired:
         return process
-    raise CoopError(f"Clientul s-a închis la pornire (cod {code}). Vezi {paths.logs / 'client.log'}")
+    raise CoopError(tr("Clientul s-a închis la pornire (cod {code}). Vezi {logs}", code=code, logs=paths.logs / 'client.log'))
 
 
 # ---------------------------------------------------------------- comenzile
@@ -786,11 +790,11 @@ def new_session(paths):
     old = read_state(paths)
     guest_left(paths, old)
     if old and session_pids(old["token"]):
-        raise CoopError("O sesiune pornită de lansator rulează deja. Oprește-o cu: coop stop")
+        raise CoopError(tr("O sesiune pornită de lansator rulează deja. Oprește-o cu: coop stop"))
     try:
         os.kill(int((Path.home() / ".steam/steam.pid").read_text()), 0)
     except (OSError, ValueError):
-        raise CoopError("Steam nu este pornit. Pornește-l și încearcă din nou.") from None
+        raise CoopError(tr("Steam nu este pornit. Pornește-l și încearcă din nou.")) from None
 
 
 def server_ports():
@@ -810,7 +814,7 @@ def survive_closed_terminal(paths):
 def host(paths, game=True):
     new_session(paths)
     if busy := server_ports() & used_udp_ports():
-        raise CoopError(f"Porturi UDP deja folosite de alt program: {sorted(busy)}")
+        raise CoopError(tr("Porturi UDP deja folosite de alt program: {ports}", ports=sorted(busy)))
     prepare(paths)
     survive_closed_terminal(paths)
     signal.signal(signal.SIGTERM, signal.default_int_handler)  # la fel ca Ctrl+C: salvează și oprește
@@ -821,7 +825,7 @@ def host(paths, game=True):
         servers = start_servers(paths, state)
         if game:
             open_game(paths, state)
-        print("Totul e pornit. Lasă fereastra deschisă; Ctrl+C sau `coop stop` salvează și oprește.")
+        print(tr("Totul e pornit."), tr("Lasă fereastra deschisă; Ctrl+C sau `coop stop` salvează și oprește."))
         while True:
             try:
                 supervise(paths, state, servers)
@@ -871,9 +875,9 @@ def start_servers(paths, state):
         prune_logs(paths)
         paths.tick_request.unlink(missing_ok=True)
     update_state(paths, state, display=start_display(paths, state))
-    print("Pornesc serverul de campanie...", "încarc salvarea" if load else "lume nouă")
+    print(tr("Pornesc serverul de campanie..."), tr("încarc salvarea") if load else tr("lume nouă"))
     servers = 1 + BATTLE_SERVERS
-    progress("Pornesc serverele", 0, servers, "servere")
+    progress(tr("Pornesc serverele"), 0, servers, tr("servere"))
     campaign = start_server(paths, state, "campaign", patch_tables()[1][1], "server_config.ini", "campaign.txt",
                             *(["--load-game"] if load else []), "--save-no", "0")
     update_state(paths, state, campaign=campaign.pid)
@@ -883,15 +887,15 @@ def start_servers(paths, state):
     def logged(text):
         return text in log_text(paths).partition(world)[2]
 
-    wait_until(lambda: logged("[COOP] HAZIR:"), READY_TIMEOUT, campaign, "Serverul de campanie")
+    wait_until(lambda: logged("[COOP] HAZIR:"), READY_TIMEOUT, campaign, tr("Serverul de campanie"))
     start_tick(paths, state)
-    wait_until(lambda: logged("[COOP] Konsol IPC tetigi aktif."), 30, campaign, "Consola serverului")
+    wait_until(lambda: logged("[COOP] Konsol IPC tetigi aktif."), 30, campaign, tr("Consola serverului"))
     update_state(paths, state, ready=True)
-    progress("Pornesc serverele", 1, servers, "servere")
+    progress(tr("Pornesc serverele"), 1, servers, tr("servere"))
     battles = [start_battle(paths, state, slot) for slot in range(BATTLE_SERVERS)]
     for slot, battle in enumerate(battles):
-        wait_until(lambda: PORT + 1 + 2 * slot in used_udp_ports(), 60, battle, f"Serverul de luptă {slot}")
-        progress("Pornesc serverele", 2 + slot, servers, "servere")
+        wait_until(lambda: PORT + 1 + 2 * slot in used_udp_ports(), 60, battle, tr("Serverul de luptă {slot}", slot=slot))
+        progress(tr("Pornesc serverele"), 2 + slot, servers, tr("servere"))
     return [campaign, battles]
 
 
@@ -933,8 +937,8 @@ class Visitors:
         now, (players, fights) = time.monotonic(), who(paths)
         for player in players:
             if not player["gazda"] and now - self.seen.get(player["om"], float("-inf")) > self.AWAY:
-                print(f"{player['nume']} a intrat în lume.")
-                notify(paths, f"{player['nume']} a intrat în lume.")
+                print(tr("{nume} a intrat în lume.", nume=player['nume']))
+                notify(paths, tr("{nume} a intrat în lume.", nume=player['nume']))
         gone = set(self.seen) & {p["om"] for p in state.get("players", [])}
         self.seen.update(dict.fromkeys(gone | {p["om"] for p in players}, now))
         update_state(paths, state, players=players, fights=fights)
@@ -995,6 +999,7 @@ def supervise(paths, state, servers):
     battle_restarts, given_up, heard = [[] for _ in range(BATTLE_SERVERS)], set(), {}
     while True:
         time.sleep(WATCH_EVERY)
+        texts.use(texts.stored() or texts.language)  # limba se poate schimba din meniu cât merge lumea
         now = time.monotonic()
         playing = game_pids(paths, state["token"])
         if game_open(paths, state):
@@ -1005,16 +1010,16 @@ def supervise(paths, state, servers):
                 keep_save(paths)
                 update_state(paths, state, ready=False)
             if not may_restart(restarts, now):
-                raise CoopError(f"Serverul de campanie a căzut iar după {RESTART_LIMIT} reporniri; mă opresc. Salvările bune sunt în {paths.backups}")
-            notify(paths, "Serverul campaniei a căzut; îl repornesc din ultima salvare.")
+                raise CoopError(tr("Serverul de campanie a căzut iar după {restart_limit} reporniri; mă opresc. Salvările bune sunt în {backups}", restart_limit=RESTART_LIMIT, backups=paths.backups))
+            notify(paths, tr("Serverul campaniei a căzut; îl repornesc din ultima salvare."))
             # Jocul gazdei era deschis: pornește din nou, ca în lansatorul autorului. Se poate închide singur puțin înainte să aflăm de cădere.
             relaunch = relaunch or now - client_seen < 90
-            print(f"Serverul de campanie a căzut; îl repornesc din ultima salvare bună (încercarea {len(restarts)} din {RESTART_LIMIT}).")
+            print(tr("Serverul de campanie a căzut; îl repornesc din ultima salvare bună (încercarea {count} din {restart_limit}).", count=len(restarts), restart_limit=RESTART_LIMIT))
             try:
                 restart(paths, state, servers)
             except CoopError as error:
                 with owning(paths, state):
-                    print(f"Repornirea nu a reușit: {error}")
+                    print(tr("Repornirea nu a reușit: {error}", error=error))
                     kill_session(state)  # și un server pornit pe jumătate se ia de la capăt
                 continue
             if relaunch:
@@ -1022,9 +1027,9 @@ def supervise(paths, state, servers):
                 try:
                     open_game(paths, state)
                 except CoopError as error:
-                    print(f"Serverele merg, dar jocul nu a pornit: {error}")
+                    print(tr("Serverele merg, dar jocul nu a pornit: {error}", error=error))
             next_save = time.monotonic() + paths.save_every()
-            print("Lumea merge din nou. Prietenul se reconectează cu `coop join`.")
+            print(tr("Lumea merge din nou. Prietenul se reconectează cu `coop join`."))
             continue
         if playing and not state.get("seen"):
             update_state(paths, state, seen=True)
@@ -1033,7 +1038,7 @@ def supervise(paths, state, servers):
                 close_client(paths, state)
             update_state(paths, state, seen=False, until=0)
         elif not playing and state.get("until") and time.time() >= state["until"]:
-            print(f"Jocul nu a apărut în {GAME_WAIT} de secunde. Vezi {paths.logs / 'client.log'}")
+            print(tr("Jocul nu a apărut în {game_wait} de secunde. Vezi {logs}", game_wait=GAME_WAIT, logs=paths.logs / 'client.log'))
             update_state(paths, state, until=0)
         if now - played_since >= 60:
             if playing:
@@ -1045,7 +1050,7 @@ def supervise(paths, state, servers):
         except (CoopError, OSError):
             finished = False  # serverul nu a răspuns acum; nu e un motiv să oprim ceva
         if finished:
-            print("Nu mai e nimeni în joc; salvez și opresc lumea.")
+            print(tr("Nu mai e nimeni în joc; salvez și opresc lumea."))
             if stop(paths) == 0:
                 raise SessionEnded
         if paths.game_request.exists():
@@ -1053,26 +1058,26 @@ def supervise(paths, state, servers):
             if not game_open(paths, state):
                 try:
                     open_game(paths, state)
-                    print("Jocul e deschis din nou.")
+                    print(tr("Jocul e deschis din nou."))
                 except CoopError as error:
-                    print(f"Serverele merg, dar jocul nu a pornit: {error}")
+                    print(tr("Serverele merg, dar jocul nu a pornit: {error}", error=error))
         with owning(paths, state):
             if state["tick"] not in session_pids(state["token"]):
                 start_tick(paths, state)
             for slot, battle in enumerate(battles):
                 if battle.poll() is None:
                     if frozen(paths, heard, slot, battle, now):
-                        print(f"Serverul de luptă {slot} nu mai răspunde; îl închid.")
+                        print(tr("Serverul de luptă {slot} nu mai răspunde; îl închid.", slot=slot))
                         with contextlib.suppress(ProcessLookupError):
                             os.killpg(battle.pid, signal.SIGKILL)  # repornit la verificarea următoare
                 elif may_restart(battle_restarts[slot], now):
                     given_up.discard(slot)
-                    print(f"Serverul de luptă {slot} a căzut; îl repornesc.")
+                    print(tr("Serverul de luptă {slot} a căzut; îl repornesc.", slot=slot))
                     battles[slot] = start_battle(paths, state, slot)
                 elif slot not in given_up:
                     given_up.add(slot)
-                    message = (f"Serverul de luptă {slot} a căzut iar după {RESTART_LIMIT} reporniri; nu îl mai pornesc o vreme. "
-                               "Lumea merge mai departe; dacă luptele nu mai pornesc, oprește cu `coop stop` și pornește din nou.")
+                    message = (tr("Serverul de luptă {slot} a căzut iar după {restart_limit} reporniri; nu îl mai pornesc o vreme. "
+                               "Lumea merge mai departe; dacă luptele nu mai pornesc, oprește cu `coop stop` și pornește din nou.", slot=slot, restart_limit=RESTART_LIMIT))
                     print(message)
                     notify(paths, message)
             save = paths.saves / "sg00.sav"
@@ -1086,7 +1091,7 @@ def supervise(paths, state, servers):
                     describe_save(paths)
                     next_save = now + paths.save_every()
                 elif problem != NOT_FINISHED:
-                    print(f"Atenție: salvarea nouă {problem}; păstrez copiile vechi.")
+                    print(tr("Atenție: salvarea nouă {problem}; păstrez copiile vechi.", problem=tr(problem)))
             if now >= next_save:
                 # Cât merge cineva pe hartă, serverul doar notează cererea. Fără nicio copie, prima se face pe loc.
                 asked = "wask" if good_copies(paths) else "wsave"
@@ -1097,10 +1102,10 @@ def supervise(paths, state, servers):
                     saved = False
                 unsaved = 0 if saved else unsaved + 1
                 if not saved:
-                    print("Salvarea periodică nu a fost confirmată; mai încerc.")
+                    print(tr("Salvarea periodică nu a fost confirmată; mai încerc."))
                 if unsaved == 3:
-                    message = ("Lumea nu s-a salvat de 3 ori la rând; serverul campaniei pare blocat. Ce ai de făcut: închide jocul, "
-                               "scrie `coop stop --force`, apoi pornește din nou. Se pierde doar ce s-a întâmplat după ultima salvare bună.")
+                    message = (tr("Lumea nu s-a salvat de 3 ori la rând; serverul campaniei pare blocat. Ce ai de făcut: închide jocul, "
+                               "scrie `coop stop --force`, apoi pornește din nou. Se pierde doar ce s-a întâmplat după ultima salvare bună."))
                     print(message)
                     notify(paths, message)
                 next_save = time.monotonic() + (paths.save_every() if saved else min(60, paths.save_every()))
@@ -1113,7 +1118,7 @@ def restart(paths, state, servers):
     end = time.monotonic() + 10
     while busy := server_ports() & used_udp_ports():
         if time.monotonic() > end:
-            raise CoopError(f"Porturi UDP încă ocupate: {sorted(busy)}")
+            raise CoopError(tr("Porturi UDP încă ocupate: {ports}", ports=sorted(busy)))
         time.sleep(0.2)
     servers[:] = start_servers(paths, state)
 
@@ -1135,7 +1140,7 @@ def join(paths, address):
     except BaseException:
         stop(paths)
         raise
-    print(f"Clientul a pornit spre {address}.")
+    print(tr("Clientul a pornit spre {address}.", address=address))
     return 0
 
 
@@ -1144,7 +1149,7 @@ def ask_server(paths, command, answer, timeout=10):
     with locked(paths):
         state = read_state(paths)
         if not state or not state["ready"] or state["stopping"] or state["campaign"] not in session_pids(state["token"]):
-            raise CoopError("Lumea nu e pornită pe calculatorul ăsta.")
+            raise CoopError(tr("Lumea nu e pornită pe calculatorul ăsta."))
         before = len(log_text(paths))
         temporary = paths.tick_request.with_suffix(".tmp")
         temporary.write_text(command)
@@ -1155,7 +1160,7 @@ def ask_server(paths, command, answer, timeout=10):
                 return text[:found.end()]
             time.sleep(0.1)
         paths.tick_request.unlink(missing_ok=True)
-    raise CoopError("Serverul nu a răspuns. Mai încearcă o dată.")
+    raise CoopError(tr("Serverul nu a răspuns. Mai încearcă o dată."))
 
 
 def save_world(paths, state, command="wsave"):
@@ -1182,7 +1187,7 @@ def save_world(paths, state, command="wsave"):
             if not (problem := keep_save(paths)):
                 describe_save(paths)
                 return True
-            print(f"Serverul a salvat, dar salvarea {problem}.", file=sys.stderr)
+            print(tr("Serverul a salvat, dar salvarea {problem}.", problem=tr(problem)), file=sys.stderr)
     return False
 
 
@@ -1190,7 +1195,7 @@ def stop(paths, force=False):
     state = read_state(paths)
     if not state or not session_pids(state["token"]):
         paths.state.unlink(missing_ok=True)
-        print("Nu rulează nimic pornit de lansator.")
+        print(tr("Nu rulează nimic pornit de lansator."))
         return 0
     if force:  # înainte de lacăt: un lansator care așteaptă un server blocat îl eliberează abia când serverul moare
         write_state(paths, {**state, "stopping": True})
@@ -1198,32 +1203,33 @@ def stop(paths, force=False):
     with locked(paths):
         state = read_state(paths) or state
         if state["ready"] and not force and state["campaign"] in session_pids(state["token"]):
-            print("Salvez lumea...")
+            print(tr("Salvez lumea..."))
             if not save_world(paths, state):
-                print("Salvarea nu a fost confirmată, deci nu am oprit nimic. Încearcă din nou `coop stop` "
-                      "sau, dacă serverul e blocat, `coop stop --force` (se pierde ce urmează după ultima salvare).", file=sys.stderr)
+                print(tr("Salvarea nu a fost confirmată, deci nu am oprit nimic. Încearcă din nou `coop stop` "
+                      "sau, dacă serverul e blocat, `coop stop --force` (se pierde ce urmează după ultima salvare)."), file=sys.stderr)
                 return 1
-            print("Lumea e salvată.")
+            print(tr("Lumea e salvată."))
         write_state(paths, {**state, "stopping": True})
         kill_session(state)
         if state["ready"]:
             keep_save(paths)  # ultima salvare făcută de joc, dacă serverul căzuse sau a fost oprit forțat
         paths.state.unlink(missing_ok=True)
-    print("Oprit.")
+    print(tr("Oprit."))
     return 0
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="coop", description="Campanie Warband pentru doi jucători.")
+    texts.use(texts.stored() or "ro")
+    parser = argparse.ArgumentParser(prog="coop", description=tr("Campanie Warband pentru doi jucători."))
     commands = parser.add_subparsers(dest="command", required=not (sys.stdin.isatty() and sys.stdout.isatty()))
-    hosting = commands.add_parser("host", help="pornește serverele și jocul gazdei",
-                                  description="Pornește serverele și jocul gazdei. Regulile alese rămân și la pornirile următoare.")
-    hosting.add_argument("--damage", choices=RULES["damage"][1], help="cât din damage primesc jucătorii, în procente (implicit 100)")
-    hosting.add_argument("--battle-size", type=battle_size, metavar="40-500", help="câți oameni stau deodată pe teren (implicit 200)")
-    hosting.add_argument("--fallen", choices=RULES["fallen"][1], help="când cazi: continui ca unul dintre soldații tăi (implicit) sau privești lupta")
-    hosting.add_argument("--no-game", action="store_true", help="pornește doar lumea, fără jocul tău")
-    commands.add_parser("join", help="intră în campania gazdei").add_argument("address", help="adresa ZeroTier a gazdei")
-    commands.add_parser("stop", help="salvează și oprește").add_argument("--force", action="store_true", help="oprește fără salvare")
+    hosting = commands.add_parser("host", help=tr("pornește serverele și jocul gazdei"),
+                                  description=tr("Pornește serverele și jocul gazdei. Regulile alese rămân și la pornirile următoare."))
+    hosting.add_argument("--damage", choices=RULES["damage"][1], help=tr("cât din damage primesc jucătorii, în procente (implicit 100)"))
+    hosting.add_argument("--battle-size", type=battle_size, metavar="40-500", help=tr("câți oameni stau deodată pe teren (implicit 200)"))
+    hosting.add_argument("--fallen", choices=RULES["fallen"][1], help=tr("când cazi: continui ca unul dintre soldații tăi (implicit) sau privești lupta"))
+    hosting.add_argument("--no-game", action="store_true", help=tr("pornește doar lumea, fără jocul tău"))
+    commands.add_parser("join", help=tr("intră în campania gazdei")).add_argument("address", help=tr("adresa ZeroTier a gazdei"))
+    commands.add_parser("stop", help=tr("salvează și oprește")).add_argument("--force", action="store_true", help=tr("oprește fără salvare"))
     args = parser.parse_args()
     paths = Paths()
     # Pornit în fundal dintr-un script, procesul moștenește SIGINT ignorat și Python nu mai instalează KeyboardInterrupt.
@@ -1240,10 +1246,10 @@ def main():
     except CoopError as error:
         if sys.stdout.isatty():
             print()  # să nu se lipească de bară
-        print(f"Eroare: {error}", file=sys.stderr)
+        print(tr("Eroare: {error}", error=error), file=sys.stderr)
         return 1
     except KeyboardInterrupt:
-        print("\nÎntrerupt. Ce a rămas pornit se oprește cu: coop stop", file=sys.stderr)
+        print(tr("\nÎntrerupt. Ce a rămas pornit se oprește cu: coop stop"), file=sys.stderr)
         return 130
 
 
