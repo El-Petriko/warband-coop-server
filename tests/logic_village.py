@@ -9,6 +9,7 @@ from module_coop_constants import *
 from module_coop_dialogs import _analyze, _cache
 from module_dialogs import dialogs
 from module_constants import *
+from header_parties import ai_bhvr_travel_to_party
 import header_common
 import header_triggers
 import test_coop_phase_ab as campaign
@@ -41,6 +42,31 @@ class VillageWarmTests(unittest.TestCase):
         self.assertEqual([11], self.warmed(ID_parties.p_town_1, spt_town, -10))
         self.assertEqual([0], self.warmed(VILLAGE, spt_village, -10))
         self.assertEqual([0], self.warmed(ID_parties.p_castle_1, spt_castle, -10))
+
+
+class RideWarmTests(unittest.TestCase):
+    def test_a_click_on_a_place_warms_it_once_and_again_near_it(self):
+        g = V44Tests("test_the_quick_wedding_of_a_test_world").world()
+        asked, pp = [], ID_parties.p_coop_player_00 + 1
+        g.stubs["coop_warm_scene"] = lambda scene: asked.append(scene)
+        for center, scene in ((VILLAGE, 11), (ID_parties.p_village_2, 12)):
+            g.active_parties.add(center)
+            g.parties[center, slot_castle_exterior] = scene
+        g.aim, g.behavior = {pp: VILLAGE}, {pp: ai_bhvr_travel_to_party}
+        def turn(distance, goal=VILLAGE):
+            g.aim[pp] = goal
+            g.distances[pp, goal] = distance
+            g.run("coop_warm_ride", 1, pp)
+        turn(1, 0) # no click: riding past loads nothing
+        turn(30); turn(20)
+        self.assertEqual([11], asked)
+        turn(3); turn(1)
+        self.assertEqual([11, 11], asked)
+        turn(30, ID_parties.p_village_2)
+        self.assertEqual([11, 11, 12], asked)
+        g.parties[pp, slot_party_coop_mnu_active] = 5
+        turn(1)
+        self.assertEqual([11, 11, 12], asked)
 
 
 class FugitiveTests(unittest.TestCase):

@@ -1315,24 +1315,8 @@ def _bridge_scripts(a, menus):
       (str_store_string, s60, "@[COOP] MENU: oyuncu={reg1} menu={reg2} secenek={reg3}"),
       (call_script, "script_coop_server_log"),
       # The engine needs three seconds to change the scene of a server, so it begins while the player still reads.
-      (party_get_slot, ":center", ":pp", slot_party_coop_mnu_target), (assign, ":scene", 0),
-      (try_begin,),
-        (is_between, ":center", towns_begin, towns_end),
-        (try_begin,),
-          (eq, ":menu", coop_tourn_menu), (party_get_slot, ":scene", ":center", slot_town_arena),
-        (else_try,),
-          (party_get_slot, ":scene", ":center", slot_town_center),
-        (try_end,),
-      (else_try,),
-        # The walk in a village and the courtyard of a castle are one slot. A hostile one lets nobody in.
-        (is_between, ":center", centers_begin, centers_end),
-        (store_faction_of_party, ":fac", ":center"),
-        (store_faction_of_party, ":own", ":pp"),
-        (store_relation, ":relation", ":fac", ":own"),
-        (ge, ":relation", 0),
-        (party_get_slot, ":scene", ":center", slot_castle_exterior),
-      (try_end,),
-      (call_script, "script_coop_warm_scene", ":scene"),
+      (party_get_slot, ":center", ":pp", slot_party_coop_mnu_target),
+      (call_script, "script_coop_warm_center", ":pp", ":center", ":menu"),
     ]),
 
     # The player is back on the map.

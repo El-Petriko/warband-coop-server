@@ -2572,6 +2572,7 @@ coop_scripts = [
         (party_is_active, ":pp"),
         (party_slot_eq, ":pp", slot_party_coop_battle, 0),
         (call_script, "script_coop_meet_watch", ":p", ":pp"), # L10b
+        (call_script, "script_coop_warm_ride", ":p", ":pp"),
         (call_script, "script_coop_camera_watch", ":p", ":pp"),
         # L10d: a click on a party opens the talk where the engine lets them touch (coop_party_encounter). Here it was never seen.
         (assign, ":locked", 0),

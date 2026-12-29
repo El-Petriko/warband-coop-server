@@ -1640,4 +1640,7 @@ coop_save_rode_ms = 2000            # a save waits this long after the last ride
 coop_last_static_party = "p_coop_player_%02d" % (coop_max_players - 1) # parties behind it are made while the game runs
 slot_party_coop_seen_x, slot_party_coop_seen_y, slot_party_coop_seen_ms = 2700, 2701, 2702 # client: IZ-SALT
 coop_pos_jump = 200                 # IZ-SALT: a jump, in map units times 100
+slot_player_coop_warm_goal = 7650   # campaign server: the place he rides to, whose scene was asked for. 0 = none
+slot_player_coop_warm_near = 7651   # campaign server: 1 = asked a second time, near the place
+coop_warm_near = 4                  # map distance at which the scene of the place is asked for again (to be tuned in play)
 slot_player_coop_cal_ms = 7700      # scene server: when he was born, 0 = IZ-CAL is written
