@@ -14705,6 +14705,7 @@ def _coop_fix_option(o):
       (try_begin),
         (multiplayer_is_campaign),
         (neg|multiplayer_is_server),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, "$current_town", coop_bits_troop),
         (multiplayer_message_put_int, coop_msg_reg, 0, 4),
@@ -14722,6 +14723,7 @@ def _coop_fix_option(o):
         (neg|multiplayer_is_server),
         (assign, ":rescue_center", "$current_town"),
         (call_script, "script_coop_client_on_menu_leave"),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, ":rescue_center", coop_bits_troop),
         (multiplayer_message_put_int, coop_msg_reg, 3, 4),
@@ -14736,6 +14738,7 @@ def _coop_fix_option(o):
       (try_begin),
         (multiplayer_is_campaign),
         (neg|multiplayer_is_server),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, "$current_town", coop_bits_troop),
         (multiplayer_message_put_int, coop_msg_reg, 1, 4),
@@ -14751,6 +14754,7 @@ def _coop_fix_option(o):
       (try_begin),
         (multiplayer_is_campaign),
         (neg|multiplayer_is_server),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, "$current_town", coop_bits_troop),
         (multiplayer_message_put_int, coop_msg_reg, 2, 4),
@@ -14788,6 +14792,7 @@ def _coop_fix_option(o):
       (try_begin),
         (multiplayer_is_campaign),
         (neg|multiplayer_is_server),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, "$current_town", coop_bits_troop),
         (multiplayer_send_composite_message_to_server, coop_ev_c2s_siege_center, coop_msg_reg),
@@ -14889,6 +14894,7 @@ def _coop_fix_menu(m):
       ],
       "Register / ready up for the shared tournament.",
       [
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, 3, coop_bits_order),
         (multiplayer_message_put_int, coop_msg_reg, "$current_town", coop_bits_troop),

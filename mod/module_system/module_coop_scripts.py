@@ -1359,6 +1359,8 @@ coop_scripts = [
           (ge, ":my_troop", 0),
           (call_script, "script_nr_personal_begin", ":my_troop", window_party),
         (else_try),
+          # v53: armed by every list, the engine does not report every party window. Another open window keeps its slots.
+          (this_or_next|eq, "$nr_window", 0),
           (eq, "$g_coop_party_watch", 1),
           (call_script, "script_coop_client_party_watch"),
         (try_end),
@@ -4870,6 +4872,7 @@ coop_scripts = [
       (call_script, "script_coop_client_check_trade"),
       (call_script, "script_nr_expire_market"),
       (eq, "$g_coop_board_active", 0),
+      (call_script, "script_coop_client_party_late"), # v53: promotions first, the server takes none once he is away
       (assign, "$g_coop_in_center", 0),
       (try_begin),
         (eq, "$g_coop_nm_active", 1),
@@ -11729,6 +11732,11 @@ coop_scripts = [
       (call_script, "script_coop_upgrade_refused", ":player_no", ":trp_id", ":cnt", ":expected_size", ":why"),
       (this_or_next|neq, ":why", 0), (le, ":cnt", 1), # v47: a closed window sends many and asks for the party at the end
       (call_script, "script_coop_server_send_party_sync", ":player_no"),
+    (else_try),
+      (gt, ":cnt", 0), # v53: not in silence
+      (assign, reg1, ":player_no"), (assign, reg2, ":trp_id"), (assign, reg3, ":cnt"),
+      (str_store_string, s60, "@[COOP] TERFI RED: oyuncu={reg1} asker={reg2} sayi={reg3} neden=5 (parti savasta, esir ya da hazir degil)"),
+      (call_script, "script_coop_server_log"),
     (try_end),
   ]),
 
@@ -19092,6 +19100,7 @@ coop_economy_scripts += [
         (call_script, "script_coop_roster_fit", ":actor"),
         (assign, ":valid", reg0),
         (assign, ":moves", reg1),
+        (assign, ":found_moves", ":moves"),
         (try_begin),
           (eq, ":valid", 1), (eq, ":moves", 0), (eq, reg2, 1),
           # Native upgrade purchases spend gold. A loss with no visible upgrade is ambiguous.
@@ -19132,6 +19141,10 @@ coop_economy_scripts += [
         (else_try),
           (display_message, "@Party changes could not be matched to a single Native upgrade path. Upgrade or dismiss separately."),
         (try_end),
+        (assign, reg1, "$g_coop_party_watch"), (assign, reg2, ":found_moves"), (assign, reg3, 0),
+        (try_begin), (eq, ":valid", 1), (assign, reg3, ":moves"), (try_end),
+        (str_store_string, s59, "@[COOP-PARTY] client window closed armed={reg1} found={reg2} sent={reg3}"),
+        (call_script, "script_coop_metric_write"),
         (try_for_range, ":i", 0, "$nr_prisoners"),
           (store_mul, ":slot", ":i", 2), (val_add, ":slot", 3600),
           (troop_get_slot, ":unit", ":actor", ":slot"),

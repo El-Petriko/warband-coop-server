@@ -2186,6 +2186,7 @@ coop_menu_client_scripts = [
   ]),
   ("coop_client_nm_send", [
     (store_script_param_1, ":idx"),
+    (call_script, "script_coop_client_party_late"), # v53: a choice may start a fight
     (store_and, ":serial", "$g_coop_nm_serial", 65535),
     (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
     (multiplayer_message_put_int, coop_msg_reg, ":serial", 16),
@@ -2218,6 +2219,7 @@ coop_menu_client_scripts = [
         (call_script, "script_coop_client_dlg_pick_any", ":arg"),
       (else_try),
         (eq, ":action", coop_menu_do_tournament),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, ":arg", coop_bits_order),
         (multiplayer_message_put_int, coop_msg_reg, "$current_town", coop_bits_troop),

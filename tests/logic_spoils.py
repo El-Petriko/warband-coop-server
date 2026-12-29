@@ -304,6 +304,45 @@ class WindowTests(World):
 
 
 
+
+class UnseenWindowTests(World):
+    """The client: the engine never reported the party window. The man he promoted still goes to the server."""
+    setUp = WindowTests.__dict__["setUp"]
+    deliver = WindowTests.__dict__["deliver"]
+
+    def sync(self):
+        self.server.stubs.pop("coop_server_send_party_sync", None)
+        told = len(self.server.sent)
+        self.server.run("coop_server_send_party_sync", 5)
+        for _, event, packet in self.server.sent[told:]:
+            if event == coop_ev_s2c_party_sync:
+                self.client.message = iter([v for v, _ in packet])
+                self.client.run("coop_client_on_message", event)
+
+    def test_the_promotion_arrives_before_the_tavern(self):
+        client, server = self.client, self.server
+        for world in (server, client):
+            world.troop_upgrades[OWN, 0] = MEN
+            world.stack_upgradeable[self.party, 1] = 5
+            world.gold[self.actor] = 5000
+        server.stubs["game_get_upgrade_xp"] = lambda troop: server.values.__setitem__(header_common.reg0, 100)
+        client.values["$g_coop_party_watch"] = 0
+        self.sync()
+        client.members[self.party] = [(self.actor, 1), (OWN, 3), (MEN, 2)] # the native window, never reported
+        client.gold[self.actor] = 4000
+        client.run("coop_client_req_scene", ID_parties.p_town_1, coop_scene_tavern)
+        events = [e for e, _ in client.sent]
+        self.assertIn(coop_ev_c2s_party_upgrade, events)
+        self.assertLess(events.index(coop_ev_c2s_party_upgrade), events.index(coop_ev_c2s_enter_scene))
+        client.sent[:] = [(e, p) for e, p in client.sent if e == coop_ev_c2s_party_upgrade]
+        self.deliver()
+        self.assertEqual({self.actor: 1, OWN: 3, MEN: 2}, self.have()[1])
+        self.sync() # back from the scene
+        self.assertEqual({self.actor: 1, OWN: 3, MEN: 2}, dict(client.members[self.party]))
+        self.assertTrue(any("found=1 sent=1" in line for line in self.log), self.log)
+
+
+
 class ChainTests(World):
     """After a victory: the men, the loot, the map. The menu entry and its options run as compiled, the windows are played by hand."""
     def setUp(self):

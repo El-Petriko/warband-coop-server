@@ -235,6 +235,7 @@ coop_presentations = [
       (store_trigger_param_1, ":object"),
       (try_begin),
         (eq, ":object", "$g_coop_bj_ov_att"),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, "$g_coop_join_btl_id", coop_bits_battle_id),
         (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_side),
@@ -242,6 +243,7 @@ coop_presentations = [
         (presentation_set_duration, 0),
       (else_try),
         (eq, ":object", "$g_coop_bj_ov_def"),
+        (call_script, "script_coop_client_party_late"), # v53: promotions first
         (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
         (multiplayer_message_put_int, coop_msg_reg, "$g_coop_join_btl_id", coop_bits_battle_id),
         (multiplayer_message_put_int, coop_msg_reg, 1, coop_bits_side),
