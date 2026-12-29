@@ -229,8 +229,7 @@ coop_v47_scripts = [
   # hold free: they stand on the map and nobody can reach them. The parties of the server come after this.
   ("coop_client_drop_own_parties", [
     (try_begin),
-      (game_in_multiplayer_mode),
-      (neg|multiplayer_is_server),
+      (neg|multiplayer_is_server), # not asked: game_in_multiplayer_mode, nobody has seen its value this early. The module has no single player
       (assign, "$g_coop_ghosts", 0),
       (try_for_parties, ":party"),
         (gt, ":party", coop_last_static_party),

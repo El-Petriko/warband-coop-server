@@ -11,7 +11,7 @@ class GhostTests(unittest.TestCase):
         host.active_parties = set([ID_parties.p_town_1, static, static + 1, static + 300])
         def early(code, args, get, put):
             if code == op.multiplayer_is_server: return server
-            if code == op.game_in_multiplayer_mode: return True
+            if code == op.game_in_multiplayer_mode: return False
         host.early_op = early
         host.run("coop_client_drop_own_parties")
         return host.active_parties - set([ID_parties.p_town_1, static])
