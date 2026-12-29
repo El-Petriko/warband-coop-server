@@ -445,6 +445,7 @@ coop_mission_templates = [
         (multiplayer_is_server),
         (call_script, "script_coop_btl_spawn_wave"),
         (call_script, "script_coop_btl_flag_tick"),
+        (call_script, "script_coop_btl_trup_tick"),
       ]),
 
       # 9) Victory / defeat / empty social scene check (0.4s)

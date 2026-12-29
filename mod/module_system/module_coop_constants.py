@@ -1209,6 +1209,8 @@ coop_bound_ms       = 1000
 coop_frozen_tick_ms = 1000
 coop_frozen_ms      = 10000
 coop_rest_resend_ms = 2000
+slot_player_coop_trup_ms = 7690       # battle server: when his last order came (ms), 0 = IZ-TRUPA is written
+slot_player_coop_trup_n  = 7691       # how many IZ-TRUPA rows of that order are out
 slot_player_coop_btl_said = 270        # 270..278 sunucu: sinifa F tuslariyla verilen hareket emri (mordr + 1, 0 = hucum)
 coop_color_own   = 0x40E040           # kendi askeri
 coop_color_ally  = 0xB266FF           # arkadasin ve dost lordun askeri
