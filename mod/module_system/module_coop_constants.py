@@ -817,6 +817,9 @@ coop_quest_msg_clear = 0
 coop_quest_msg_state = 1
 coop_quest_msg_text  = 2
 coop_quest_msg_drop  = 3
+coop_quest_msg_done  = 4 # like drop, the quest was completed
+coop_quest_replayed  = 8 # added to the state when the player was told before: no sound
+slot_quest_coop_told_begin = 80 # per player (16 slots), the last state sent to him
 
 # ---------- Paket A: Native menu koprusu (module_coop_menus.py) ----------
 # Sunucuda [Coop] native_menus=0 (server/server_config.ini) eski ozel menulere dondurur.

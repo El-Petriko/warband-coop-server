@@ -1705,7 +1705,8 @@ class DialogueTests(unittest.TestCase):
                               [2, q, 3, "Bring %d cattle to village %d." % (amount, village)]], first)
             self.assertEqual([], sync(player))
             g.player_slots[player, slot_player_coop_quest_ready] = 0
-            self.assertEqual(first, sync(player))
+            told = [row[:2] + [1 + coop_quest_replayed] + row[3:] if row[0] == 1 else row for row in first] # said before: no sound
+            self.assertEqual(told, sync(player))
         self.select(1)
         g.run("coop_dx_cancel_quest", q)
         self.assertEqual([[3, q]], sync(2))

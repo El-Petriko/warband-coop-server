@@ -277,7 +277,7 @@ Ortak arena sahnesinde F → panel (rol 6 = arena; `asker2` = şehirde turnuva v
 
 | No | Yön | Ad | Alanlar |
 | --- | --- | --- | --- |
-| 246 | Sunucu → Oyuncu | `S2C_QUEST` | tür(4). 0 = listeyi boşalt. 1 = durum: görev(8), durum(4), kalan gün(16), veren+1 (24), alındığı saat(24), başlıktaki sayı(24). 2 = metin: görev(8), alan(4: 0-2 başlık adı, 3 görev metni, 4 konum notu), metin(str). 3 = görev kalktı: görev(8) |
+| 246 | Sunucu → Oyuncu | `S2C_QUEST` | tür(4). 0 = listeyi boşalt. 1 = durum: görev(8), durum(4), kalan gün(16), veren+1 (24), alındığı saat(24), başlıktaki sayı(24). 2 = metin: görev(8), alan(4: 0-2 başlık adı, 3 görev metni, 4 konum notu), metin(str). 3 = görev iptal edildi: görev(8). 4 = görev tamamlandı: görev(8). Durum + 8 = oyuncuya daha önce söylenmişti, ses çalınmaz |
 
 ## v28 (Paket A: Native menü köprüsü)
 
