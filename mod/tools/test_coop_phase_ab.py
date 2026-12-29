@@ -9368,6 +9368,22 @@ class MapSightTests(unittest.TestCase):
         world.stubs["coop_server_log"] = lambda: world.logs.append(world.strings[header_common.s60])
         self.at.update((center, (90000 + center, 0)) for center in range(IDS["p_town_1"] + 1, IDS["p_village_110"] + 1))
 
+    def test_a_hold_begins_where_he_is(self):
+        """L24: a talk that opens by itself has not kept his place. He was thrown back to where the last window had opened."""
+        world, me = self.world, self.me
+        world.stubs["coop_meet_watch"] = world.stubs["coop_camera_watch"] = world.stubs["coop_move_refused"] = lambda *a: None
+        actor = world.players[1][2]
+        world.player_slots[1, slot_player_coop_state] = coop_state_hello_ok
+        world.parties[me, slot_party_coop_lock_x], world.parties[me, slot_party_coop_lock_y] = 100, 100
+        self.at[me] = (3000, 4000)
+        world.run("coop_server_enforce_party_locks")
+        world.troops[actor, slot_troop_coop_dlg_active] = 1
+        world.run("coop_server_enforce_party_locks")
+        self.assertEqual((3000, 4000), self.at[me])
+        self.at[me] = (3050, 4000) # and there he stays
+        world.run("coop_server_enforce_party_locks")
+        self.assertEqual((3000, 4000), self.at[me])
+
     def test_visitor_stands_in_the_town_and_comes_out_at_the_gate(self):
         world, me = self.world, self.me
         world.player_slots[1, slot_player_coop_center] = self.town + 1

@@ -1606,6 +1606,7 @@ slot_player_coop_window = 7632     # campaign server, L17: 1 = his window C, P o
 slot_player_coop_pause_told = 7633 # campaign server, L11b: what his client knows. 0 = nothing, 1 + $g_coop_paused
 slot_player_coop_fast = 7634       # campaign server, L23: he agrees to ten times the speed. 2 = he pressed Ctrl just now, the next turn makes 1 of it
 slot_player_coop_go_ms = 7635      # campaign server, L13: when he last moved or clicked on the map. L17: -1 = he was not on the map in the last turn
+slot_player_coop_held = 7680       # campaign server: 1 = a window or a talk held his party in the last turn
 slot_player_coop_time_told = 7637  # campaign server, L23: which $g_coop_time_rev his client knows
 slot_player_coop_wait = 7636       # campaign server, L13: 1 = he stands and lets the time pass (Space)
 coop_go_ms = 1000                  # L13: so long the world goes on after that. Whoever arrives at a party has to meet it, which took up to 800 ms

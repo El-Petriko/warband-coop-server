@@ -2602,6 +2602,12 @@ coop_scripts = [
             (assign, ":locked", 1),
           (try_end),
         (try_end),
+        # A hold begins where he is now. A talk that opened by itself kept the place of the hold before, and he was thrown back to it.
+        (try_begin),
+          (eq, ":locked", 1), (player_slot_eq, ":p", slot_player_coop_held, 0), (party_slot_eq, ":pp", slot_party_coop_captive, 0),
+          (call_script, "script_coop_server_lock_party_pos", ":pp"),
+        (try_end),
+        (player_set_slot, ":p", slot_player_coop_held, ":locked"),
         (call_script, "script_coop_war_inside", ":p", ":pp"),
         (try_begin),
           (eq, ":locked", 0),
