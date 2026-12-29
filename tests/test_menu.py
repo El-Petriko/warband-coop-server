@@ -376,9 +376,9 @@ class WorldTests(Base):
 
     def test_the_title_says_the_version(self):
         with mock.patch.object(self.coop, "HERE", self.root / "instalat/launcher"):
-            self.assertEqual("WARBAND COOP · Beta 1.5 (din sursă)", menu.title())
+            self.assertEqual("WARBAND COOP · Beta 1.6 (din sursă)", menu.title())
             write(self.root / "instalat/VERSIUNE", "2026.12.28-4e989750\n")
-            self.assertEqual("WARBAND COOP · Beta 1.5 (2026.12.28-4e989750)", menu.title())
+            self.assertEqual("WARBAND COOP · Beta 1.6 (2026.12.28-4e989750)", menu.title())
 
     def test_connection_verdict(self):
         reply = lambda times, sent: "\n".join(f"64 bytes: time={t} ms" for t in times) + f"\n{sent} packets transmitted, {len(times)} received"
@@ -509,7 +509,7 @@ class TerminalTests(Base):
         self.press("q")
 
     def test_from_start_to_stop(self):
-        self.see("WARBAND COOP · Beta 1.5")
+        self.see("WARBAND COOP · Beta 1.6")
         self.see("Intră la un prieten")
         self.press("1")
         self.see("Salvează și oprește lumea", 60)

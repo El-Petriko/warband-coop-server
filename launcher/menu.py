@@ -7,7 +7,7 @@ from pathlib import Path
 with contextlib.suppress(ImportError):
     import readline  # săgeți și istoric la întrebările scrise
 
-VERSION_NAME = "Beta 1.5"  # numele arătat în titlu; pachetul are separat fișierul VERSIUNE
+VERSION_NAME = "Beta 1.6"  # numele arătat în titlu; pachetul are separat fișierul VERSIUNE
 MAX_CHARACTERS = 16  # coop_max_players din modul
 NAME = re.compile(r"[^\W_][\w .'-]{0,39}")  # numele unei lumi e și numele folderului ei
 FIRST_WORLD = "Lumea principală"
