@@ -1,5 +1,7 @@
 # L15: meniul din terminal
 
+**Ferestrele, aspectul, numele ecranelor și limba sunt schimbate din L25: `docs/l25-meniu.md`.** Aici rămân regulile din spatele lor.
+
 Comanda `warband-coop` (legătură în `~/.local/bin`, pusă de `instaleaza`) sau `coop` fără argumente, într-un terminal. Codul: `launcher/menu.py`; comenzile de dinainte merg la fel. **Neîncercat în joc.**
 
 ## Ecranele
