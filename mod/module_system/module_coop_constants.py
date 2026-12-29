@@ -1209,6 +1209,14 @@ coop_bound_ms       = 1000
 coop_frozen_tick_ms = 1000
 coop_frozen_ms      = 10000
 coop_rest_resend_ms = 2000
+# battle server: where a class of a player was told to hold (cm), and which way it looks (degrees); 9 classes each
+slot_player_coop_hold_x, slot_player_coop_hold_y, slot_player_coop_hold_rot = 7710, 7720, 7730
+slot_agent_coop_stand_x, slot_agent_coop_stand_y = 114, 115 # "stand ground": where this man was
+coop_hold_reach_cm   = 800   # an enemy so near is fought by a man who holds
+coop_hold_leash_cm   = 1000  # but no further than this from his place
+coop_hold_leash_archer_cm = 400
+coop_charge_reach_cm = 500   # a charging man of a player is led until here: the engine leaves him standing 16-25 m away
+coop_charge_reach_archer_cm = 4000
 slot_player_coop_trup_ms = 7690       # battle server: when his last order came (ms), 0 = IZ-TRUPA is written
 slot_player_coop_trup_n  = 7691       # how many IZ-TRUPA rows of that order are out
 slot_player_coop_btl_said = 270        # 270..278 sunucu: sinifa F tuslariyla verilen hareket emri (mordr + 1, 0 = hucum)

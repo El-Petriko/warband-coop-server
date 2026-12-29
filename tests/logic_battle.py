@@ -17,7 +17,7 @@ class Field(campaign.BattleReturnTests):
         campaign.BattleReturnTests.setUp(self)
         scene, self.moves, self.logs = self.scene, {}, []
         scene.stubs["coop_server_log"] = lambda: self.logs.append(scene.strings[header_common.s60])
-        for name in ("coop_btl_go_idle", "coop_btl_send_agents", "coop_btl_end_trace"): scene.stubs[name] = lambda *a: None
+        for name in ("coop_btl_go_idle", "coop_btl_send_agents", "coop_btl_end_trace", "coop_btl_place", "coop_btl_obey"): scene.stubs[name] = lambda *a: None
         base = scene.extra_op
         def extra(code, args, get, put):
             if code == op.team_get_movement_order: put(args[0], self.moves.get((get(args[1]), get(args[2])), mordr_charge))
@@ -245,6 +245,84 @@ class ChargeTests(unittest.TestCase):
             scene.where[agent] = at
         scene.run("coop_btl_advance_tick")
         self.assertEqual((3500, 0), scene.goals.get(101))
+
+    def test_a_charging_man_is_led_until_he_can_strike(self):
+        # seen in play: let go at 16-25 m, the engine left them standing there
+        for far, wanted in ((2000, (2000, 0)), (400, None)):
+            war = campaign.WarSceneTests("test_both_sides_stand_ready_and_parties_share_the_field")
+            scene = war.scene([(0, 11, [(war.FOOT, 1)]), (1, 0, [(war.FOOT, 1)])], btl_had_player=1)
+            scene.players[5] = (11, -1, -1)
+            for agent, side, at in ((101, 0, (0, 0)), (201, 1, (far, 0))):
+                scene.agents[agent] = {"alive": True, "team": side, "troop": war.FOOT, "group": 5 if side == 0 else -1}
+                scene.where[agent] = at
+            scene.run("coop_btl_advance_tick")
+            self.assertEqual(wanted, scene.goals.get(101), far)
+
+
+class ObeyTests(unittest.TestCase):
+    """The engine reports "hold" and the men walk on: the places come from us, in the same moment as the order."""
+    def setUp(self):
+        war = campaign.WarSceneTests("test_both_sides_stand_ready_and_parties_share_the_field")
+        self.scene = scene = war.scene([(0, 11, [(war.FOOT, 1)]), (1, 0, [(war.FOOT, 1)])], btl_had_player=1)
+        scene.players[5] = (11, -1, -1)
+        scene.stubs["cf_coop_order_owner"] = lambda player: None
+        scene.stubs["coop_btl_let_go"] = lambda player, mask: None
+        rows = [(50, 0, war.FOOT, (1000, 1000)), (101, 0, war.FOOT, (0, 0)), (102, 0, war.FOOT, (200, 0)), (103, 0, war.BOW, (400, 0)),
+                (201, 1, war.FOOT, (0, 25000))]
+        for agent, side, troop, at in rows:
+            scene.agents[agent] = {"alive": True, "team": side, "troop": troop, "group": 5 if agent > 100 and side == 0 else -1}
+            scene.where[agent] = at
+        scene.agents[50]["player"] = 5
+        flag, base = (3000, 2000), scene.extra_op
+        self.engine = {}
+        def extra(code, args, get, put):
+            if code == op.team_get_movement_order: put(args[0], self.engine.get(get(args[2]), mordr_charge))
+            elif code == op.team_give_order: self.engine[get(args[1])] = get(args[2])
+            elif code == op.team_get_order_position:
+                base(op.init_position, (args[0],), get, put)
+                base(op.position_set_x, (args[0], flag[0]), get, put); base(op.position_set_y, (args[0], flag[1]), get, put)
+            elif code == op.player_get_agent_id: put(args[0], 50 if get(args[1]) == 5 else -1)
+            elif code == op.position_get_rotation_around_z: put(args[0], 0)
+            elif code == op.position_rotate_z: pass
+            elif code == op.agent_get_ammo: put(args[0], 20)
+            elif code == op.store_shl: put(args[0], get(args[1]) << get(args[2]))
+            else: return base(code, args, get, put)
+            return True
+        scene.extra_op = extra
+
+    def near(self, agent, x, y):
+        goal = self.scene.goals.get(agent)
+        self.assertIsNotNone(goal, agent)
+        self.assertLess(((goal[0] - x) ** 2 + (goal[1] - y) ** 2) ** .5, 1100, (agent, goal))
+
+    def test_the_flag_the_own_place_and_a_single_body(self):
+        scene = self.scene
+        self.engine.update({0: mordr_hold, 1: mordr_hold})
+        scene.run("coop_btl_flag", 5, 511)
+        for agent in (101, 102, 103): self.near(agent, 3000, 2000) # at once, no tick between
+        self.assertNotEqual(scene.goals[101], scene.goals[102])
+        scene.run("coop_btl_advance_tick") # does not take it away
+        self.near(101, 3000, 2000)
+        scene.run("coop_btl_engine_order", 5, mordr_hold, 1) # F1 F1, only the infantry
+        self.near(101, 1000, 1000); self.near(103, 3000, 2000)
+        scene.run("coop_btl_engine_order", 5, mordr_follow, 511)
+        scene.where[50] = (9000, 9000)
+        scene.run("coop_btl_obey_tick")
+        for agent in (101, 103): self.near(agent, 9000, 9000)
+        scene.run("coop_btl_engine_order", 5, mordr_charge, 511)
+        scene.run("coop_btl_advance_tick")
+        self.assertEqual((0, 25000), scene.goals[101])
+
+    def test_who_holds_fights_what_comes_and_returns(self):
+        scene = self.scene
+        scene.run("coop_btl_engine_order", 5, mordr_hold, 511)
+        scene.where[101], scene.where[201] = scene.goals[101], (600, 1300)
+        scene.run("coop_btl_obey_tick")
+        self.assertNotIn(101, scene.goals) # free to fight
+        scene.where[101], scene.where[201] = (1000, 4000), (1000, 4500) # he ran after him
+        scene.run("coop_btl_obey_tick")
+        self.near(101, 1000, 1000)
+
 
 if __name__ == "__main__":
     unittest.main()

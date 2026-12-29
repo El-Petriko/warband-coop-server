@@ -417,6 +417,7 @@ coop_mission_templates = [
         (multiplayer_is_server),
         (call_script, "script_coop_btl_soldier_tick"),
       ]),
+      (0.5, 0, 0, [], [(multiplayer_is_server), (call_script, "script_coop_btl_obey_tick")]),
       (3, 0, 0, [], [(multiplayer_is_server), (call_script, "script_coop_btl_walker_pace"), (call_script, "script_coop_btl_walkers")]), # v48
       # Pace of a scene: the clock of the mission beside the clock of the process, and how fast (cm/s) the people walk.
       (5, 0, 0, [], [

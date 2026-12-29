@@ -5065,6 +5065,7 @@ class BattleReturnTests(unittest.TestCase):
         cleared = []
         resynced = []
         scene.stubs["coop_btl_send_agents"] = resynced.append
+        scene.stubs["coop_btl_place"] = scene.stubs["coop_btl_obey"] = lambda *a: None # their own test: logic_battle.py
         base = scene.extra_op
         def extra(code, args, get, put):
             if code == op.agent_get_class:
