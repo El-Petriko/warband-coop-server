@@ -46,7 +46,7 @@ coop_probe_scripts = [
       (call_script, "script_coop_metric_write"),
     (try_end),
   ]),
-  # Client, map. A key that asks for another pace of the world: 1 = space, 2 = Ctrl down, 3 = Ctrl up, 4 = click while it stands.
+  # Client, map. A key that asks for another pace of the world: 1 = space, 2 = Ctrl, 4 = click while it stands.
   ("coop_key_mark", [
     (store_script_param_1, ":kind"),
     (assign, "$g_coop_key_kind", ":kind"),
@@ -68,7 +68,6 @@ coop_probe_scripts = [
           (val_add, "$g_coop_key_rows", 1),
           (try_begin), (eq, "$g_coop_key_kind", 1), (str_store_string, s58, "@space"),
           (else_try), (eq, "$g_coop_key_kind", 2), (str_store_string, s58, "@ctrl"),
-          (else_try), (eq, "$g_coop_key_kind", 3), (str_store_string, s58, "@release"),
           (else_try), (str_store_string, s58, "@click"),
           (try_end),
           (assign, reg1, ":ms"),

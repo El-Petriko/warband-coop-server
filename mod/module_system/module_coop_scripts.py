@@ -718,7 +718,7 @@ coop_scripts = [
         (try_end),
         (call_script, "script_coop_place_leave", ":party"),
         (player_set_slot, ":player_no", slot_player_coop_rest_told, 0),
-        (player_set_slot, ":player_no", slot_player_coop_window, 0), (player_set_slot, ":player_no", slot_player_coop_wait, 0), (player_set_slot, ":player_no", slot_player_coop_fast, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
+        (player_set_slot, ":player_no", slot_player_coop_window, 0), (player_set_slot, ":player_no", slot_player_coop_wait, 0), (player_set_slot, ":player_no", slot_player_coop_fast, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0), (player_set_slot, ":player_no", slot_player_coop_time_told, 0),
         (player_set_party_id, ":player_no", ":party"),
         (party_leave_cur_battle, ":party"),
         (party_set_ai_behavior, ":party", ai_bhvr_hold),
@@ -824,7 +824,7 @@ coop_scripts = [
       (player_set_slot, ":player_no", slot_player_coop_battle_side, 0),
       (player_set_slot, ":player_no", slot_player_coop_wait_slot, 0),
       (player_set_slot, ":player_no", slot_player_coop_call_ms, 0), (player_set_slot, ":player_no", slot_player_coop_go_ms, 0),
-      (player_set_slot, ":player_no", slot_player_coop_window, 0), (player_set_slot, ":player_no", slot_player_coop_wait, 0), (player_set_slot, ":player_no", slot_player_coop_fast, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0),
+      (player_set_slot, ":player_no", slot_player_coop_window, 0), (player_set_slot, ":player_no", slot_player_coop_wait, 0), (player_set_slot, ":player_no", slot_player_coop_fast, 0), (player_set_slot, ":player_no", slot_player_coop_pause_told, 0), (player_set_slot, ":player_no", slot_player_coop_time_told, 0),
       (party_set_slot, ":party", slot_party_coop_in_post_btl, 0),
       (party_set_slot, ":party", slot_party_coop_resting, 0),
       (call_script, "script_coop_mnu_drop", ":party"),
@@ -1428,6 +1428,9 @@ coop_scripts = [
         (else_try),
           (eq, ":kind", 8), # L11b
           (call_script, "script_coop_pause_recv"),
+        (else_try),
+          (eq, ":kind", 10), # L23
+          (call_script, "script_coop_time_recv"),
         (else_try),
           (eq, ":kind", 9), # L11b
           (multiplayer_cur_message_get_string, s55),
@@ -11259,7 +11262,8 @@ coop_scripts = [
       (assign, reg1, ":player"), (assign, reg2, ":arg"), (str_store_string, s60, "@[COOP] IZ-TUS: oyuncu={reg1} space={reg2} (1 go on, 2 stop)"), (call_script, "script_coop_server_log"),
       (call_script, "script_coop_pause_ask", ":player", ":arg"),
     (else_try),
-      (eq, ":action", 11), # L11f
+      (eq, ":action", 11), # L23
+      (assign, reg1, ":player"), (assign, reg2, ":arg"), (str_store_string, s60, "@[COOP] IZ-TUS: oyuncu={reg1} ctrl={reg2} (1 agrees, 0 takes it back)"), (call_script, "script_coop_server_log"),
       (call_script, "script_coop_fast_ask", ":player", ":arg"),
     (else_try),
       (eq, ":action", 12), (is_between, ":arg", 1, 3), # L17: 1 = C, P or I closed, 2 = opened. All sixteen numbers are taken

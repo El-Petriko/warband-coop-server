@@ -1604,14 +1604,22 @@ coop_first_order_ms = 6000 # v51: so long after the start of a battle the first 
 coop_party_reply_ms = 5000 # v52: so long the client waits for the party with the number of his last request
 slot_player_coop_window = 7632     # campaign server, L17: 1 = his window C, P or I is open. The pause itself is $g_coop_pause_on
 slot_player_coop_pause_told = 7633 # campaign server, L11b: what his client knows. 0 = nothing, 1 + $g_coop_paused
-slot_player_coop_fast = 7634       # campaign server, L11f: 1 = he holds Ctrl
+slot_player_coop_fast = 7634       # campaign server, L23: he agrees to ten times the speed. 2 = he pressed Ctrl just now, the next turn makes 1 of it
 slot_player_coop_go_ms = 7635      # campaign server, L13: when he last moved or clicked on the map. L17: -1 = he was not on the map in the last turn
-slot_player_coop_fast_ms = 7637    # campaign server, L14: when he last said that he holds Ctrl
+slot_player_coop_time_told = 7637  # campaign server, L23: which $g_coop_time_rev his client knows
 slot_player_coop_wait = 7636       # campaign server, L13: 1 = he stands and lets the time pass (Space)
 coop_go_ms = 1000                  # L13: so long the world goes on after that. Whoever arrives at a party has to meet it, which took up to 800 ms
 coop_time_runs, coop_time_paused, coop_time_fast, coop_time_stands, coop_time_rests = range(5) # $g_coop_paused; rests = fast, because all of them rest
-coop_fast_times = 10               # L11f, L14: Ctrl is held, the world runs so many times faster. The server gets it as stop_time 1 + this, see tools/world_pause.py
-coop_fast_beat_ms, coop_fast_hold_ms = 500, 1500 # L14: how often the client repeats that Ctrl is held; when the server stops believing it
+coop_fast_times = 10               # L23: all agree, the world runs so many times faster. The server gets it as stop_time 1 + this, see tools/world_pause.py
+# L23, the rule of docs/l17-timp.md: what a player does, by his party. fight = a battle, visit = a scene, both on another server
+coop_ts_off, coop_ts_loads, coop_ts_stands, coop_ts_waits, coop_ts_rides, coop_ts_rests, coop_ts_window, coop_ts_fight, coop_ts_visit = range(9)
+slot_party_coop_time_row = 2195    # coop_ts_* * 2 + 1 if he agrees to ten times the speed
+slot_party_coop_time_sent = 2196   # the same, as the clients know it
+slot_party_coop_time_until = 2197  # who left the map for a battle or a scene counts as busy until then (application time)
+coop_away_look_ms, coop_away_keep_ms = 1000, 3000 # how often the server of the battle is asked whether he is there; how long a yes holds
+coop_time_nobody = 31              # in the message: no player
+coop_ctrl_gap_ms = 1000            # client: longer without a frame of the map, and a Ctrl that was down does not count
+coop_key_end = 0xf0                # behind the last key and mouse button of header_triggers.py
 slot_player_coop_party_ack = 790 # v52: number of the last request for the party that was answered
 
 # L12: coop_ev_btl_s2c_act, a blow of the player or against him: line(3), damage(12)
@@ -1620,7 +1628,6 @@ coop_blow_received  = 1 # + 1 his horse
 coop_blow_delivered = 3 # + 1 a horse with its rider
 coop_blow_charged   = 5
 
-coop_fast_release_ms = 300          # Ctrl let go: the world stays fast this much longer
 coop_save_rode_ms = 2000            # a save waits this long after the last ride or click
 coop_last_static_party = "p_coop_player_%02d" % (coop_max_players - 1) # parties behind it are made while the game runs
 slot_party_coop_seen_x, slot_party_coop_seen_y, slot_party_coop_seen_ms = 2700, 2701, 2702 # client: IZ-SALT

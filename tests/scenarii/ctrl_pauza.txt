@@ -1,16 +1,21 @@
-# Ctrl held during a ride does not flicker; Space stops the world for both, a click lets it go
+# Ten times the speed needs the word of both who ride; Space stops the world for both, a click lets it go at its own pace
 trec 1
 astept lumea=sta
 1 click 40 8
 trec 0.5
 astept lumea=merge
-1 ctrl jos
-trec 2
+1 ctrl da
+trec 1
+astept lumea=repede
+2 click 30 8
+trec 0.5
+astept lumea=merge
+2 ctrl da
+trec 1
 astept lumea=repede
 2 space
 trec 0.5
 astept lumea=pauza
-1 ctrl sus
 2 click 30 8
 trec 0.5
 astept lumea=merge

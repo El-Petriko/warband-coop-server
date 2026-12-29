@@ -3,6 +3,7 @@ Runs in the box of run_all.sh, which puts test_coop_phase_ab.py (the campaign in
 import unittest
 
 import header_common
+import ID_strings
 from module_coop_constants import *
 from header_triggers import key_d, key_left_control, key_left_mouse_button, key_right_control, key_space, key_u
 from module_constants import slot_center_is_besieged_by
@@ -63,14 +64,10 @@ class World(WarHost):
         self.message = iter((10, what))
         self.run("coop_server_camp_action", player)
 
-    def hurry(self, player, held=1):
-        self.message = iter((11, held))
+    def hurry(self, player, wish=1):
+        """Ctrl: 1 = he agrees to ten times the speed, 0 = he takes it back."""
+        self.message = iter((11, wish))
         self.run("coop_server_camp_action", player)
-
-    def release(self, player):
-        """Ctrl let go, and the time the speed lasts after that is over."""
-        self.hurry(player, 0)
-        self.now += coop_fast_release_ms
 
     def click(self, player):
         self.message = iter((12, 0))
@@ -155,8 +152,10 @@ class StandTests(unittest.TestCase):
         world.hurry(1)
         self.assertEqual(1, world.turn())
         world.space(1)
+        self.assertEqual(0, world.turn()) # the Ctrl of before is forgotten
+        world.hurry(1)
         self.assertEqual(self.FAST, world.turn())
-        world.release(1)
+        world.hurry(1, 0)
         self.assertEqual(0, world.turn())
         world.space(1)
         self.assertEqual(1, world.turn())
@@ -184,8 +183,9 @@ class StandTests(unittest.TestCase):
     def test_rest_and_captivity_let_it_run_and_fast_if_all_of_them_do(self):
         for slot in (slot_party_coop_mnu_rest_on, slot_party_coop_captive):
             world = self.world(2)
+            world.ride(2); world.turn()
             world.parties[world.party(1), slot] = 1
-            self.assertEqual(0, world.turn())
+            self.assertEqual(0, world.turn()) # his friend rides and has not agreed
             world.parties[world.party(2), slot_party_coop_mnu_rest_on] = 1
             self.assertEqual(self.FAST, world.turn())
             self.assertEqual(4, world.told(8)[-1][1][0])
@@ -255,89 +255,37 @@ class ServerTests(unittest.TestCase):
 
     FAST = 1 + coop_fast_times
 
-    def test_alone_ctrl_runs_faster_as_long_as_it_is_held(self):
+    def test_alone_ctrl_is_enough_and_a_second_one_takes_it_back(self):
         world = World(1)
         world.hurry(1)
-        self.assertEqual([self.FAST] * 2, [world.turn(), world.turn()])
-        self.assertEqual([], world.told(10))
+        self.assertEqual({self.FAST}, set(world.seconds(5))) # he does not hold it
         world.hurry(1, 0)
-        self.assertEqual([self.FAST] * 11 + [0], [world.turn() for _ in range(coop_fast_release_ms // 25)])
-        self.assertEqual([[2, 137, 42000], [0, 137, 42000]], [values for _, values in world.told(8)])
-
-    def test_a_short_let_go_of_ctrl_does_not_slow_the_world(self):
-        world = World(1)
-        seen = []
-        for held in (1, 0, 1):
-            world.hurry(1, held)
-            seen += [world.turn() for _ in range(4)]
-        self.assertEqual({self.FAST}, set(seen))
-
-    def test_a_client_that_falls_silent_ends_the_speed(self):
-        world = World(1)
-        for _ in range(4):
-            world.hurry(1)
-            self.assertEqual({self.FAST}, {world.turn() for _ in range(coop_fast_beat_ms // 25)})
-        world.seconds(2)
-        self.assertEqual(0, world.turn())
+        self.assertEqual([0, 0], [world.turn(), world.turn()])
+        self.assertEqual([[0, 137, 42000], [2, 137, 42000], [0, 137, 42000]][-2:], [values for _, values in world.told(8)][-2:])
 
     def test_space_stops_the_fast_world(self):
         world = World(1)
         world.hurry(1); world.turn()
         world.space(1)
         self.assertEqual(1, world.turn())
-        world.hurry(1) # still held: a pause is a pause
+        world.hurry(1) # a pause is a pause
         self.assertEqual(1, world.turn())
         world.space(1)
-        self.assertEqual(self.FAST, world.turn())
+        self.assertEqual(0, world.turn()) # and after it nobody has agreed
 
-    def test_one_who_holds_ctrl_is_enough_whatever_the_other_does(self):
-        party = lambda slot: lambda world: world.parties.__setitem__((world.party(2), slot), 1)
-        for name, other in (("rides", lambda world: None), ("stands", lambda world: world.ride(2, 0)), ("menu", party(slot_party_coop_mnu_active)),
-                            ("town", lambda world: world.player_slots.__setitem__((2, slot_player_coop_center), TOWN + 1)),
-                            ("window", lambda world: world.window(2, 1)), ("rests", party(slot_party_coop_mnu_rest_on))):
-            world = World(2)
-            other(world); world.turn()
-            world.hurry(1)
-            self.assertEqual([self.FAST] * 2, [world.turn(), world.turn()], name)
-            world.release(1)
-            self.assertEqual(0, world.turn(), name)
-        world.hurry(1); world.hurry(2); world.turn()
-        world.release(1)
-
-    def test_ctrl_of_who_stands_hurries_the_ride_of_his_friend_and_no_pause(self):
+    def test_ctrl_of_who_stands_does_not_hurry_his_friend(self):
         world = World(2)
         world.ride(1, 0); world.seconds(2)
         world.hurry(1)
+        self.assertEqual(0, world.turn())
+        world.hurry(2)
         self.assertEqual(self.FAST, world.turn())
-        world.space(2)
-        self.assertEqual(1, world.turn())
-        world.hurry(1)
-        self.assertEqual(1, world.turn())
 
     def test_who_only_stands_does_not_hold_the_speed_back(self):
         world = World(2)
         world.ride(2, 0); world.seconds(2)
         world.hurry(1)
         self.assertEqual(self.FAST, world.turn())
-
-    def test_no_speed_while_somebody_fights_or_is_busy(self):
-        world = World(2)
-        world.parties[world.party(2), slot_party_coop_battle] = 1
-        world.hurry(1)
-        self.assertEqual(0, world.turn())
-        world.parties[world.party(2), slot_party_coop_battle] = 0
-        world.turn(); world.ride(2) # the first turn back is no ride yet
-        self.assertEqual(self.FAST, world.turn()) # the battle is over and Ctrl still held
-        world.parties[world.party(2), slot_party_coop_battle] = 1
-        self.assertEqual(0, world.turn())
-        alone = World(1)
-        alone.hurry(1); alone.turn()
-        alone.parties[alone.party(1), slot_party_coop_mnu_active] = 1 # somebody caught him
-        self.assertEqual(1, alone.turn())
-        alone.parties[alone.party(1), slot_party_coop_mnu_active] = 0
-        self.assertEqual(1, alone.turn()) # L17: it waits for him
-        alone.ride(1)
-        self.assertEqual(0, alone.turn())
 
     def test_the_pause_of_who_leaves_waits_for_the_other_one(self):
         """He goes into a battle, a menu or away: the one who is left on the map ends it. With nobody on the map it is over."""
@@ -478,6 +426,195 @@ class ServerTests(unittest.TestCase):
         self.assertIn(2, polls)
 
 
+class Rule:
+    """The rule El-Petriko approved on 29.12.2026 (jurnal/2026-12-29-timpul-in-joc.md), a copy of regula.js. Players: [state, agrees]."""
+    MAP, AUTO, AWAY = ("rides", "waits", "stands"), ("rests", "captive"), ("off", "loading")
+
+    def __init__(self, states):
+        self.players, self.pause, self.fast = [[state, False] for state in states], -1, False
+
+    def goes(self, p): return p[0] in ("rides", "waits") or p[0] in self.AUTO
+    def yes(self, p): return p[1] or p[0] in self.AUTO
+
+    def look(self):
+        """(speed, why it is not faster, everybody who votes agrees)."""
+        P = self.players
+        votes = [p for p in P if self.goes(p) or p[0] == "stands" and p[1]]
+        ready = bool(votes) and all(map(self.yes, votes))
+        if self.pause >= 0: return 0, "pause", ready
+        if not any(map(self.goes, P)): return 0, "idle", ready
+        for why in ("fight", "window"):
+            if any(p[0] == why for p in P): return 1, why, ready
+        return 10 if self.fast and ready else 1, "", ready
+
+    def step(self, act, i, want=None):
+        speed, why, ready = self.look()
+        p = self.players[i]
+        if act == "state": p[0] = want
+        elif p[0] not in self.MAP: return
+        elif act == "click": p[0], self.pause = "rides", -1
+        elif act == "space":
+            if (want or ("stop" if speed else "go")) == "stop":
+                if speed: self.pause = i
+            elif self.pause >= 0:
+                self.pause = -1
+                if not any(map(self.goes, self.players)): p[0] = "waits"
+            elif why == "idle": p[0] = "waits"
+        elif act == "ctrl":
+            if not speed or why: return
+            p[1] = not (p[1] and not (ready and speed == 1)) if want is None else want
+        for q in self.players:
+            if q[0] not in self.MAP: q[1] = False
+        if not any(q[0] in self.MAP for q in self.players): self.pause = -1
+        speed, why, ready = self.look()
+        here = [q for q in self.players if q[0] not in self.AWAY]
+        if ready and (here and all(q[0] in self.AUTO for q in here) or act == "ctrl" and p[1] or act == "state" and p[0] in self.AUTO): self.fast = True
+        if not ready or why: self.fast = False
+        if not speed or why:
+            for q in self.players: q[1] = False
+
+
+R2 = ("rides", "rides")
+SCENES = [ # name, who does what at the start, [(act, player, want), ...] : the 16 of test-regula.js
+    ("alone", ("rides",), [("ctrl", 0), ("ctrl", 0)], (1, 10, 1)),
+    ("he asks, his friend agrees", R2, [("ctrl", 0), ("ctrl", 1), ("ctrl", 1), ("ctrl", 1)], (1, 1, 10, 1, 10)),
+    ("his friend asks", R2, [("ctrl", 1), ("ctrl", 0)], (1, 1, 10)),
+    ("a pause of the fast world", R2, [("ctrl", 0), ("ctrl", 1), ("space", 1), ("ctrl", 0), ("space", 0)], (1, 1, 10, 0, 0, 1)),
+    ("Space at once", R2, [("space", 0, "stop"), ("space", 1, "stop"), ("space", 0, "go"), ("space", 1, "go")], (1, 0, 0, 1, 1)),
+    ("his friend fights", R2, [("ctrl", 0), ("ctrl", 1), ("state", 1, "fight"), ("ctrl", 0), ("state", 1, "stands"), ("ctrl", 0), ("click", 1), ("ctrl", 1)],
+     (1, 1, 10, 1, 1, 1, 10, 1, 10)),
+    ("his friend opens a window", R2, [("ctrl", 0), ("ctrl", 1), ("state", 1, "window"), ("state", 1, "rides"), ("ctrl", 1), ("ctrl", 0)], (1, 1, 10, 1, 1, 1, 10)),
+    ("they arrive", R2, [("ctrl", 0), ("ctrl", 1), ("state", 1, "stands"), ("state", 0, "stands"), ("ctrl", 0), ("click", 0)], (1, 1, 10, 10, 0, 0, 1)),
+    ("he waits", ("stands", "stands"), [("space", 0), ("ctrl", 0), ("space", 0)], (0, 1, 10, 0)),
+    ("his friend rests", R2, [("state", 1, "rests"), ("ctrl", 0), ("state", 1, "window")], (1, 1, 10, 1)),
+    ("both rest", R2, [("state", 1, "rests"), ("state", 0, "rests"), ("state", 1, "window"), ("state", 0, "stands")], (1, 1, 10, 1, 0)),
+    ("he fights himself", R2, [("state", 0, "fight"), ("space", 1), ("state", 0, "stands"), ("space", 0)], (1, 1, 0, 0, 1)),
+    ("a pause, then he leaves", R2, [("space", 1), ("state", 1, "off"), ("space", 0)], (1, 0, 0, 1)),
+    ("he leaves when asked", R2, [("ctrl", 0), ("state", 1, "off"), ("ctrl", 0)], (1, 1, 1, 10)),
+    ("a third one comes", ("rides", "rides", "off"), [("ctrl", 0), ("ctrl", 1), ("state", 2, "loading"), ("state", 2, "stands"), ("click", 2), ("ctrl", 2)],
+     (1, 1, 10, 10, 10, 1, 10)),
+    ("four", ("rides", "rides", "rests", "rides"), [("ctrl", 3), ("ctrl", 1), ("ctrl", 0), ("state", 3, "fight")], (1, 1, 1, 10, 1)),
+]
+
+
+class RuleTests(unittest.TestCase):
+    """The button of time: the campaign server does what the approved rule says, for one to six players."""
+    SPEEDS = {0: 1, 1: 0, 1 + coop_fast_times: 10} # what stop_time gets: the speed
+
+    def world(self, states):
+        world = World(len(states))
+        world.at_battle = set()
+        world.stubs["cf_coop_peer_scene_session"] = lambda party, asked: party in world.at_battle
+        for i, state in enumerate(states): self.put(world, i, state)
+        self.settle(world)
+        return world
+
+    def put(self, world, i, state):
+        """Player i does this now. A battle or a visit runs elsewhere: there he is not among the players of the map."""
+        player, party = i + 1, world.party(i + 1)
+        world.at_battle.discard(party)
+        for slot in (slot_party_coop_battle, slot_party_coop_mnu_active, slot_party_coop_mnu_rest_on, slot_party_coop_captive): world.parties[party, slot] = 0
+        if player not in world.players:
+            for key in [k for k in world.player_slots if k[0] == player]: del world.player_slots[key]
+            world.join(player)
+        world.player_slots[player, slot_player_coop_state] = coop_state_joined if state == "loading" else coop_state_hello_ok
+        world.ride(player, 0)
+        world.player_slots[player, slot_player_coop_wait] = 0
+        if state == "rests": world.parties[party, slot_party_coop_mnu_rest_on] = 1
+        elif state == "captive": world.parties[party, slot_party_coop_captive] = 1
+        elif state == "window": world.parties[party, slot_party_coop_mnu_active] = 1
+        elif state in ("fight", "off"):
+            if state == "fight":
+                world.parties[party, slot_party_coop_battle] = 1
+                world.turn(); world.at_battle.add(party)
+            del world.players[player]
+            world.parties[party, slot_party_coop_player] = 0
+        elif state in ("rides", "stands"):
+            world.turn(); world.turn() # the first turn back on the map is no ride
+            if state == "rides": world.ride(player)
+
+    def settle(self, world):
+        """The second after a ride is over."""
+        world.now += coop_go_ms + 1; world.turn(); world.turn()
+        return self.SPEEDS[world.stopped]
+
+    def act(self, world, rule, act, i, want=None):
+        if act == "state": self.put(world, i, want)
+        elif i + 1 not in world.players: pass
+        elif act == "click":
+            world.click(i + 1)
+            if rule.players[i][0] in rule.MAP: world.ride(i + 1)
+        elif act == "space": world.space(i + 1, {None: None, "go": 1, "stop": 2}[want])
+        elif act == "ctrl":
+            speed, _, ready = rule.look()
+            mine = rule.players[i][1]
+            world.hurry(i + 1, int(not (mine and not (ready and speed == 1)) if want is None else want))
+
+    def test_the_sixteen_scenes(self):
+        for name, states, steps, speeds in SCENES:
+            rule, world = Rule(states), self.world(states)
+            seen, wanted = [self.settle(world)], [rule.look()[0]]
+            for step in steps:
+                self.act(world, rule, *step); rule.step(*step)
+                seen.append(self.settle(world)); wanted.append(rule.look()[0])
+            self.assertEqual(list(speeds), wanted, name) # the copy of the rule is the approved one
+            self.assertEqual(list(speeds), seen, name)
+
+    def test_whatever_they_do_it_is_the_rule(self):
+        import random
+        dice = random.Random(29122026)
+        states = ("rides", "stands", "rests", "captive", "window", "fight", "loading", "off")
+        for game in range(250):
+            start = [dice.choice(states[:2]) for _ in range(1 + game % 6)]
+            rule, world, done = Rule(start), self.world(start), [start]
+            for _ in range(20):
+                i, chance = dice.randrange(len(start)), dice.random()
+                step = ("ctrl", i) if chance < .35 else ("space", i) if chance < .55 else ("click", i) if chance < .7 else ("state", i, dice.choice(states))
+                before = rule.look()[0]
+                self.act(world, rule, *step); rule.step(*step); done.append(step)
+                speed, P = rule.look()[0], rule.players
+                if not any(p[0] not in rule.AWAY + ("fight",) for p in P) and not any(p[0] == "loading" for p in P): # nobody is connected to the map
+                    self.settle(world); continue
+                self.assertEqual(speed, self.settle(world), done)
+                self.assertEqual([p[1] for p in P], [n + 1 in world.players and world.player_slots.get((n + 1, slot_player_coop_fast), 0) == 1 for n in range(len(P))], done)
+                gesture = step[0] == "ctrl" or step[0] == "state" and step[2] in rule.AUTO or all(p[0] in rule.AUTO + rule.AWAY for p in P)
+                if speed == 10:
+                    self.assertTrue(all(rule.yes(p) for p in P if rule.goes(p)) and not any(p[0] in ("fight", "window") for p in P), done)
+                    self.assertTrue(before == 10 or gesture, done) # never by itself
+                if step[0] == "space" and P[i][0] in rule.MAP: self.assertNotEqual(before > 0, speed > 0, done)
+
+    def test_who_left_the_game_in_the_middle_of_a_battle_does_not_count(self):
+        world = self.world(("rides", "fight"))
+        world.hurry(1)
+        self.assertEqual(1, self.settle(world)) # refused
+        world.at_battle.clear() # the server of the battle has not seen him for a while
+        world.seconds(5)
+        world.hurry(1)
+        self.assertEqual(10, self.settle(world))
+
+    def test_on_the_way_to_a_battle_he_is_busy_already(self):
+        world = self.world(("rides", "rides"))
+        party = world.party(2)
+        world.parties[party, slot_party_coop_battle] = 1; world.turn()
+        del world.players[2]; world.parties[party, slot_party_coop_player] = 0
+        world.seconds(20); world.hurry(1)
+        self.assertEqual(1, self.settle(world)) # his computer still loads the battle
+        world.now += coop_entry_timeout_ms; world.seconds(2); world.hurry(1)
+        self.assertEqual(10, self.settle(world)) # he never arrived there
+
+    def test_the_clients_hear_what_everybody_does(self):
+        world = self.world(("rides", "stands", "rests"))
+        del world.sent[:]; world.seconds(2)
+        self.assertEqual([], world.told(10)) # only when something changes
+        world.hurry(1); world.turn()
+        heard = world.told(10)
+        self.assertEqual([1, 2, 3], [player for player, _ in heard])
+        rows = heard[0][1][3:]
+        self.assertEqual((coop_max_players, [coop_ts_rides * 2 + 1, coop_ts_stands * 2, coop_ts_rests * 2]), (len(rows), rows[:3]))
+        del world.sent[:]; world.space(2); world.turn()
+        self.assertEqual([coop_time_paused, 1], world.told(10)[0][1][:2]) # who it was
+
+
 class EngineTests(unittest.TestCase):
     """L17: the turn of the server has two sources, the engine (60 a second, each moves the parties once) and the "wtick" of the launcher
     (20 a second, moves nothing). The real coop_meet_watch looks whether he rides."""
@@ -515,7 +652,7 @@ class EngineTests(unittest.TestCase):
         self.frames(world, 10); world.hurry(1); del world.sent[:]
         self.assertEqual([self.FAST] * 60, self.frames(world, 60))
         self.assertEqual(1, len(world.told(8))) # his client hears of it once
-        world.release(1)
+        world.hurry(1, 0)
         self.assertEqual([0] * 60, self.frames(world, 60))
 
     def test_space_in_mid_ride_always_pauses(self):
@@ -598,7 +735,7 @@ class ClientTests(unittest.TestCase):
         client.values["$g_coop_boot_guard_done"] = 1
         client.values.update(("$" + name, value) for name, value in values.items())
         def early(code, args, get, put):
-            if code in (op.key_clicked, op.key_is_down): return args[0] in client.keys
+            if code in (op.key_clicked, op.key_is_down): return get(args[0]) in client.keys
             if code == op.map_free: return client.free
         client.early_op = early
         return client
@@ -639,43 +776,100 @@ class ClientTests(unittest.TestCase):
         for control in (key_left_control, key_right_control): # L11f
             client = self.client()
             client.keys = {key_space, control}
-            self.assertEqual([[10, 2], [11, 1]], self.frame(client))
+            self.assertEqual([[10, 2]], self.frame(client))
 
-    def test_ctrl_is_told_while_it_is_held(self):
+    def ctrl(self, client, with_it=(), key=key_left_control, wait=25):
+        """Ctrl down, something else with it, Ctrl up. What was sent meanwhile."""
+        sent = []
+        for keys in ({key}, {key} | set(with_it), {key}, set()):
+            client.keys = keys
+            sent += self.frame(client)
+            client.now += wait
+        return sent
+
+    def test_ctrl_counts_when_it_is_let_go(self):
         for control in (key_left_control, key_right_control):
-            client = self.client()
-            client.keys, client.now = {control}, 5000
-            seen = []
-            for _ in range(60):
-                seen += [(client.now, sent) for sent in self.frame(client)]
-                client.now += 25
-            self.assertEqual([(at, [11, 1]) for at in (5000, 5500, 6000)], seen) # L17: at once
+            client = self.client(g_coop_tm_speed=1)
+            client.now, client.keys = 5000, {control}
+            for _ in range(200):
+                self.assertEqual([], self.frame(client)); client.now += 25
             client.keys = set()
-            self.assertEqual([[11, 0]], self.frame(client))
-            self.assertEqual([], self.frame(client))
-            client.keys = {control}
             self.assertEqual([[11, 1]], self.frame(client))
-            client.values["$nr_window"] = 1
-            self.assertEqual([[11, 0]], self.frame(client))
+            self.assertEqual([], self.frame(client))
 
-    def test_ctrl_with_a_letter_is_no_wish_for_speed(self):
-        for letter, orders in ((key_d, []), (key_u, [[6, 999]])):
-            client = self.client()
-            client.keys, client.now = {key_left_control, letter}, 5000 # both in one frame
-            self.assertEqual(orders, self.frame(client))
-            client.keys = set()
-            self.assertEqual([], self.frame(client))
-            client.keys = {key_left_control}
-            self.assertEqual([[11, 1]], self.frame(client))
-            client.keys = {key_left_control, letter}
-            self.assertEqual([[11, 0]] + orders, self.frame(client))
-            client.keys = {key_left_control} # the letter is up again, Ctrl is not
-            for _ in range(60):
-                client.now += 25
-                self.assertEqual([], self.frame(client))
-            client.keys = set(); self.assertEqual([], self.frame(client))
-            client.keys = {key_left_control}
-            self.assertEqual([[11, 1]], self.frame(client))
+    def test_ctrl_with_something_else_is_no_wish_for_speed(self):
+        for key, orders in ((key_d, []), (key_u, [[6, 999]]), (key_space, [[10, 2]]), (key_left_mouse_button, [])):
+            client = self.client(g_coop_tm_speed=1)
+            client.now = 5000
+            self.assertEqual(orders, self.ctrl(client, [key]), key)
+            self.assertEqual([[11, 1]], self.ctrl(client)) # the next one counts again
+
+    def test_ctrl_of_another_window_is_no_wish_for_speed(self):
+        client = self.client(g_coop_tm_speed=1)
+        client.now, client.keys = 5000, {key_left_control}
+        self.frame(client)
+        client.values["$nr_window"] = 1; client.now += 25; self.frame(client)
+        client.values["$nr_window"] = 0; client.now += 25; client.keys = set()
+        self.assertEqual([], self.frame(client))
+        client.keys = {key_left_control}; self.frame(client)
+        client.now += 5000; client.keys = set() # the engine showed something on top: the map had no frame
+        self.assertEqual([], self.frame(client))
+        client.free = False
+        self.assertEqual([], self.ctrl(client))
+
+    def hears(self, client, paused, rows, by=coop_time_nobody):
+        """The message of the server. Returns the lines he reads."""
+        client.shown = []
+        client.message = iter([paused, by, coop_max_players] + list(rows) + [0] * (coop_max_players - len(rows)))
+        client.run("coop_time_recv")
+        return client.shown
+
+    def reader(self):
+        client = self.client(g_coop_my_party=ID_parties.p_coop_player_00)
+        client.party_names = {ID_parties.p_coop_player_00 + i: "Player%d" % (i + 1) for i in range(coop_max_players)}
+        client.shown, before = [], client.early_op
+        names = {number: name for name, number in vars(ID_strings).items() if name.startswith("str_coop_tm_")}
+        def early(code, args, get, put):
+            if code == op.str_store_string and get(args[1]) in names: client.strings[args[0]] = names[get(args[1])]; return True
+            if code == op.display_message: client.shown.append(client.strings[header_common.s0 + 57]); return True
+            return before(code, args, get, put)
+        client.early_op = early
+        return client
+
+    def test_he_reads_who_asks_and_why_it_is_slow(self):
+        ride, fight, rest, stand = (n * 2 for n in (coop_ts_rides, coop_ts_fight, coop_ts_rests, coop_ts_stands))
+        text = lambda *names: ["str_coop_tm_" + name for name in names]
+        client = self.reader()
+        self.assertEqual([], self.hears(client, coop_time_runs, [ride, ride]))
+        self.assertEqual(text("wants"), self.hears(client, coop_time_runs, [ride, ride + 1]))
+        self.assertEqual([], self.hears(client, coop_time_runs, [ride, ride + 1])) # once
+        self.assertEqual(text("all"), self.hears(client, coop_time_fast, [ride + 1, ride + 1]))
+        self.assertEqual(text("took_back", "agree"), self.hears(client, coop_time_runs, [ride + 1, ride]))
+        self.assertEqual(text("all"), self.hears(client, coop_time_fast, [ride + 1, ride + 1]))
+        self.assertEqual(text("slow_busy"), self.hears(client, coop_time_runs, [ride, fight]))
+        self.assertEqual(("Player2", "str_coop_tm_fight"), tuple(client.strings[header_common.s0 + n] for n in (55, 56)))
+        client.shown = []; client.keys = set(); client.now = 5000
+        self.assertEqual([], self.ctrl(client)) # refused here already
+        self.assertEqual(text("no_busy"), client.shown)
+        self.assertEqual(text("fast"), self.hears(client, coop_time_fast, [ride + 1, stand]))
+        self.assertEqual([[11, 0]], self.ctrl(client))
+        self.assertEqual(text("slow"), self.hears(client, coop_time_runs, [ride, stand]))
+        self.assertEqual([[11, 1]], self.ctrl(client))
+        self.hears(client, coop_time_paused, [ride, ride], 1)
+        client.shown = []
+        self.assertEqual([], self.ctrl(client)); self.assertEqual(text("no_paused"), client.shown)
+        self.assertEqual(text("ended"), self.hears(client, coop_time_runs, [ride, ride], 1))
+        self.assertEqual(text("all_rest"), self.hears(client, coop_time_rests, [rest, rest]))
+
+    def test_what_the_server_says_is_what_the_client_reads(self):
+        world = World(3)
+        world.turn(); world.hurry(2); world.turn()
+        client = self.reader()
+        _, values = world.told(10)[-1]
+        client.message = iter(values)
+        client.run("coop_time_recv")
+        self.assertRaises(StopIteration, next, client.message)
+        self.assertEqual((3, 1, 1), tuple(client.values["$g_coop_tm_" + name] for name in ("votes", "yes", "asks")))
 
     def test_a_window_is_told_when_it_opens_and_when_the_map_is_back(self):
         client = self.client(g_coop_map_frames=0)

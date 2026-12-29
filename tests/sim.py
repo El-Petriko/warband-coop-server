@@ -6,7 +6,7 @@
   --code DIR    the mod of another git copy       COOP_TEST_DIR  the folder with a finished build of it (tools/build-mod.sh)
 
 Commands, 1 and 2 are the players:
-  1 space | 1 click X Y | 1 ctrl jos|sus | 1 fereastra I|inchide     the keys and windows of the map
+  1 space | 1 click X Y | 1 ctrl da|nu | 1 fereastra I|inchide     the keys and windows of the map
   1 intra village_1 | 1 intalneste | 1 meniu | 1 alege N|name        visits a place, meets the hostile lord, his menu
   1 lupta | 1 victorie | 1 infrangere                                goes into the battle with the lord and ends it
   1 ia | 1 arunca | 1 inchide                                        the menu after the battle: takes the loot, throws a thing away, back to the map
@@ -93,7 +93,7 @@ class Sim(object):
         g = self.g = case.game
         case.real_battles()
         self.battles, self.eid, self.frames, self.changes, self.gone = [], 0, 0, [], {}
-        self.at, self.goal, self.ctrl, self.moved_by = {}, {}, {}, {}
+        self.at, self.goal, self.moved_by = {}, {}, {}
         self.pos, self.fpm, self.speed, self.said = {}, 100.0, None, []
         g.clock, g.now = 137 * 100000 + 42000, 100000; g.hours = 137
         g.values.update({"$g_coop_world_activated": 1})
@@ -159,8 +159,6 @@ class Sim(object):
     def frame(self):
         g = self.g
         self.frames += 1; g.now += FRAME
-        for p in sorted(self.ctrl): # what the client repeats while it is held and the map is open
-            if p in g.players and g.now - self.ctrl[p] >= coop_fast_beat_ms and self.on_map(p): self.ctrl[p] = g.now; self.camp(p, 11, 1)
         g.strings[header_common.s0] = "wtick"
         if self.frames % 3 == 0: g.run("coop_console_command", 0, 1)
         g.run("coop_server_realtime_tick")
@@ -296,9 +294,8 @@ class Sim(object):
         self.camp(p, 12, 0)
 
     def one_ctrl(self, p, what):
-        if what == "jos": self.ctrl[p] = -10 ** 6
-        else:
-            self.need(p in self.ctrl, "nu tine Ctrl"); del self.ctrl[p]; self.camp(p, 11, 0)
+        self.need(self.on_map(p), "nu e pe harta")
+        self.camp(p, 11, int(what == "da"))
 
     def one_fereastra(self, p, what):
         opens = what != "inchide"
@@ -404,7 +401,7 @@ class Sim(object):
         if self.things(p) != had - 1: raise Wrong("jucatorul %d arunca un obiect si il are tot" % p)
 
     def one_pleaca(self, p):
-        self.ctrl.pop(p, None); self.goal.pop(self.party(p), None)
+        self.goal.pop(self.party(p), None)
         self.gone[p] = self.g.players[p]
         self.g.run("coop_server_player_left", p); del self.g.players[p]
 
@@ -486,7 +483,7 @@ class Sim(object):
         elif where == "dupa_lupta": its = ["ia", "arunca", "inchide", "inchide"]
         elif where == "fereastra": its = ["fereastra inchide"] * 3 + ["arunca"]
         elif where in ("harta", "jaf"):
-            its = ["click %d %d" % (rnd.randrange(60), rnd.randrange(30))] * 4 + ["space", "space", "arunca", "fereastra I", "ctrl " + ("sus" if p in self.ctrl else "jos")]
+            its = ["click %d %d" % (rnd.randrange(60), rnd.randrange(30))] * 4 + ["space", "space", "arunca", "fereastra I", rnd.choice(("ctrl da", "ctrl da", "ctrl nu"))]
             its += ["intra " + rnd.choice(sorted(self.places))] * 3 + ["intalneste"] * 2
         if where != "plecat": its.append("pleaca")
         return "%d %s" % (p, rnd.choice(its)) if its else "trec 1"

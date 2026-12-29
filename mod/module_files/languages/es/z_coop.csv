@@ -3247,6 +3247,24 @@ str_coop_v50_worn|{s1} (puesto)
 str_coop_l11_pause_on|El mundo se detiene. Sigue cuando haces clic donde quieras ir o pulsas Espacio.
 str_coop_l11_pause_off|El mundo sigue su curso.
 str_coop_l17_pause_by|{s55} ha detenido el mundo.
+str_coop_tm_more|{s55} y {reg10} más
+str_coop_tm_window|en un menú
+str_coop_tm_fight|en combate
+str_coop_tm_visit|de visita
+str_coop_tm_press|Pulsa Ctrl para 10x.
+str_coop_tm_agree|10x: {reg12} de {reg13} de acuerdo.
+str_coop_tm_wants|{s55} {reg11?quieren:quiere} 10x (Ctrl).
+str_coop_tm_fast|10x.
+str_coop_tm_slow|1x.
+str_coop_tm_all|10x: todos están de acuerdo.
+str_coop_tm_all_rest|10x: todos descansan.
+str_coop_tm_slow_busy|1x: {s55} {reg11?están:está} {s56}.
+str_coop_tm_took_back|1x: {s55} ya no quiere 10x.
+str_coop_tm_slow_no|1x: {s55} no {reg11?han:ha} aceptado.
+str_coop_tm_ended|{s55} ha terminado la pausa.
+str_coop_tm_no_paused|Pausa: pulsa antes Espacio.
+str_coop_tm_idle|Nadie se mueve.
+str_coop_tm_no_busy|Sin 10x: {s55} {reg11?están:está} {s56}.
 str_coop_l11_talk_over|Esta conversación ha terminado. Haz clic en cualquier respuesta para cerrar la ventana.
 str_coop_l11_talk_new|Conversaciones en el mapa: ventana original. Ctrl+D vuelve a la ventana habitual.
 str_coop_l11_talk_old|Conversaciones en el mapa: ventana habitual.
