@@ -14,6 +14,8 @@ O treaptă nu ține loc de cea de deasupra ei. Când spui că ceva merge, spui �
 
 Treptele 1 și 2 împreună: `tools/verifica.sh memorie`. Proba în doi din treapta 3: `tools/verifica.sh joc`.
 
+**Beta 1.7 (29 decembrie 2026):** testele au trecut pe ramurile separate; după unire nu au fost rulate (El-Petriko probează direct în joc).
+
 **Beta 1.6 (29 decembrie 2026):** treptele 1 și 2 au trecut întregi, cu 55 de grupuri; treapta 3 nu a rulat.
 
 **Ultimele rezultate, pe Beta 1.1 (28 decembrie 2026):** treapta 1: 48 din 48. Treapta 2: 14 scenarii și 20 de partide la întâmplare (semințele 5201–5220), toate bune.

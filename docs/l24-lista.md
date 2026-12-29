@@ -17,6 +17,7 @@ Dacă o salvare cerută nu vine în 15 minute, lansatorul o socotește eșuată 
 
 ## Ce s-a schimbat, punct cu punct
 1. **Sunetul de quest eșuat:** la orice schimbare și în fiecare zi de joc, clientul ștergea și refăcea questurile, iar motorul sună la fiecare pas. Acum le actualizează pe loc (`module_coop_quests.py`).
+   **În joc nu a ajuns:** sunetul de quest terminat a rămas la întoarcerea pe hartă. Reparat în Beta 1.7 (`docs/l25-joc.md`).
    Mesajul are felul nou 4 (quest terminat) și starea +8 (i s-a spus deja, fără sunet).
 2. **Manhunt:** serverul mai deschidea o fereastră („Continue...”) după întoarcerea în sat, iar questul se termina abia din ea. După ucidere nu mai apare; questul se termină la întoarcerea pe hartă.
    De ce s-a văzut fereastra fără nicio opțiune nu s-a aflat: în jurnal avea una.
