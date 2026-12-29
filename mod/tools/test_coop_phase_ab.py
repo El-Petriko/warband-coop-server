@@ -8645,6 +8645,36 @@ class SaveTests(unittest.TestCase):
         self.assertEqual([(1, 2, 42, 9)], world.named("coop_ipc_campaign_ack"))
         self.assertIn(filename, world.files)
 
+    def test_a_crash_while_the_result_waits_for_a_rider_loses_nothing(self):
+        """L24: the result does not force a save any more. The saved world still has the battle, the files still have its result."""
+        world = self.world()
+        party, meta = ID_parties.p_coop_player_00, ID_parties.p_coop_player_00 + 2
+        world.players[1] = (77, party, ID_troops.trp_coop_player_00)
+        world.active_parties.add(party)
+        world.player_slots[1, slot_player_coop_state] = coop_state_hello_ok
+        world.parties[party, slot_party_coop_char_created] = 1
+        world.parties[party, slot_party_coop_rides] = 1
+        for key, value in ((slot_battle_meta_active, 1), (slot_battle_meta_id, 42), (slot_battle_meta_saved_bid, 42),
+                           (slot_battle_meta_generation, 9), (slot_battle_meta_mode, 0)):
+            world.parties[meta, key] = value
+        saved = dict(world.parties) # the last save: the battle goes on
+        world.files["@coop_battle_2_g9_res"] = {"@battle_id": 42, "@generation": 9, "@winner": 1, "@num_parties": 2}
+        world.files["@coop_battle_2_g9_commit"] = {"@battle_id": 42, "@generation": 9, "@winner": 1}
+        finished = []
+        def finish(slot, bid, winner):
+            finished.append((slot, bid, winner)); world.parties[meta, slot_battle_meta_active] = 0
+        world.stubs["coop_server_battle_finish"] = finish
+        world.lua_results["coop_ipc_campaign_find_free"] = 0
+        world.values.update({"$g_coop_ipc_save_slot": 3, "$g_coop_save_last_ms": world.now - 90000})
+        world.run("coop_server_session_event", coop_ipc_cmd_end, 2, 42, 1, 9, 1)
+        world.run("coop_server_autosave_run")
+        self.assertEqual(([(2, 42, 1)], []), (finished, world.saves)) # settled, not saved: he rides
+        self.assertEqual(([], 2), (world.named("coop_ipc_campaign_ack"), len(world.files)))
+        world.parties.clear(); world.parties.update(saved); del finished[:]
+        world.run("coop_save_recover", 2, 42, 9)
+        self.assertEqual(([(2, 42, 1)], 0), (finished, world.parties[meta, slot_battle_meta_active]))
+        self.assertEqual((1, 2), (world.parties[meta, slot_battle_meta_peer_pending], len(world.files)))
+
     def recover(self, saved_active, commit=True):
         files = {}
         world = self.world(files)
