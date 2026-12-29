@@ -2987,23 +2987,32 @@ str_coop_l11_pause_on|Le monde est figé. Il repart quand vous cliquez où vous 
 str_coop_l11_pause_off|Le monde reprend son cours.
 str_coop_l17_pause_by|{s55} a arrêté le monde.
 str_coop_tm_more|{s55} et {reg10} de plus
+str_coop_tm_off|hors ligne
+str_coop_tm_loads|arrive
+str_coop_tm_stands|immobile
+str_coop_tm_waits|attend
+str_coop_tm_rides|chevauche
+str_coop_tm_rests|se repose
+str_coop_tm_row|{s55}: {s56}{reg10?, 10x:}
+str_coop_tm_paused|Pause
+str_coop_tm_paused_by|Pause par {s55}
 str_coop_tm_window|dans un menu
 str_coop_tm_fight|au combat
 str_coop_tm_visit|en visite
-str_coop_tm_press|Appuyez sur Ctrl pour 10x.
-str_coop_tm_agree|10x : {reg12} sur {reg13} d'accord.
-str_coop_tm_wants|{s55} {reg11?veulent:veut} 10x (Ctrl).
-str_coop_tm_fast|10x.
-str_coop_tm_slow|1x.
-str_coop_tm_all|10x : tout le monde est d'accord.
-str_coop_tm_all_rest|10x : tout le monde se repose.
-str_coop_tm_slow_busy|1x : {s55} {reg11?sont:est} {s56}.
-str_coop_tm_took_back|1x : {s55} ne veut plus 10x.
-str_coop_tm_slow_no|1x : {s55} {reg11?n'ont:n'a} pas donné son accord.
-str_coop_tm_ended|{s55} a mis fin à la pause.
-str_coop_tm_no_paused|Pause : appuyez d'abord sur Espace.
-str_coop_tm_idle|Personne ne bouge.
-str_coop_tm_no_busy|Pas de 10x : {s55} {reg11?sont:est} {s56}.
+str_coop_tm_press|Appuyez sur Ctrl pour 10x
+str_coop_tm_agree|10x : {reg12} sur {reg13} d'accord
+str_coop_tm_wants|{s55} {reg11?veulent:veut} 10x (Ctrl)
+str_coop_tm_fast|10x
+str_coop_tm_slow|1x
+str_coop_tm_all|10x : tout le monde est d'accord
+str_coop_tm_all_rest|10x : tout le monde se repose
+str_coop_tm_slow_busy|1x : {s55} {reg11?sont:est} {s56}
+str_coop_tm_took_back|1x : {s55} ne veut plus 10x
+str_coop_tm_slow_no|1x : {s55} {reg11?n'ont:n'a} pas donné son accord
+str_coop_tm_ended|{s55} a mis fin à la pause
+str_coop_tm_no_paused|Pause : appuyez d'abord sur Espace
+str_coop_tm_idle|Personne ne bouge
+str_coop_tm_no_busy|Pas de 10x : {s55} {reg11?sont:est} {s56}
 str_coop_l11_talk_over|Cette discussion est terminée. Cliquez sur une réponse pour fermer la fenêtre.
 str_coop_l11_talk_new|Discussions sur la carte : fenêtre d'origine. Ctrl+D revient à la fenêtre habituelle.
 str_coop_l11_talk_old|Discussions sur la carte : fenêtre habituelle.

@@ -611,4 +611,7 @@ meshes = [
   ("ccoop_ranged_class", 0, "ccoop_ranged_class", 0, 0, 0, 0, 0, 0, 1, 1, 1),
   ("ccoop_mounted_class", 0, "ccoop_mounted_class", 0, 0, 0, 0, 0, 0, 1, 1, 1),
 #INVASION MODE END
+# L23: the button of the time, pictures of the engine itself (CommonRes/core_ui_meshes.brf)
+  ("coop_time_light", 0, "short_button", 0, 0, 0, 0, 0, 0, 1, 1, 1),
+  ("coop_time_dark", 0, "short_button_down", 0, 0, 0, 0, 0, 0, 1, 1, 1),
 ]

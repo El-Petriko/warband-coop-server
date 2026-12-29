@@ -1613,6 +1613,11 @@ coop_time_runs, coop_time_paused, coop_time_fast, coop_time_stands, coop_time_re
 coop_fast_times = 10               # L23: all agree, the world runs so many times faster. The server gets it as stop_time 1 + this, see tools/world_pause.py
 # L23, the rule of docs/l17-timp.md: what a player does, by his party. fight = a battle, visit = a scene, both on another server
 coop_ts_off, coop_ts_loads, coop_ts_stands, coop_ts_waits, coop_ts_rides, coop_ts_rests, coop_ts_window, coop_ts_fight, coop_ts_visit = range(9)
+# prsnt_coop_time, in thousandths of the width of the screen: the button lies over the date of the map panel
+coop_tm_x, coop_tm_y, coop_tm_w, coop_tm_h = 868, 59, 123, 44
+coop_tm_mesh_x, coop_tm_mesh_y = 512, 498    # mesh_coop_time_* is 0.255 x 0.104 at 1000
+coop_tm_label_y, coop_tm_line_y, coop_tm_list_y, coop_tm_tick_y, coop_tm_right = 63, 100, 104, 67, 981
+coop_time_flash_ms = 3500          # so long what has just happened stands over what lasts
 slot_party_coop_time_row = 2195    # coop_ts_* * 2 + 1 if he agrees to ten times the speed
 slot_party_coop_time_sent = 2196   # the same, as the clients know it
 slot_party_coop_time_until = 2197  # who left the map for a battle or a scene counts as busy until then (application time)

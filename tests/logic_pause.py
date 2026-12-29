@@ -1,12 +1,16 @@
 """L11b: Space on the map stops the world. The compiled steps of the scripts run in memory, no game is started.
 Runs in the box of run_all.sh, which puts test_coop_phase_ab.py (the campaign in memory) beside the module."""
+import re
 import unittest
 
 import header_common
+import ID_meshes
 import ID_strings
+import header_triggers
 from module_coop_constants import *
 from header_triggers import key_d, key_left_control, key_left_mouse_button, key_right_control, key_space, key_u
 from module_constants import slot_center_is_besieged_by
+from module_coop_v49 import coop_time_presentations, coop_v49_strings
 from module_triggers import triggers
 from test_coop_phase_ab import ID_parties, ID_troops, SCRIPTS, WarHost, header_parties, op, parse_block
 
@@ -818,48 +822,159 @@ class ClientTests(unittest.TestCase):
         self.assertEqual([], self.ctrl(client))
 
     def hears(self, client, paused, rows, by=coop_time_nobody):
-        """The message of the server. Returns the lines he reads."""
-        client.shown = []
+        """The message of the server. Returns what stands above the button now, and in a moment."""
         client.message = iter([paused, by, coop_max_players] + list(rows) + [0] * (coop_max_players - len(rows)))
         client.run("coop_time_recv")
-        return client.shown
+        return self.reads(client)
+
+    def reads(self, client):
+        """The line above the button: at once, and when what has just happened is old."""
+        lines = [self.look(client)["line"]]
+        client.now += coop_time_flash_ms
+        lines.append(self.look(client)["line"])
+        return [line for n, line in enumerate(lines) if line and line not in lines[:n]]
+
+    def trigger(self, client, kind, *args):
+        """A trigger of the presentation on the map. Returns nothing; client.overlays = what the engine would draw."""
+        (_, _, _, blocks), = coop_time_presentations
+        body, = [ops for when, ops in blocks if when == kind]
+        client.trigger_args = args
+        client.inside = True
+        client.execute(parse_block(body)[0], {}, [])
+        client.inside = False
+        self.assertEqual(client.unit, 100) # the rest of the module goes on with its own
+
+    def look(self, client):
+        """One frame. Returns what he sees: label, dark, line, ticks (from the left), list (from the top)."""
+        if not client.overlays: self.trigger(client, header_triggers.ti_on_presentation_load)
+        self.trigger(client, header_triggers.ti_on_presentation_run)
+        seen = [o for o in client.overlays if o["display"]]
+        value = lambda name: client.overlays[client.values["$g_coop_tm_o_" + name]]
+        shown = lambda name, what: value(name)[what] if value(name)["display"] else None
+        ticks = sorted((o["at"][0], o["mesh"] == ID_meshes.mesh_checkbox_on) for o in seen if o.get("mesh") in (ID_meshes.mesh_checkbox_on, ID_meshes.mesh_checkbox_off))
+        first = client.values["$g_coop_tm_o_list"]
+        rows = [o for o in client.overlays[first:first + coop_max_players] if o["display"]]
+        return dict(label=shown("label", "text"), dark=value("dark")["display"], line=shown("line", "text"), ticks=[on for _, on in ticks],
+                    list=[o["text"] for o in sorted(rows, key=lambda o: -o["at"][1])], seen=len(seen), button=value("button"))
 
     def reader(self):
         client = self.client(g_coop_my_party=ID_parties.p_coop_player_00)
         client.party_names = {ID_parties.p_coop_player_00 + i: "Player%d" % (i + 1) for i in range(coop_max_players)}
-        client.shown, before = [], client.early_op
+        client.overlays, client.inside, client.unit, client.now, before = [], False, 100, 5000, client.early_op
+        client.keys = set()
         names = {number: name for name, number in vars(ID_strings).items() if name.startswith("str_coop_tm_")}
+        words = {"str_" + name: text for name, text in coop_v49_strings}
+        def text(number):
+            """The text with its {}: {s55}, {reg12}, {reg11?a:b}."""
+            regs = client.values
+            out = re.sub(r"\{reg(\d+)\?([^:}]*):([^}]*)\}", lambda m: m[2] if regs[header_common.reg0 + int(m[1])] else m[3], words[names[number]])
+            out = re.sub(r"\{reg(\d+)\}", lambda m: str(regs[header_common.reg0 + int(m[1])]), out)
+            return re.sub(r"\{s(\d+)\}", lambda m: client.strings[header_common.s0 + int(m[1])], out)
         def early(code, args, get, put):
-            if code == op.str_store_string and get(args[1]) in names: client.strings[args[0]] = names[get(args[1])]; return True
-            if code == op.display_message: client.shown.append(client.strings[header_common.s0 + 57]); return True
+            if code == op.str_store_string and not str(args[1]).startswith("@") and get(args[1]) in names: client.strings[args[0]] = text(get(args[1])); return True
+            if code == op.str_clear: client.strings[args[0]] = ""; return True
+            if code == op.set_fixed_point_multiplier: client.unit = get(args[0]); return True
+            if code == op.convert_to_fixed_point: put(args[0], get(args[0]) * client.unit); return True
+            if code in (op.store_trigger_param_1, op.store_trigger_param_2): put(args[0], client.trigger_args[code - op.store_trigger_param_1]); return True
+            if code in (op.position_set_x, op.position_set_y): client.place[code == op.position_set_y] = get(args[1]); return True
+            if code in (op.create_image_button_overlay, op.create_mesh_overlay, op.create_text_overlay):
+                self.assertTrue(client.inside)
+                client.overlays.append(dict(display=1, **{"text" if code == op.create_text_overlay else "mesh": "" if code == op.create_text_overlay else get(args[1])}))
+                put(args[0], len(client.overlays) - 1); return True
+            fields = {op.overlay_set_display: "display", op.overlay_set_color: "colour", op.overlay_set_alpha: "alpha", op.overlay_set_position: "at",
+                      op.overlay_set_size: "size", op.overlay_set_text: "text"}
+            if code in fields:
+                self.assertTrue(client.inside, "an overlay operation outside of the presentation: a crash in the game")
+                what = client.strings.get(args[1]) if code == op.overlay_set_text and args[1] in client.strings else None
+                if code == op.overlay_set_text and what is None: what = text(get(args[1]))
+                if fields[code] in ("at", "size"): self.assertEqual(1000, client.unit); what = tuple(client.place)
+                client.overlays[get(args[0])][fields[code]] = get(args[1]) if what is None else what
+                return True
             return before(code, args, get, put)
-        client.early_op = early
+        client.early_op, client.place = early, [0, 0]
         return client
 
     def test_he_reads_who_asks_and_why_it_is_slow(self):
         ride, fight, rest, stand = (n * 2 for n in (coop_ts_rides, coop_ts_fight, coop_ts_rests, coop_ts_stands))
-        text = lambda *names: ["str_coop_tm_" + name for name in names]
         client = self.reader()
         self.assertEqual([], self.hears(client, coop_time_runs, [ride, ride]))
-        self.assertEqual(text("wants"), self.hears(client, coop_time_runs, [ride, ride + 1]))
-        self.assertEqual([], self.hears(client, coop_time_runs, [ride, ride + 1])) # once
-        self.assertEqual(text("all"), self.hears(client, coop_time_fast, [ride + 1, ride + 1]))
-        self.assertEqual(text("took_back", "agree"), self.hears(client, coop_time_runs, [ride + 1, ride]))
-        self.assertEqual(text("all"), self.hears(client, coop_time_fast, [ride + 1, ride + 1]))
-        self.assertEqual(text("slow_busy"), self.hears(client, coop_time_runs, [ride, fight]))
-        self.assertEqual(("Player2", "str_coop_tm_fight"), tuple(client.strings[header_common.s0 + n] for n in (55, 56)))
-        client.shown = []; client.keys = set(); client.now = 5000
+        self.assertEqual(["Player2 wants 10x (Ctrl)"], self.hears(client, coop_time_runs, [ride, ride + 1]))
+        self.assertEqual(["10x: everyone agrees"], self.hears(client, coop_time_fast, [ride + 1, ride + 1]))
+        self.assertEqual(["1x: Player2 took back 10x", "10x: 1 of 2 agree"], self.hears(client, coop_time_runs, [ride + 1, ride]))
+        self.assertEqual(["10x: everyone agrees"], self.hears(client, coop_time_fast, [ride + 1, ride + 1]))
+        self.assertEqual(["1x: Player2 is in battle"], self.hears(client, coop_time_runs, [ride, fight]))
         self.assertEqual([], self.ctrl(client)) # refused here already
-        self.assertEqual(text("no_busy"), client.shown)
-        self.assertEqual(text("fast"), self.hears(client, coop_time_fast, [ride + 1, stand]))
+        self.assertEqual(["No 10x: Player2 is in battle"], self.reads(client))
+        self.assertEqual([], self.hears(client, coop_time_fast, [ride + 1, stand])) # alone: the button says it
         self.assertEqual([[11, 0]], self.ctrl(client))
-        self.assertEqual(text("slow"), self.hears(client, coop_time_runs, [ride, stand]))
+        self.assertEqual([], self.hears(client, coop_time_runs, [ride, stand]))
         self.assertEqual([[11, 1]], self.ctrl(client))
-        self.hears(client, coop_time_paused, [ride, ride], 1)
-        client.shown = []
-        self.assertEqual([], self.ctrl(client)); self.assertEqual(text("no_paused"), client.shown)
-        self.assertEqual(text("ended"), self.hears(client, coop_time_runs, [ride, ride], 1))
-        self.assertEqual(text("all_rest"), self.hears(client, coop_time_rests, [rest, rest]))
+        self.assertEqual(["Paused by Player2"], self.hears(client, coop_time_paused, [ride, ride], 1))
+        self.assertEqual([], self.ctrl(client))
+        self.assertEqual(["Paused: press Space first", "Paused by Player2"], self.reads(client))
+        self.assertEqual(["Player2 ended the pause"], self.hears(client, coop_time_runs, [ride, ride], 1))
+        self.assertEqual(["10x: everyone is resting"], self.hears(client, coop_time_rests, [rest, rest]))
+        self.assertEqual(["Nobody is moving"], self.hears(client, coop_time_stands, [stand, stand]))
+
+    def test_the_button_shows_what_goes_on(self):
+        ride, window, stand = (n * 2 for n in (coop_ts_rides, coop_ts_window, coop_ts_stands))
+        client = self.reader()
+        self.assertEqual(0, self.look(client)["seen"]) # nothing before the first message
+        self.hears(client, coop_time_runs, [ride, ride])
+        see = lambda: {k: v for k, v in self.look(client).items() if k in ("label", "dark", "ticks")}
+        self.assertEqual(dict(label="1x", dark=0, ticks=[]), see())
+        self.hears(client, coop_time_runs, [ride + 1, ride, stand])
+        self.assertEqual(dict(label="1x", dark=0, ticks=[True, False]), see()) # who stands has no vote
+        self.hears(client, coop_time_fast, [ride + 1, ride + 1, stand])
+        self.assertEqual(dict(label="10x", dark=0, ticks=[True, True]), see())
+        self.hears(client, coop_time_paused, [ride, ride, stand], 0)
+        self.assertEqual(dict(label="Paused", dark=1, ticks=[]), see())
+        # the mouse on it: the list, and no line
+        button = client.values["$g_coop_tm_o_button"]
+        self.hears(client, coop_time_runs, [ride + 1, window, 0]) # the third one has left
+        self.trigger(client, header_triggers.ti_on_presentation_mouse_enter_leave, button, 0)
+        look = self.look(client)
+        self.assertEqual((["Player1: riding, 10x", "Player2: in a menu", "Player3: offline"], None), (look["list"], look["line"]))
+        self.trigger(client, header_triggers.ti_on_presentation_mouse_enter_leave, button, 1)
+        self.assertEqual([], self.look(client)["list"])
+        # not on the open map: nothing at all, and the mouse is forgotten
+        self.trigger(client, header_triggers.ti_on_presentation_mouse_enter_leave, button, 0)
+        for name in "g_coop_resting", "g_coop_nm_active", "nr_window", "g_coop_in_center":
+            client.values["$" + name] = 1
+            self.assertEqual((0, 0), (self.look(client)["seen"], client.values["$g_coop_tm_hover"]), name)
+            client.values["$" + name] = 0
+            self.assertEqual("1x", self.look(client)["label"])
+
+    def test_a_click_on_the_button_is_space_and_nothing_else(self):
+        client = self.reader()
+        self.hears(client, coop_time_runs, [coop_ts_rides * 2])
+        button = client.values["$g_coop_tm_o_button"]
+        orders = lambda: [[value for value, _ in packet][1:] for event, packet in client.sent if event == coop_ev_c2s_camp_action]
+        for state, wish in ((coop_time_runs, 2), (coop_time_fast, 2), (coop_time_paused, 1), (coop_time_stands, 1)):
+            client.values["$g_coop_paused"] = state
+            self.trigger(client, header_triggers.ti_on_presentation_mouse_enter_leave, button, 0)
+            client.keys = {key_left_mouse_button}
+            self.assertEqual([], self.frame(client)) # not a click on the map as well
+            client.keys = set()
+            del client.sent[:]
+            self.trigger(client, header_triggers.ti_on_presentation_event_state_change, button)
+            self.assertEqual([[10, wish]], orders())
+            self.trigger(client, header_triggers.ti_on_presentation_mouse_enter_leave, button, 1)
+        client.keys = {key_left_mouse_button}
+        self.assertEqual([[12, 0]], self.frame(client)) # beside it: as before
+
+    def test_every_movement_ends_where_it_began(self):
+        client = self.reader()
+        self.hears(client, coop_time_runs, [coop_ts_rides * 2])
+        still = lambda: {k: self.look(client)["button"][k] for k in ("at", "size")}
+        home = still()
+        for kind in 1, 2, 3, 4:
+            client.run("coop_time_move", kind)
+            moved = []
+            for _ in range(30): moved.append(still()); client.now += 16
+            self.assertTrue(any(m != home for m in moved), kind)
+            self.assertEqual(home, moved[-1], kind)
+            self.assertLess(max(abs(m["at"][0] - home["at"][0]) for m in moved), 10)
 
     def test_what_the_server_says_is_what_the_client_reads(self):
         world = World(3)

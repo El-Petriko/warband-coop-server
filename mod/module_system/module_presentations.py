@@ -13714,3 +13714,7 @@ presentations += coop_table_presentations
 
 from module_coop_v45 import coop_v45_presentations
 presentations += coop_v45_presentations
+
+# The map window opens the last presentation of the module: nothing may come behind this one (tools/map_button.py).
+from module_coop_v49 import coop_time_presentations
+presentations += coop_time_presentations

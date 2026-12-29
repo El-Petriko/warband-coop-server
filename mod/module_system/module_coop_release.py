@@ -285,18 +285,12 @@ _moves = [
       (neg|is_presentation_active, "prsnt_coop_loading"),
       (neg|is_presentation_active, "prsnt_coop_battle_join"),
       (neg|is_presentation_active, "prsnt_coop_chat"),
-      (assign, ":what", 10), (assign, ":arg", 1), # L17: what he wants, by what he sees: 1 = go on, 2 = stop
-      (try_begin), (neq, "$g_coop_paused", coop_time_stands), (neq, "$g_coop_paused", coop_time_paused), (assign, ":arg", 2), (try_end),
       (try_begin),
-        (neg|key_clicked, key_space), (assign, ":what", 12), (assign, ":arg", 0), # L13: a click, the world may stand and has to go on
-      (try_end),
-      (this_or_next|neq, ":what", 12), (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused),
-      (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
-      (multiplayer_message_put_int, coop_msg_reg, ":what", coop_bits_order),
-      (multiplayer_message_put_int, coop_msg_reg, ":arg", coop_bits_troop),
-      (multiplayer_send_composite_message_to_server, coop_ev_c2s_camp_action, coop_msg_reg),
-      (try_begin), (eq, ":what", 10), (call_script, "script_coop_key_mark", 1),
-      (else_try), (call_script, "script_coop_key_mark", 4),
+        (key_clicked, key_space), (call_script, "script_coop_time_space"),
+      (else_try), # L13: a click, the world may stand and has to go on. Not one on the button of the time: that is Space
+        (eq, "$g_coop_tm_hover", 0),
+        (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused),
+        (call_script, "script_coop_time_send", 12, 0),
       (try_end),
     (try_end),
     # L23: Ctrl counts when it is let go, and only if nothing else was pressed with it (Ctrl+D, Ctrl+U, Ctrl and a click, AltGr).

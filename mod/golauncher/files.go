@@ -592,7 +592,7 @@ func copyTree(src, dst string) {
 
 const (
 	origSHA    = "deee000a11e534acbc8d768896b3dbb8df14041759568c51b14f8317748bfeda"
-	patchedSHA = "d581590efbac75bc3d6f31efb7524a09978dc3a1070bac7fef2a8cc94a29e394"
+	patchedSHA = "07e36cd183acb39fb375c010d45c9d20fb3b411f678732afe83ec9eb4bf185d4"
 	clientExe  = "mb_warband_wse2_x64_coop5.exe"
 	origExe    = "mb_warband_wse2_x64.exe"
 	serverExe  = "mb_warband_wse2_dedicated_campaign_x64.exe"
@@ -713,6 +713,11 @@ var patches = []patch{
 	{0x15bdc9, "4c8d9c2458010000", "e95099fbff909090"},
 	{0x15bdf0, "48894c2408", "e90199fbff"},
 	{0xf44a0, "48895c2408", "e9a9130200"},
+	// The button of the time on the map: a presentation of the module closed the map, so the map window now has one of its own,
+	// the last one of the module (prsnt_coop_time). Printed by tools/map_button.py.
+	{0x11bb76, "e805330000", "e8859effff"},
+	{0x11d45a, "e8a1100000", "e8ed85ffff"},
+	{0x115a00, "8b55f84885d20f84840000008b45048d3c0385ff7e618b4da03bcf7f5a8d470103c93bc80f4dc183c0079983e2078d1c0283e3f88bcbe8d9533000488bf08b4da4ffc14c63c1488b5598488bc8e8ae243900488d45a8488b4d98483bc87405e8603c3900895da0488975988b5da48b4504488b55f8eb04488b7598ffc04c63c04863cb4803cee875", "534883ec204889cbe873940000488d0daca7630048c7413800000000833de5a55600047521448b0584755b0041ffc8488b53684531c9e8c59a0f0048c705721b5200000000004883c4205bc34883ec28e8ab8a0000833daca55600047525488d0d5ba763004883793800741748890d451b5200e898910f0048c705351b5200000000004883c428c3"},
 	// Space gave the own party the order to stay, and the click was gone. The server stops the world now. Printed by tools/world_pause.py.
 	{0x11d5f2, "0f85fa000000", "e9fb00000090"},
 	// While the world stood, the client counted on and the module put its clock back: the triggers that read the keys no longer ran.
