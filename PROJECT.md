@@ -43,6 +43,7 @@ Aprobat de El-Petriko pe 2026-12-25, ca test pentru TODO #73 din workspace.
 - Propus, se confirmă odată cu planul: serverul pe PC-ul lui El-Petriko; prima versiune = hartă comună, lupte împreună, salvare.
 
 ## Decizii
+- **Timpul în joc (2026-12-29):** buton pe hartă cu Paused / 1x / 10x; 10x doar cu acordul tuturor celor care merg, cel mult 1x cât cineva e în luptă, scenă sau meniu; Ctrl = aprobă / retrage, Space = pauză, de la oricine. Detalii și plan: `jurnal/2026-12-29-timpul-in-joc.md`.
 - Întâi proba: WSE2 merge sub Proton? Dacă nu, direcția cade.
 - **Testare fără El-Petriko (cerut 2026-12-25):** nu prea poate sta la calculator. Fiecare feature vine cu teste automate, rulate pe un ecran virtual, nu pe desktopul lui.
   Ce cere om se adună într-o singură listă, pentru o singură sesiune de joc spre final; îl chemăm mai devreme doar dacă blochează o decizie mare.
@@ -52,69 +53,29 @@ Aprobat de El-Petriko pe 2026-12-25, ca test pentru TODO #73 din workspace.
   `OmerF-CS/Warband-Together` = CC BY-NC-SA 4.0, se poate modifica necomercial, cu atribuire și aceeași licență. Ultimele două au nume aproape identice.
 
 ## Plan
-Scris 2026-12-25. **Stare: aprobat de El-Petriko pe 2026-12-25** („aprob tot”), cu toate cele 5 acorduri de mai jos.
-La cererea lui (două lucrări în paralel), L4 a pornit odată cu L1, nu după L2. Risc asumat: dacă baza cade în valul 1, o parte din lansator se pierde.
+Scris 2026-12-29, pentru cele 8 puncte din `~/Desktop/warband-coop-to-fix` (jucate pe Beta 1.2, lumea `BETA-1-2`, 08:41-09:01). **Stare: aprobat de El-Petriko pe 2026-12-29 („Aprob planul”); scris în Beta 1.3 (`2026.12.29-5616faf4`), neprobat în joc.** Rezultatul pe puncte: `STATE.md`. Planul Beta 1.2: `jurnal/2026-12-28-plan-beta-1.2.md`.
+Dovezile, cu fișier și rând: `~/claude-workspace/sessions/2026-12-29_01_coop-8-puncte/` (`w1`: 4 și 2, `w2`: 1, `w3`: 7, 6, 3, `w4`: 5 și 8). D = dovedit în cod sau jurnal, P = presupunere.
 
-**Baza:** OmerF-CS la commit `e5e7500` + WSE2 1.1.5.8 pe 64 de biți. Nu urmărim versiunile lor noi până nu e gata prima versiune.
-**Unde stă codul:** repo git local în acest folder: `mod/` (sursa OmerF, primul commit neatins, apoi schimbările noastre), `launcher/`, `tools/`, `tests/`.
-Jocul de probă rămâne în `~/Games/warband-omerf-test`; instalarea Steam și prefixul ei nu se ating.
+| # | Cauza | Reparația | Testul care pică înainte |
+|---|---|---|---|
+| 4 | D: niciun avans nu a ajuns la server (zero rânduri `TERFI`, în toate jurnalele păstrate); lista serverului suprascrie apoi copia clientului. P: motorul nu anunță fereastra P, iar plasa de siguranță (`coop_client_party_watch`) pornește doar după o fereastră anunțată | Supravegherea pornește după fiecare listă primită; avansurile netrimise pleacă și înainte de conectarea la o scenă; jurnal la fereastră și la refuzul mut din `can_manage` | în memorie: avans fără fereastră anunțată, apoi intrare în scenă: cererea trebuie trimisă |
+| 7 | D: `set_party_battle_mode` e în `_EXCLUDE_OPS` (`module_coop_dialogs.py`), deci tot rândul „Die, dog!” e scos și `coop_manhunt_called` nu rulează; `MANHUNT_START` lipsește | Operația trece în `_NOOP_OPS`. Loviturile rămân neschimbate | `logic_village.py`: rândul există și cheamă `coop_manhunt_called` |
+| 1 | D: toate ordinele au ajuns și au fost aplicate; D: la charge modulul trimite oamenii spre puncte decalate până la 17,5 m și îi eliberează după media inamicilor (`module_coop_field.py:535-568`). P: de aici oamenii care stau. Nu se știe ce făceau la steag | La charge, oamenii jucătorului merg la cel mai apropiat inamic al lor; jurnal `IZ-TRUPA` pe clase, după fiecare ordin | `logic_battle.py`: două grupuri de inamici, media aproape, fiecare departe |
+| 2 | D: mesajul e al nostru și apare la fiecare conectare (`module_coop_scripts.py:1155`). Sursa sunetului: negăsită în cod | Mesajul rămâne doar la prima intrare | condiția din `welcome`, la a doua conectare |
+| 3 | D: brokerul e lăsat intenționat în dialog (`_TALK_TRADE`). P: ecranul original de prizonieri merge și din scenă | Ecranul original, cu vânzarea verificată de server; rezervă: fereastra de schimb de la pradă, fără prețuri | vânzarea: prizonieri scăzuți, bani adăugați, o singură dată |
+| 5 | Necunoscută: în jurnal nu există niciun contact cu looteri. P: grupuri existente doar la client; adversar de luptă rămas; looterii fug | Întâi jurnal la clic (client și server); adversarul inactiv nu mai blochează întâlnirea | contact cu un grup al cărui adversar e inactiv |
+| 6 | D: codul dă calul în orice sat (`module_coop_scripts.py:7012`), fără condiție de misiune. P: la 08:43 calul era vândut (vânzare de 385 la 08:42:39) | Nimic până la răspunsul lui; jurnal cu obiectul din locul calului la intrare | - |
+| 8 | D: clientul nu continuă mersul între pachete, doar netezește desenul; D: 119 treceri normal/rapid; D: o singură salvare din 26 a prins mersul. P: salturile vin din trecerile la rapid și din pozițiile rare ale grupurilor | Rapidul ține ~300 ms după Ctrl; salvarea nu mai cade în mers; jurnal cu ritmul și mărimea salturilor pe hartă, apoi netezirea reglată după cifre | Ctrl 1-0-1 în 200 ms: rapidul rămâne |
 
-### Ce intră în prima versiune
-| Intră, cu test automat | Rămâne din mod, fără garanție | Mai târziu |
-|---|---|---|
-| hartă comună, două trupe; lupte de câmp împreună; întoarcere în aceeași fereastră; salvare și reluare; reconectare; pornire dintr-o comandă; ZeroTier | târg, recrutare, inventar, misiuni, asedii, facțiuni | corecturi la misiuni și asedii, peste 2 jucători, server separat de PC, Windows, interfață grafică la lansator, WSE2 mai nou, publicare |
-
-### Lucrările
-O lucrare = un copil `fresh`, cel mult ~90 de minute. **Un singur copil folosește jocul la un moment dat** (aceleași porturi, același Steam);
-al doilea poate merge doar pe fișiere, fără joc. Fiecare test nou intră în `tests/run_all.sh`.
-
-| # | Livrează | Fișiere | „Gata” când (`cmd:`) | Depinde de | Paralel |
-|---|---|---|---|---|---|
-| **Val 1: dovada** | | | | | |
-| L1 | Repo-ul; clientul pornit pe ecran virtual, conectat, cu personaj, mișcat pe hartă, ieșit și reintrat | `mod/` (doar import), `tools/`, `tests/e2e_map.sh` | `tests/e2e_map.sh`: jurnalul serverului arată jucătorul intrat, poziția schimbată și același personaj la reintrare | aprobări | nu |
-| L2 | O luptă de câmp întreagă și întoarcerea pe hartă, în aceeași fereastră | `tools/`, `tests/e2e_battle.sh`; `mod/` doar dacă o reparație o cere | `tests/e2e_battle.sh`: rezultat scris o singură dată, pierderile se văd în trupă, același proces de client pe hartă, starea rămâne după repornirea serverului | L1 | nu |
-| **Val 2: doi jucători** | | | | | |
-| L3 | Identitate de test (oprită implicit) și adresa serverului citită din setare, nu fixă | `mod/module_system/`, `tests/e2e_two.sh` | `tests/e2e_two.sh`: doi clienți pe hartă, trupe și identități diferite; cele 571 de teste vechi trec | L2 | cu L4 |
-| L4 | Lansator Python: `coop host`, `coop join <adresă>`, `coop stop`; pregătește modulul și WSE2, pornește serverele, trimite `wtick` | `launcher/`, `tests/test_launcher.py` | `tests/test_launcher.py`, cu procese false; proba cu jocul se face în L5 | L2 | cu L3 |
-| **Val 3: campania adevărată** | | | | | |
-| L5 | Lupta împreună, pornită prin lansator; un jucător pică în luptă și revine | `mod/module_system/`, `tests/e2e_battle_two.sh` | `tests/e2e_battle_two.sh`: amândoi în aceeași luptă, fiecare cu pierderile și prada lui, o singură dată | L3, L4 | cu L6, partea fără joc |
-| L6 | Salvare sigură: la oprire, periodic, cu ultimele 5 copii; revenire după un server căzut | `launcher/`, `tests/e2e_save.sh` | `tests/e2e_save.sh`: server oprit forțat, repornit, ambii jucători cu aur, trupă și poziție din ultima salvare | L4; partea cu jocul, după L5 | cu L5, partea fără joc |
-| **Val 4: la distanță** | | | | | |
-| L7 | Conectare la adresa ZeroTier a gazdei, cu întârziere și pierderi simulate; pachet și ghid pentru prieten | `launcher/`, `docs/ghid.md`, `tests/e2e_remote.sh` | `tests/e2e_remote.sh`: hartă, luptă și întoarcere cu 80 ms întârziere și 1% pierderi; pachetul se instalează într-un folder gol | L5, L6 | nu |
-| L8 | Sesiune lungă automată de 2 ore și repararea a ce iese | ce cere defectul, `tests/soak.sh` | `tests/soak.sh`: 2 ore, minimum 10 lupte, fără cădere, fără pauze peste 1 s în afara salvării | L7 | nu |
-
-### Ce facem dacă pică
-| Ce pică | Pasul următor | Când ne oprim |
-|---|---|---|
-| Clientul nu pornește (L1) | bibliotecile pe 64 de biți → pornire cu jurnal de erori → WSE2 1.1.4.5, al cărui client s-a randat deja (se verifică dacă modul îl acceptă) | după doi copii |
-| Pornește, dar nu intră pe hartă (L1) | comparăm jurnalele clientului și serverului; reparăm conectarea în `mod/` | după doi copii |
-| Lupta sau întoarcerea (L2) | izolăm pasul: intrare, final, rezultat, întoarcere; reparăm doar pasul acela | după doi copii |
-| Motorul refuză doi clienți pe același cont (L3) | testăm automat cu un client și un jucător simulat; proba cu doi oameni trece în lista finală | nu oprește planul |
-
-La oprirea în valul 1, baza OmerF cade: El-Petriko primește ce s-a aflat și un plan nou pentru varianta mică proprie pe WSE2. L3–L8 nu pornesc.
-Dacă nici un client WSE2 pe 64 sau 32 de biți nu intră pe hartă sub Proton, cade toată direcția, nu doar baza.
-După fiecare val: raport scurt către El-Petriko, cu costul măsurat. Valul următor pornește singur doar dacă testele trec.
-
-### Aprobări (date pe 2026-12-25)
-1. **Planul și copiii:** pornirea L1–L8, cel mult doi deodată.
-2. **Clientul cu Steam:** pornit automat, pe ecran virtual, din copia de probă, pe contul lui El-Petriko, cu Steam deschis. Cutia vede rețeaua, lista de procese
-   și legătura locală cu Steam; nu vede configurația Steam, `userdata`, tokenul sau desktopul. În timpul testelor nu se joacă altceva pe cont.
-   Verificarea automată a refuzat deja o dată pornirea, deci acordul trebuie dat și acolo: El-Petriko adaugă el o regulă de permisiune doar pentru `tools/client-test.sh`
-   sau scrie acordul în copilul care pornește clientul. Claude nu își schimbă singur permisiunile.
-3. **Identitatea de test:** doi clienți pe același cont, doar pe serverul local de probă; setarea e oprită în versiunea de joc.
-4. **Biblioteca DirectX pe 64 de biți**, scoasă din arhiva aflată deja pe disc și pusă doar în copia de probă.
-5. **Firewall, abia la L7:** o regulă ufw pentru UDP 7240–7263, doar pe interfața ZeroTier. Comanda cu `sudo` o rulează El-Petriko.
-
-**Nu cerem:** descărcări noi, Go, al doilea cont Steam, copierea cheii seriale, publicare. Dacă apare totuși fereastra cu cheia serială, copilul se oprește;
-cheia o introduce doar El-Petriko. Orice descărcare nouă se cere separat.
-
-### Ce testează El-Petriko la final (o singură sesiune, cu prietenul)
-1. Prietenul instalează după `docs/ghid.md`, fără ajutor.
-2. Amândoi intră pe hartă prin ZeroTier și se văd mișcându-se fluent.
-3. Două-trei lupte împreună: loviturile și blocajele se simt la timp, trupele ascultă, întoarcerea nu încurcă.
-4. Unul închide jocul în mijlocul luptei și revine.
-5. Opriți serverul, reluați a doua zi: aur, trupe, poziție.
-6. O oră de joc normal, cu târg și recrutare: notați ce e urât, neclar sau lipsește.
+### Valuri (din `l20-lista`; cel mult doi care scriu cod deodată, fișiere disjuncte)
+| Val | Lucrare | Agent | Gata când | Depinde de |
+|---|---|---|---|---|
+| 1a | 4, 2 | Sonnet | `cmd:` testele noi | aprobare |
+| 1b | 7, 1 | Sonnet | `cmd:` `logic_village.py`, `logic_battle.py` | aprobare |
+| 2a | 3 | Sonnet | `cmd:` testul vânzării | 1b |
+| 2b | 5, 6 (jurnal), 8 | Sonnet | `cmd:` testele noi | 1a |
+| 3 | Unire, suita prin `heavy.sh`, pachet Beta 1.3, `STATE.md`, lista de probat | principala | `cmd:` suita | toate |
+| 4 | 5 și 8 după cifrele din Beta 1.3; 1, dacă `IZ-TRUPA` arată altceva | Sonnet | `om:` în joc | o partidă pe Beta 1.3 |
 
 ## Status
 2026-12-26. **Prima versiune e în `main` (local, nepublicată) și e instalată pentru gazdă; urmează jocul adevărat.**
@@ -146,5 +107,8 @@ El-Petriko nu are deocamdată un prieten cu care să testeze (2026-12-26): se î
 4. **Propus, neaprobat:** interfață grafică mică peste `coop host/join/stop`.
 
 ## Jurnal
+- `jurnal/2026-12-25-plan-prima-versiune.md`: planul L1-L8, executat.
 - `jurnal/2026-12-25-status-vechi.md`: statusul de după L1–L4 și ipoteza de la L1.
 - `jurnal/2026-12-26-registrul-copiilor.md`: ce a făcut fiecare sesiune-copil.
+- `jurnal/2026-12-28-plan-beta-1.2.md`: planul celor 7 puncte, executat în Beta 1.2.
+- `jurnal/2026-12-29-timpul-in-joc.md`: regulile timpului, butonul de pe hartă și planul de implementare (neînceput).
