@@ -3,8 +3,8 @@
 Rescris 2026-12-29, după reparațiile din lista cu 8 puncte. Se rescrie scurt la fiecare schimbare importantă; la reluare se citește întâi fișierul ăsta.
 Istoria versiunilor, capcanele și acordurile de până acum: `jurnal/2026-12-29-stare-de-lucru.md`. Regulile de lucru delegat: `jurnal/2026-12-29-proiect-de-lucru.md`.
 
-- **Versiune instalată la El-Petriko:** Beta 1.6, pachetul `2026.12.29-8e31725b` (29 decembrie, 14:36).
-- **Versiune nouă:** Beta 1.7, pe ramura `l24-reparatii` (cuprinde `l25-joc` și `l25-meniu`), neunită în `main` și neîmpinsă pe GitHub. Pachetul: `2026.12.29-636501d4`, în `build/`, neinstalat.
+- **Versiune instalată la El-Petriko:** Beta 1.7, pachetul `2026.12.29-636501d4`.
+- **Versiune nouă:** Beta 1.7, pe ramura `l24-reparatii` (cuprinde `l25-joc` și `l25-meniu`), împinsă pe GitHub, neunită în `main`. Pachetul cel mai nou: `2026.12.29-cfc0e75d` (în plus: alegerea rețelei ZeroTier), neinstalat.
 - **GitHub:** `El-Petriko/warband-coop-server`, public, așa rămâne (hotărât 2026-12-29). Înainte de push se caută date sensibile.
 - **Jucat:** El-Petriko, singur, puțin pe Beta 1.6: a raportat armele de pe jos și sunetul de quest terminat. Beta 1.7 nu a fost jucată. În doi oameni nu s-a jucat niciodată.
 - **Teste pe Beta 1.7:** cele două ramuri au trecut testele lor separat; după unire suita **nu a fost rulată**, la cererea lui El-Petriko, care probează el. **Jocul ascuns nu a rulat** de la Beta 1.1 încoace (`docs/teste.md`).
