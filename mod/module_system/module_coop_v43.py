@@ -121,6 +121,7 @@ _discard = [
           (troop_get_inventory_slot_modifier, ":now", ":troop", ":slot"), (eq, ":now", ":mod"),
           (troop_inventory_slot_get_item_amount, ":now", ":troop", ":slot"), (val_max, ":now", 0),
           (this_or_next|eq, ":pass", 1), (eq, ":now", ":amount"),
+          (le, ":now", ":amount"), # food is only eaten: a fuller stack is another one
           (troop_set_inventory_slot, ":troop", ":slot", -1),
           (troop_set_slot, _scratch, ":done", 1),
           (val_add, ":removed", 1),
