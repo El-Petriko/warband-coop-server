@@ -8749,6 +8749,8 @@ coop_scripts = [
         (call_script, "script_coop_server_send_tavern_info", ":p", ":center"),
         (eq, ":done", 1),
         (call_script, "script_coop_server_send_center_update", ":p", ":center"),
+        (eq, ":p", ":player_no"),
+        (call_script, "script_coop_server_send_inventory", ":p", ":troop"), # the purse he sees in the room
       (try_end),
     (try_end),
     (str_store_player_username, s0, ":player_no"),
