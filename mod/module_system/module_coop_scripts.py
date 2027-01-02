@@ -19298,6 +19298,17 @@ coop_economy_scripts += [
         (troop_set_slot, ":actor", 5387, 0),
       (else_try),
         (eq, ":window", window_party), (eq, "$nr_party", "$g_coop_my_party"),
+        # Whoever is missing is sent home for good, and right after a scene or a new connection the party of this client
+        # can be empty for a moment. He is always in it, and one of his men at least if he had ten or more.
+        (party_is_active, "$nr_party"),
+        (party_count_members_of_type, ":himself", "$nr_party", ":actor"), (ge, ":himself", 1),
+        (assign, ":were", 0), (assign, ":are", 0),
+        (try_for_range, ":unit", soldiers_begin, soldiers_end),
+          (neg|troop_is_hero, ":unit"),
+          (store_add, ":slot", 2100, ":unit"), (troop_get_slot, ":old", ":actor", ":slot"), (val_add, ":were", ":old"),
+          (party_count_members_of_type, ":now", "$nr_party", ":unit"), (val_add, ":are", ":now"),
+        (try_end),
+        (this_or_next|gt, ":are", 0), (lt, ":were", 10),
         (call_script, "script_coop_roster_fit", ":actor"),
         (assign, ":valid", reg0),
         (assign, ":moves", reg1),
@@ -19356,6 +19367,9 @@ coop_economy_scripts += [
           (call_script, "script_nr_remove_roster", 5, ":unit", ":old", ":removed"),
         (try_end),
         (call_script, "script_coop_client_party_request"),
+      (else_try),
+        (eq, ":window", window_party),
+        (call_script, "script_coop_client_party_request"), # the guard above: ask what he really has
       (try_end),
     (try_end),
     # Every close is told to the server here; a script that goes on with the window sets $g_coop_window_stays.
