@@ -1280,6 +1280,9 @@ coop_stuck_far_cm         = 1800
 coop_stuck_step_cm        = 80
 coop_stuck_sec            = 5
 coop_stuck_detour_sec     = 3
+slot_agent_coop_low_n     = 65       # seconds a besieger has stood still below the breach, close to it
+coop_stuck_lift_sec       = 60       # after that many he is put up on the breach (safety net, bug 47)
+coop_stuck_low_cm         = 150
 
 # ---------- v39 (module_coop_v39.py) ----------
 coop_center_act_chest     = 11       # 7-10 arena panelinin islemleri, Sahne -> Kampanya (SOCIAL): gizli sandik

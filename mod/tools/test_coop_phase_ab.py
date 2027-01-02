@@ -8296,6 +8296,7 @@ class SiegeSceneTests(unittest.TestCase):
                 self.goals.pop(get(args[0]), None)
             elif code in (op.position_set_z_to_ground_level, op.agent_ai_set_always_attack_in_melee, op.agent_refill_ammo):
                 pass
+            elif code == op.position_get_z: put(args[0], 0) # a flat field
             else:
                 return base(code, args, get, put)
             return True
@@ -10183,6 +10184,23 @@ class V38SiegeTests(unittest.TestCase):
                 return base(code, args, get, put)
             return True
         self.scene.extra_op = extra
+
+    def test_who_stands_below_the_wall_for_a_minute_is_put_on_it(self):
+        scene, lifted = self.scene, []
+        SiegeSceneTests.__dict__["soldier"](self, 1, 0, ID_troops.trp_vaegir_recruit, (8100, 100))
+        base = scene.extra_op
+        def extra(code, args, get, put):
+            if code == op.position_get_z: put(args[0], 500 if get(args[1]) == 55 else 0)
+            elif code == op.agent_set_position: lifted.append(get(args[0]))
+            elif code == op.get_distance_between_positions: put(args[0], 1000)
+            else: return base(code, args, get, put)
+            return True
+        scene.extra_op = extra
+        for _ in range(coop_stuck_lift_sec):
+            scene.run("coop_btl_unstick_tick")
+        self.assertEqual([], lifted) # the first tick only wrote down where he is
+        scene.run("coop_btl_unstick_tick")
+        self.assertEqual([1], lifted)
 
     def test_besieger_held_by_something_walks_around_it(self):
         scene = self.scene
