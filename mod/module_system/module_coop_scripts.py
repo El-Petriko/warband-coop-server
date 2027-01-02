@@ -8500,6 +8500,7 @@ coop_scripts = [
       (neg|is_presentation_active, "prsnt_coop_battle_join"),
       (neg|is_presentation_active, "prsnt_coop_chat"),
       (assign, "$g_coop_new_sheet", 3),
+      (call_script, "script_coop_link_client_log", 157, 1), # L27, bug 42: who opened a character window
       (change_screen_view_character),
     (try_end),
   ]),
@@ -18499,6 +18500,7 @@ coop_economy_scripts += [
       (eq, "$g_coop_inv_known", 1),
       (assign, "$g_coop_character_wait", 0),
       (assign, "$g_coop_fr_who", 0),
+      (call_script, "script_coop_link_client_log", 157, 2),
       (start_presentation, "prsnt_coop_character"),
       (call_script, "script_coop_client_spend_progress_point", coop_progress_refresh, 0, 0),
     (try_end),
