@@ -7145,7 +7145,7 @@ class DefenceTests(unittest.TestCase):
     # ---- garrison
     def garrison(self, wanted):
         game = self.game
-        game.message = iter([self.town, len(wanted)] + [v for row in wanted for v in row] + [0])
+        game.message = iter([self.town, len(wanted)] + [v for row in wanted for v in (tuple(row) + (0,))[:4]] + [0]) # unit, way, count, wounded
         game.run("coop_server_garrison_sync", 1)
 
     def test_garrison_moves_wounded_and_experienced_men_both_ways(self):
@@ -7368,6 +7368,19 @@ class DefenceTests(unittest.TestCase):
                  for inst in block if isinstance(inst, (tuple, list)) and inst[0] & 0x0fffffff == op.remove_troops_from_prisoners]
         self.assertEqual([], leaks)
 
+    def test_the_wounded_go_where_the_window_put_them(self):
+        game, town, party = self.game, self.town, self.party(1)
+        recruit = ID_troops.trp_swadian_recruit
+        game.parties[town, slot_town_lord] = game.players[1][2]
+        game.player_slots[1, slot_player_coop_center] = town + 1
+        game.player_slots[1, 7000] = town
+        game.members[party], game.members[town] = [(game.players[1][2], 1), (recruit, 60)], []
+        game.stack_wounds[party, 1] = 4
+        game.stubs["coop_native_party_limit"] = lambda troop: game.values.__setitem__(reg0, 90)
+        game.stubs["game_get_upgrade_xp"] = lambda troop: game.values.__setitem__(reg0, 100)
+        self.garrison([(recruit, 0, 20, 4)]) # the window showed every wounded man leaving
+        self.assertEqual((0, 4), (game.stack_wounds.get((party, 1), 0), game.stack_wounds.get((town, 0), 0)))
+
     def test_a_full_cell_refuses_more_prisoners_and_says_so(self):
         server, town, party = self.game, self.town, self.party(1)
         actor, looter = server.players[1][2], ID_troops.trp_looter
@@ -7427,7 +7440,7 @@ class DefenceTests(unittest.TestCase):
         client.members[ID_parties.p_temp_party] = [(recruit, 25), (militia, 4)]
         client.run("coop_client_check_trade") # the menu is back
         (packet,) = out()
-        self.assertEqual([0, town, 2, recruit, 1, 5, militia, 0, 4, 0], [value for value, _ in packet])
+        self.assertEqual([0, town, 2, militia, 0, 4, 0, recruit, 1, 5, 0, 0], [value for value, _ in packet])
         self.assertEqual(0, client.values["$g_coop_gar_wait"])
         client.run("coop_client_check_trade")
         client.run("coop_client_send_garrison_sync")
@@ -7493,11 +7506,11 @@ class DefenceTests(unittest.TestCase):
         self.assertEqual((12, 11, 2, 4), (count(server.members, party, recruit), count(server.members, lord, recruit), count(server.prisoners, party, looter), count(server.prisoners, lord, looter)))
         self.assertEqual(1, len(saved))
         # A changed client cannot take men out of the party of a lord, nor out of one he has not spoken with.
-        server.message = iter([0, lord, 1, recruit, 1, 9, 0])
+        server.message = iter([0, lord, 1, recruit, 1, 9, 0, 0])
         server.run("coop_server_on_message", 1, event)
         self.assertEqual(11, count(server.members, lord, recruit))
         server.player_slots[1, 7101] = 962
-        server.message = iter([0, lord, 1, recruit, 0, 2, 0])
+        server.message = iter([0, lord, 1, recruit, 0, 2, 0, 0])
         server.run("coop_server_on_message", 1, event)
         self.assertEqual(11, count(server.members, lord, recruit))
 

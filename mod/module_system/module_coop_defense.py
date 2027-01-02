@@ -81,6 +81,40 @@ _garrison = [
     (assign, reg0, ":moved"),
   ]),
 
+  # Like coop_garrison_move, with as many wounded among them as the window showed: Native moves the healthy first.
+  # INPUT: from, to, unit, count, wounded. OUTPUT: reg0 = moved
+  ("coop_garrison_move_hurt", [
+    (store_script_param, ":from", 1), (store_script_param, ":to", 2), (store_script_param, ":unit", 3),
+    (store_script_param, ":count", 4), (store_script_param, ":hurt", 5),
+    (assign, ":before", 0), (assign, ":after", 0),
+    (party_get_num_companion_stacks, ":stacks", ":to"),
+    (try_for_range, ":i", 0, ":stacks"),
+      (party_stack_get_troop_id, ":kind", ":to", ":i"), (eq, ":kind", ":unit"),
+      (party_stack_get_num_wounded, ":n", ":to", ":i"), (val_add, ":before", ":n"),
+    (try_end),
+    (call_script, "script_coop_garrison_move", ":from", ":to", ":unit", ":count"),
+    (assign, ":moved", reg0),
+    (try_begin),
+      (gt, ":moved", 0),
+      (party_get_num_companion_stacks, ":stacks", ":to"),
+      (try_for_range, ":i", 0, ":stacks"),
+        (party_stack_get_troop_id, ":kind", ":to", ":i"), (eq, ":kind", ":unit"),
+        (party_stack_get_num_wounded, ":n", ":to", ":i"), (val_add, ":after", ":n"),
+      (try_end),
+      (val_min, ":hurt", ":moved"),
+      (store_sub, ":more", ":hurt", ":after"), (val_add, ":more", ":before"),
+      (try_begin),
+        (gt, ":more", 0),
+        (party_wound_members, ":to", ":unit", ":more"), (party_heal_members, ":from", ":unit", ":more"),
+      (else_try),
+        (lt, ":more", 0),
+        (val_mul, ":more", -1),
+        (party_heal_members, ":to", ":unit", ":more"), (party_wound_members, ":from", ":unit", ":more"),
+      (try_end),
+    (try_end),
+    (assign, reg0, ":moved"),
+  ]),
+
   # May this player exchange men with the garrison? A siege does not lock it, only a running battle does.
   # OUTPUT: reg0 = coop_gar_*
   ("coop_garrison_check", [
