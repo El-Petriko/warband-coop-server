@@ -183,9 +183,9 @@ class Talk(unittest.TestCase):
         c.run("coop_talk_info")
         self.assertEqual({"show": 0}, c.info)
 
-    def test_the_only_row_is_in_the_text(self):
+    def test_the_only_row_is_not_written_and_a_click_picks_it(self):
         c = self.start("One")
-        self.assertEqual(c.text, "Hello.^^- One")
+        self.assertEqual(c.text, "Hello.")
         c.frames(5)
         self.assertEqual(c.sent, [])
         c.frame(click=0)
@@ -198,7 +198,7 @@ class Talk(unittest.TestCase):
         self.assertEqual((c.sent, c.shown(), c.text, c.window), ([1], [], "Hello.", "talk"))
         c.line("Good.", "Three")
         c.frames(2)
-        self.assertEqual((c.text, c.sent), ("Good.^^- Three", [1]))
+        self.assertEqual((c.text, c.sent), ("Good.", [1]))
         c.frames(200)
         self.assertEqual((c.window, c.sent), ("talk", [1]))
 

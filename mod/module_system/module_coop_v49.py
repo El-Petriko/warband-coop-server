@@ -1680,10 +1680,8 @@ _talk = [
       (assign, "$g_coop_od_shown", 2),
       (eq, "$g_coop_dlg_n", 1),
       (eq, "$g_coop_dlg_close", 0),
-      # The engine does not show a single row, only "click to continue"
+      # The engine does not show a single row, only "click to continue", as in Native: the click picks it
       (assign, "$g_coop_od_shown", 1),
-      (dict_get_str, s55, "$g_coop_dlg_dict", "@o0", "@..."),
-      (str_store_string, s54, "@{s54}^^- {s55}"),
     (try_end),
   ]),
 

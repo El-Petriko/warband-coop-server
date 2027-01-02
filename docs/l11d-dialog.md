@@ -47,7 +47,7 @@ Le creăm noi din script, în `conversation_encounter`.
   `_analyze()` o sare, deci scripturile serverului și indicii lor nu se schimbă. Numărul stării îl calculează `talk_state()`.
 - **Scripturile `coop_talk_*`** sunt la coada lui `module_coop_v49.py`: `show` alege fereastra, `spawn` și `frame` rulează din `conversation_encounter`,
   `check` vede închiderea serverului și expirarea (`coop_dlg_reply_ms`), `map_frame` curăță după închidere și ține Ctrl+D.
-- **O singură opțiune** nu e afișată de motor, deci textul ei apare sub replica NPC-ului (`^^- text`); clicul o alege.
+- **O singură opțiune** nu e afișată de motor, ca în original: rămâne „click to continue”, iar clicul o alege.
 - **Rânduri vechi:** dacă vine o replică nouă cât sunt afișate opțiuni, clicul nu trimite nimic, doar o arată pe cea nouă.
 - **Fereastra veche** rămâne pentru: comutator oprit, trupă necunoscută, peste 20 de opțiuni, discuții între jucători, oraș sau meniu deschis.
   Dacă NPC-ul nu apare sau fereastra nu se deschide în 3 s, comutatorul se oprește singur și aceeași replică apare în fereastra veche.
