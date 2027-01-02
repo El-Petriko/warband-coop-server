@@ -15,6 +15,7 @@ coop_profile_strings = [('coop_profile_' + key, text) for _, _, choices in _choi
     ('coop_profile_history', 'Family: {s10}^Childhood: {s11}^Youth: {s12}^Reason for adventuring: {s13}^Journey began near {s4}.'),
     ('coop_profile_independent', 'Independent adventurer'),
     ('coop_profile_no_spouse', 'Unmarried'),
+    ('coop_profile_spouse', '^Spouse: {s12}'),
     ('coop_profile_summary', '{s1}^Allegiance: {s2}^Renown: {reg1}^Honor: {reg2}^Right to rule: {reg3}^Spouse: {s3}'),
     ('coop_profile_banner_taken', 'This banner is already in use or cannot be selected. Choose another.'),
     ('coop_profile_banner_saved', 'Your banner has been saved.'),

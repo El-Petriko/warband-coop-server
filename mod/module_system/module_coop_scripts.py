@@ -13141,9 +13141,11 @@ coop_scripts = [
       (str_store_troop_name, s55, ":actor"), (str_store_troop_name, s56, ":lady"),
       (str_store_string, s61, "@{s55} and {s56} are married! (+10 Renown, +5 Right to Rule)"),
       (try_begin), (eq, reg0, 1), (str_store_string, s61, "str_coop_v44_wedding"), (try_end),
+      (store_sub, ":party", ":actor", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
       (try_for_players, ":op", 1),
         (player_is_active, ":op"),
         (call_script, "script_coop_server_notice", ":op"),
+        (call_script, "script_coop_server_send_profile", ":op", ":party"), # his note names the spouse
       (try_end),
     (try_end),
   ]),

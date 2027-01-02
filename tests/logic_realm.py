@@ -94,6 +94,19 @@ class MinisterTests(unittest.TestCase):
         self.assertEqual("str_myself", g.strings[header_common.s4])
 
 
+class SpouseNoteTests(unittest.TestCase):
+    def test_the_note_of_a_player_names_the_spouse(self):
+        """L27: after the wedding the note of the player said nothing about it. Native writes it for troop 0."""
+        g, actor = campaign.DialogueCampaign(), ID_troops.trp_coop_player_00 + 1
+        g.troops[actor, slot_troop_spouse] = ID_troops.trp_npc1
+        block = campaign.SCRIPTS["game_get_troop_note"]
+        k = next(n for n, o in enumerate(block) if isinstance(o, tuple) and o[1:2] == (":coop_end",))
+        k = next(n for n, o in enumerate(block) if isinstance(o, tuple) and len(o) > 1 and o[1] == ":coop_end")
+        end = next(n for n in range(k + 1, len(block)) if block[n] in (op.try_end, (op.try_end,)))
+        g.execute(campaign.parse_block(block[k:end + 1])[0], {":troop_no": actor}, ())
+        self.assertEqual("str_coop_profile_spouse", g.strings[header_common.s49])
+
+
 class World(campaign.DialogueCampaign):
     stubs = {}
 
