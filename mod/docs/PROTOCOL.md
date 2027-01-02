@@ -409,6 +409,7 @@ v40 ve öncesiyle bağlanmaz.
 | --- | --- | --- | --- |
 | 224 | Sunucu → Oyuncu | `S2C_GARRISON_OPEN` | Sona eklendi: esir türü sayısı (6), tür başına asker (16), sayı (10). Oyuncu karakterleri listede yok |
 | 120 | Oyuncu → Sunucu | `C2S_GARRISON_SYNC` | Sona eklendi: esir satırı sayısı (6), satır başına asker (16), yön (1: 0 zindana, 1 birliğe), sayı (10) |
+| 120 | Oyuncu → Sunucu | `C2S_GARRISON_SYNC` | Beta 1.8: asker satırının sonuna yaralı sayısı (10); 63 türden fazlası aynı biçimde ek iletilerle gider |
 
 - Garnizon penceresinde terfi: pencere kapanınca sırasıyla 120 (değişim), 116 (terfiler), gerekiyorsa ikinci bir 120 (terfi ettirilip garnizona konanlar) gider. Sunucu mesajları geldiği sırayla uygular.
 - İstemci, pencere açıkken kendi birliğine `pf_limit_members` koyar. Motor birlik ve esir sınırını yalnız bu bayrakla uygular.

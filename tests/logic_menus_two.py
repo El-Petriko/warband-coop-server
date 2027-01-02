@@ -83,7 +83,7 @@ class GarrisonTests(unittest.TestCase):
         return w
 
     def move(self, w, player, take, count):
-        w.game.message = iter([w.town, 1, ID_troops.trp_swadian_recruit, take, count, 0])
+        w.game.message = iter([w.town, 1, ID_troops.trp_swadian_recruit, take, count, 0, 0])
         w.game.run("coop_server_garrison_sync", player)
 
     def men(self, w):

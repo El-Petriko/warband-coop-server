@@ -158,6 +158,7 @@ coop_trade_open = 6
 coop_trade_no_item = 255
 coop_trade_balance_limit = 100000
 coop_trade_expiry_ms = 30000
+coop_window_settle_ms = 1000 # a window reported this recently is still open, whatever the map draws
 
 coop_ev_c2s_market_quote = 128
 coop_ev_c2s_market_commit = 129
@@ -683,7 +684,7 @@ coop_ctx_native_globals = tuple(g for g, _ in coop_ctx_troop_fields + coop_ctx_f
 
 # ---------- Adim 2: Garnizon Yonetimi (119/120/224) & Kervan Harita Ticareti (225) ----------
 coop_ev_c2s_garrison_req         = 119 # center(16) -> garnizon degisim ekrani acma istegi
-coop_ev_c2s_garrison_sync        = 120 # center(16), n(6), [troop(16), count(10)]*n -> korunumlu garnizon esitleme
+coop_ev_c2s_garrison_sync        = 120 # center(16), n(6), [troop(16), way(1), count(10), wounded(10)]*n, prisoners -> korunumlu garnizon esitleme
 coop_ev_s2c_garrison_open        = 224 # center(16), n(6), [troop(16), count(10)]*n -> p_temp_party + change_screen_exchange_with_party
 coop_ev_s2c_caravan_trade        = 225 # caravan(16) -> trp_temp_troop uzerinden guvenli kervan ticaret ekrani
 
@@ -1130,6 +1131,9 @@ coop_gar_cells = 13500                # v42 istemci: zindandaki esirler (asker n
 coop_gar_cell_rows = 2600             # v42 sunucu: gelen esir satirlari
 coop_gar_wanted = 2800                # v47 sunucu: hile dunyasinda istenen birlik (kayda girer, dusuk kalsin)
 coop_gar_order = 14500                # v47 istemci: pencere acilirken garnizonun sirasi
+coop_gar_hurt = 14600                 # client: how the wounded of a kind changed in the window
+coop_gar_hurt_base = 14900            # client: wounded of the garrison when it opened
+coop_gar_hurt_rows = coop_gar_wanted  # server: wounded of each incoming row; only the cheat uses that block otherwise
 
 # ---------- v34, Paket YAYIN Kisim 2 (module_coop_battle.py) ----------
 coop_ev_btl_s2c_fallen  = 245         # dusen ajan (16), dusuren + 1 (16), 1 = baygin (4)

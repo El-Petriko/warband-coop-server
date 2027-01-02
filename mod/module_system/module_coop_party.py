@@ -20,18 +20,43 @@ def _head(first):
   return [(multiplayer_message_init, coop_msg_reg), _put(0, coop_bits_wse2_pad), _put("$g_coop_gar_center", coop_bits_troop), _put(first, coop_bits_stacks)]
 
 
-# Rows of one message: into the garrison from slots `into`, out of it from slots `out`.
-def _soldiers(into, out):
-  body = lambda act: [
+# Wounded of one kind in a party. OUTPUT: var
+def _wounded(var, party, unit):
+  return [(assign, var, 0), (party_get_num_companion_stacks, ":ws", party),
+    (try_for_range, ":w", 0, ":ws"),
+      (party_stack_get_troop_id, ":wt", party, ":w"), (eq, ":wt", unit),
+      (party_stack_get_num_wounded, ":wc", party, ":w"), (val_add, var, ":wc"),
+    (try_end)]
+
+
+# The exchange in messages of at most 63 kinds of soldiers and 40 of prisoners (Warband Together v53), into the garrison
+# first. What is written down is taken off the list, the next message goes on behind it.
+def _soldiers(into, out, cells):
+  rows = lambda act: [i for way, base in ((0, into), (1, out)) if base for i in [
     (try_for_range, ":unit", soldiers_begin, soldiers_end),
-      (lt, ":n", 63),
-  ] + [i for way, base in ((0, into), (1, out)) if base for i in (
-      (store_add, ":s", base, ":unit"), (troop_get_slot, ":count", _T, ":s"),
-      (try_begin), (gt, ":count", 0), (lt, ":n", 63), (val_add, ":n", 1)) + tuple(act(way)) + ((try_end),)] + [
-    (try_end),
-  ]
-  return ([(assign, ":n", 0)] + body(lambda way: []) + _head(":n") + [(assign, ":n", 0)] +
-          body(lambda way: [(val_min, ":count", 1023), _put(":unit", coop_bits_troop), _put(way, 1), _put(":count", coop_bits_count)]))
+      (lt, ":n", 63), (store_add, ":s", base, ":unit"), (troop_get_slot, ":count", _T, ":s"), (gt, ":count", 0),
+      (val_add, ":n", 1)] + act(way) + [(try_end),]]
+  prisoners = lambda act: [
+    (try_for_range, ":unit", soldiers_begin, active_npcs_end),
+      (lt, ":np", 40), _slot(":s", coop_gar_cells, ":unit"), (troop_get_slot, ":count", _T, ":s"), (neq, ":count", 0),
+      (val_add, ":np", 1)] + act + [(try_end),] if cells else []
+  write = lambda way: [
+    # The wounded who went with them: what the window shows.
+    (store_add, ":s2", coop_gar_hurt, ":unit"), (troop_get_slot, ":hurt", _T, ":s2"),
+    ] + ([(val_mul, ":hurt", -1)] if way else []) + [(val_clamp, ":hurt", 0, 1024), (val_min, ":hurt", ":count"),
+    (troop_set_slot, _T, ":s", 0), (val_min, ":count", 1023),
+    _put(":unit", coop_bits_troop), _put(way, 1), _put(":count", coop_bits_count), _put(":hurt", coop_bits_count)]
+  write_cell = [
+    (troop_set_slot, _T, ":s", 0), (assign, ":way", 0),
+    (try_begin), (lt, ":count", 0), (assign, ":way", 1), (val_mul, ":count", -1), (try_end),
+    (val_min, ":count", 1023),
+    _put(":unit", coop_bits_troop), _put(":way", 1), _put(":count", coop_bits_count)]
+  return ([(try_for_range, ":unused_message", 0, 8),
+             (assign, ":n", 0), (assign, ":np", 0)] + rows(lambda way: []) + prisoners([]) +
+            [(this_or_next|gt, ":n", 0), (gt, ":np", 0)] + _head(":n") +
+            [(assign, ":n", 0)] + rows(write) + [_put(":np", 6), (assign, ":np", 0)] + prisoners(write_cell) +
+            [(multiplayer_send_composite_message_to_server, coop_ev_c2s_garrison_sync, coop_msg_reg),
+           (try_end)])
 
 
 # What moved between the window and his own party: in/out/later of every soldier, and his picture of the own party follows.
@@ -41,6 +66,10 @@ _moved = [
         (party_count_members_of_type, ":now", "p_temp_party", ":unit"),
         (troop_set_slot, _T, ":s", ":now"), # told once
         (store_sub, ":in", ":now", ":was"), (store_sub, ":out", ":was", ":now"),
+        _slot(":s", coop_gar_hurt_base, ":unit"), (troop_get_slot, ":hurt_was", _T, ":s"),
+  ] + _wounded(":hurt_now", "p_temp_party", ":unit") + [
+        (troop_set_slot, _T, ":s", ":hurt_now"),
+        (val_sub, ":hurt_now", ":hurt_was"), _slot(":s", coop_gar_hurt, ":unit"), (troop_set_slot, _T, ":s", ":hurt_now"),
         (val_max, ":in", 0), (val_max, ":out", 0),
         (assign, ":later", 0),
         (try_begin),
@@ -125,28 +154,13 @@ coop_garrison_sync = ("coop_client_send_garrison_sync", [
         _slot(":s", coop_gar_in, ":unit"), (troop_get_slot, ":in", _T, ":s"), (val_sub, ":in", ":later"), (troop_set_slot, _T, ":s", ":in"),
       (try_end),
       # Prisoners. The slot of each one now holds the difference.
-      (assign, ":np", 0),
       (try_for_range, ":unit", soldiers_begin, active_npcs_end),
         _slot(":s", coop_gar_cells, ":unit"), (troop_get_slot, ":was", _T, ":s"),
         (party_count_prisoners_of_type, ":now", "p_temp_party", ":unit"),
         (store_sub, ":count", ":now", ":was"),
-        (try_begin), (ge, ":np", 40), (assign, ":count", 0), (try_end),
-        (try_begin), (neq, ":count", 0), (val_add, ":np", 1), (try_end),
         (troop_set_slot, _T, ":s", ":count"),
       (try_end),
-      (try_begin),
-        (this_or_next|gt, ":changed", ":waiting"), (gt, ":np", 0),
-  ] + _soldiers(coop_gar_in, coop_gar_out) + [
-        _put(":np", 6),
-        (try_for_range, ":unit", soldiers_begin, active_npcs_end),
-          _slot(":s", coop_gar_cells, ":unit"), (troop_get_slot, ":count", _T, ":s"), (neq, ":count", 0),
-          (assign, ":way", 0),
-          (try_begin), (lt, ":count", 0), (assign, ":way", 1), (val_mul, ":count", -1), (try_end),
-          (val_min, ":count", 1023),
-          _put(":unit", coop_bits_troop), _put(":way", 1), _put(":count", coop_bits_count),
-        (try_end),
-        (multiplayer_send_composite_message_to_server, coop_ev_c2s_garrison_sync, coop_msg_reg),
-      (try_end),
+  ] + _soldiers(coop_gar_in, coop_gar_out, True) + [
       (try_for_range, ":unit", soldiers_begin, active_npcs_end), # told once as well
         (party_count_prisoners_of_type, ":now", "p_temp_party", ":unit"),
         _slot(":s", coop_gar_cells, ":unit"), (troop_set_slot, _T, ":s", ":now"),
@@ -157,9 +171,10 @@ coop_garrison_sync = ("coop_client_send_garrison_sync", [
       (try_begin), (eq, ":cheat", 1), (call_script, "script_coop_client_cheat_roster", 1), (try_end),
       (try_begin),
         (gt, ":waiting", 0),
-  ] + _soldiers(coop_gar_later, 0) + [
-        _put(0, 6),
-        (multiplayer_send_composite_message_to_server, coop_ev_c2s_garrison_sync, coop_msg_reg),
+        (try_for_range, ":unit", soldiers_begin, soldiers_end), # promoted men are healthy
+          _slot(":s", coop_gar_hurt, ":unit"), (troop_set_slot, _T, ":s", 0),
+        (try_end),
+  ] + _soldiers(coop_gar_later, 0, False) + [
       (try_end),
       # v47: both lists stand as he arranged them.
       (try_begin), (eq, ":own_known", 1), (call_script, "script_coop_client_send_order", ":actor"), (try_end),
@@ -206,6 +221,8 @@ coop_party_scripts = [
     (try_for_range, ":unit", soldiers_begin, soldiers_end),
       (party_count_members_of_type, ":count", "p_temp_party", ":unit"),
       _slot(":s", coop_gar_base, ":unit"), (troop_set_slot, _T, ":s", ":count"),
+  ] + _wounded(":count", "p_temp_party", ":unit") + [
+      _slot(":s", coop_gar_hurt_base, ":unit"), (troop_set_slot, _T, ":s", ":count"),
       _slot(":s", coop_gar_ready, ":unit"), (troop_set_slot, _T, ":s", 0),
     (try_end),
     (party_get_num_companion_stacks, ":n", "p_temp_party"),

@@ -902,8 +902,8 @@ _promote = [
     (try_end),
   ]),
 
-  # Client. Promotions that no window has reported. Men who are missing as well were sent home in the same window. Missing men
-  # alone are not reported: they may have gone another way. OUTPUT: reg0 = 1 sent
+  # Client. What no window has reported: promotions, men and prisoners sent home, a new order. The server takes a dismissal
+  # only while it still has the old number, so men who went another way are not taken twice. OUTPUT: reg0 = 1 sent
   ("coop_client_party_late", [
     (assign, ":sent", 0),
     (try_begin),
@@ -912,9 +912,27 @@ _promote = [
       (multiplayer_get_my_player, ":me"), (ge, ":me", 0), (player_get_troop_id, ":actor", ":me"), (eq, ":actor", "$nr_owner"),
       (assign, "$g_coop_solve_last", 0),
       (call_script, "script_coop_roster_solve", ":actor"),
-      (assign, ":valid", reg0), (assign, ":moves", reg1),
+      (assign, ":valid", reg0), (assign, ":moves", reg1), (assign, ":left", reg2),
       (call_script, "script_coop_roster_undo", ":actor", ":moves"),
-      (eq, ":valid", 1), (gt, ":moves", 0),
+      (eq, ":valid", 1),
+      (party_get_num_companion_stacks, ":stacks", "$nr_party"),
+      (val_min, ":stacks", 63),
+      (try_begin), (this_or_next|gt, ":moves", 0), (neq, ":stacks", "$nr_stacks"), (assign, ":left", 1), (try_end),
+      (try_for_range, ":i", 0, ":stacks"),
+        (party_stack_get_troop_id, ":unit", "$nr_party", ":i"),
+        (store_add, ":slot", 2001, ":i"),
+        (neg|troop_slot_eq, ":actor", ":slot", ":unit"),
+        (assign, ":left", 1),
+      (try_end),
+      (try_for_range, ":i", 0, "$nr_prisoners"),
+        (store_mul, ":slot", ":i", 2), (val_add, ":slot", 3600),
+        (troop_get_slot, ":unit", ":actor", ":slot"),
+        (val_add, ":slot", 1), (troop_get_slot, ":old", ":actor", ":slot"),
+        (party_count_prisoners_of_type, ":now", "$nr_party", ":unit"),
+        (lt, ":now", ":old"),
+        (assign, ":left", 1),
+      (try_end),
+      (eq, ":left", 1),
       (assign, "$nr_window", window_party),
       (assign, "$g_coop_window_stays", 1), # no window is open, nothing to tell
       (call_script, "script_nr_personal_finish"),

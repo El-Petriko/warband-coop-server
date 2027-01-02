@@ -471,6 +471,10 @@ _map = [
       (gt, "$nr_window", 0),
       (val_add, "$g_coop_map_frames", 1), # the frame in which it was opened may still count
       (ge, "$g_coop_map_frames", 3),
+      # A slow computer still draws some map frames after the window is reported: closed too early, its changes are lost
+      # and the server lets a lord talk to him over it.
+      (store_application_time, ":open_for"), (val_sub, ":open_for", "$g_coop_window_ms"),
+      (neg|is_between, ":open_for", 0, coop_window_settle_ms),
       (assign, "$g_coop_map_frames", 0),
       (assign, ":closed", "$nr_window"),
       (call_script, "script_nr_personal_finish"),
@@ -481,6 +485,7 @@ _map = [
     (try_begin),
       (neg|is_between, ":spent", 0, 250),
       (assign, "$g_coop_map_top_ms", ":now"),
+      (call_script, "script_coop_client_party_late"), # a party window the map did not see close
       (try_begin), (neq, "$g_coop_music", -3), (call_script, "script_coop_client_music", -3, 0), (call_script, "script_coop_close_grounds"), (try_end), # v44: the music of the map again
       (call_script, "script_coop_client_talk_tick"),
       (call_script, "script_coop_client_new_sheet_tick"),
