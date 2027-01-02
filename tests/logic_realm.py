@@ -7,6 +7,8 @@ from header_operations import is_between, call_script, this_or_next
 from module_coop_constants import *
 from module_constants import *
 from module_simple_triggers import simple_triggers
+from test_coop_phase_ab import ID_parties as _P
+centers_begin_id, centers_end_id = _P.p_town_1, _P.p_village_1
 from test_coop_phase_ab import ID_troops, ID_parties, op
 import test_coop_phase_ab as campaign
 
@@ -69,6 +71,27 @@ class IdleKingdomTests(unittest.TestCase):
         g.run("coop_server_fix_factions")
         self.assertEqual((sfs_active, w.a), (g.factions[own, slot_faction_state], g.factions[own, slot_faction_leader]))
         self.assertEqual((sfs_inactive, -1), (g.factions[idle, slot_faction_state], g.factions[idle, slot_faction_leader]))
+
+
+class MinisterTests(unittest.TestCase):
+    def offered(self, **slots):
+        """L27: what the minister offers when the player himself holds the place and is the marshal."""
+        w = campaign.DialogueTests(methodName="setUp"); w.setUp()
+        g, fac = w.game, campaign.ID_factions.fac_coop_kingdom_1
+        w.select(0)
+        g.values["$g_player_minister"] = ID_troops.trp_temporary_minister
+        g.values["$players_kingdom"] = g.values["$g_coop_cur_player_fac"] = fac
+        g.factions[fac, slot_faction_marshall] = w.actor
+        for center in range(centers_begin_id, centers_end_id):
+            g.parties[center, "faction"], g.parties[center, slot_town_lord] = fac, w.actor
+        states = [option[2] for option in w.talk(ID_troops.trp_temporary_minister, "minister_talk")]
+        return g, states
+
+    def test_his_own_places_are_not_offered_and_the_marshal_is_myself(self):
+        g, states = self.offered()
+        self.assertNotIn("minister_grant_self_fief", states)
+        self.assertIn("minister_change_marshal", states)
+        self.assertEqual("str_myself", g.strings[header_common.s4])
 
 
 class World(campaign.DialogueCampaign):
