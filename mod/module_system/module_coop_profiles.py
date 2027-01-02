@@ -425,7 +425,8 @@ coop_profile_scripts += [
     # His kingdom that never was (or is no more) waits for somebody else.
     (try_for_range, ':fac', coop_kingdoms_begin, coop_kingdoms_end),
       (faction_slot_eq, ':fac', slot_faction_coop_owner_troop, ':actor'),
-      (faction_set_slot, ':fac', slot_faction_coop_owner_troop, 0), (faction_set_slot, ':fac', slot_faction_leader, 0),
+      (faction_set_slot, ':fac', slot_faction_coop_owner_troop, 0), (faction_set_slot, ':fac', slot_faction_leader, -1),
+      (faction_set_slot, ':fac', slot_faction_state, sfs_inactive), (faction_set_note_available, ':fac', 0),
       (faction_set_slot, ':fac', slot_faction_coop_court_center, 0), (faction_set_slot, ':fac', slot_faction_coop_minister_troop, 0),
       (faction_set_slot, ':fac', slot_faction_coop_name_set, 0), (faction_set_slot, ':fac', slot_faction_coop_color, 0),
       (store_sub, reg0, ':fac', coop_kingdoms_begin), (val_add, reg0, 1),

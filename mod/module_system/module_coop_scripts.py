@@ -19,6 +19,7 @@ from module_game_menus import coop_native_begin_adventuring
 from module_coop_party import coop_garrison_sync
 from module_coop_v46 import own_words
 from module_coop_identity import coop_server_address, coop_test_identity_init
+from module_coop_conquest import IDLE_KINGDOMS
 
 # Native "Maceraya basla" (mnu_choose_skill) etkileri, sunucuda oyuncunun coop askerine AYNEN uygulanir.
 # trp_player -> :troop, karakter globalleri -> yerel degiskenler. Menu/ekran islemleri ve oyuncuya ozel
@@ -19928,7 +19929,7 @@ coop_economy_scripts += [
     (try_end),
   ]),
 
-  ("coop_client_recv_world_state", [
+  ("coop_client_recv_world_state", IDLE_KINGDOMS + [
     (multiplayer_cur_message_get_int, ":own", 8),
     (try_begin),
       (is_between, ":own", kingdoms_begin, kingdoms_end),

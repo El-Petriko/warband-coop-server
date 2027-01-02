@@ -58,6 +58,19 @@ class CrownTests(unittest.TestCase):
         self.assertEqual(self.b, g.factions[self.fac, slot_faction_marshall])
 
 
+class IdleKingdomTests(unittest.TestCase):
+    def test_a_kingdom_nobody_holds_does_not_exist(self):
+        """L27: Reports and Notes listed "Player Kingdom 2" to 16 and named the player the ruler of one."""
+        w = campaign.MarshalTests(methodName="setUp"); w.setUp()
+        g, kingdoms = w.game, campaign.ID_factions
+        own, idle = kingdoms.fac_coop_kingdom_1, kingdoms.fac_coop_kingdom_5
+        g.factions[own, slot_faction_coop_owner_troop], g.factions[own, slot_faction_leader] = w.a, w.a
+        g.factions[own, slot_faction_state] = sfs_active
+        g.run("coop_server_fix_factions")
+        self.assertEqual((sfs_active, w.a), (g.factions[own, slot_faction_state], g.factions[own, slot_faction_leader]))
+        self.assertEqual((sfs_inactive, -1), (g.factions[idle, slot_faction_state], g.factions[idle, slot_faction_leader]))
+
+
 class World(campaign.DialogueCampaign):
     stubs = {}
 

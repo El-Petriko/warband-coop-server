@@ -20,6 +20,18 @@ _OLD_ARRAYS = ((120, slot_faction_truce_days_with_factions_begin),
                (140, slot_faction_war_damage_inflicted_on_factions_begin))
 
 
+# A kingdom no player holds does not exist. The engine's defaults say otherwise: state 0 is "active", leader 0 is
+# trp_player, so Reports and Notes showed "Player Kingdom 2" and named the player its ruler (from Warband Together, v54).
+IDLE_KINGDOMS = [
+  (try_for_range, ":idle", coop_kingdoms_begin, coop_kingdoms_end),
+    (faction_slot_eq, ":idle", slot_faction_coop_owner_troop, 0),
+    (faction_set_slot, ":idle", slot_faction_state, sfs_inactive),
+    (faction_set_slot, ":idle", slot_faction_leader, -1),
+    (faction_set_note_available, ":idle", 0),
+  (try_end),
+]
+
+
 def _players(party=":p"):
   return [(store_add, ":pl_end", "p_coop_player_00", coop_max_players),
           (try_for_range, party, "p_coop_player_00", ":pl_end")]
@@ -105,7 +117,7 @@ coop_packageb_scripts = [
   ]),
 
   # New world and every load. Moves old saves to one faction per player.
-  ("coop_server_fix_factions", [
+  ("coop_server_fix_factions", IDLE_KINGDOMS + [
     (try_for_range, ":kingdom", kingdoms_begin, kingdoms_end),
       (set_relation, "fac_neutral", ":kingdom", 0),
       (set_relation, "fac_player_faction", ":kingdom", 0),
