@@ -214,6 +214,8 @@ TEXTS = {
     "Fără imagine ruptă; mouse-ul răspunde puțin mai târziu.": "No screen tearing; the mouse responds a bit later.",
     "Arată cadrele (MangoHud): {value}": "Show frame rate (MangoHud): {value}",
     "Ai nevoie de pachetul mangohud.": "You need the mangohud package.",
+    "Procesor mai liber: {value}": "Free up the processor: {value}",
+    "Jocul nu mai ține un nucleu ocupat între cadre. Oprește dacă mersul sacadează.": "The game no longer keeps a core busy between frames. Turn off if movement stutters.",
     "Lumea": "The world",
     "Salvare automată: {value}": "Autosave: {value}",
     "Doar când ești gazdă. Mai rar înseamnă mai puține opriri scurte, dar pierzi mai mult la o cădere.": "Only when you host. Less often means fewer short pauses, but more lost in a crash.",

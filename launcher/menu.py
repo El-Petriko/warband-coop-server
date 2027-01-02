@@ -932,6 +932,7 @@ def settings(p):
                 ("fps", tr("Limită de cadre: {value}", value=tr(FPS.get(fps, fps))), tr("O limită ține laptopul mai rece și mai silențios.")),
                 ("vsync", tr("Vsync: {value}", value=yes(p.vsync)), tr("Fără imagine ruptă; mouse-ul răspunde puțin mai târziu.")),
                 ("mangohud", tr("Arată cadrele (MangoHud): {value}", value=yes(p.yes("client", "mangohud", "nu"))), tr("Ai nevoie de pachetul mangohud.")),
+                ("calm", tr("Procesor mai liber: {value}", value=yes(p.yes("client", "calm", "da"))), tr("Jocul nu mai ține un nucleu ocupat între cadre. Oprește dacă mersul sacadează.")),
                 (None, tr("Lumea")),
                 *([("rules", tr("Regulile lumii"), tr("Damage, mărimea bătăliei, ce se întâmplă când cazi."))] if not state or state["hosting"] else []),
                 ("save", tr("Salvare automată: {value}", value=tr(SAVE_MINUTES[minutes]) if minutes in SAVE_MINUTES else minutes + " min"),
@@ -949,6 +950,8 @@ def settings(p):
         elif choice == "vsync":
             set_option("client", "vsync", "nu" if p.vsync else "da")
             p.vsync = not p.vsync
+        elif choice == "calm":
+            set_option("client", "calm", "nu" if p.yes("client", "calm", "da") else "da")
         elif choice == "mangohud":
             if not p.yes("client", "mangohud", "nu") and not shutil.which("mangohud"):
                 tell(tr("Instalează întâi pachetul mangohud."))
