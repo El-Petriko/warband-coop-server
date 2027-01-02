@@ -8072,7 +8072,7 @@ coop_scripts = [
             (dict_set_int, "$g_coop_btl_res_dict", "@no_contest", 1),
           (try_end),
         (else_try),
-          (ge, ":el_ms", 45000),
+          (ge, ":el_ms", coop_btl_noshow_ms), # a window open on his map holds him back until he closes it
           (assign, ":done", 1),
           (assign, ":winner", 1),
           (dict_set_int, "$g_coop_btl_res_dict", "@no_contest", 1),

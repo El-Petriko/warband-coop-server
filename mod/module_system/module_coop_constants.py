@@ -1294,6 +1294,7 @@ coop_chat_max             = 160      # bayt
 coop_chat_gap_ms          = 700
 slot_player_coop_chat_ms  = 298
 slot_player_coop_call_ms     = 299 # savasa "baglan" mesaji ne zaman gitti (0 = beklemiyor). Haritada kalirsa yeniden gider
+coop_btl_noshow_ms           = 300000 # a field battle nobody has reached yet waits this long before it is settled without them
 coop_go_again_ms             = 4000
 slot_party_coop_wp_new    = 2032     # 2032..2037: savasta artan silah ustaligi, oyuncuya haritada soylenecek yeni deger
 slot_party_coop_wp_tell   = 2038     # 1: soylenecek ustalik var
