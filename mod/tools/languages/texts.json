@@ -2951,6 +2951,14 @@
 "pl": "Najemnicy w karczmie: {reg1} {s4} (po {reg2} denarów)",
 "ru": "Наёмники в таверне: {reg1} {s4} (по {reg2} динаров)"
 },
+"You flip through the pages of {s55}, but you find the text confusing and difficult to follow. Try as you might, it soon gives you a headache, and you're forced to give up the attempt.": {
+"cns": "你翻了翻{s55}，却发现文字晦涩难懂。无论怎么努力，没多久就头痛起来，只好放弃。",
+"de": "Ihr blättert durch {s55}, findet den Text aber verwirrend und schwer verständlich. So sehr Ihr Euch auch bemüht, bald habt Ihr Kopfschmerzen und müsst aufgeben.",
+"es": "Hojeas {s55}, pero el texto te resulta confuso y difícil de seguir. Por mucho que lo intentas, pronto te duele la cabeza y tienes que desistir.",
+"fr": "Vous feuilletez {s55}, mais le texte vous paraît confus et difficile à suivre. Malgré vos efforts, vous avez vite mal à la tête et devez renoncer.",
+"pl": "Przeglądasz {s55}, ale tekst jest zawiły i trudny do zrozumienia. Mimo starań szybko rozbolała cię głowa i musisz dać za wygraną.",
+"ru": "Вы листаете {s55}, но текст кажется запутанным и трудным. Как ни стараетесь, вскоре начинает болеть голова, и приходится бросить."
+},
 "That book is unavailable or has already been read.": {
 "cns": "该书不可用或已读过。",
 "de": "Dieses Buch ist nicht verfügbar oder schon gelesen.",
