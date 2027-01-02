@@ -12161,6 +12161,25 @@ class V43Tests(unittest.TestCase):
             self.assertEqual([[sword, 0, 0], [arrows, 0, 30], [sword, 3, 0]], [his[0], his[1], his[11]])
             self.assertEqual([0, 1, 11], [k for k, row in enumerate(his) if row[0] > 0])
 
+    def test_an_unreported_inventory_window_still_reaches_the_server(self):
+        sword = ID_items.itm_sword_medieval_a
+        client, server = self.pair()
+        for g in (client, server):
+            g.inventories[self.actor] = self.empty_pack()
+            g.inventories[self.actor][10] = [sword, 0, 0]
+            g.item_types[sword] = 2 # one handed weapon: the slot rule looks at it
+        client.run("coop_client_inv_sig", self.actor)
+        client.values["$g_coop_inv_srv"] = client.values[reg0]
+        client.run("coop_client_inv_watch")
+        self.assertEqual([], client.sent)
+        mine = client.inventories[self.actor] # key I: equipped, the engine reported no window
+        mine[0], mine[10] = [sword, 0, 0], [-1, 0, 0]
+        client.run("coop_client_inv_watch")
+        client.run("coop_client_inv_watch")
+        self.assertEqual([coop_ev_c2s_trade], [event for event, _ in client.sent])
+        self.deliver(client, server)
+        self.assertEqual([sword, -1], [server.inventories[self.actor][k][0] for k in (0, 10)])
+
     def test_nothing_is_thrown_away_by_moving_or_getting_things(self):
         from header_common import window_inventory
         sword, grain = ID_items.itm_sword_medieval_a, ID_items.itm_grain

@@ -3572,6 +3572,12 @@ coop_scripts = [
     (try_end),
     (try_begin),
       (eq, ":is_me", 1),
+      (eq, ":valid", 1),
+      (call_script, "script_coop_client_inv_sig", ":dest"),
+      (assign, "$g_coop_inv_srv", reg0),
+    (try_end),
+    (try_begin),
+      (eq, ":is_me", 1),
       (assign, "$g_coop_inventory_source", -1),
       (assign, "$g_coop_inventory_wait", 0),
       (is_presentation_active, "prsnt_coop_inventory"),
@@ -3673,6 +3679,8 @@ coop_scripts = [
         (multiplayer_message_put_int, coop_msg_reg, ":am", coop_bits_iamount),
       (try_end),
       (multiplayer_send_composite_message_to_server, coop_ev_c2s_trade, coop_msg_reg),
+      (call_script, "script_coop_client_inv_sig", ":my_troop"), # sent once; the answer brings what the server holds
+      (assign, "$g_coop_inv_srv", reg0),
     (try_end),
   ]),
 
