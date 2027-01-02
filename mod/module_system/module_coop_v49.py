@@ -598,6 +598,17 @@ _clock = [
   # stop_time here, not with the message: a scene or a battle in between lets the engine count again. See tools/world_pause.py.
   ("coop_clock_ease", [
     (val_add, "$g_coop_map_frames", 1), (val_add, "$g_coop_clock_frames", 1),
+    # L27, bugs 40 and 50, measuring only: his own party as this client has it, one line for every change.
+    # 156: 1 = drawn as usual, 2 = disabled here, 3 = inside (attached to) a place here
+    (try_begin),
+      (gt, "$g_coop_my_party", 0), (assign, ":own", 2),
+      (try_begin),
+        (party_is_active, "$g_coop_my_party"), (assign, ":own", 1),
+        (party_get_attached_to, ":host", "$g_coop_my_party"), (ge, ":host", 0), (assign, ":own", 3),
+      (try_end),
+      (neq, ":own", "$g_coop_own_seen"), (assign, "$g_coop_own_seen", ":own"),
+      (call_script, "script_coop_link_client_log", 156, ":own"),
+    (try_end),
     (try_begin),
       (this_or_next|eq, "$g_coop_paused", coop_time_stands), (eq, "$g_coop_paused", coop_time_paused), (stop_time, 1),
     (else_try),
