@@ -2986,7 +2986,7 @@ coop_scripts = [
       (try_end),
       (multiplayer_send_composite_message_to_server, coop_ev_c2s_center_leave, coop_msg_reg),
       (assign, reg1, ":m"),
-      (display_message, "@Your trades were delivered ({reg1}).", 0xFF88CCFF),
+      (try_begin), (gt, ":m", 0), (display_message, "@Your trades were delivered ({reg1}).", 0xFF88CCFF), (try_end),
     (try_end),
   ]),
 
