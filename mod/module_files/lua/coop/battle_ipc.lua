@@ -762,13 +762,27 @@ function M.dlg_add_note(s)
 end
 
 -- Menu koprusu: adim sirasinda biriken bildirimler (her biri tek ag mesajina sigar)
+-- A message carries 299 bytes: a longer note goes as several, cut between words.
+local function note_pieces()
+  local out = {}
+  for _, note in ipairs(M.dlg.notes) do
+    local rest = (string.gsub(note, DLG_SEP, " "))
+    while #rest > 290 do
+      local head = string.match(string.sub(rest, 1, 291), "^(.+) ") or chunks(rest, 290)[1]
+      table.insert(out, head)
+      rest = (string.gsub(string.sub(rest, #head + 1), "^ ", ""))
+    end
+    table.insert(out, rest)
+  end
+  return out
+end
+
 function M.mnu_note_count()
-  return #M.dlg.notes
+  return #note_pieces()
 end
 
 function M.mnu_note(k)
-  local note = M.dlg.notes[(tonumber(k) or 0) + 1]
-  return chunks((string.gsub(note or "", DLG_SEP, " ")), 360)[1]
+  return note_pieces()[(tonumber(k) or 0) + 1] or ""
 end
 
 function M.mnu_note_clear()

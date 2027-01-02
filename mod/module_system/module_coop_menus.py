@@ -1274,7 +1274,7 @@ def _bridge_scripts(a, menus):
       (store_script_param, ":player", 1),
       (assign, ":count", 0),
       (lua_set_top, 0), (lua_call, "@coop_mnu_note_count", 0), (lua_to_int, ":count", 1), (lua_set_top, 0),
-      (val_clamp, ":count", 0, 13),
+      (val_clamp, ":count", 0, 40),
       (try_for_range, ":k", 0, ":count"),
         (lua_set_top, 0), (lua_push_int, ":k"), (lua_call, "@coop_mnu_note", 1), (lua_to_str, s61, 1), (lua_set_top, 0),
         (call_script, "script_coop_server_notice", ":player"),
