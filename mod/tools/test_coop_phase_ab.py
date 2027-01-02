@@ -3073,11 +3073,11 @@ class NativeMarketTests(unittest.TestCase):
         self.assertEqual([row for row in rows if row[2] != row[3]], [(coop_progress_attribute, ca_strength, 7, 8)])
         self.assertLess(sum(bits for _, bits in packet), 4080)
         recruit, militia = ID_troops.trp_swadian_recruit, ID_troops.trp_swadian_militia
-        g.members[self.party] = [(recruit, 3)]
-        g.stack_upgradeable[self.party, 0] = 2
+        g.members[self.party] = [(self.actor, 1), (recruit, 3)]
+        g.stack_upgradeable[self.party, 1] = 2
         g.troop_upgrades[recruit, 0] = militia
         g.run("nr_personal_begin", self.actor, window_party)
-        g.members[self.party] = [(recruit, 2), (militia, 1)]
+        g.members[self.party] = [(self.actor, 1), (recruit, 2), (militia, 1)]
         g.run("nr_personal_finish")
         self.assertEqual(close, (g.sent[-1][0], [v for v, _ in g.sent.pop()[1]]))
         self.assertEqual([event for event, _ in g.sent],
@@ -3172,22 +3172,23 @@ class NativeMarketTests(unittest.TestCase):
             g.run("coop_client_window_tick")
             self.assertEqual([], g.sent)
         recruit, militia = ID_troops.trp_swadian_recruit, ID_troops.trp_swadian_militia
-        g.members[self.party] = [(recruit, 3)]
-        g.stack_upgradeable[self.party, 0] = 2
+        g.members[self.party] = [(self.actor, 1), (recruit, 3)]
+        g.stack_upgradeable[self.party, 1] = 2
         g.troop_upgrades[recruit, 0] = militia
         g.run("nr_personal_begin", self.actor, window_party)
         g.run("coop_client_window_tick")
         self.assertEqual([], g.sent)
-        g.members[self.party] = [(recruit, 2), (militia, 1)]
+        g.members[self.party] = [(self.actor, 1), (recruit, 2), (militia, 1)]
         g.run("coop_client_window_tick")
         self.assertEqual([0, recruit, 0, 1, 3], [v for v, _ in g.sent[0][1]])
         self.assertEqual(window_party, g.values["$nr_window"])
         # The map is on top again: the window is over, once and for all.
         g.values["$g_coop_map_top_ms"] = g.now
         g.sent[:] = []
-        g.members[self.party] = [(recruit, 1), (militia, 2)]
+        g.members[self.party] = [(self.actor, 1), (recruit, 1), (militia, 2)]
         for frame in range(5):
             self.assertEqual(window_party if frame < 3 else 0, g.values["$nr_window"], frame)
+            g.now += 400 # a window just reported counts as open for coop_window_settle_ms
             g.run("coop_client_map_top")
         self.assertEqual(0, g.values["$nr_window"])
 
@@ -3754,7 +3755,7 @@ class NativeMarketTests(unittest.TestCase):
         client.values.update({"$g_coop_music": -3, "$g_coop_gar_wait": 0, "$g_coop_gar_own": 0, "$g_coop_party_sent_ms": 0, "$g_coop_party_due": 0, "$g_coop_party_token": 0, "$g_coop_party_watch": 0, "$g_coop_solve_last": 0})
         def frames(n):
             for _ in range(n):
-                client.now += 100
+                client.now += 300 # a window just reported counts as open for coop_window_settle_ms
                 client.run("coop_client_map_top")
         return client, server, recruit, militia, frames
 
@@ -3779,8 +3780,16 @@ class NativeMarketTests(unittest.TestCase):
         self.assertEqual(sorted([(self.actor, 1), (recruit, 2), (militia, 3)]), sorted(server.members[self.party]))
         frames(8)
         self.assertEqual(0, self.late_deliver(client, server)) # told once
-        # Men who are gone without a window are not dismissed: they may have gone to a garrison.
+        # The garrison window stops the watch: men who went to a garrison are not dismissed.
+        client.values["$g_coop_party_watch"] = 0
         client.members[self.party] = [(self.actor, 1), (recruit, 1), (militia, 3)]
+        frames(8)
+        self.assertEqual(0, self.late_deliver(client, server))
+        # Without one they were sent home in a window the map did not see close: told once.
+        client.values["$g_coop_party_watch"] = 1
+        frames(8)
+        self.assertGreater(self.late_deliver(client, server), 0)
+        self.assertEqual(sorted([(self.actor, 1), (recruit, 1), (militia, 3)]), sorted(server.members[self.party]))
         frames(8)
         self.assertEqual(0, self.late_deliver(client, server))
 
@@ -4078,16 +4087,16 @@ class NativeMarketTests(unittest.TestCase):
         self.setUp()
         server = self.game
         for g in (client, server):
-            g.members[self.party] = [(unit, 6)]
+            g.members[self.party] = [(self.actor, 1), (unit, 6)]
             g.prisoners[self.party] = [(prisoner, 5)]
         client.run("nr_personal_begin", self.actor, window_party)
-        client.members[self.party] = [(unit, 4)]
+        client.members[self.party] = [(self.actor, 1), (unit, 4)]
         client.prisoners[self.party] = [(prisoner, 2)]
         client.run("nr_personal_finish")
         for event, packet in client.sent:
             server.message = iter(v for v, _ in packet)
             server.run("coop_server_on_message", 1, event)
-        self.assertEqual(server.members[self.party], [(unit, 4)])
+        self.assertEqual(server.members[self.party], [(self.actor, 1), (unit, 4)])
         self.assertEqual(server.prisoners[self.party], [(prisoner, 2)])
 
     def test_nr_incomplete(self):
@@ -10102,8 +10111,8 @@ class V38Tests(unittest.TestCase):
         world.extra_op = extra
         world.run("coop_server_map_dlg_flush", 11, 7, 3, 0)
         texts = [[value for value in packet if isinstance(value, str)] for _, _, packet in world.sent]
-        self.assertEqual([["Line one, line two."], ["short"], ["a very long answer"], ["last one"]], texts)
-        self.assertEqual([coop_ev_s2c_map_dlg_line] + [coop_ev_s2c_map_dlg_opt] * 3, [event for _, event, _ in world.sent])
+        self.assertEqual([["Line one, "], ["line two."], ["short"], ["a very "], ["long "], ["answer"], ["last"], [" one"]], texts)
+        self.assertEqual([coop_ev_s2c_map_dlg_opt, coop_ev_s2c_map_dlg_line] + [coop_ev_s2c_map_dlg_opt] * 6, [event for _, event, _ in world.sent])
 
     def test_open_talk_waits_for_the_next_line(self):
         import module_coop_presentations as pres
@@ -12402,7 +12411,7 @@ class V43Tests(unittest.TestCase):
         client.run("nr_personal_begin", self.actor, window_party)
         client.values["$g_coop_talk_ask"] = ID_troops.trp_npc3
         for frame in range(3):
-            client.now += 300
+            client.now += 400 # the window counts as open for coop_window_settle_ms
             self.assertEqual([], [1 for event, _ in client.sent if event == coop_ev_c2s_friend], frame)
             client.run("coop_client_map_top")
         self.assertEqual([[0, coop_friend_talk, ID_troops.trp_npc3]], [[v for v, _ in packet] for event, packet in client.sent if event == coop_ev_c2s_friend])
