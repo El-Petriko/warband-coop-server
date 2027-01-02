@@ -341,6 +341,32 @@ class UnseenWindowTests(World):
         self.assertEqual({self.actor: 1, OWN: 3, MEN: 2}, dict(client.members[self.party]))
         self.assertTrue(any("found=1 sent=1" in line for line in self.log), self.log)
 
+    def test_dismissals_and_the_order_reach_the_server(self):
+        client, server = self.client, self.server
+        server.members[self.party] = [(self.actor, 1), (OWN, 5), (MEN, 4)]
+        server.prisoners[self.party] = [(PRIS, 6)]
+        client.gold[self.actor] = server.gold[self.actor] = 5000
+        client.values["$g_coop_party_watch"] = 0
+        self.sync()
+        # The window nobody saw close: two recruits and one prisoner sent home, the militia moved up.
+        client.members[self.party] = [(self.actor, 1), (MEN, 4), (OWN, 3)]
+        client.prisoners[self.party] = [(PRIS, 5)]
+        del client.stubs["coop_client_send_order"], client.sent[:]
+        client.run("coop_client_party_late")
+        self.deliver()
+        self.assertEqual([(self.actor, 1), (MEN, 4), (OWN, 3)], server.members[self.party])
+        self.assertEqual({PRIS: 5}, self.have()[0])
+
+    def test_a_party_that_is_empty_for_a_moment_dismisses_nobody(self):
+        client = self.client
+        self.server.members[self.party] = [(self.actor, 1), (OWN, 20)]
+        client.values["$g_coop_party_watch"] = 0
+        self.sync()
+        client.members[self.party] = []
+        del client.sent[:]
+        client.run("coop_client_party_late")
+        self.assertNotIn(coop_ev_c2s_camp_action, [e for e, _ in client.sent])
+
     def test_no_greeting_on_any_connection(self):
         client, said = self.client, []
         base = client.early_op

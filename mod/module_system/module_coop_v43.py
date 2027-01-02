@@ -481,6 +481,7 @@ _map = [
     (try_begin),
       (neg|is_between, ":spent", 0, 250),
       (assign, "$g_coop_map_top_ms", ":now"),
+      (call_script, "script_coop_client_party_late"), # a party window the map did not see close
       (try_begin), (neq, "$g_coop_music", -3), (call_script, "script_coop_client_music", -3, 0), (call_script, "script_coop_close_grounds"), (try_end), # v44: the music of the map again
       (call_script, "script_coop_client_talk_tick"),
       (call_script, "script_coop_client_new_sheet_tick"),
