@@ -57,7 +57,7 @@ class MarketTests(unittest.TestCase):
             gold = dict(game.gold)
             game.now += coop_market_save_interval_ms
             game.sent[:] = []
-            self.assertEqual(coop_market_unavailable, w.basket(boards[second], [rows[second]], player=second))
+            self.assertEqual(coop_market_told, w.basket(boards[second], [rows[second]], player=second))
             self.assertEqual([second], [player for player, _, packet in game.sent if "The trade was undone" in str(packet)])
             self.assertEqual(gold, dict(game.gold))
             stacks = lambda troop: [row for row in game.inventories[troop][10:] if row[0] > 0]

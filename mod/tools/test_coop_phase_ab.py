@@ -1893,7 +1893,7 @@ class NativeMarketTests(unittest.TestCase):
         row = self.board_row(board, coop_market_buy)
         row[1] += 128
         row[-1] = 57
-        self.assertEqual(self.basket(board, [row]), coop_market_unavailable)
+        self.assertEqual(self.basket(board, [row]), coop_market_told)
         row[-1] = 58
         self.assertEqual(self.basket(board, [row]), coop_market_saved)
         self.assertEqual(self.basket(board, [row]), coop_market_saved)
@@ -1995,9 +1995,9 @@ class NativeMarketTests(unittest.TestCase):
         forged = second[:]
         forged[3] = 1
         for rows in ([first, forged], [first, first]):
-            self.assertEqual(self.basket(board, rows), coop_market_unavailable)
+            self.assertEqual(self.basket(board, rows), coop_market_told)
         game.inventories[self.merchant][11][2] = 19
-        self.assertEqual(self.basket(board, [first, second]), coop_market_unavailable)
+        self.assertEqual(self.basket(board, [first, second]), coop_market_told)
         self.assertEqual(game.inventories[self.merchant][10:], [[self.item, 0, 50], [self.item, 0, 19], [-1, 0, 0], [-1, 0, 0]])
         self.assertEqual(game.inventories[self.actor], self.empty_pack())
         self.assertEqual(game.gold[self.actor], 200)
@@ -2027,7 +2027,7 @@ class NativeMarketTests(unittest.TestCase):
         self.assertEqual(self.basket(first, [row]), coop_market_saved)
         self.assertEqual(self.basket(second, [row], player=2), coop_market_busy)
         game.now += coop_market_save_interval_ms
-        self.assertEqual(self.basket(second, [row], player=2), coop_market_unavailable)
+        self.assertEqual(self.basket(second, [row], player=2), coop_market_told)
         self.assertEqual(game.gold[self.actor + 1], 200)
         self.assertEqual(len(game.checkpoints), 1)
 
