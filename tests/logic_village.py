@@ -12,6 +12,7 @@ from module_constants import *
 from header_parties import ai_bhvr_travel_to_party
 import header_common
 import header_items
+import ID_meshes, ID_scene_props
 import header_triggers
 import test_coop_phase_ab as campaign
 from test_coop_phase_ab import (ArenaWorld, MenuBridgeTests, V44Tests, WarHost, ID_items, ID_parties, ID_quests, ID_skills, ID_troops, op)
@@ -325,6 +326,18 @@ class VisitorHorseTests(unittest.TestCase):
             g.run("coop_visit_pack", 9, 71, party, town, coop_scene_town, ID_troops.trp_coop_player_01)
             self.assertEqual(body, g.dictionaries[9].get("@pl_71_eq%d" % header_items.ek_body))
             self.assertEqual(horse, g.dictionaries[9].get("@pl_71_eq8"))
+
+    def test_a_visit_takes_the_arms_of_the_player_and_the_flags_of_the_lord(self):
+        town, party = ID_parties.p_town_6, ID_parties.p_coop_player_00 + 1
+        g = WarHost({})
+        g.stubs["coop_hero_pack"] = lambda *a: None
+        g.dictionaries[9] = {}
+        g.parties[party, slot_party_coop_banner_prop] = ID_scene_props.spr_banner_a + 7
+        g.parties[town, slot_town_lord] = ID_troops.trp_kingdom_4_lord
+        g.troops[ID_troops.trp_kingdom_4_lord, slot_troop_banner_scene_prop] = ID_scene_props.spr_banner_a + 3
+        g.run("coop_visit_pack", 9, 71, party, town, coop_scene_town, ID_troops.trp_coop_player_01)
+        self.assertEqual(ID_meshes.mesh_arms_a01 + 7, g.dictionaries[9]["@pl_71_banner"])
+        self.assertEqual(ID_scene_props.spr_banner_a + 3, g.dictionaries[9]["@flag"])
 
     def test_the_second_rider_is_moved_with_his_horse(self):
         self.assertEqual([200], self.born(coop_scene_village, 1)[2])
