@@ -1543,6 +1543,7 @@ slot_player_coop_btl_fell_ms = 218    # v48, savas sunucusu: ne zaman dustu, 0 =
 slot_player_coop_btl_soldier = 219    # yonettigi kendi askeri (ajan + 1), 0 = kendi karakteri
 coop_soldier_wait_ms     = 3000
 slot_agent_coop_born_ms  = 113    # battle server, body of a player: first seen (ms), -1 = settled, see coop_btl_flag_tick
+slot_agent_coop_born     = 66     # battle server, body of a player: 1 = health, place and baggage were given to it
 slot_agent_coop_swing    = 111    # 1 = his blow is on its way (releasing), see coop_swing_look
 slot_agent_coop_swing_hit = 112   # battle server: what this blow has hit so far
 coop_return_later        = 1      # third number of coop_ev_btl_s2c_return: his side has won, he goes home when he presses Tab

@@ -762,6 +762,29 @@ _heroes = [
   ]),
 
   # Battle server: health on the map and the quality of the things in hand. INPUT: dict, kind, id, agent
+  # Battle server (from Warband Together, v54d). player_spawn_new_agent may only note the wish and the engine make the body later:
+  # then coop_btl_spawn_player found nobody, and he fought unhurt, with plain gear and on the wrong spot. INPUT: player, agent
+  ("coop_btl_player_born", [
+    (store_script_param, ":player", 1), (store_script_param, ":agent", 2),
+    (agent_set_slot, ":agent", slot_agent_coop_born, 1),
+    (player_get_slot, ":side", ":player", slot_player_coop_battle_side),
+    (agent_set_team, ":agent", ":side"), (agent_set_slot, ":agent", slot_agent_coop_side, ":side"),
+    (player_get_unique_id, ":uid", ":player"),
+    (try_begin),
+      (gt, "$g_coop_btl_dict", 0), (gt, ":uid", 0),
+      (this_or_next|eq, "$g_coop_ar_state", 0), (player_slot_eq, ":player", slot_player_coop_ar_in, 0),
+      (call_script, "script_coop_hero_born", "$g_coop_btl_dict", 1, ":uid", ":agent"),
+      (player_get_slot, ":row", ":player", slot_player_coop_btl_pidx), (ge, ":row", 0),
+      (call_script, "script_coop_btl_outside", ":row", 2), (eq, reg0, 1),
+      (player_get_slot, ":place", ":player", slot_player_coop_btl_troop), (val_sub, ":place", "trp_coop_player_00"),
+      (call_script, "script_coop_btl_outer_place", ":side", ":place"),
+      (try_begin), (agent_get_horse, ":horse", ":agent"), (ge, ":horse", 0), (agent_set_position, ":horse", pos50), (try_end),
+      (agent_set_position, ":agent", pos50),
+      (agent_set_slot, ":agent", slot_agent_coop_outside, 1),
+    (try_end),
+    (call_script, "script_coop_btl_bag_place", ":player"),
+  ]),
+
   ("coop_hero_born", _HERO_ID + [
     (store_script_param, ":agent", 4),
   ] + _hk("hp") + [

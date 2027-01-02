@@ -233,6 +233,19 @@ class AbsentTests(Field):
         self.assertEqual([self.mine], gone)
 
 
+class BornTests(Field):
+    def test_a_body_made_later_gets_health_and_baggage_once(self): # v54d of Warband Together
+        scene, done = self.scene, []
+        scene.stubs["coop_hero_born"] = lambda d, kind, uid, agent: done.append(("health", uid, agent))
+        scene.stubs["coop_btl_bag_place"] = lambda player: done.append(("bag", player))
+        scene.stubs["coop_btl_outside"] = lambda row, n: scene.values.update({reg0: 0})
+        base = scene.extra_op
+        scene.extra_op = lambda code, args, get, put: True if code == op.agent_set_team else base(code, args, get, put)
+        scene.run("coop_btl_player_born", 5, 5)
+        self.assertEqual([("health", 11, 5), ("bag", 5)], done)
+        self.assertEqual(1, scene.agents[5][slot_agent_coop_born])
+
+
 del Field
 class ChargeTests(unittest.TestCase):
     def test_on_charge_each_man_of_a_player_goes_to_his_own_nearest_enemy(self):

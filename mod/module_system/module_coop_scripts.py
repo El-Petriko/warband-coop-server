@@ -7216,6 +7216,7 @@ coop_scripts = [
         (agent_is_active, ":pag_tm"),
         (agent_set_team, ":pag_tm", ":side"),
         (agent_set_slot, ":pag_tm", slot_agent_coop_side, ":side"),
+        (agent_set_slot, ":pag_tm", slot_agent_coop_born, 1), # he is here already: all of it is done below
         (try_begin),
           (eq, "$g_coop_btl_mode", 0),
           (eq, ":in_arena", 0),
