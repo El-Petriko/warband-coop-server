@@ -471,6 +471,10 @@ _map = [
       (gt, "$nr_window", 0),
       (val_add, "$g_coop_map_frames", 1), # the frame in which it was opened may still count
       (ge, "$g_coop_map_frames", 3),
+      # A slow computer still draws some map frames after the window is reported: closed too early, its changes are lost
+      # and the server lets a lord talk to him over it.
+      (store_application_time, ":open_for"), (val_sub, ":open_for", "$g_coop_window_ms"),
+      (neg|is_between, ":open_for", 0, coop_window_settle_ms),
       (assign, "$g_coop_map_frames", 0),
       (assign, ":closed", "$nr_window"),
       (call_script, "script_nr_personal_finish"),

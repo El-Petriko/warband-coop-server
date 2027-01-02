@@ -19230,6 +19230,7 @@ coop_economy_scripts += [
     (store_script_param, ":actor", 1), (store_script_param, ":window", 2),
     (assign, "$nr_window", ":window"), (assign, "$nr_owner", ":actor"),
     (assign, "$g_coop_map_frames", 0),
+    (store_application_time, "$g_coop_window_ms"),
     (try_begin),
       (eq, ":window", window_character),
       (troop_get_xp, "$nr_cheat_xp_seen", ":actor"),

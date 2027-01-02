@@ -158,6 +158,7 @@ coop_trade_open = 6
 coop_trade_no_item = 255
 coop_trade_balance_limit = 100000
 coop_trade_expiry_ms = 30000
+coop_window_settle_ms = 1000 # a window reported this recently is still open, whatever the map draws
 
 coop_ev_c2s_market_quote = 128
 coop_ev_c2s_market_commit = 129
