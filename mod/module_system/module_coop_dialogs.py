@@ -1829,12 +1829,14 @@ def coop_dialog_scripts(all_scripts):
           (call_script, "script_coop_dlg_lua_clear"),
           (call_script, "script_coop_dlg_take", ":pt", ":e", ":nx"),
           (assign, ":nx", reg0),
+          (assign, ":said", 0), # lines he still has to read; the client closes the window itself after the last one
           (try_begin),
             (eq, ":nx", close_id),
             (troop_set_slot, ":pt", slot_troop_coop_dlg_active, 0),
             (troop_set_slot, ":pt", slot_troop_coop_dlg_nopts, 0),
           (else_try),
             (call_script, "script_coop_dlg_run", ":nx", -1, ":uid"),
+            (troop_get_slot, ":said", ":pt", slot_troop_coop_dlg_lines),
           (try_end),
           (assign, ":want_attack", "$g_coop_dlg_want_attack"),
           (assign, ":leave", "$g_leave_encounter"),
@@ -1880,6 +1882,8 @@ def coop_dialog_scripts(all_scripts):
           (else_try),
             (troop_slot_eq, ":pt", slot_troop_coop_dlg_active, 0),
             (call_script, "script_coop_server_map_interact_end", ":party", 0),
+            (this_or_next|eq, ":said", 0), # bug 5: a close now would take his last words off the screen
+            (gt, ":window", 0),
             (multiplayer_message_init, coop_msg_reg), (multiplayer_message_put_int, coop_msg_reg, 0, coop_bits_wse2_pad),
             (multiplayer_send_composite_message_to_player, ":player_no", coop_ev_s2c_map_dlg_close, coop_msg_reg),
           (try_end),
