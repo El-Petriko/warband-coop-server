@@ -4778,6 +4778,13 @@ class BattleReturnTests(unittest.TestCase):
             self.assertEqual(1, self.world.parties[self.mine, slot_party_coop_battle])
             self.assertEqual(1, self.world.parties[self.enemy, slot_party_coop_battle])
 
+    def test_a_beaten_party_with_only_wounded_left_leaves_the_map(self):
+        self.online(2, self.mine, 11)
+        self.kill_enemies() # 6 looters: 4 dead, 2 wounded, nobody on his feet
+        self.scene.run("coop_btl_check_end")
+        self.finish()
+        self.assertNotIn(self.enemy, self.world.active_parties)
+
     def test_victory_is_paid_once_and_shown_once(self):
         scene, world = self.scene, self.world
         self.online(2, self.mine, 11)
