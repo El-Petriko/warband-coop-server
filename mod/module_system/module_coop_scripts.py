@@ -5463,6 +5463,7 @@ coop_scripts = [
             (call_script, "script_coop_feast_people", ":d", ":center", ":npc_n", ":skind"), (assign, ":npc_n", reg0), # v44
             (dict_set_int, ":d", "@npc_n", ":npc_n"),
             (call_script, "script_coop_server_scene_social_info", ":d", ":center"),
+            (try_begin), (eq, ":skind", coop_scene_castle), (call_script, "script_coop_hall_mark", ":d", ":center"), (try_end),
 
             (call_script, "script_coop_server_publish_session", ":slot", ":bid", ":d", ":request_ms"),
             (assign, ":sent", reg0),

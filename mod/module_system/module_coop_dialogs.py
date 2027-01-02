@@ -1350,6 +1350,11 @@ def coop_dialog_scripts(all_scripts):
         (eq, ":kind", coop_scene_dungeon),
         (troop_slot_eq, ":tt", slot_troop_prisoner_of_party, ":center"),
         (assign, ":ok", 1),
+      (else_try,), # he stands in the hall the player is in, whatever brought him there (coop_hall_mark)
+        (eq, ":kind", coop_scene_castle),
+        (troop_slot_eq, ":tt", slot_troop_coop_in_hall, ":center"),
+        (neg|troop_slot_ge, ":tt", slot_troop_prisoner_of_party, 0),
+        (assign, ":ok", 1),
       (try_end,),
     (else_try,),
       (assign, ":ok", 1),
@@ -1357,6 +1362,18 @@ def coop_dialog_scripts(all_scripts):
     (eq, ":ok", 1),
   ]))
 
+  # Campaign server: everybody put in a hall can be spoken with there, as Native does not move anyone while you visit.
+  # INPUT: dictionary of the scene, center
+  out.append(("coop_hall_mark", [
+    (store_script_param, ":d", 1),
+    (store_script_param, ":center", 2),
+    (dict_get_int, ":n", ":d", "@npc_n", 0),
+    (try_for_range, ":k", 0, ":n"),
+      (assign, reg20, ":k"), (str_store_string, s51, "@npc_{reg20}_t"), (dict_get_int, ":troop", ":d", s51, 0),
+      (is_between, ":troop", kings_begin, kingdom_ladies_end),
+      (troop_set_slot, ":troop", slot_troop_coop_in_hall, ":center"),
+    (try_end,),
+  ]))
   # Son tarihte ceza Native tarafindan, kayitli oyuncunun partisine uygulanir.
   out.append(("coop_quest_expire", [
     (store_script_param, ":quest", 1), (store_script_param, ":pt", 2),

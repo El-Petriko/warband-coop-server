@@ -1551,6 +1551,7 @@ slot_agent_coop_walker    = 107       # townsman: his number in the town + 1
 slot_agent_coop_walk_to   = 108       # entry point he goes to
 slot_agent_coop_walk_hold = 109       # he stands and talks until then (ms)
 slot_troop_coop_dlg_walker = 1483     # campaign: the townsman he talks with, number + 1
+slot_troop_coop_in_hall = 1484 # castle whose hall scene he was last put in
 coop_walker_talk_ms       = 12000
 slot_player_coop_btl_bag_x    = 700   # scene server: his baggage on the field
 slot_player_coop_btl_bag_y    = 701
