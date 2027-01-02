@@ -1353,7 +1353,8 @@ coop_presentations += [
       (create_mesh_overlay, ":background", "mesh_white_plane"),
       (overlay_set_color, ":background", 0x201C16),
     ] + _market_overlay_position(":background", 22, 48, 47500) + [
-      (create_mesh_overlay_with_tableau_material, ":portrait", -1, "tableau_game_party_window", ":actor"),
+      (store_mul, ":shown", ":actor", 2), # this tableau reads troop*2 + "hide weapons"
+      (create_mesh_overlay_with_tableau_material, ":portrait", -1, "tableau_game_party_window", ":shown"),
       (set_fixed_point_multiplier, 1000),
     ] + _market_overlay_position(":portrait", 308, 437, 645) +
         _btn(":equipment", "@Inventory", 805, 672) + [
@@ -1530,7 +1531,8 @@ coop_presentations += [
         (ge, ":selected", 0),
         (assign, ":preview", ":selected"),
       (try_end),
-      (create_mesh_overlay_with_tableau_material, ":portrait", -1, "tableau_game_party_window", ":preview"),
+      (store_mul, ":shown", ":preview", 2), # this tableau reads troop*2 + "hide weapons"
+      (create_mesh_overlay_with_tableau_material, ":portrait", -1, "tableau_game_party_window", ":shown"),
       (set_fixed_point_multiplier, 1000),
     ] + _market_overlay_position(":portrait", 650, 143, 710) + [
       (store_add, reg10, "$g_coop_party_page", 1),
