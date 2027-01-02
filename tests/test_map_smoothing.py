@@ -274,7 +274,7 @@ class MapSmoothing(unittest.TestCase):
         self.near(client.frame(received, drawn, 0, check=True), received)
 
     def test_walk(self):
-        for own, speed, fps in itertools.product((False, True), (0.5, 1.5, 3.8, 15, 38), (60, 75, 90)):  # the last two: Ctrl+Space, x10
+        for own, speed, fps in itertools.product((False, True), (0.5, 1.5, 3.8, 15, 38), (60, 75, 90)):  # the last two: far faster than the game goes
             with self.subTest(own=own, speed=speed, fps=fps):
                 still, biggest, delay, slide = seen(walk(client, speed, fps, gaps=NEW, own=own), speed, fps)
                 self.assertEqual(still, 0)

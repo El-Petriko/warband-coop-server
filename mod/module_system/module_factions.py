@@ -49,7 +49,7 @@ factions = [
   ("kingdom_6",  "Sarranid Sultanate",  0, 0.9, [("outlaws",-0.05),("peasant_rebels", -0.1),("deserters", -0.02),("mountain_bandits", -0.05),("forest_bandits", -0.05)], [], 0xDDDD33),
 
   # COOP_CAMPAIGN Hardening: 16 oyuncu bagimsiz krallik & diplomasi havuzu (npc_kingdoms_end = fac_coop_kingdom_1)
-  ("coop_kingdom_1",  "Player Kingdom 1",  0, 0.9, [("outlaws",-0.05),("peasant_rebels", -0.1),("deserters", -0.02),("mountain_bandits", -0.05),("forest_bandits", -0.05)], [], 0xFF5544),
+  ("coop_kingdom_1",  "Player Kingdom 1",  0, 0.9, [("outlaws",-0.05),("peasant_rebels", -0.1),("deserters", -0.02),("mountain_bandits", -0.05),("forest_bandits", -0.05)], [], 0x55DD66),
   ("coop_kingdom_2",  "Player Kingdom 2",  0, 0.9, [("outlaws",-0.05),("peasant_rebels", -0.1),("deserters", -0.02),("mountain_bandits", -0.05),("forest_bandits", -0.05)], [], 0x44AAFF),
   ("coop_kingdom_3",  "Player Kingdom 3",  0, 0.9, [("outlaws",-0.05),("peasant_rebels", -0.1),("deserters", -0.02),("mountain_bandits", -0.05),("forest_bandits", -0.05)], [], 0xFFAA22),
   ("coop_kingdom_4",  "Player Kingdom 4",  0, 0.9, [("outlaws",-0.05),("peasant_rebels", -0.1),("deserters", -0.02),("mountain_bandits", -0.05),("forest_bandits", -0.05)], [], 0xAA44FF),

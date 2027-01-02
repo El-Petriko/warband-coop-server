@@ -1620,14 +1620,14 @@ coop_first_order_ms = 6000 # v51: so long after the start of a battle the first 
 coop_party_reply_ms = 5000 # v52: so long the client waits for the party with the number of his last request
 slot_player_coop_window = 7632     # campaign server, L17: 1 = his window C, P or I is open. The pause itself is $g_coop_pause_on
 slot_player_coop_pause_told = 7633 # campaign server, L11b: what his client knows. 0 = nothing, 1 + $g_coop_paused
-slot_player_coop_fast = 7634       # campaign server, L23: he agrees to ten times the speed. 2 = he pressed Ctrl just now, the next turn makes 1 of it
+slot_player_coop_fast = 7634       # campaign server, L23: he agrees to the fast speed. 2 = he pressed Ctrl just now, the next turn makes 1 of it
 slot_player_coop_go_ms = 7635      # campaign server, L13: when he last moved or clicked on the map. L17: -1 = he was not on the map in the last turn
 slot_player_coop_held = 7680       # campaign server: 1 = a window or a talk held his party in the last turn
 slot_player_coop_time_told = 7637  # campaign server, L23: which $g_coop_time_rev his client knows
 slot_player_coop_wait = 7636       # campaign server, L13: 1 = he stands and lets the time pass (Space)
 coop_go_ms = 1000                  # L13: so long the world goes on after that. Whoever arrives at a party has to meet it, which took up to 800 ms
 coop_time_runs, coop_time_paused, coop_time_fast, coop_time_stands, coop_time_rests = range(5) # $g_coop_paused; rests = fast, because all of them rest
-coop_fast_times = 10               # L23: all agree, the world runs so many times faster. The server gets it as stop_time 1 + this, see tools/world_pause.py
+coop_fast_times = 3                # L23: all agree, the world runs so many times faster. The server gets it as stop_time 1 + this, see tools/world_pause.py
 # L23, the rule of docs/l17-timp.md: what a player does, by his party. fight = a battle, visit = a scene, both on another server
 coop_ts_off, coop_ts_loads, coop_ts_stands, coop_ts_waits, coop_ts_rides, coop_ts_rests, coop_ts_window, coop_ts_fight, coop_ts_visit = range(9)
 # prsnt_coop_time, in thousandths of the width of the screen: the button lies over the date of the map panel
@@ -1635,7 +1635,7 @@ coop_tm_x, coop_tm_y, coop_tm_w, coop_tm_h = 868, 59, 123, 44
 coop_tm_mesh_x, coop_tm_mesh_y = 512, 498    # mesh_coop_time_* is 0.255 x 0.104 at 1000
 coop_tm_label_y, coop_tm_line_y, coop_tm_list_y, coop_tm_tick_y, coop_tm_right = 63, 100, 104, 67, 981
 coop_time_flash_ms = 3500          # so long what has just happened stands over what lasts
-slot_party_coop_time_row = 2195    # coop_ts_* * 2 + 1 if he agrees to ten times the speed
+slot_party_coop_time_row = 2195    # coop_ts_* * 2 + 1 if he agrees to the fast speed
 slot_party_coop_time_sent = 2196   # the same, as the clients know it
 slot_party_coop_time_until = 2197  # who left the map for a battle or a scene counts as busy until then (application time)
 coop_away_look_ms, coop_away_keep_ms = 1000, 3000 # how often the server of the battle is asked whether he is there; how long a yes holds

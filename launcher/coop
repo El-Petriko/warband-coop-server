@@ -762,6 +762,20 @@ def start_tick(paths, state):
     update_state(paths, state, tick=process.pid)
 
 
+def calm_library(paths):
+    """calm.c, compilat o dată cu gcc. Fără gcc sau la o eroare jocul pornește ca înainte."""
+    source = Path(__file__).resolve().parent / "calm.c"
+    try:
+        built = paths.work / f"calm-{hashlib.sha256(source.read_bytes()).hexdigest()[:12]}.so"
+        if not built.exists():
+            part = built.with_suffix(".tmp")
+            subprocess.run(["gcc", "-shared", "-fPIC", "-O2", str(source), "-o", str(part), "-ldl"], check=True, capture_output=True, timeout=60)
+            part.replace(built)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return str(built)
+
+
 def start_client(paths, state, address):
     """Jocul are prefixul lui: Wine ține toate ferestrele unui prefix pe un singur ecran, iar al serverelor e cel invizibil."""
     steam = Path.home() / ".local/share/Steam"
@@ -774,6 +788,8 @@ def start_client(paths, state, address):
         env["DXVK_FRAME_RATE"] = limit
     if paths.yes("client", "mangohud", "nu"):
         env["MANGOHUD"] = "1"
+    if paths.yes("client", "calm", "da") and (calm := calm_library(paths)):
+        env["LD_PRELOAD"] = " ".join(filter(None, (env.get("LD_PRELOAD"), calm)))
     command = [wine(paths), "c:\\windows\\system32\\steam.exe", str(paths.game / patch_tables()[0][1]), "--config-path",
                "Modules\\CoopCampaign\\client\\rgl_config.ini", "--module", "CoopCampaign", "--no-intro", *address_for_client(paths, address)]
     process = start(paths, state, "client", command, env)

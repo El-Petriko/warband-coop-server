@@ -13,7 +13,7 @@ Campanie coop pentru Mount & Blade: Warband, pentru 2 jucători pe Linux. O sing
 ## Decizii care țin
 - **Baza:** `OmerF-CS/Warband-Together` la `e5e7500` + WSE2 1.1.5.8 pe 64 de biți. Nu urmărim versiunile lor mai noi. `Night1099/WarbandTogether` nu are licență, deci nu luăm nimic din el.
 - **La alegere, ca în vanilla.** O regulă pentru doi care nu există în original ia varianta cea mai apropiată; dacă schimbă jocul, se întreabă.
-- **Timpul pe hartă:** lumea merge cât se mișcă sau așteaptă cineva; pauza e comună; o apăsare pe Ctrl aprobă sau retrage 10x, care pornește doar cu acordul tuturor celor care merg; butonul de pe hartă arată starea (`docs/l17-timp.md`).
+- **Timpul pe hartă:** lumea merge cât se mișcă sau așteaptă cineva; pauza e comună; o apăsare pe Ctrl aprobă sau retrage 3x, care pornește doar cu acordul tuturor celor care merg; butonul de pe hartă arată starea (`docs/l17-timp.md`).
 - **Meniurile:** fiecare alege pentru el; condiția se verifică din nou la alegere (`docs/l17-meniuri.md`).
 - **Serverul hotărăște**, jocul doar arată: prada, prizonierii, banii și oamenii se socotesc pe server.
 - **Prada:** ce pui din rucsac în stânga ferestrei se pierde, ca în original.

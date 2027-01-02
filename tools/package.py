@@ -10,7 +10,7 @@ REPO = Path(__file__).resolve().parent.parent
 TOP = "warband-coop"
 # Only these paths of the repository go in; anything new must be added here by hand.
 PATHS = ("launcher", "mod/module_system", "mod/module_files", "mod/golauncher/files.go", "mod/LICENSE", "mod/THIRD_PARTY_LICENSES.md", "docs/ghid.md")
-TEXT = {".py", ".go", ".md", ".bat", ".ini", ".txt", ".csv", ".lua", ".sql", ".cs"}
+TEXT = {".py", ".go", ".md", ".bat", ".ini", ".txt", ".csv", ".lua", ".sql", ".cs", ".c"}
 BINARY = {"mod/module_files/Resource/coop_social.brf", "mod/module_files/Sounds/coop_clap.ogg", "launcher/tick.exe"}  # the author's two, and ours
 PLAIN = {"instaleaza", "LICENTA", "VERSIUNE", "launcher/coop", "mod/LICENSE"}  # text files without an extension
 NOTICE = """# Campanie coop pentru Mount & Blade: Warband

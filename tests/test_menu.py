@@ -672,7 +672,7 @@ class TerminalTests(Base):
                 go("", "Joacă", "2", "Numele jocului nou", "\x1b", "Joacă", "3", "+ Prieten nou", "1", "Adresa ZeroTier a gazdei", "x\r", "renunță", "\x1b", "+ Prieten nou")
                 go("q", "Joacă", "4", "Schimbă personajul", "2", "Pornesc lumea, fără joc?", "1", "Joacă")
                 go("5", "Lumile tale", "1", "Fă o copie a ei", "q", "Lumile tale", "3", "Fișierul .sav", "\x1b", "Lumile tale", "4", "+ Fișier separat", "q", "Lumile tale", "q", "Joacă")
-                go("6", "Regulile lumii", "2", "fără limită", "q", "Regulile lumii", "5", "200",
+                go("6", "Regulile lumii", "2", "fără limită", "q", "Regulile lumii", "6", "200",
                    "3", "privești lupta", "q", "200", "q", "Regulile lumii", "q", "Joacă")
                 go("7", "Verifică totul", "1", "Steam pornit", "q", "Verifică totul", "2", "Altă adresă", "1", "Adresa ZeroTier", "10.147.17.9\r", "Bună pentru joc.",
                    "\r", "Verifică totul", "3", "Mesajele lansatorului", "3", "Fișierul de ajutor", "\r", "Mesajele lansatorului", "q", "Verifică totul")

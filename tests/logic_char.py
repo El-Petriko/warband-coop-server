@@ -78,6 +78,7 @@ class CharTests(unittest.TestCase):
         game.is_server = False
         game.values.update({"$g_coop_new_sheet": 1, "$g_coop_inv_known": 1})
         game.run("coop_client_new_sheet_tick")
+        game.stubs["coop_link_client_log"] = lambda *a: None
         self.assertEqual([], self.opened) # the server has not answered yet
         game.values["$g_coop_new_sheet"] = 2
         game.run("coop_client_new_sheet_tick")

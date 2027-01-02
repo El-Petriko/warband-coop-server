@@ -3282,26 +3282,26 @@ str_coop_tm_stands|站 立
 str_coop_tm_waits|等 待 中
 str_coop_tm_rides|行 进 中
 str_coop_tm_rests|休 息 中
-str_coop_tm_row|{s55}： {s56}{reg10?， 10x:}
+str_coop_tm_row|{s55}： {s56}{reg10?， 3x:}
 str_coop_tm_paused|已 暂 停
 str_coop_tm_paused_by|{s55} 暂 停 了 游 戏
 str_coop_tm_window|在 菜 单 中
 str_coop_tm_fight|在 战 斗 中
 str_coop_tm_visit|在 访 问 某 地
-str_coop_tm_press|按 Ctrl键 开 启 10x
-str_coop_tm_agree|10x： {reg13} 人 中 {reg12} 人 同 意
-str_coop_tm_wants|{s55} 想 要 10x（ Ctrl）
-str_coop_tm_fast|10x
+str_coop_tm_press|按 Ctrl键 开 启 3x
+str_coop_tm_agree|3x： {reg13} 人 中 {reg12} 人 同 意
+str_coop_tm_wants|{s55} 想 要 3x（ Ctrl）
+str_coop_tm_fast|3x
 str_coop_tm_slow|1x
-str_coop_tm_all|10x： 所 有 人 都 同 意
-str_coop_tm_all_rest|10x： 所 有 人 都 在 休 息
+str_coop_tm_all|3x： 所 有 人 都 同 意
+str_coop_tm_all_rest|3x： 所 有 人 都 在 休 息
 str_coop_tm_slow_busy|1x： {s55} {s56}
-str_coop_tm_took_back|1x： {s55} 取 消 了 10x
+str_coop_tm_took_back|1x： {s55} 取 消 了 3x
 str_coop_tm_slow_no|1x： {s55} 尚 未 同 意
 str_coop_tm_ended|{s55} 结 束 了 暂 停
 str_coop_tm_no_paused|已 暂 停 ： 请 先 按 空 格 键
 str_coop_tm_idle|没 有 人 在 移 动
-str_coop_tm_no_busy|无 法 10x： {s55} {s56}
+str_coop_tm_no_busy|无 法 3x： {s55} {s56}
 str_coop_l11_talk_over|对 话 结 束 。 点 击 任 一 回 答 以 关 闭 窗 口 。
 str_coop_l11_talk_new|地 图 上 的 对 话 ： 原 版 窗 口 。 Ctrl+D 切 回 常 用 窗 口 。
 str_coop_l11_talk_old|地 图 上 的 对 话 ： 常 用 窗 口 。
