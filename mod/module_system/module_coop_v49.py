@@ -606,7 +606,9 @@ _clock = [
       (try_begin),
         (this_or_next|eq, "$g_coop_paused", coop_time_rests), (eq, "$g_coop_paused", coop_time_fast), # L11f: the engine of the client counts at the usual speed
         (store_sub, ":more", ":time", "$g_coop_clock_last"),
-        (val_clamp, ":more", 0, coop_clock_leap), (val_mul, ":more", coop_fast_times - 1),
+        (val_clamp, ":more", 0, coop_clock_leap),
+        (assign, ":times", coop_fast_times - 1), (try_begin), (eq, "$g_coop_paused", coop_time_rests), (assign, ":times", coop_rest_times - 1), (try_end),
+        (val_mul, ":more", ":times"),
       (try_end),
       (try_begin),
         (neq, "$g_coop_clock_off", 0),
@@ -1102,7 +1104,7 @@ _pause = [
     (try_end),
   ]),
 
-  # L23, campaign server: he pressed Ctrl alone. He says what he wants, as with Space: 1 = he agrees to ten times the speed, 0 = he takes
+  # L23, campaign server: he pressed Ctrl alone. He says what he wants, as with Space: 1 = he agrees to the fast speed, 0 = he takes
   # it back. Nothing to hurry while the world stands or somebody is busy. INPUT: player, wish
   ("coop_fast_ask", [
     (store_script_param_1, ":player"), (store_script_param_2, ":wish"),
@@ -1122,7 +1124,7 @@ _pause = [
   # Campaign server, every turn: how fast the world goes (docs/l17-timp.md, approved on 29.12.2026). As in Native it goes on while
   # somebody rides, waits (Space), rests or is a prisoner, and stands while they all stand or have a window open. A pause
   # ($g_coop_pause_on) stops it for all, while anybody is on the map. While somebody is busy (battle, scene, menu) it goes at its own pace.
-  # Ten times the speed needs the word of everybody for whom it goes on; rest and captivity are a yes. It never begins by itself:
+  # The fast speed needs the word of everybody for whom it goes on; rest and captivity are a yes. It never begins by itself:
   # $g_coop_fast_on needs a Ctrl, the beginning of a rest, or that all of them rest.
   # Who loads the map does not count, but the world stands and waits for him where he is the only one. Who comes back to the map, or
   # closes a window, does not set it going: the second of coop_go_ms is for who rode or clicked.
@@ -1254,7 +1256,7 @@ _pause = [
       (eq, "$g_coop_time_goes", 0), (assign, ":speed", 1), (assign, ":paused", coop_time_stands),
     (else_try),
       (eq, "$g_coop_fast_on", 1), (assign, ":speed", 1 + coop_fast_times), (assign, ":paused", coop_time_fast),
-      (eq, ":rests", ":all"), (assign, ":paused", coop_time_rests),
+      (eq, ":rests", ":all"), (assign, ":speed", 1 + coop_rest_times), (assign, ":paused", coop_time_rests),
     (try_end),
     (stop_time, ":speed"),
     (try_begin), # it stands, or somebody is busy: everybody is asked again afterwards
@@ -1356,7 +1358,7 @@ _pause = [
   ]),
 
   # Counts the votes: $g_coop_tm_votes, _yes, _asks (who pressed Ctrl), _busy (the first one who is, + 1), _busy_n, _asker, _no (the first
-  # who has not agreed, + 1), _no_n, _speed (0, 1, 10)
+  # who has not agreed, + 1), _no_n, _speed (0, 1, coop_fast_times, coop_rest_times)
   ("coop_time_count", [
     (assign, "$g_coop_tm_votes", 0), (assign, "$g_coop_tm_yes", 0), (assign, "$g_coop_tm_asks", 0), (assign, "$g_coop_tm_asker", 0),
     (assign, "$g_coop_tm_busy", 0), (assign, "$g_coop_tm_busy_n", 0), (assign, "$g_coop_tm_no", 0), (assign, "$g_coop_tm_no_n", 0),
@@ -1387,7 +1389,8 @@ _pause = [
     (try_end),
     (assign, "$g_coop_tm_speed", 1),
     (try_begin), (this_or_next|eq, "$g_coop_tm_state", coop_time_paused), (eq, "$g_coop_tm_state", coop_time_stands), (assign, "$g_coop_tm_speed", 0),
-    (else_try), (this_or_next|eq, "$g_coop_tm_state", coop_time_fast), (eq, "$g_coop_tm_state", coop_time_rests), (assign, "$g_coop_tm_speed", 10),
+    (else_try), (eq, "$g_coop_tm_state", coop_time_fast), (assign, "$g_coop_tm_speed", coop_fast_times),
+    (else_try), (eq, "$g_coop_tm_state", coop_time_rests), (assign, "$g_coop_tm_speed", coop_rest_times),
     (try_end),
   ]),
 
@@ -1440,7 +1443,7 @@ _pause = [
     (try_begin), (gt, ":text", 0), (str_store_string, s57, ":text"), (else_try), (str_clear, s57), (try_end),
   ]),
 
-  # A movement of the button. INPUT: 1 = ten times the speed, 2 = slower, 3 = the world stands, 4 = no
+  # A movement of the button. INPUT: 1 = fast, 2 = slower, 3 = the world stands, 4 = no
   ("coop_time_move", [
     (store_script_param, "$g_coop_tm_anim", 1), (store_application_time, "$g_coop_tm_anim_ms"),
   ]),
@@ -1465,18 +1468,19 @@ _pause = [
     (assign, "$g_coop_tm_dirty", 0),
     (assign, ":label", "str_coop_tm_slow"), (assign, ":dark", 0), (assign, ":ink", 0xFF3A2A17),
     (try_begin), (eq, "$g_coop_tm_speed", 0), (assign, ":label", "str_coop_tm_paused"), (assign, ":dark", 1),
-    (else_try), (eq, "$g_coop_tm_speed", 10), (assign, ":label", "str_coop_tm_fast"), (assign, ":ink", 0xFF8A2A06),
+    (else_try), (gt, "$g_coop_tm_speed", 1), (assign, ":label", "str_coop_tm_fast"), (assign, ":ink", 0xFF8A2A06),
+      (try_begin), (eq, "$g_coop_tm_state", coop_time_rests), (assign, ":label", "str_coop_tm_rest_fast"), (try_end),
     (try_end),
     (overlay_set_text, "$g_coop_tm_o_label", ":label"), (overlay_set_color, "$g_coop_tm_o_label", ":ink"),
     (overlay_set_display, "$g_coop_tm_o_dark", ":dark"),
     (call_script, "script_coop_time_line"), (overlay_set_text, "$g_coop_tm_o_line", s57),
-    # a tick for each vote, while ten times the speed is asked for or is on
+    # a tick for each vote, while the fast speed is asked for or is on
     (assign, ":ticks", 0),
     (try_begin),
       (gt, "$g_coop_tm_votes", 1),
-      (this_or_next|eq, "$g_coop_tm_speed", 10), (eq, "$g_coop_tm_speed", 1),
-      (this_or_next|eq, "$g_coop_tm_speed", 10), (eq, "$g_coop_tm_busy", 0),
-      (this_or_next|eq, "$g_coop_tm_speed", 10), (gt, "$g_coop_tm_asks", 0),
+      (this_or_next|gt, "$g_coop_tm_speed", 1), (eq, "$g_coop_tm_speed", 1),
+      (this_or_next|gt, "$g_coop_tm_speed", 1), (eq, "$g_coop_tm_busy", 0),
+      (this_or_next|gt, "$g_coop_tm_speed", 1), (gt, "$g_coop_tm_asks", 0),
       (assign, ":ticks", "$g_coop_tm_votes"),
     (try_end),
     (assign, ":n", 0), (assign, ":row_y", coop_tm_list_y),
@@ -1550,9 +1554,9 @@ _pause = [
     (assign, ":mine", 0), (try_begin), (gt, "$g_coop_my_party", 0), (store_add, ":mine", "$g_coop_my_party", 1), (try_end),
     (assign, ":text", 0), (assign, ":about", 0), (assign, ":about_n", 1), (assign, ":word", 0),
     (try_begin), (eq, ":known", 1), (neq, "$g_coop_tm_speed", ":old_speed"),
-      (try_begin), (eq, "$g_coop_tm_speed", 10), (call_script, "script_coop_time_move", 1),
+      (try_begin), (gt, "$g_coop_tm_speed", 1), (call_script, "script_coop_time_move", 1),
       (else_try), (eq, "$g_coop_tm_speed", 0), (call_script, "script_coop_time_move", 3),
-      (else_try), (eq, ":old_speed", 10), (call_script, "script_coop_time_move", 2),
+      (else_try), (gt, ":old_speed", 1), (call_script, "script_coop_time_move", 2),
       (try_end),
     (try_end),
     (try_begin),
@@ -1560,11 +1564,11 @@ _pause = [
     (else_try),
       (eq, "$g_coop_tm_speed", ":old_speed"),
     (else_try),
-      (eq, "$g_coop_tm_speed", 10), (gt, "$g_coop_tm_votes", 1),
+      (gt, "$g_coop_tm_speed", 1), (gt, "$g_coop_tm_votes", 1),
       (assign, ":text", "str_coop_tm_all"),
       (try_begin), (eq, "$g_coop_tm_asks", 0), (assign, ":text", "str_coop_tm_all_rest"), (try_end),
     (else_try),
-      (eq, ":old_speed", 10), (eq, "$g_coop_tm_speed", 1),
+      (gt, ":old_speed", 1), (eq, "$g_coop_tm_speed", 1),
       (try_begin),
         (gt, "$g_coop_tm_busy", 0),
         (assign, ":text", "str_coop_tm_slow_busy"), (assign, ":about", "$g_coop_tm_busy"), (assign, ":about_n", "$g_coop_tm_busy_n"),
@@ -1600,7 +1604,7 @@ _pause = [
       (call_script, "script_coop_time_row", "$g_coop_my_party"),
       (assign, ":wish", 1),
       (try_begin), # agreed already: he takes it back, unless all agree and the world still waits for a Ctrl
-        (eq, reg1, 1), (this_or_next|gt, "$g_coop_tm_no", 0), (eq, "$g_coop_tm_speed", 10), (assign, ":wish", 0),
+        (eq, reg1, 1), (this_or_next|gt, "$g_coop_tm_no", 0), (gt, "$g_coop_tm_speed", 1), (assign, ":wish", 0),
       (try_end),
       (call_script, "script_coop_time_send", 11, ":wish"),
     (try_end),
@@ -2076,10 +2080,10 @@ coop_time_presentations = [
           (try_end),
           (call_script, "script_coop_time_place", ":dx", ":dy", ":size"),
         (try_end),
-        # the pulse: warm at ten times the speed, grey while he is asked for it, the word while the world stands
+        # the pulse: warm at the fast speed, grey while he is asked for it, the word while the world stands
         (assign, ":colour", 0xFFFFFFFF), (assign, ":alpha", 255),
         (try_begin),
-          (eq, "$g_coop_tm_speed", 10),
+          (gt, "$g_coop_tm_speed", 1),
   ] + _wave(1500) + [
           (store_mul, ":g", ":wave", 45), (val_div, ":g", 1000), (val_add, ":g", 210),
           (store_mul, ":b", ":wave", 105), (val_div, ":b", 1000), (val_add, ":b", 150),
@@ -2140,23 +2144,24 @@ coop_v49_strings = [
   ("coop_tm_window", "in a menu"),
   ("coop_tm_fight", "in battle"),
   ("coop_tm_visit", "visiting a place"),
-  ("coop_tm_row", "{s55}: {s56}{reg10?, 10x:}"),
+  ("coop_tm_row", "{s55}: {s56}{reg10?, %dx:}" % coop_fast_times),
   ("coop_tm_paused", "Paused"),
   ("coop_tm_paused_by", "Paused by {s55}"),
-  ("coop_tm_press", "Press Ctrl for 10x"),
-  ("coop_tm_agree", "10x: {reg12} of {reg13} agree"),
-  ("coop_tm_wants", "{s55} {reg11?want:wants} 10x (Ctrl)"),
-  ("coop_tm_fast", "10x"),
+  ("coop_tm_press", "Press Ctrl for %dx" % coop_fast_times),
+  ("coop_tm_agree", "%dx: {reg12} of {reg13} agree" % coop_fast_times),
+  ("coop_tm_wants", "{s55} {reg11?want:wants} %dx (Ctrl)" % coop_fast_times),
+  ("coop_tm_fast", "%dx" % coop_fast_times),
+  ("coop_tm_rest_fast", "%dx" % coop_rest_times),
   ("coop_tm_slow", "1x"),
-  ("coop_tm_all", "10x: everyone agrees"),
-  ("coop_tm_all_rest", "10x: everyone is resting"),
+  ("coop_tm_all", "%dx: everyone agrees" % coop_fast_times),
+  ("coop_tm_all_rest", "%dx: everyone is resting" % coop_rest_times),
   ("coop_tm_slow_busy", "1x: {s55} {reg11?are:is} {s56}"),
-  ("coop_tm_took_back", "1x: {s55} took back 10x"),
+  ("coop_tm_took_back", "1x: {s55} took back %dx" % coop_fast_times),
   ("coop_tm_slow_no", "1x: {s55} {reg11?have:has} not agreed"),
   ("coop_tm_ended", "{s55} ended the pause"),
   ("coop_tm_no_paused", "Paused: press Space first"),
   ("coop_tm_idle", "Nobody is moving"),
-  ("coop_tm_no_busy", "No 10x: {s55} {reg11?are:is} {s56}"),
+  ("coop_tm_no_busy", "No %dx: {s55} {reg11?are:is} {s56}" % coop_fast_times),
   ("coop_l11_talk_over", "This talk is over. Click any answer to close the window."),
   ("coop_l20_no_answer", "No answer. Press F again."),
   ("coop_l11_talk_new", "Talks on the map: original window. Ctrl+D goes back to the usual one."),

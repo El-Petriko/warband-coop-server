@@ -191,7 +191,7 @@ class StandTests(unittest.TestCase):
             world.parties[world.party(1), slot] = 1
             self.assertEqual(0, world.turn()) # his friend rides and has not agreed
             world.parties[world.party(2), slot_party_coop_mnu_rest_on] = 1
-            self.assertEqual(self.FAST, world.turn())
+            self.assertEqual(1 + coop_rest_times, world.turn())
             self.assertEqual(4, world.told(8)[-1][1][0])
             world.parties[world.party(1), slot_party_coop_mnu_active] = 1 # something happened
             self.assertEqual(0, world.turn())
@@ -449,7 +449,8 @@ class Rule:
         if not any(map(self.goes, P)): return 0, "idle", ready
         for why in ("fight", "window"):
             if any(p[0] == why for p in P): return 1, why, ready
-        return 10 if self.fast and ready else 1, "", ready
+        fast = R if all(p[0] in self.AUTO for p in P if p[0] not in self.AWAY) else F
+        return fast if self.fast and ready else 1, "", ready
 
     def step(self, act, i, want=None):
         speed, why, ready = self.look()
@@ -479,31 +480,32 @@ class Rule:
 
 
 R2 = ("rides", "rides")
+F, R = coop_fast_times, coop_rest_times
 SCENES = [ # name, who does what at the start, [(act, player, want), ...] : the 16 of test-regula.js
-    ("alone", ("rides",), [("ctrl", 0), ("ctrl", 0)], (1, 10, 1)),
-    ("he asks, his friend agrees", R2, [("ctrl", 0), ("ctrl", 1), ("ctrl", 1), ("ctrl", 1)], (1, 1, 10, 1, 10)),
-    ("his friend asks", R2, [("ctrl", 1), ("ctrl", 0)], (1, 1, 10)),
-    ("a pause of the fast world", R2, [("ctrl", 0), ("ctrl", 1), ("space", 1), ("ctrl", 0), ("space", 0)], (1, 1, 10, 0, 0, 1)),
+    ("alone", ("rides",), [("ctrl", 0), ("ctrl", 0)], (1, F, 1)),
+    ("he asks, his friend agrees", R2, [("ctrl", 0), ("ctrl", 1), ("ctrl", 1), ("ctrl", 1)], (1, 1, F, 1, F)),
+    ("his friend asks", R2, [("ctrl", 1), ("ctrl", 0)], (1, 1, F)),
+    ("a pause of the fast world", R2, [("ctrl", 0), ("ctrl", 1), ("space", 1), ("ctrl", 0), ("space", 0)], (1, 1, F, 0, 0, 1)),
     ("Space at once", R2, [("space", 0, "stop"), ("space", 1, "stop"), ("space", 0, "go"), ("space", 1, "go")], (1, 0, 0, 1, 1)),
     ("his friend fights", R2, [("ctrl", 0), ("ctrl", 1), ("state", 1, "fight"), ("ctrl", 0), ("state", 1, "stands"), ("ctrl", 0), ("click", 1), ("ctrl", 1)],
-     (1, 1, 10, 1, 1, 1, 10, 1, 10)),
-    ("his friend opens a window", R2, [("ctrl", 0), ("ctrl", 1), ("state", 1, "window"), ("state", 1, "rides"), ("ctrl", 1), ("ctrl", 0)], (1, 1, 10, 1, 1, 1, 10)),
-    ("they arrive", R2, [("ctrl", 0), ("ctrl", 1), ("state", 1, "stands"), ("state", 0, "stands"), ("ctrl", 0), ("click", 0)], (1, 1, 10, 10, 0, 0, 1)),
-    ("he waits", ("stands", "stands"), [("space", 0), ("ctrl", 0), ("space", 0)], (0, 1, 10, 0)),
-    ("his friend rests", R2, [("state", 1, "rests"), ("ctrl", 0), ("state", 1, "window")], (1, 1, 10, 1)),
-    ("both rest", R2, [("state", 1, "rests"), ("state", 0, "rests"), ("state", 1, "window"), ("state", 0, "stands")], (1, 1, 10, 1, 0)),
+     (1, 1, F, 1, 1, 1, F, 1, F)),
+    ("his friend opens a window", R2, [("ctrl", 0), ("ctrl", 1), ("state", 1, "window"), ("state", 1, "rides"), ("ctrl", 1), ("ctrl", 0)], (1, 1, F, 1, 1, 1, F)),
+    ("they arrive", R2, [("ctrl", 0), ("ctrl", 1), ("state", 1, "stands"), ("state", 0, "stands"), ("ctrl", 0), ("click", 0)], (1, 1, F, F, 0, 0, 1)),
+    ("he waits", ("stands", "stands"), [("space", 0), ("ctrl", 0), ("space", 0)], (0, 1, F, 0)),
+    ("his friend rests", R2, [("state", 1, "rests"), ("ctrl", 0), ("state", 1, "window")], (1, 1, F, 1)),
+    ("both rest", R2, [("state", 1, "rests"), ("state", 0, "rests"), ("state", 1, "window"), ("state", 0, "stands")], (1, 1, R, 1, 0)),
     ("he fights himself", R2, [("state", 0, "fight"), ("space", 1), ("state", 0, "stands"), ("space", 0)], (1, 1, 0, 0, 1)),
     ("a pause, then he leaves", R2, [("space", 1), ("state", 1, "off"), ("space", 0)], (1, 0, 0, 1)),
-    ("he leaves when asked", R2, [("ctrl", 0), ("state", 1, "off"), ("ctrl", 0)], (1, 1, 1, 10)),
+    ("he leaves when asked", R2, [("ctrl", 0), ("state", 1, "off"), ("ctrl", 0)], (1, 1, 1, F)),
     ("a third one comes", ("rides", "rides", "off"), [("ctrl", 0), ("ctrl", 1), ("state", 2, "loading"), ("state", 2, "stands"), ("click", 2), ("ctrl", 2)],
-     (1, 1, 10, 10, 10, 1, 10)),
-    ("four", ("rides", "rides", "rests", "rides"), [("ctrl", 3), ("ctrl", 1), ("ctrl", 0), ("state", 3, "fight")], (1, 1, 1, 10, 1)),
+     (1, 1, F, F, F, 1, F)),
+    ("four", ("rides", "rides", "rests", "rides"), [("ctrl", 3), ("ctrl", 1), ("ctrl", 0), ("state", 3, "fight")], (1, 1, 1, F, 1)),
 ]
 
 
 class RuleTests(unittest.TestCase):
     """The button of time: the campaign server does what the approved rule says, for one to six players."""
-    SPEEDS = {0: 1, 1: 0, 1 + coop_fast_times: 10} # what stop_time gets: the speed
+    SPEEDS = {0: 1, 1: 0, 1 + coop_fast_times: coop_fast_times, 1 + coop_rest_times: coop_rest_times} # what stop_time gets: the speed
 
     def world(self, states):
         world = World(len(states))
@@ -582,9 +584,9 @@ class RuleTests(unittest.TestCase):
                 self.assertEqual(speed, self.settle(world), done)
                 self.assertEqual([p[1] for p in P], [n + 1 in world.players and world.player_slots.get((n + 1, slot_player_coop_fast), 0) == 1 for n in range(len(P))], done)
                 gesture = step[0] == "ctrl" or step[0] == "state" and step[2] in rule.AUTO or all(p[0] in rule.AUTO + rule.AWAY for p in P)
-                if speed == 10:
+                if speed > 1:
                     self.assertTrue(all(rule.yes(p) for p in P if rule.goes(p)) and not any(p[0] in ("fight", "window") for p in P), done)
-                    self.assertTrue(before == 10 or gesture, done) # never by itself
+                    self.assertTrue(before > 1 or gesture, done) # never by itself
                 if step[0] == "space" and P[i][0] in rule.MAP: self.assertNotEqual(before > 0, speed > 0, done)
 
     def test_who_left_the_game_in_the_middle_of_a_battle_does_not_count(self):
@@ -594,7 +596,7 @@ class RuleTests(unittest.TestCase):
         world.at_battle.clear() # the server of the battle has not seen him for a while
         world.seconds(5)
         world.hurry(1)
-        self.assertEqual(10, self.settle(world))
+        self.assertEqual(coop_fast_times, self.settle(world))
 
     def test_on_the_way_to_a_battle_he_is_busy_already(self):
         world = self.world(("rides", "rides"))
@@ -604,7 +606,7 @@ class RuleTests(unittest.TestCase):
         world.seconds(20); world.hurry(1)
         self.assertEqual(1, self.settle(world)) # his computer still loads the battle
         world.now += coop_entry_timeout_ms; world.seconds(2); world.hurry(1)
-        self.assertEqual(10, self.settle(world)) # he never arrived there
+        self.assertEqual(coop_fast_times, self.settle(world)) # he never arrived there
 
     def test_the_clients_hear_what_everybody_does(self):
         world = self.world(("rides", "stands", "rests"))
@@ -723,7 +725,7 @@ class EngineTests(unittest.TestCase):
         world.ride(1, 0); world.ride(2, 0)
         self.assertEqual(1, world.seconds(2)[-1])
         world.parties[world.party(1), slot_party_coop_mnu_rest_on] = 1
-        self.assertEqual(self.FAST, world.turn())
+        self.assertEqual(1 + coop_rest_times, world.turn())
 
     def test_nobody_touches_him_before_he_does_something(self):
         def arrived():
@@ -917,13 +919,13 @@ class ClientTests(unittest.TestCase):
         ride, fight, rest, stand = (n * 2 for n in (coop_ts_rides, coop_ts_fight, coop_ts_rests, coop_ts_stands))
         client = self.reader()
         self.assertEqual([], self.hears(client, coop_time_runs, [ride, ride]))
-        self.assertEqual(["Player2 wants 10x (Ctrl)"], self.hears(client, coop_time_runs, [ride, ride + 1]))
-        self.assertEqual(["10x: everyone agrees"], self.hears(client, coop_time_fast, [ride + 1, ride + 1]))
-        self.assertEqual(["1x: Player2 took back 10x", "10x: 1 of 2 agree"], self.hears(client, coop_time_runs, [ride + 1, ride]))
-        self.assertEqual(["10x: everyone agrees"], self.hears(client, coop_time_fast, [ride + 1, ride + 1]))
+        self.assertEqual(["Player2 wants 3x (Ctrl)"], self.hears(client, coop_time_runs, [ride, ride + 1]))
+        self.assertEqual(["3x: everyone agrees"], self.hears(client, coop_time_fast, [ride + 1, ride + 1]))
+        self.assertEqual(["1x: Player2 took back 3x", "3x: 1 of 2 agree"], self.hears(client, coop_time_runs, [ride + 1, ride]))
+        self.assertEqual(["3x: everyone agrees"], self.hears(client, coop_time_fast, [ride + 1, ride + 1]))
         self.assertEqual(["1x: Player2 is in battle"], self.hears(client, coop_time_runs, [ride, fight]))
         self.assertEqual([], self.ctrl(client)) # refused here already
-        self.assertEqual(["No 10x: Player2 is in battle"], self.reads(client))
+        self.assertEqual(["No 3x: Player2 is in battle"], self.reads(client))
         self.assertEqual([], self.hears(client, coop_time_fast, [ride + 1, stand])) # alone: the button says it
         self.assertEqual([[11, 0]], self.ctrl(client))
         self.assertEqual([], self.hears(client, coop_time_runs, [ride, stand]))
@@ -945,7 +947,7 @@ class ClientTests(unittest.TestCase):
         self.hears(client, coop_time_runs, [ride + 1, ride, stand])
         self.assertEqual(dict(label="1x", dark=0, ticks=[True, False]), see()) # who stands has no vote
         self.hears(client, coop_time_fast, [ride + 1, ride + 1, stand])
-        self.assertEqual(dict(label="10x", dark=0, ticks=[True, True]), see())
+        self.assertEqual(dict(label="3x", dark=0, ticks=[True, True]), see())
         self.hears(client, coop_time_paused, [ride, ride, stand], 0)
         self.assertEqual(dict(label="Paused", dark=1, ticks=[]), see())
         # the mouse on it: the list, and no line
@@ -953,7 +955,7 @@ class ClientTests(unittest.TestCase):
         self.hears(client, coop_time_runs, [ride + 1, window, 0]) # the third one has left
         self.trigger(client, header_triggers.ti_on_presentation_mouse_enter_leave, button, 0)
         look = self.look(client)
-        self.assertEqual((["Player1: riding, 10x", "Player2: in a menu", "Player3: offline"], None), (look["list"], look["line"]))
+        self.assertEqual((["Player1: riding, 3x", "Player2: in a menu", "Player3: offline"], None), (look["list"], look["line"]))
         self.trigger(client, header_triggers.ti_on_presentation_mouse_enter_leave, button, 1)
         self.assertEqual([], self.look(client)["list"])
         # not on the open map: nothing at all, and the mouse is forgotten

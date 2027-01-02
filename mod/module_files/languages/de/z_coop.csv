@@ -3111,26 +3111,26 @@ str_coop_tm_stands|steht
 str_coop_tm_waits|wartet
 str_coop_tm_rides|reitet
 str_coop_tm_rests|ruht sich aus
-str_coop_tm_row|{s55}: {s56}{reg10?, 10x:}
+str_coop_tm_row|{s55}: {s56}{reg10?, 3x:}
 str_coop_tm_paused|Pause
 str_coop_tm_paused_by|Pause von {s55}
 str_coop_tm_window|in einem Menü
 str_coop_tm_fight|im Kampf
 str_coop_tm_visit|zu Besuch an einem Ort
-str_coop_tm_press|Drückt Strg für 10x
-str_coop_tm_agree|10x: {reg12} von {reg13} stimmen zu
-str_coop_tm_wants|{s55} {reg11?wollen:will} 10x (Strg)
-str_coop_tm_fast|10x
+str_coop_tm_press|Drückt Strg für 3x
+str_coop_tm_agree|3x: {reg12} von {reg13} stimmen zu
+str_coop_tm_wants|{s55} {reg11?wollen:will} 3x (Strg)
+str_coop_tm_fast|3x
 str_coop_tm_slow|1x
-str_coop_tm_all|10x: Alle stimmen zu
+str_coop_tm_all|3x: Alle stimmen zu
 str_coop_tm_all_rest|10x: Alle ruhen sich aus
 str_coop_tm_slow_busy|1x: {s55} {reg11?sind:ist} {s56}
-str_coop_tm_took_back|1x: {s55} will nicht mehr 10x
+str_coop_tm_took_back|1x: {s55} will nicht mehr 3x
 str_coop_tm_slow_no|1x: {s55} {reg11?haben:hat} nicht zugestimmt
 str_coop_tm_ended|{s55} hat die Pause beendet
 str_coop_tm_no_paused|Pause: Drückt zuerst die Leertaste
 str_coop_tm_idle|Niemand bewegt sich
-str_coop_tm_no_busy|Kein 10x: {s55} {reg11?sind:ist} {s56}
+str_coop_tm_no_busy|Kein 3x: {s55} {reg11?sind:ist} {s56}
 str_coop_l11_talk_over|Dieses Gespräch ist vorbei. Klickt auf eine Antwort, um das Fenster zu schließen.
 str_coop_l11_talk_new|Gespräche auf der Karte: Originalfenster. Strg+D wechselt zurück zum gewohnten Fenster.
 str_coop_l11_talk_old|Gespräche auf der Karte: gewohntes Fenster.

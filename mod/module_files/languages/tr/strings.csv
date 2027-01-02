@@ -3515,26 +3515,26 @@ str_coop_tm_stands|duruyor
 str_coop_tm_waits|bekliyor
 str_coop_tm_rides|yolda
 str_coop_tm_rests|dinleniyor
-str_coop_tm_row|{s55}: {s56}{reg10?, 10x:}
+str_coop_tm_row|{s55}: {s56}{reg10?, 3x:}
 str_coop_tm_paused|Durdu
 str_coop_tm_paused_by|Durduran: {s55}
 str_coop_tm_window|bir menüde
 str_coop_tm_fight|savaşta
 str_coop_tm_visit|bir yeri ziyarette
-str_coop_tm_press|10x için Ctrl'ye bas
-str_coop_tm_agree|10x: {reg13} kişiden {reg12} kişi kabul etti
-str_coop_tm_wants|{s55} 10x istiyor (Ctrl)
-str_coop_tm_fast|10x
+str_coop_tm_press|3x için Ctrl'ye bas
+str_coop_tm_agree|3x: {reg13} kişiden {reg12} kişi kabul etti
+str_coop_tm_wants|{s55} 3x istiyor (Ctrl)
+str_coop_tm_fast|3x
 str_coop_tm_slow|1x
-str_coop_tm_all|10x: herkes kabul etti
+str_coop_tm_all|3x: herkes kabul etti
 str_coop_tm_all_rest|10x: herkes dinleniyor
 str_coop_tm_slow_busy|1x: {s55} {s56}
-str_coop_tm_took_back|1x: {s55} artık 10x istemiyor
+str_coop_tm_took_back|1x: {s55} artık 3x istemiyor
 str_coop_tm_slow_no|1x: {s55} kabul etmedi
 str_coop_tm_ended|{s55} duraklatmayı bitirdi
 str_coop_tm_no_paused|Duraklatıldı: önce Boşluk'a bas
 str_coop_tm_idle|Kimse hareket etmiyor
-str_coop_tm_no_busy|10x yok: {s55} {s56}
+str_coop_tm_no_busy|3x yok: {s55} {s56}
 str_coop_l11_talk_over|Bu konuşma bitti. Pencereyi kapatmak için herhangi bir cevaba tıkla.
 str_coop_l11_talk_new|Haritadaki konuşmalar: özgün pencere. Ctrl+D ile olağan pencereye dönersin.
 str_coop_l11_talk_old|Haritadaki konuşmalar: olağan pencere.
