@@ -1621,7 +1621,7 @@ coop_scripts = [
         (multiplayer_cur_message_get_int, ":net_off", 24),
         (val_sub, reg2, coop_budget_wire_offset),
         (store_sub, reg4, ":net_off", coop_budget_wire_offset),
-        (display_message, "@Taxes: +{reg1} | Enterprises: {reg2} | Wages: -{reg3} | Net: {reg4} denars", 0xFFFFDD66),
+        (display_message, "@Taxes: +{reg1} | Enterprises: {reg2} | Wages: {reg3?-:}{reg3} | Net: {reg4} denars", 0xFFFFDD66),
       (else_try),
         (eq, ":event_no", coop_ev_s2c_kingdom_name),
         (multiplayer_cur_message_get_int, ":kfac", 16),

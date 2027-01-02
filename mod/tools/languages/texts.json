@@ -5031,13 +5031,13 @@
 "pl": "{s55} i {s56} biorą ślub ({s57})! Wszyscy są zaproszeni: jedźcie tam. Ceremonia zacznie się, gdy {s55} wejdzie do sali zamkowej, w ciągu {reg1} godzin.",
 "ru": "{s55} и {s56} женятся ({s57})! Приглашены все: скачите туда. Церемония начнётся, когда {s55} войдёт в зал замка, в течение {reg1} ч."
 },
-"Taxes: +{reg1} | Enterprises: {reg2} | Wages: -{reg3} | Net: {reg4} denars": {
-"cns": "税收：+{reg1} / 产业：{reg2} / 薪饷：-{reg3} / 净额：{reg4}第纳尔",
-"de": "Steuern: +{reg1} | Betriebe: {reg2} | Sold: -{reg3} | Netto: {reg4} Denar",
-"es": "Impuestos: +{reg1} / Negocios: {reg2} / Pagas: -{reg3} / Neto: {reg4} denares",
-"fr": "Impôts : +{reg1} / Entreprises : {reg2} / Solde : -{reg3} / Net : {reg4} deniers",
-"pl": "Podatki: +{reg1} / Warsztaty: {reg2} / Żołd: -{reg3} / Razem: {reg4} denarów",
-"ru": "Налоги: +{reg1} / Предприятия: {reg2} / Жалованье: -{reg3} / Итого: {reg4} динаров"
+"Taxes: +{reg1} | Enterprises: {reg2} | Wages: {reg3?-:}{reg3} | Net: {reg4} denars": {
+"cns": "税收：+{reg1} / 产业：{reg2} / 薪饷：{reg3?-:}{reg3} / 净额：{reg4}第纳尔",
+"de": "Steuern: +{reg1} | Betriebe: {reg2} | Sold: {reg3?-:}{reg3} | Netto: {reg4} Denar",
+"es": "Impuestos: +{reg1} / Negocios: {reg2} / Pagas: {reg3?-:}{reg3} / Neto: {reg4} denares",
+"fr": "Impôts : +{reg1} / Entreprises : {reg2} / Solde : {reg3?-:}{reg3} / Net : {reg4} deniers",
+"pl": "Podatki: +{reg1} / Warsztaty: {reg2} / Żołd: {reg3?-:}{reg3} / Razem: {reg4} denarów",
+"ru": "Налоги: +{reg1} / Предприятия: {reg2} / Жалованье: {reg3?-:}{reg3} / Итого: {reg4} динаров"
 },
 "^^But since you are not a sworn follower of {s9}, there is no chance that he would recognize you as its lord.": {
 "cns": "^^但你并非宣誓效忠{s9}的臣属，他绝不可能承认你为此地领主。",
