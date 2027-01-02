@@ -181,6 +181,60 @@ class LootTests(unittest.TestCase):
         self.assertIsNone(self.left_message())
         self.assertEqual([], self.notices)
 
+    # ---- the pile of a Native menu: a plundered village, an elder's stock
+    def pile(self, source=MERCHANT):
+        server = self.server
+        server.inventories.setdefault(source, [[-1, 0, 0] for _ in range(20)])
+        for at, row in enumerate(ROWS): server.inventories[source][ek_food + 1 + at] = list(row)
+        server.run("coop_server_pile_store", self.party, source)
+        self.assertEqual([], [x for x in server.inventories[source] if x[0] > 0])
+        self.client.values.update({"$g_coop_loot_menu": 1, "$g_coop_loot_serial": server.parties[self.party, slot_party_coop_pile_serial]})
+
+    def test_a_menu_pile_is_taken_in_part_once(self):
+        self.pile()
+        self.ask()
+        self.assertEqual([list(ROWS)], self.offers)
+        self.ask(ROWS[1], result=1)
+        self.assertEqual(sorted((OWN, ROWS[0], ROWS[2])), self.bag())
+        self.ask(result=1) # the same window again, now saying he took all
+        self.ask()
+        self.assertEqual(sorted((OWN, ROWS[0], ROWS[2])), self.bag())
+        self.assertEqual(1, len(self.offers)) # what he left is gone
+
+    def test_a_menu_pile_waits_for_room(self):
+        bag = self.server.inventories[self.actor]
+        for slot in range(ek_food + 1, len(bag) - 1): bag[slot] = list(OWN)
+        self.pile()
+        self.ask()
+        self.ask(result=1)
+        self.assertEqual(1, sum(x[0] != OWN[0] for x in self.bag()))
+        self.assertTrue([x for x in self.notices if "no room" in x], self.notices)
+        for slot in range(ek_food + 1, len(bag)): bag[slot] = [-1, 0, 0]
+        self.ask()
+        self.assertEqual([list(ROWS[1:])], self.offers[1:])
+        self.ask(result=1)
+        self.ask(result=1)
+        self.assertEqual(sorted(ROWS[1:]), self.bag())
+
+    def test_the_elder_keeps_what_was_left_and_an_old_window_takes_nothing(self):
+        elder = ID_troops.trp_temp_troop + 1
+        self.pile(elder)
+        self.client.values["$g_coop_loot_serial"] += 1
+        self.ask(result=1)
+        self.assertEqual([OWN], self.bag())
+        self.client.values["$g_coop_loot_serial"] -= 1
+        self.ask()
+        self.ask(ROWS[0], ROWS[1], result=1)
+        self.assertEqual(sorted((OWN, ROWS[2])), self.bag())
+        self.assertEqual(sorted(ROWS[:2]), sorted(tuple(x) for x in self.server.inventories[elder] if x[0] > 0))
+
+    def test_the_window_of_a_menu_is_asked_for_by_the_server(self):
+        opened = []
+        self.client.stubs["coop_client_open_loot"] = lambda: opened.append(1)
+        self.client.message = iter((3, coop_market_loot_menu))
+        self.client.run("coop_client_market_result")
+        self.assertEqual(([1], 1, 3), (opened, self.client.values["$g_coop_loot_menu"], self.client.values["$g_coop_loot_serial"]))
+
     def test_the_menu_offers_the_loot_again_when_some_is_left(self):
         client, jumps = self.client, []
         def extra(code, args, get, put):

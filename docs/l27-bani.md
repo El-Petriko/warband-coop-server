@@ -4,7 +4,7 @@ Trecut doar în memorie (scripturile compilate, fără joc). Modulul compilează
 
 | Bug | Stare | Cauza | De probat în joc |
 |---|---|---|---|
-| 8 | nereparat | meniurile coop înlocuiesc fereastra de jaf cu luare automată (`coop_mnu_take_loot`); ce nu încape rămâne în grămada temporară și se pierde. Fereastra de jaf există doar pentru prada de luptă; pentru meniuri ar trebui grămadă pe server și fereastră la client (funcție nouă) | — |
+| 8 | reparat | meniurile coop luau prada automat; ce nu încăpea se pierdea. Acum grămada stă pe server (sloturi ale grupului) și se deschide fereastra de la prada de luptă | jaf de sat, provizii de la bătrân, vite tăiate: fereastra apare după meniu, iei o parte, bagaj plin, deconectare cu fereastra deschisă |
 | 14 | reparat | mesajul de livrare se trimitea și cu 0 | intrare la negustor fără negoț |
 | 15, 35 | reparat | serverul recalcula coșul și lua totalul lui, nu cel afișat | cumperi și vinzi: suma plătită este cea afișată |
 | 21 | nedovedit | „You lost” arată diferența față de ultima sincronizare, deci mai multe schimbări se adună într-un mesaj; nu se poate spune din jurnal unde s-au dus ceilalți 38 de denari | cazare plătită la oraș: mesajul și aurul |
@@ -22,13 +22,21 @@ Trecut doar în memorie (scripturile compilate, fără joc). Modulul compilează
 
 16 ține de `l27-trupa2`.
 
+## Bugul 8: fereastra de jaf din meniuri
+
+Toate locurile care cheamă `coop_mnu_take_loot` au fereastră și în original, deci o primesc toate: `village_loot_complete`, `village_take_food`, `village_infestation_removed`, `train_peasants_against_bandits_success`, vitele tăiate (cele 5 opțiuni „cattle_kill”), `bandit_lair`. `total_victory` are deja fereastra de după luptă.
+
+Reguli: ce rămâne în fereastră la închidere se pierde (la bătrân rămâne în stocul lui); ce ai luat și nu mai are loc rămâne și fereastra se deschide din nou; după deconectare fereastra se reoferă la intrare; un jaf nou înlocuiește o grămadă nevăzută. Banii, relațiile și renumele nu s-au schimbat.
+
+De văzut neapărat în joc: dacă fereastra se deschide bine peste hartă imediat după închiderea meniului (în memorie nu se poate proba).
+
 ## Pentru unire
-- `module_coop_constants.py`: constantă nouă `coop_market_told = 9`, stare nouă în răspunsul existent al coșului (4 biți). Mesaj nou de protocol: niciunul.
+- `module_coop_constants.py`: valori noi în răspunsurile existente: `coop_market_told = 9`, `coop_market_loot_menu = 10`; sloturi noi pe grup 2198–2343. Mesaj nou de protocol: niciunul (mesajul 118 cu bătălia 0 înseamnă grămada unui meniu).
+- `module_coop_scripts.py`: potrivirea din `coop_server_recv_post_battle_loot` mutată în `coop_loot_match`; textul „Items added to your bags” scos din `texts.json`.
 - `module_coop_v41.py`: `coop_budget_lines` păstrează `slot_party_coop_rest_days`.
 - Test nou: `test_budget_report_keeps_the_days_in_a_town`. Testele care așteptau refuz 0 pentru un coș explicat așteaptă acum `coop_market_told`.
 
-`mem.sh` întreg: 969 teste, 0 picate.
+`mem.sh` întreg: 973 teste, 0 picate.
 
 ## De hotărât de El-Petriko
-- 8: facem fereastră de jaf la sat (funcție nouă), sau rămâne luarea automată?
 - 43: rămâne plata proporțională cu timpul petrecut în joc?
