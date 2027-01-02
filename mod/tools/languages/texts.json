@@ -1375,14 +1375,6 @@
 "pl": "Gotowe.",
 "ru": "Готово."
 },
-"Items added to your bags: {reg58}. No room for: {reg59}.": {
-"cns": "放入行囊的物品：{reg58}。放不下：{reg59}。",
-"de": "Dinge in Eure Taschen gelegt: {reg58}. Kein Platz für: {reg59}.",
-"es": "Objetos guardados en tus bolsas: {reg58}. Sin sitio para: {reg59}.",
-"fr": "Objets mis dans vos sacs : {reg58}. Pas de place pour : {reg59}.",
-"pl": "Rzeczy włożone do toreb: {reg58}. Brak miejsca na: {reg59}.",
-"ru": "Вещей положено в сумки: {reg58}. Не хватило места: {reg59}."
-},
 "Join Attacker ({s63})": {
 "cns": "加入进攻方（{s63}）",
 "de": "Angreifern beitreten ({s63})",
@@ -6478,6 +6470,14 @@
 "fr": "Champ de bataille",
 "pl": "Pole bitwy",
 "ru": "Поле боя"
+},
+"There was no room for {reg1} of the things you took.": {
+"cns": "你拿取的物品中有{reg1}件放不下。",
+"de": "Für {reg1} der genommenen Dinge war kein Platz.",
+"es": "No hubo sitio para {reg1} de las cosas que tomaste.",
+"fr": "Pas de place pour {reg1} des objets pris.",
+"pl": "Zabrakło miejsca na {reg1} z wziętych rzeczy.",
+"ru": "Не хватило места для {reg1} из взятых вещей."
 },
 "There was no room for {reg5} of the men you took. They still wait on the battlefield.": {
 "cns": "你挑选的士兵中有{reg5}人没有位置。他们仍在战场上等候。",

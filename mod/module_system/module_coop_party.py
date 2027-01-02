@@ -254,6 +254,7 @@ coop_party_scripts = [
       (call_script, "script_coop_client_spoils_ask"),
     (else_try),
       (eq, "$g_coop_pb_has_loot", 1),
+      (assign, "$g_coop_loot_menu", 0),
       (call_script, "script_coop_client_open_loot"),
     (else_try),
       (call_script, "script_coop_client_pb_leave"),

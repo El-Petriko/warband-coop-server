@@ -833,32 +833,16 @@ def _bridge_scripts(a, menus):
       (try_end,),
     ]),
 
-    # Native opens the loot screen here. The items go straight into the bags, the rest stays where it was.
+    # Native opens the loot screen here: the things wait on the party and the player gets the window.
     ("coop_mnu_take_loot", [
       (store_script_param, ":from", 1),
-      (assign, ":took", 0), (assign, ":left", 0),
       (try_begin,),
         (gt, ":from", 0),
         (neq, ":from", "$g_coop_dlg_pt"),
-        (troop_get_inventory_capacity, ":cap", ":from"),
-        (try_for_range, ":slot", 10, ":cap"),
-          (troop_get_inventory_slot, ":item", ":from", ":slot"),
-          (gt, ":item", 0),
-          (store_free_inventory_capacity, ":free", "$g_coop_dlg_pt"),
-          (try_begin,),
-            (gt, ":free", 0),
-            (troop_get_inventory_slot_modifier, ":modifier", ":from", ":slot"),
-            (troop_add_item, "$g_coop_dlg_pt", ":item", ":modifier"),
-            (troop_set_inventory_slot, ":from", ":slot", -1),
-            (val_add, ":took", 1),
-          (else_try,),
-            (val_add, ":left", 1),
-          (try_end,),
-        (try_end,),
+        (store_sub, ":pp", "$g_coop_dlg_pt", "trp_coop_player_00"),
+        (val_add, ":pp", "p_coop_player_00"),
+        (call_script, "script_coop_server_pile_store", ":pp", ":from"),
       (try_end,),
-      (assign, reg58, ":took"), (assign, reg59, ":left"),
-      (str_store_string, MS, "@Items added to your bags: {reg58}. No room for: {reg59}."),
-      (call_script, "script_coop_dlg_msg"),
     ]),
 
     # Shared Native menu/dialogue context. INPUT: party, 0 = before the step, 1 = after it, village.
