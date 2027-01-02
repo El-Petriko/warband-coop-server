@@ -582,6 +582,7 @@ coop_ev_c2s_siege_center      = 113
 coop_ev_s2c_map_dlg_line      = 216
 coop_ev_s2c_map_dlg_opt       = 217
 coop_ev_s2c_map_dlg_close     = 218
+coop_dlg_piece = 255 # as the option number of 217: not the last piece of a text (the next 216 or 217 ends it)
 coop_ev_s2c_camp_info         = 219
 coop_ev_s2c_battle_collide    = 220 # haritada devam eden savasa carpilinca taraf secim menusu (bid, slot, port, can_att, can_def, att_str, def_str)
 
@@ -1554,6 +1555,7 @@ slot_agent_coop_walker    = 107       # townsman: his number in the town + 1
 slot_agent_coop_walk_to   = 108       # entry point he goes to
 slot_agent_coop_walk_hold = 109       # he stands and talks until then (ms)
 slot_troop_coop_dlg_walker = 1483     # campaign: the townsman he talks with, number + 1
+slot_troop_coop_in_hall = 1484 # castle whose hall scene he was last put in
 coop_walker_talk_ms       = 12000
 slot_player_coop_btl_bag_x    = 700   # scene server: his baggage on the field
 slot_player_coop_btl_bag_y    = 701

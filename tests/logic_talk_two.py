@@ -73,6 +73,40 @@ class MercenaryTests(unittest.TestCase):
             self.assertEqual(0, game.troops[w.actor(second), slot_troop_coop_dlg_active])
 
 
+class LostWordsTests(unittest.TestCase):
+    def test_the_commander_answers_and_the_window_stays_for_it(self): # bug 5
+        w = TalkWorld()
+        game, castle = w.game, ID_parties.p_castle_1
+        game.active_parties.add(castle)
+        game.stubs["coop_siege_strengths"] = lambda: game.values.update({"$g_enemy_strength": 500, "$g_ally_strength": 10})
+        w.talk(1, ID_troops.trp_swadian_footman, "start", castle, tc_castle_commander)
+        w.look(1)
+        del game.sent[:]
+        w.choose(1, "Surrender!")
+        self.assertEqual(0, game.troops[w.actor(1), slot_troop_coop_dlg_active])
+        self.assertNotIn(coop_ev_s2c_map_dlg_close, [event for _, event, _ in game.sent])
+
+    def test_a_lord_put_in_a_hall_can_be_spoken_with(self): # bugs 9, 56
+        w = TalkWorld()
+        game, lord, town = w.game, ID_troops.trp_knight_1_1, w.town
+        game.troops[lord, slot_troop_cur_center] = 0
+        game.troops[lord, slot_troop_leaded_party] = -1
+        game.troops[lord, slot_troop_prisoner_of_party] = -1
+        here = lambda: bool(game.run("cf_coop_scene_speaker", lord, town, coop_scene_castle))
+        self.assertFalse(here())
+        game.dictionaries[7] = {"@npc_n": 1, "@npc_0_t": lord}
+        game.run("coop_hall_mark", 7, town)
+        self.assertTrue(here())
+
+    def test_a_beaten_lord_is_met_by_a_man_just_back_from_the_battle(self): # bug 65
+        w = TalkWorld()
+        game, party, guard = w.game, w.party(1), 950
+        game.active_parties.add(guard)
+        game.parties[party, slot_party_coop_fresh] = 1
+        game.parties[guard, slot_party_coop_beaten_party] = 1
+        self.assertTrue(game.run("cf_coop_may_meet", party, guard))
+
+
 class TruceTests(unittest.TestCase):
     def test_the_peace_is_made_only_by_accepting_and_once(self):
         for answer, made in (("On second thought", 0), ("I accept", 1)):
