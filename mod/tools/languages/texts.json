@@ -6495,11 +6495,11 @@
 "pl": "Zostaw resztę.",
 "ru": "Оставить остальное."
 },
-"[VILLAGE] The bandits have already left this village.": {
+"The bandits have already left this village.": {
 "cns": "[村庄] 匪徒已经离开了这个村子。",
 "de": "[DORF] Die Banditen haben dieses Dorf bereits verlassen.",
 "es": "[ALDEA] Los bandidos ya se han marchado de esta aldea.",
-"fr": "[VILLAGE] Les bandits ont déjà quitté ce village.",
+"fr": "Les bandits ont déjà quitté ce village.",
 "pl": "[WIOSKA] Bandyci już opuścili tę wioskę.",
 "ru": "[ДЕРЕВНЯ] Разбойники уже покинули эту деревню."
 }

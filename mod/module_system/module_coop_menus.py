@@ -1752,7 +1752,7 @@ def _bridge_scripts(a, menus):
         (else_try,),
           (le, "$g_coop_mnu_et", 0),
           (assign, ":own", 0),
-          (str_store_string, s61, "@[VILLAGE] The bandits have already left this village."),
+          (str_store_string, s61, "@The bandits have already left this village."),
           (call_script, "script_coop_server_notice", ":player"),
         (try_end,),
         (eq, ":own", 0), (eq, ":ok", 0),
