@@ -7164,10 +7164,6 @@ coop_scripts = [
           (dict_get_int, ":yard", "$g_coop_btl_dict", "@center", -1), (is_between, ":yard", castles_begin, castles_end),
           (assign, ":entry", 1),
         (try_end),
-        (try_begin),
-          (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_gate"), (dict_get_int, ":gate", "$g_coop_btl_dict", s51, 0),
-          (eq, ":gate", 1), (assign, ":entry", 1),
-        (try_end),
         (try_begin), # v44: behind the guests of the wedding
           (dict_get_int, ":yard", "$g_coop_btl_dict", "@skind", -1), (eq, ":yard", coop_scene_wedding),
           (store_mod, ":entry", ":player_no", 4), (val_add, ":entry", 28),
@@ -9579,16 +9575,12 @@ coop_scripts = [
     (store_script_param, ":d", 1), (store_script_param, ":uid", 2), (store_script_param, ":party", 3),
     (store_script_param, ":center", 4), (store_script_param, ":skind", 5), (store_script_param, ":trp", 6),
     (call_script, "script_coop_hero_pack", ":d", 1, ":uid", ":trp"),
-    (assign, ":gate", 0),
-    (try_begin),
-      (eq, ":skind", coop_scene_town), (is_between, ":center", towns_begin, towns_end),
-      (party_slot_eq, ":party", coop_menu_glob_slot("$town_entered"), 0),
-      (party_set_slot, ":party", coop_menu_glob_slot("$town_entered"), 1),
-      (party_slot_eq, ":party", coop_menu_glob_slot("$sneaked_into_town"), 0),
-      (neg|is_currently_night),
-      (assign, ":gate", 1),
+    (try_begin), # Native: sneaked into an enemy town, he wears the pilgrim's things and walks
+      (neq, ":skind", coop_scene_arena),
+      (is_between, ":center", towns_begin, towns_end),
+      (party_slot_eq, ":party", coop_menu_glob_slot("$sneaked_into_town"), 1),
+      (call_script, "script_coop_kit_pack", ":d", ":uid", coop_kit_pilgrim, 0, 0),
     (try_end),
-    (assign, reg22, ":uid"), (str_store_string, s51, "@pl_{reg22}_gate"), (dict_set_int, ":d", s51, ":gate"),
   ]),
 
   # script_coop_server_dict_add_look

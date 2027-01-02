@@ -11,6 +11,7 @@ from module_dialogs import dialogs
 from module_constants import *
 from header_parties import ai_bhvr_travel_to_party
 import header_common
+import header_items
 import header_triggers
 import test_coop_phase_ab as campaign
 from test_coop_phase_ab import (ArenaWorld, MenuBridgeTests, V44Tests, WarHost, ID_items, ID_parties, ID_quests, ID_skills, ID_troops, op)
@@ -256,7 +257,7 @@ class FugitiveTalkTests(unittest.TestCase):
 class VisitorHorseTests(unittest.TestCase):
     HORSE = ID_items.itm_saddle_horse
 
-    def born(self, kind, player=1, gate=0, center=-1, field=0):
+    def born(self, kind, player=1, center=-1, field=0):
         """One player arrives at a visit. Returns the world, the kit given to the engine and what was moved."""
         g = ArenaWorld({}, {player: 70 + player})
         g.values["$g_coop_ar_state"] = 0
@@ -264,7 +265,6 @@ class VisitorHorseTests(unittest.TestCase):
         d["@center"] = center
         if field: g.values["$g_coop_btl_mode"], g.values["$g_coop_btl_field"] = 0, field
         d["@skind"], d["@pl_%d_eq8" % (70 + player)], d["@pl_%d_side" % (70 + player)] = kind, self.HORSE, 0
-        d["@pl_%d_gate" % (70 + player)] = gate
         d["@pl_%d_name" % (70 + player)] = d["@pl_%d_face" % (70 + player)] = "-" # no look of his own
         g.player_slots[player, slot_player_coop_btl_spawned] = 0
         g.player_slots[player, slot_player_coop_btl_troop] = ID_troops.trp_coop_player_00 + player
@@ -273,6 +273,7 @@ class VisitorHorseTests(unittest.TestCase):
         moved, base = [], g.extra_op
         def extra(code, args, get, put):
             if code == op.player_spawn_new_agent:
+                g.entry = get(args[1])
                 horse = 200 if g.kit.get(player, {}).get(8) else -1
                 g.agents[100] = {"troop": ID_troops.trp_coop_player_00 + player, "alive": True, "player": player, "team": 0, "horse": horse}
                 if horse > 0: g.agents[horse] = {"alive": True, "beast": 1, "team": 0}
@@ -309,20 +310,21 @@ class VisitorHorseTests(unittest.TestCase):
         g.run("coop_kit_pack", 9, 71, coop_kit_none, 0, 1) # alone, as every fight of one man that a menu starts
         self.assertEqual(-1, d["@pl_71_eq8"])
 
-    def test_the_first_visit_of_a_town_begins_at_the_gate_on_his_horse(self):
-        self.assertEqual(self.HORSE, self.born(coop_scene_town, gate=1, center=ID_parties.p_town_6)[1].get(8))
+    def test_a_town_walk_begins_inside_the_walls(self):
+        # entry 1 of a town centre lies outside the walls: the rider starts at entry 0
+        g = self.born(coop_scene_town, center=ID_parties.p_town_6)[0]
+        self.assertEqual(0, g.entry)
+
+    def test_who_sneaked_in_wears_the_pilgrim_things(self):
         town, party = ID_parties.p_town_6, ID_parties.p_coop_player_00 + 1
-        for night, wanted in ((False, [1, 0]), (True, [0, 0])):
+        for sneaked, body, horse in ((1, ID_items.itm_pilgrim_disguise, -1), (0, None, None)):
             g = WarHost({})
             g.stubs["coop_hero_pack"] = lambda *a: None
-            base = g.extra_op
-            g.extra_op = lambda code, args, get, put: night if code == op.is_currently_night else base(code, args, get, put)
-            got = []
-            for _ in range(2):
-                g.dictionaries[9] = {}
-                g.run("coop_visit_pack", 9, 71, party, town, coop_scene_town, ID_troops.trp_coop_player_01)
-                got.append(g.dictionaries[9]["@pl_71_gate"])
-            self.assertEqual(wanted, got)
+            g.dictionaries[9] = {}
+            g.parties[party, coop_menu_glob_slot("$sneaked_into_town")] = sneaked
+            g.run("coop_visit_pack", 9, 71, party, town, coop_scene_town, ID_troops.trp_coop_player_01)
+            self.assertEqual(body, g.dictionaries[9].get("@pl_71_eq%d" % header_items.ek_body))
+            self.assertEqual(horse, g.dictionaries[9].get("@pl_71_eq8"))
 
     def test_the_second_rider_is_moved_with_his_horse(self):
         self.assertEqual([200], self.born(coop_scene_village, 1)[2])
