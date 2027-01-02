@@ -11783,7 +11783,13 @@ coop_scripts = [
         (gt, ":xp", ":base_xp"),
         (store_sub, ":dxp", ":xp", ":base_xp"),
         (try_begin), (eq, ":last_sxp", 0), (set_show_messages, 0), (try_end),  # rejoin, not a new level
-        (add_xp_to_troop, ":dxp", ":my_troop"),
+        # The engine takes at most 29999 in one piece (from Warband Together).
+        (store_add, ":parts", ":dxp", 29998), (val_div, ":parts", 29999),
+        (try_for_range, ":unused_part", 0, ":parts"),
+          (assign, ":part", ":dxp"), (val_min, ":part", 29999),
+          (add_xp_to_troop, ":part", ":my_troop"),
+          (val_sub, ":dxp", ":part"),
+        (try_end),
         (set_show_messages, 1),
       (try_end),
       (troop_set_slot, ":my_troop", slot_troop_coop_synced_xp, ":xp"),
