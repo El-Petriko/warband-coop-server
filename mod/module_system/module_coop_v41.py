@@ -84,6 +84,9 @@ coop_v41_server_menus = [
     ("accept_decision", [], "Accept the decision.", [
       (try_begin), (gt, "$g_notification_menu_var2", 0), (call_script, "script_troop_add_gold", "trp_player", "$g_notification_menu_var2"), (try_end),
       (change_screen_return)]),
+    ("leave_faction", [(eq, "$player_has_homage", 1)], "You have been wronged! Renounce your oath to your liege! ", [
+      (try_begin), (gt, "$g_notification_menu_var2", 0), (call_script, "script_troop_add_gold", "trp_player", "$g_notification_menu_var2"), (try_end),
+      (jump_to_menu, "mnu_leave_faction")]),
   ]),
 
   # The guards lie on the floor.
@@ -1601,7 +1604,13 @@ coop_v41_scripts = [
         (store_faction_of_party, ":fac", ":center"),
         (store_sub, ":party", ":actor", "trp_coop_player_00"), (val_add, ":party", "p_coop_player_00"),
         (try_begin),
-          (this_or_next|party_slot_ge, ":center", slot_town_lord, 1), # somebody has it already
+          # Somebody has it already: the lords of the kingdom voted, nobody told him (Native requested_castle_granted_to_another)
+          (party_slot_ge, ":center", slot_town_lord, 1), (neg|party_slot_eq, ":center", slot_town_lord, ":actor"),
+          (troop_slot_eq, ":actor", slot_troop_coop_kingdom, ":fac"),
+          (party_set_slot, ":center", slot_center_coop_claim, 0),
+          (call_script, "script_coop_note_push", ":party", _OWN_MENU["coop_fief_other"] + 1, ":center", 900),
+        (else_try),
+          (this_or_next|party_slot_ge, ":center", slot_town_lord, 1),
           (neg|troop_slot_eq, ":actor", slot_troop_coop_kingdom, ":fac"),
           (party_set_slot, ":center", slot_center_coop_claim, 0),
         (else_try),
