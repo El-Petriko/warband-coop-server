@@ -14,6 +14,8 @@ O treaptă nu ține loc de cea de deasupra ei. Când spui că ceva merge, spui �
 
 Treptele 1 și 2 împreună: `tools/verifica.sh memorie`. Proba în doi din treapta 3: `tools/verifica.sh joc`.
 
+**Beta 1.8 (2 ianuarie 2027):** compilează; testele în memorie trec pe codul unit (975), la fel cele de lansator, meniu și pachet. Simulatorul și jocul nu au rulat.
+
 **Beta 1.7 (29 decembrie 2026):** testele au trecut pe ramurile separate; după unire nu au fost rulate (El-Petriko probează direct în joc).
 
 **Beta 1.6 (29 decembrie 2026):** treptele 1 și 2 au trecut întregi, cu 55 de grupuri; treapta 3 nu a rulat.
@@ -27,7 +29,7 @@ Treapta 3: `e2e_spoils` (o rulare) și `e2e_battle_two` (o rulare, două lupte) 
 - Clienții de probă scriu amândoi în același jurnal (`pfx1`), golit la începutul testului.
 
 ## De testat acum: un om, 20 de minute
-Notezi ora la ce nu merge. În titlul meniului trebuie să scrie „Beta 1.7”.
+Notezi ora la ce nu merge. În titlul meniului trebuie să scrie „Beta 1.8”.
 - [ ] Pauză cu Space și cu un click, din mers: merge din prima.
 - [ ] **Ctrl apăsat scurt, de mai multe ori, în mers:** lumea trece de fiecare dată între 1x și 3x, iar butonul de pe hartă arată la fel. *Raportat ca prost pe Alpha 1.1.*
 - [ ] **Ordine în luptă, din primele secunde:** F1 ținut, steag, eliberat; apoi un al doilea steag; apoi „Charge” și „Hold”. Oamenii ascultă imediat. *Raportat pe Alpha 1.1: ascultau abia după ~20 de secunde.*

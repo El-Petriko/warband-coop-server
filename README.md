@@ -5,7 +5,7 @@ Rulează pe Linux, cu Steam și Proton. Proiect necomercial, făcut de fani.
 
 **Viziunea:** tot conținutul din Warband, jucabil de doi oameni, fluid, fără buguri și cu răspuns rapid. Când avem de ales: ca în jocul original.
 
-**Unde suntem (29 decembrie 2026): Beta 1.7.** Baza merge: hartă, lupte, pradă, prizonieri, salvare, meniu de pornire. Doi oameni, pe două calculatoare, **nu au jucat încă**.
+**Unde suntem (2 ianuarie 2027): Beta 1.8.** Baza merge: hartă, lupte, pradă, prizonieri, salvare, meniu de pornire. Doi oameni, pe două calculatoare, **nu au jucat încă**.
 
 ## De unde începi
 
