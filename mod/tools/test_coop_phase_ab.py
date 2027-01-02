@@ -3248,8 +3248,9 @@ class NativeMarketTests(unittest.TestCase):
         for repeat in range(2):
             server.message = iter(value for value, _ in packet)
             server.run("coop_server_on_message", 1, event)
-            # The server charges its own price. Only a small preview difference is accepted.
-            self.assertEqual(server.gold[self.actor], 85 if bought else 200)
+            # Near the server's count the sum on the window is paid; far below it, the server's own price.
+            paid = cost if abs(115 - cost) <= self.NR_MARGIN else 115
+            self.assertEqual(server.gold[self.actor], 200 - paid if bought else 200)
             self.assertEqual(server.inventories[self.actor][10][0], self.item if bought else -1)
             _, receipt, result = server.sent[-1]
             g.message = iter(value for value, _ in result)
@@ -3571,6 +3572,19 @@ class NativeMarketTests(unittest.TestCase):
             count = lambda troop: sum(row[2] for row in server.inventories[troop] if row[0] == self.item)
             self.assertEqual((0, left) if sold else (left, 0), (count(self.actor), count(self.merchant)), (left, food))
             self.assertEqual(sold, server.gold[self.actor] > 200, (left, food))
+
+    def test_the_sum_paid_is_the_one_the_window_showed(self):
+        for shown, paid in ((113, 113), (118, 118), (20, 115)):
+            client, server = self.pair()
+            a, m = client.inventories[self.actor], client.inventories[self.merchant]
+            a[10], m[10] = m[10], a[10]
+            client.gold[self.actor] -= shown
+            client.run("nr_close_trade")
+            self.deliver(client, server)
+            if shown == 20: # far from the server's count: refused, nothing changes hands
+                self.assertEqual(server.gold[self.actor], 200)
+            else:
+                self.assertEqual(server.gold[self.actor], 200 - paid, shown)
 
     def test_rearranging_without_a_trade_is_sent_once(self):
         def prepare(g):
@@ -4116,8 +4130,10 @@ class NativeMarketTests(unittest.TestCase):
     def test_nr_preview(self):
         self.native_exchange()
 
+    NR_MARGIN = 30 # max(4 per row, 25) + 5% of 115
+
     def test_nr_price_changed(self):
-        # Within the rounding margin the trade goes through at the server price.
+        # Within the rounding margin the trade goes through at the price shown.
         self.native_exchange(cost=110)
         self.setUp()
         self.native_exchange(cost=80)
