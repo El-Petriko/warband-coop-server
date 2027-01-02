@@ -639,10 +639,6 @@ def coop_menu_scripts(all_scripts):
       action, arg = 0, 0
       if len(option) == 4 and option in _EXTRA.get(name, []):
         condition, action, arg = convert(option[0], name), option[2], option[3]
-        if action == coop_menu_do_server:
-          out.append(("coop_mk_%d" % e, [(assign, "$g_coop_mnu_act", arg)]))
-          results[e] = True
-          action, arg = 0, 0
       else:
         condition = convert(_tuples(option[1]) + _AND.get((name, option[0]), []), name)
         key = (name, option[0])
@@ -659,6 +655,10 @@ def coop_menu_scripts(all_scripts):
           if result:
             out.append(("coop_mk_%d" % e, result))
             results[e] = True
+      if action == coop_menu_do_server: # the client does not know it: the server does it when the line is picked
+        out.append(("coop_mk_%d" % e, [(assign, "$g_coop_mnu_act", arg)]))
+        results[e] = True
+        action, arg = 0, 0
       if condition:
         out.append(("coop_mc_%d" % e, condition))
         if not isinstance(option[0], _dlg._basestr) or (name, option[0]) not in _AS_DRAWN:
