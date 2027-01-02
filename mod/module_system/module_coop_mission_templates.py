@@ -416,6 +416,7 @@ coop_mission_templates = [
           (player_slot_eq, ":p", slot_player_coop_btl_spawned, 0),
           (call_script, "script_coop_btl_spawn_player", ":p"),
         (try_end),
+        (try_begin), (eq, "$g_coop_btl_mode", 1), (gt, "$g_coop_ar_state", 0), (call_script, "script_coop_ar_colours"), (try_end), # v56b
       ]),
 
       # 7) Tactical orders refresh, player equipment verify & Arena wave tick (1.0s)
