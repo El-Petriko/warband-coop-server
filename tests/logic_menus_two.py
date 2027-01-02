@@ -66,6 +66,24 @@ class MarketTests(unittest.TestCase):
             self.assertEqual([], stacks(w.merchant))
 
 
+class LeaveLastTests(unittest.TestCase):
+    def test_leave_is_the_last_line_of_a_town(self):
+        """L27: "Enter the prison", "Show reports" and "Visit your brewery" stood under "Leave..."."""
+        w = world(campaign.MenuBridgeTests)
+        game, town = w.game, campaign.ID_parties.p_town_1
+        game.active_parties.add(town)
+        game.parties[town, slot_party_type] = 3
+        game.parties[town, slot_town_lord] = game.players[1][2]
+        game.parties[town, slot_center_is_besieged_by] = -1
+        game.parties[town, "faction"] = ID_factions.fac_kingdom_2
+        game.members[town] = [(ID_troops.trp_swadian_recruit, 50)]
+        game.stubs["coop_dx_get_kingdom_lady_social_determinants"] = lambda *a: None
+        game.run("coop_server_center_enter", 1, town)
+        self.assertEqual("town", w.menu(1))
+        self.assertIn("center_reports", w.ids(1))
+        self.assertEqual("town_leave", w.ids(1)[-1])
+
+
 class CastleMeetingTests(unittest.TestCase):
     def test_a_lord_inside_comes_to_the_gate_and_talks(self):
         """L27: "Request a meeting with someone." closed the menu, so no letter could be handed over."""
