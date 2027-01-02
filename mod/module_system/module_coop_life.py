@@ -427,7 +427,8 @@ def tell_news(blocks):
       o = block[k]
       if isinstance(o, tuple) and o[0] in (display_message, display_log_message) and o[1] in _NEWS:
         found.append(o[1])
-        block[k + 1:k + 1] = [(str_store_string, s66, o[1]), (call_script, "script_coop_world_news")]
+        # composed first: display_log_message writes the date into s1
+        block[k:k + 1] = [(str_store_string, s66, o[1]), o, (call_script, "script_coop_world_news")]
   return found
 
 
