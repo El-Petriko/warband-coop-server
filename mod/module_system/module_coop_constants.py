@@ -207,6 +207,7 @@ coop_market_loot_left = 5 # something he took from the loot window still lies th
 coop_market_loot_done = 6 # the loot step is over: the chain after the battle goes on
 coop_market_men_done  = 7 # the same for the window of the men
 coop_market_men_left  = 8 # nothing of it counted, or a man he took found no room
+coop_market_told = 9 # refused, and the server already said why
 coop_bits_market_id = 30
 coop_market_id_limit = 1 << coop_bits_market_id
 coop_market_gold_limit = 15999999  # Highest balance accepted by the inventory snapshot.

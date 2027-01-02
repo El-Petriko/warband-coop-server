@@ -121,6 +121,7 @@ _discard = [
           (troop_get_inventory_slot_modifier, ":now", ":troop", ":slot"), (eq, ":now", ":mod"),
           (troop_inventory_slot_get_item_amount, ":now", ":troop", ":slot"), (val_max, ":now", 0),
           (this_or_next|eq, ":pass", 1), (eq, ":now", ":amount"),
+          (le, ":now", ":amount"), # food is only eaten: a fuller stack is another one
           (troop_set_inventory_slot, ":troop", ":slot", -1),
           (troop_set_slot, _scratch, ":done", 1),
           (val_add, ":removed", 1),
@@ -481,6 +482,7 @@ _map = [
       (assign, "$nr_window", 0),
       (try_begin), (eq, ":closed", window_party), (call_script, "script_coop_client_party_watch"), (try_end), # v51
     (try_end),
+    (call_script, "script_coop_client_inv_watch"),
     (store_application_time, ":now"), (store_sub, ":spent", ":now", "$g_coop_map_top_ms"),
     (try_begin),
       (neg|is_between, ":spent", 0, 250),
@@ -496,4 +498,21 @@ _map = [
   ]),
 ]
 
-coop_v43_scripts = _discard + _prof + _talk + _spoils + _fights + _body + _map
+# The engine does not report every Inventory window (key I): what it arranged there never reached the server, so the
+# next load put the things back in the bag. On the map, whatever differs from what the server last sent goes to it.
+_watch = [
+  ("coop_client_inv_watch", [
+    (try_begin),
+      (eq, "$nr_window", 0), (eq, "$g_coop_inv_known", 1), (eq, "$g_coop_inventory_wait", 0),
+      (neq, "$g_coop_loot_state", 2), (neq, "$g_coop_loot_state", 3),
+      (neg|is_presentation_active, "prsnt_coop_inventory"),
+      (multiplayer_get_my_player, ":me"), (ge, ":me", 0), (player_get_troop_id, ":actor", ":me"), (gt, ":actor", 0),
+      (call_script, "script_coop_client_inv_sig", ":actor"),
+      (neq, reg0, "$g_coop_inv_srv"),
+      (store_sub, ":center", "$g_coop_in_center", 1), (val_max, ":center", 0),
+      (call_script, "script_coop_client_send_trade", ":center", 0),
+    (try_end),
+  ]),
+]
+
+coop_v43_scripts = _discard + _prof + _talk + _spoils + _fights + _body + _map + _watch

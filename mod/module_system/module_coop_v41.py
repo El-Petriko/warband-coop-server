@@ -270,7 +270,9 @@ coop_v41_scripts = [
       (call_script, "script_coop_mercenary_rates", ":party"), (val_add, ":total", reg1),
       (str_store_string, s1, "str_coop_v41_budget_service"),
     (try_end),
+    (party_get_slot, ":days", ":party", slot_party_coop_rest_days), # pay day spends them, a report does not
     (call_script, "script_coop_field_wages", ":party"), (assign, ":wages", reg0), (val_sub, ":total", ":wages"),
+    (party_set_slot, ":party", slot_party_coop_rest_days, ":days"),
     (assign, reg1, ":wages"), (str_store_string, s1, "str_coop_v41_budget_wages"),
     (try_begin), (gt, ":garrisons", 0), (val_sub, ":total", ":garrisons"), (assign, reg1, ":garrisons"), (str_store_string, s1, "str_coop_v41_budget_garrisons"), (try_end),
     (try_begin),

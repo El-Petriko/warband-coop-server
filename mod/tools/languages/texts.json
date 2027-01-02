@@ -2951,6 +2951,14 @@
 "pl": "Najemnicy w karczmie: {reg1} {s4} (po {reg2} denarów)",
 "ru": "Наёмники в таверне: {reg1} {s4} (по {reg2} динаров)"
 },
+"You flip through the pages of {s55}, but you find the text confusing and difficult to follow. Try as you might, it soon gives you a headache, and you're forced to give up the attempt.": {
+"cns": "你翻了翻{s55}，却发现文字晦涩难懂。无论怎么努力，没多久就头痛起来，只好放弃。",
+"de": "Ihr blättert durch {s55}, findet den Text aber verwirrend und schwer verständlich. So sehr Ihr Euch auch bemüht, bald habt Ihr Kopfschmerzen und müsst aufgeben.",
+"es": "Hojeas {s55}, pero el texto te resulta confuso y difícil de seguir. Por mucho que lo intentas, pronto te duele la cabeza y tienes que desistir.",
+"fr": "Vous feuilletez {s55}, mais le texte vous paraît confus et difficile à suivre. Malgré vos efforts, vous avez vite mal à la tête et devez renoncer.",
+"pl": "Przeglądasz {s55}, ale tekst jest zawiły i trudny do zrozumienia. Mimo starań szybko rozbolała cię głowa i musisz dać za wygraną.",
+"ru": "Вы листаете {s55}, но текст кажется запутанным и трудным. Как ни стараетесь, вскоре начинает болеть голова, и приходится бросить."
+},
 "That book is unavailable or has already been read.": {
 "cns": "该书不可用或已读过。",
 "de": "Dieses Buch ist nicht verfügbar oder schon gelesen.",
@@ -5023,13 +5031,13 @@
 "pl": "{s55} i {s56} biorą ślub ({s57})! Wszyscy są zaproszeni: jedźcie tam. Ceremonia zacznie się, gdy {s55} wejdzie do sali zamkowej, w ciągu {reg1} godzin.",
 "ru": "{s55} и {s56} женятся ({s57})! Приглашены все: скачите туда. Церемония начнётся, когда {s55} войдёт в зал замка, в течение {reg1} ч."
 },
-"Taxes: +{reg1} | Enterprises: {reg2} | Wages: -{reg3} | Net: {reg4} denars": {
-"cns": "税收：+{reg1} / 产业：{reg2} / 薪饷：-{reg3} / 净额：{reg4}第纳尔",
-"de": "Steuern: +{reg1} | Betriebe: {reg2} | Sold: -{reg3} | Netto: {reg4} Denar",
-"es": "Impuestos: +{reg1} / Negocios: {reg2} / Pagas: -{reg3} / Neto: {reg4} denares",
-"fr": "Impôts : +{reg1} / Entreprises : {reg2} / Solde : -{reg3} / Net : {reg4} deniers",
-"pl": "Podatki: +{reg1} / Warsztaty: {reg2} / Żołd: -{reg3} / Razem: {reg4} denarów",
-"ru": "Налоги: +{reg1} / Предприятия: {reg2} / Жалованье: -{reg3} / Итого: {reg4} динаров"
+"Taxes: +{reg1} | Enterprises: {reg2} | Wages: {reg3?-:}{reg3} | Net: {reg4} denars": {
+"cns": "税收：+{reg1} / 产业：{reg2} / 薪饷：{reg3?-:}{reg3} / 净额：{reg4}第纳尔",
+"de": "Steuern: +{reg1} | Betriebe: {reg2} | Sold: {reg3?-:}{reg3} | Netto: {reg4} Denar",
+"es": "Impuestos: +{reg1} / Negocios: {reg2} / Pagas: {reg3?-:}{reg3} / Neto: {reg4} denares",
+"fr": "Impôts : +{reg1} / Entreprises : {reg2} / Solde : {reg3?-:}{reg3} / Net : {reg4} deniers",
+"pl": "Podatki: +{reg1} / Warsztaty: {reg2} / Żołd: {reg3?-:}{reg3} / Razem: {reg4} denarów",
+"ru": "Налоги: +{reg1} / Предприятия: {reg2} / Жалованье: {reg3?-:}{reg3} / Итого: {reg4} динаров"
 },
 "^^But since you are not a sworn follower of {s9}, there is no chance that he would recognize you as its lord.": {
 "cns": "^^但你并非宣誓效忠{s9}的臣属，他绝不可能承认你为此地领主。",

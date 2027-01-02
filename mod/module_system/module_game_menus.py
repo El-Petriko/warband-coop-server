@@ -5010,8 +5010,8 @@ game_menus = [
     "You are helping the {s2} against the {s1}. You have {reg10} troops fit for battle against the enemy's {reg11}.",
     "none",
     [                
-        (str_store_party_name, 1,"$g_enemy_party"),
-        (str_store_party_name, 2,"$g_ally_party"),
+        (try_begin), (gt, "$g_enemy_party", 0), (party_is_active, "$g_enemy_party"), (str_store_party_name, 1, "$g_enemy_party"), (try_end),
+        (try_begin), (gt, "$g_ally_party", 0), (party_is_active, "$g_ally_party"), (str_store_party_name, 2, "$g_ally_party"), (try_end),
 
         (call_script, "script_encounter_calculate_fit"),                
 
@@ -8470,6 +8470,7 @@ game_menus = [
 
 			(val_mul, ":cur_probability", num_merchandise_goods),
 			(val_mul, ":cur_probability", 100),
+			(val_max, ":total_probability", 1), # a village that makes nothing
 			(val_div, ":cur_probability", ":total_probability"),
 
             (set_item_probability_in_merchandise,":cur_goods",":cur_probability"),						  

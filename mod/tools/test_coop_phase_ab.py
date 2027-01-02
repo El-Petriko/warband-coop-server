@@ -1184,6 +1184,14 @@ class NativeStageATests(unittest.TestCase):
         g.run("coop_field_wages", self.party)  # a new week begins
         self.assertEqual(g.values[reg0], full)
 
+    def test_budget_report_keeps_the_days_in_a_town(self):
+        g = self.game
+        g.members[self.party] = [(self.actor, 1), (self.volunteer, 28)]
+        g.levels[self.volunteer] = 12
+        g.parties[self.party, slot_party_coop_rest_days] = 7
+        g.run("coop_budget_lines", self.party, self.actor)
+        self.assertEqual(g.parties[self.party, slot_party_coop_rest_days], 7)
+
     def test_v39d_rest_counts_whole_days_only(self):
         g = self.game
         town = ID_parties.p_town_1
@@ -1885,7 +1893,7 @@ class NativeMarketTests(unittest.TestCase):
         row = self.board_row(board, coop_market_buy)
         row[1] += 128
         row[-1] = 57
-        self.assertEqual(self.basket(board, [row]), coop_market_unavailable)
+        self.assertEqual(self.basket(board, [row]), coop_market_told)
         row[-1] = 58
         self.assertEqual(self.basket(board, [row]), coop_market_saved)
         self.assertEqual(self.basket(board, [row]), coop_market_saved)
@@ -1987,9 +1995,9 @@ class NativeMarketTests(unittest.TestCase):
         forged = second[:]
         forged[3] = 1
         for rows in ([first, forged], [first, first]):
-            self.assertEqual(self.basket(board, rows), coop_market_unavailable)
+            self.assertEqual(self.basket(board, rows), coop_market_told)
         game.inventories[self.merchant][11][2] = 19
-        self.assertEqual(self.basket(board, [first, second]), coop_market_unavailable)
+        self.assertEqual(self.basket(board, [first, second]), coop_market_told)
         self.assertEqual(game.inventories[self.merchant][10:], [[self.item, 0, 50], [self.item, 0, 19], [-1, 0, 0], [-1, 0, 0]])
         self.assertEqual(game.inventories[self.actor], self.empty_pack())
         self.assertEqual(game.gold[self.actor], 200)
@@ -2019,7 +2027,7 @@ class NativeMarketTests(unittest.TestCase):
         self.assertEqual(self.basket(first, [row]), coop_market_saved)
         self.assertEqual(self.basket(second, [row], player=2), coop_market_busy)
         game.now += coop_market_save_interval_ms
-        self.assertEqual(self.basket(second, [row], player=2), coop_market_unavailable)
+        self.assertEqual(self.basket(second, [row], player=2), coop_market_told)
         self.assertEqual(game.gold[self.actor + 1], 200)
         self.assertEqual(len(game.checkpoints), 1)
 
@@ -3248,8 +3256,9 @@ class NativeMarketTests(unittest.TestCase):
         for repeat in range(2):
             server.message = iter(value for value, _ in packet)
             server.run("coop_server_on_message", 1, event)
-            # The server charges its own price. Only a small preview difference is accepted.
-            self.assertEqual(server.gold[self.actor], 85 if bought else 200)
+            # Near the server's count the sum on the window is paid; far below it, the server's own price.
+            paid = cost if abs(115 - cost) <= self.NR_MARGIN else 115
+            self.assertEqual(server.gold[self.actor], 200 - paid if bought else 200)
             self.assertEqual(server.inventories[self.actor][10][0], self.item if bought else -1)
             _, receipt, result = server.sent[-1]
             g.message = iter(value for value, _ in result)
@@ -3571,6 +3580,19 @@ class NativeMarketTests(unittest.TestCase):
             count = lambda troop: sum(row[2] for row in server.inventories[troop] if row[0] == self.item)
             self.assertEqual((0, left) if sold else (left, 0), (count(self.actor), count(self.merchant)), (left, food))
             self.assertEqual(sold, server.gold[self.actor] > 200, (left, food))
+
+    def test_the_sum_paid_is_the_one_the_window_showed(self):
+        for shown, paid in ((113, 113), (118, 118), (20, 115)):
+            client, server = self.pair()
+            a, m = client.inventories[self.actor], client.inventories[self.merchant]
+            a[10], m[10] = m[10], a[10]
+            client.gold[self.actor] -= shown
+            client.run("nr_close_trade")
+            self.deliver(client, server)
+            if shown == 20: # far from the server's count: refused, nothing changes hands
+                self.assertEqual(server.gold[self.actor], 200)
+            else:
+                self.assertEqual(server.gold[self.actor], 200 - paid, shown)
 
     def test_rearranging_without_a_trade_is_sent_once(self):
         def prepare(g):
@@ -4116,8 +4138,10 @@ class NativeMarketTests(unittest.TestCase):
     def test_nr_preview(self):
         self.native_exchange()
 
+    NR_MARGIN = 30 # max(4 per row, 25) + 5% of 115
+
     def test_nr_price_changed(self):
-        # Within the rounding margin the trade goes through at the server price.
+        # Within the rounding margin the trade goes through at the price shown.
         self.native_exchange(cost=110)
         self.setUp()
         self.native_exchange(cost=80)
@@ -12160,6 +12184,25 @@ class V43Tests(unittest.TestCase):
             his = server.inventories[self.actor]
             self.assertEqual([[sword, 0, 0], [arrows, 0, 30], [sword, 3, 0]], [his[0], his[1], his[11]])
             self.assertEqual([0, 1, 11], [k for k, row in enumerate(his) if row[0] > 0])
+
+    def test_an_unreported_inventory_window_still_reaches_the_server(self):
+        sword = ID_items.itm_sword_medieval_a
+        client, server = self.pair()
+        for g in (client, server):
+            g.inventories[self.actor] = self.empty_pack()
+            g.inventories[self.actor][10] = [sword, 0, 0]
+            g.item_types[sword] = 2 # one handed weapon: the slot rule looks at it
+        client.run("coop_client_inv_sig", self.actor)
+        client.values["$g_coop_inv_srv"] = client.values[reg0]
+        client.run("coop_client_inv_watch")
+        self.assertEqual([], client.sent)
+        mine = client.inventories[self.actor] # key I: equipped, the engine reported no window
+        mine[0], mine[10] = [sword, 0, 0], [-1, 0, 0]
+        client.run("coop_client_inv_watch")
+        client.run("coop_client_inv_watch")
+        self.assertEqual([coop_ev_c2s_trade], [event for event, _ in client.sent])
+        self.deliver(client, server)
+        self.assertEqual([sword, -1], [server.inventories[self.actor][k][0] for k in (0, 10)])
 
     def test_nothing_is_thrown_away_by_moving_or_getting_things(self):
         from header_common import window_inventory
