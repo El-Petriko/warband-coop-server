@@ -1297,6 +1297,7 @@ _campaign = [
     (party_get_slot, ":foe", ":pp", slot_party_coop_back_foe),
     (call_script, "script_coop_back_end", ":pp", ":enemy"), # the lock of the encounter takes its place
     (party_set_slot, ":pp", slot_party_coop_interact_cd, 0),
+    (party_set_slot, ":pp", slot_party_coop_fresh, 0), # he comes from this fight: the join marked him as untouchable
     (call_script, "script_coop_server_map_interact_start", ":player", ":enemy"),
     (assign, ":ok", reg0),
     (try_begin),

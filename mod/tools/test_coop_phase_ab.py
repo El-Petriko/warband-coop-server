@@ -7861,6 +7861,7 @@ class DefenceTests(unittest.TestCase):
             return base(code, args, get, put)
         game.extra_op = extra
         game.parties[party, slot_party_coop_fled_hard] = 1
+        game.parties[party, slot_party_coop_fresh] = 1 # the join after the battle marked him so
         game.player_slots[1, slot_player_coop_state] = 1
         game.run("coop_fled_set", party, self.lord)
         for step in range(48):
