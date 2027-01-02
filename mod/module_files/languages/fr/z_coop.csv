@@ -3005,7 +3005,7 @@ str_coop_tm_wants|{s55} {reg11?veulent:veut} 3x (Ctrl)
 str_coop_tm_fast|3x
 str_coop_tm_slow|1x
 str_coop_tm_all|3x : tout le monde est d'accord
-str_coop_tm_all_rest|10x : tout le monde se repose
+str_coop_tm_all_rest|3x : tout le monde se repose
 str_coop_tm_slow_busy|1x : {s55} {reg11?sont:est} {s56}
 str_coop_tm_took_back|1x : {s55} ne veut plus 3x
 str_coop_tm_slow_no|1x : {s55} {reg11?n'ont:n'a} pas donné son accord

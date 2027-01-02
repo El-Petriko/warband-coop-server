@@ -69,7 +69,7 @@ class World(WarHost):
         self.run("coop_server_camp_action", player)
 
     def hurry(self, player, wish=1):
-        """Ctrl: 1 = he agrees to ten times the speed, 0 = he takes it back."""
+        """Ctrl: 1 = he agrees to the fast speed, 0 = he takes it back."""
         self.message = iter((11, wish))
         self.run("coop_server_camp_action", player)
 
@@ -191,7 +191,7 @@ class StandTests(unittest.TestCase):
             world.parties[world.party(1), slot] = 1
             self.assertEqual(0, world.turn()) # his friend rides and has not agreed
             world.parties[world.party(2), slot_party_coop_mnu_rest_on] = 1
-            self.assertEqual(1 + coop_rest_times, world.turn())
+            self.assertEqual(self.FAST, world.turn())
             self.assertEqual(4, world.told(8)[-1][1][0])
             world.parties[world.party(1), slot_party_coop_mnu_active] = 1 # something happened
             self.assertEqual(0, world.turn())
@@ -449,8 +449,7 @@ class Rule:
         if not any(map(self.goes, P)): return 0, "idle", ready
         for why in ("fight", "window"):
             if any(p[0] == why for p in P): return 1, why, ready
-        fast = R if all(p[0] in self.AUTO for p in P if p[0] not in self.AWAY) else F
-        return fast if self.fast and ready else 1, "", ready
+        return F if self.fast and ready else 1, "", ready
 
     def step(self, act, i, want=None):
         speed, why, ready = self.look()
@@ -480,7 +479,7 @@ class Rule:
 
 
 R2 = ("rides", "rides")
-F, R = coop_fast_times, coop_rest_times
+F = coop_fast_times
 SCENES = [ # name, who does what at the start, [(act, player, want), ...] : the 16 of test-regula.js
     ("alone", ("rides",), [("ctrl", 0), ("ctrl", 0)], (1, F, 1)),
     ("he asks, his friend agrees", R2, [("ctrl", 0), ("ctrl", 1), ("ctrl", 1), ("ctrl", 1)], (1, 1, F, 1, F)),
@@ -493,7 +492,7 @@ SCENES = [ # name, who does what at the start, [(act, player, want), ...] : the 
     ("they arrive", R2, [("ctrl", 0), ("ctrl", 1), ("state", 1, "stands"), ("state", 0, "stands"), ("ctrl", 0), ("click", 0)], (1, 1, F, F, 0, 0, 1)),
     ("he waits", ("stands", "stands"), [("space", 0), ("ctrl", 0), ("space", 0)], (0, 1, F, 0)),
     ("his friend rests", R2, [("state", 1, "rests"), ("ctrl", 0), ("state", 1, "window")], (1, 1, F, 1)),
-    ("both rest", R2, [("state", 1, "rests"), ("state", 0, "rests"), ("state", 1, "window"), ("state", 0, "stands")], (1, 1, R, 1, 0)),
+    ("both rest", R2, [("state", 1, "rests"), ("state", 0, "rests"), ("state", 1, "window"), ("state", 0, "stands")], (1, 1, F, 1, 0)),
     ("he fights himself", R2, [("state", 0, "fight"), ("space", 1), ("state", 0, "stands"), ("space", 0)], (1, 1, 0, 0, 1)),
     ("a pause, then he leaves", R2, [("space", 1), ("state", 1, "off"), ("space", 0)], (1, 0, 0, 1)),
     ("he leaves when asked", R2, [("ctrl", 0), ("state", 1, "off"), ("ctrl", 0)], (1, 1, 1, F)),
@@ -505,7 +504,7 @@ SCENES = [ # name, who does what at the start, [(act, player, want), ...] : the 
 
 class RuleTests(unittest.TestCase):
     """The button of time: the campaign server does what the approved rule says, for one to six players."""
-    SPEEDS = {0: 1, 1: 0, 1 + coop_fast_times: coop_fast_times, 1 + coop_rest_times: coop_rest_times} # what stop_time gets: the speed
+    SPEEDS = {0: 1, 1: 0, 1 + coop_fast_times: coop_fast_times} # what stop_time gets: the speed
 
     def world(self, states):
         world = World(len(states))
@@ -725,7 +724,7 @@ class EngineTests(unittest.TestCase):
         world.ride(1, 0); world.ride(2, 0)
         self.assertEqual(1, world.seconds(2)[-1])
         world.parties[world.party(1), slot_party_coop_mnu_rest_on] = 1
-        self.assertEqual(1 + coop_rest_times, world.turn())
+        self.assertEqual(self.FAST, world.turn())
 
     def test_nobody_touches_him_before_he_does_something(self):
         def arrived():
@@ -934,7 +933,7 @@ class ClientTests(unittest.TestCase):
         self.assertEqual([], self.ctrl(client))
         self.assertEqual(["Paused: press Space first", "Paused by Player2"], self.reads(client))
         self.assertEqual(["Player2 ended the pause"], self.hears(client, coop_time_runs, [ride, ride], 1))
-        self.assertEqual(["10x: everyone is resting"], self.hears(client, coop_time_rests, [rest, rest]))
+        self.assertEqual(["3x: everyone is resting"], self.hears(client, coop_time_rests, [rest, rest]))
         self.assertEqual(["Nobody is moving"], self.hears(client, coop_time_stands, [stand, stand]))
 
     def test_the_button_shows_what_goes_on(self):

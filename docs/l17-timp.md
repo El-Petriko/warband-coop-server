@@ -1,15 +1,15 @@
 # Timpul pe hartă: pauza, 1x și 3x
 
-Regulile de pauză sunt din 2026-12-27; cele de 10x, aprobate de El-Petriko pe 2026-12-29, înlocuiesc Ctrl ținut de unul singur.
+Regulile de pauză sunt din 2026-12-27; votul pentru viteza mare, aprobat de El-Petriko pe 2026-12-29, înlocuiește Ctrl ținut de unul singur.
 Stare (ramura `l23-timp`): scris și testat fără joc (`tests/logic_pause.py`); neîncercat în joc, nici regulile, nici butonul.
 
-Din 2027-01-02, la cererea lui El-Petriko: 3x în loc de 10x (`coop_fast_times`). Odihna și captivitatea tuturor rămân la 10x; vanilla așteaptă la 5x.
+Din 2027-01-02, la cererea lui El-Petriko: 3x e singura viteză rapidă (`coop_fast_times`), și la odihnă și captivitate.
 
 ## Regulile
 1. **Space oprește și pornește lumea pentru toți**, oricine l-ar apăsa de pe hartă. La fel, un clic de mers o pornește.
 2. **Ctrl, apăsat scurt și singur, aprobă 3x; încă un Ctrl retrage.** Lumea merge de trei ori mai repede doar când aprobă toți cei care merg sau așteaptă.
    Odihna și captivitatea aprobă singure. Cine doar stă pe loc nu contează, dar poate aproba dinainte.
-3. **3x nu pornește niciodată singur:** cere un Ctrl sau începutul unei odihne. Când toți se odihnesc sau sunt prizonieri, merge la 10x (`coop_rest_times`; butonul e ascuns atunci).
+3. **3x nu pornește niciodată singur:** cere un Ctrl sau începutul unei odihne. Când toți se odihnesc sau sunt prizonieri, merge tot la 3x (butonul e ascuns atunci).
 4. **Cineva în luptă, scenă sau meniu:** lumea merge pentru ceilalți, cel mult la 1x, iar Ctrl e refuzat, cu motivul scris.
 5. O retragere oprește 3x imediat, iar aprobările celorlalți rămân. Cine pornește la drum fără să fi aprobat readuce lumea la 1x.
 6. Aprobările se șterg când lumea se oprește sau când cineva intră în luptă, scenă ori meniu.
@@ -53,7 +53,7 @@ Pulsează cald la 3x și gri când ți se cere 3x; se scutură când Ctrl e refu
 7. Stai pe loc: Ctrl scrie „Nobody is moving”. Space, apoi Ctrl: aștepți la 3x.
 8. La 3x, deschide C sau I și închide: merge la 1x, nu la 3x.
 9. Ctrl+D și Ctrl+U fac ce făceau și nu schimbă viteza. La fel Ctrl ținut și un clic.
-10. „Wait here” într-un oraș: 10x singur; la trezire, lumea stă.
+10. „Wait here” într-un oraș: 3x singur; la trezire, lumea stă.
 
 ## De probat, în doi
 1. Unul apasă Ctrl: celălalt citește „… wants 3x (Ctrl)”, butonul lui pulsează și apar două bife. Apasă și el: 3x la amândoi. Oricare retrage: 1x imediat.

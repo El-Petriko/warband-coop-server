@@ -1,4 +1,4 @@
-# Ten times the speed needs the word of both who ride; Space stops the world for both, a click lets it go at its own pace
+# The fast speed (3x) needs the word of both who ride; Space stops the world for both, a click lets it go at its own pace
 trec 1
 astept lumea=sta
 1 click 40 8

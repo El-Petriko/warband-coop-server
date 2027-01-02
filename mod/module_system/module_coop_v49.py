@@ -617,9 +617,7 @@ _clock = [
       (try_begin),
         (this_or_next|eq, "$g_coop_paused", coop_time_rests), (eq, "$g_coop_paused", coop_time_fast), # L11f: the engine of the client counts at the usual speed
         (store_sub, ":more", ":time", "$g_coop_clock_last"),
-        (val_clamp, ":more", 0, coop_clock_leap),
-        (assign, ":times", coop_fast_times - 1), (try_begin), (eq, "$g_coop_paused", coop_time_rests), (assign, ":times", coop_rest_times - 1), (try_end),
-        (val_mul, ":more", ":times"),
+        (val_clamp, ":more", 0, coop_clock_leap), (val_mul, ":more", coop_fast_times - 1),
       (try_end),
       (try_begin),
         (neq, "$g_coop_clock_off", 0),
@@ -1267,7 +1265,7 @@ _pause = [
       (eq, "$g_coop_time_goes", 0), (assign, ":speed", 1), (assign, ":paused", coop_time_stands),
     (else_try),
       (eq, "$g_coop_fast_on", 1), (assign, ":speed", 1 + coop_fast_times), (assign, ":paused", coop_time_fast),
-      (eq, ":rests", ":all"), (assign, ":speed", 1 + coop_rest_times), (assign, ":paused", coop_time_rests),
+      (eq, ":rests", ":all"), (assign, ":paused", coop_time_rests),
     (try_end),
     (stop_time, ":speed"),
     (try_begin), # it stands, or somebody is busy: everybody is asked again afterwards
@@ -1369,7 +1367,7 @@ _pause = [
   ]),
 
   # Counts the votes: $g_coop_tm_votes, _yes, _asks (who pressed Ctrl), _busy (the first one who is, + 1), _busy_n, _asker, _no (the first
-  # who has not agreed, + 1), _no_n, _speed (0, 1, coop_fast_times, coop_rest_times)
+  # who has not agreed, + 1), _no_n, _speed (0, 1, coop_fast_times)
   ("coop_time_count", [
     (assign, "$g_coop_tm_votes", 0), (assign, "$g_coop_tm_yes", 0), (assign, "$g_coop_tm_asks", 0), (assign, "$g_coop_tm_asker", 0),
     (assign, "$g_coop_tm_busy", 0), (assign, "$g_coop_tm_busy_n", 0), (assign, "$g_coop_tm_no", 0), (assign, "$g_coop_tm_no_n", 0),
@@ -1400,8 +1398,7 @@ _pause = [
     (try_end),
     (assign, "$g_coop_tm_speed", 1),
     (try_begin), (this_or_next|eq, "$g_coop_tm_state", coop_time_paused), (eq, "$g_coop_tm_state", coop_time_stands), (assign, "$g_coop_tm_speed", 0),
-    (else_try), (eq, "$g_coop_tm_state", coop_time_fast), (assign, "$g_coop_tm_speed", coop_fast_times),
-    (else_try), (eq, "$g_coop_tm_state", coop_time_rests), (assign, "$g_coop_tm_speed", coop_rest_times),
+    (else_try), (this_or_next|eq, "$g_coop_tm_state", coop_time_fast), (eq, "$g_coop_tm_state", coop_time_rests), (assign, "$g_coop_tm_speed", coop_fast_times),
     (try_end),
   ]),
 
@@ -1480,7 +1477,6 @@ _pause = [
     (assign, ":label", "str_coop_tm_slow"), (assign, ":dark", 0), (assign, ":ink", 0xFF3A2A17),
     (try_begin), (eq, "$g_coop_tm_speed", 0), (assign, ":label", "str_coop_tm_paused"), (assign, ":dark", 1),
     (else_try), (gt, "$g_coop_tm_speed", 1), (assign, ":label", "str_coop_tm_fast"), (assign, ":ink", 0xFF8A2A06),
-      (try_begin), (eq, "$g_coop_tm_state", coop_time_rests), (assign, ":label", "str_coop_tm_rest_fast"), (try_end),
     (try_end),
     (overlay_set_text, "$g_coop_tm_o_label", ":label"), (overlay_set_color, "$g_coop_tm_o_label", ":ink"),
     (overlay_set_display, "$g_coop_tm_o_dark", ":dark"),
@@ -2162,10 +2158,9 @@ coop_v49_strings = [
   ("coop_tm_agree", "%dx: {reg12} of {reg13} agree" % coop_fast_times),
   ("coop_tm_wants", "{s55} {reg11?want:wants} %dx (Ctrl)" % coop_fast_times),
   ("coop_tm_fast", "%dx" % coop_fast_times),
-  ("coop_tm_rest_fast", "%dx" % coop_rest_times),
   ("coop_tm_slow", "1x"),
   ("coop_tm_all", "%dx: everyone agrees" % coop_fast_times),
-  ("coop_tm_all_rest", "%dx: everyone is resting" % coop_rest_times),
+  ("coop_tm_all_rest", "%dx: everyone is resting" % coop_fast_times),
   ("coop_tm_slow_busy", "1x: {s55} {reg11?are:is} {s56}"),
   ("coop_tm_took_back", "1x: {s55} took back %dx" % coop_fast_times),
   ("coop_tm_slow_no", "1x: {s55} {reg11?have:has} not agreed"),

@@ -2,11 +2,10 @@
 
 Ramura `l27-harta`. Jocul adevărat nu a fost pornit: nimic de mai jos nu e probat în joc.
 
-## 1. Viteza: 3x în loc de 10x (reparat)
+## 1. Viteza: 3x, singura viteză rapidă (reparat)
 - O constantă: `coop_fast_times = 3` (`module_coop_constants.py`). Butonul arată `Paused` / `1x` / `3x`, acordul e ca înainte.
-- Când **toți** cei de pe hartă se odihnesc sau sunt prizonieri, rămâne `coop_rest_times = 10` (cât era). Vanilla așteaptă la 5x (`rest_for_hours_interactive ..., 5`).
-- Dacă unul se odihnește și celălalt stă sau merge, butonul celuilalt e vizibil și lumea merge cel mult la 3x.
-- Prizonierul pe hartă nu are butonul ascuns; când toți sunt așa, butonul arată `10x`.
+- Hotărât de El-Petriko pe 2027-01-02: viteza veche, mai mare, e scoasă de tot. Odihna tuturor, captivitatea și „Wait here” merg tot la 3x. Vanilla așteaptă la 5x: aici suntem intenționat mai încet.
+- Alte căi peste 3x nu există în modul: viteza cerută de meniurile vechi (`rest_for_hours`) nu e folosită, se iau doar orele.
 - Peticul de motor (`tools/map_button.py`, `tools/world_pause.py`, `files.go`) nu conține valoarea: nu s-a schimbat.
 - Textele `coop_tm_*` sunt scrise de mână în `module_files/languages/*` (nu sunt în `tools/languages/texts.json`): o regenerare le-ar pierde. Problemă veche.
 

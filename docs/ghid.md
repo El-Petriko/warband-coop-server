@@ -181,7 +181,7 @@ La prima intrare fiecare își creează personajul. Data viitoare îl găsește 
 - **Timpul pe hartă:** lumea merge cât călărești și stă cât stai pe loc sau ești într-un meniu. În doi, merge dacă oricare dintre voi călărește sau așteaptă.
   - **Space** oprește lumea pentru toți, iar încă un Space sau un clic de mers o pornește; poate apăsa oricine e pe hartă. Stând pe loc, Space lasă timpul să treacă.
   - **Butonul de peste dată** arată `Paused`, `1x` sau `3x`, iar deasupra lui scrie de ce. Un clic pe el face ce face Space; cu mouse-ul pe el vezi ce face fiecare.
-  - **Ctrl, o apăsare scurtă:** ceri sau aprobi 3x; încă una retrage. Lumea merge de trei ori mai repede când au aprobat toți cei care călăresc sau așteaptă; cine doar stă nu contează. Cât cineva e în luptă, într-o scenă sau într-un meniu, lumea merge normal. Dacă vă odihniți toți („Wait here”), timpul trece singur de zece ori mai repede.
+  - **Ctrl, o apăsare scurtă:** ceri sau aprobi 3x; încă una retrage. Lumea merge de trei ori mai repede când au aprobat toți cei care călăresc sau așteaptă; cine doar stă nu contează. Cât cineva e în luptă, într-o scenă sau într-un meniu, lumea merge normal. Dacă vă odihniți toți („Wait here”), timpul trece singur de trei ori mai repede.
 - **Regulile lumii** le alege gazda la pornire și rămân și data viitoare: `coop host --damage 50` (25, 50 sau 100), `--battle-size 300` (40–500), `--fallen privesc` (când cazi, privești lupta) sau `--fallen soldat` (continui ca unul dintre oamenii tăi, implicit).
   Cât lumea stă poți da clic unde vrei să mergi; pornești spre ultimul loc ales.
 - **Discuțiile de pe hartă** se văd în fereastra originală. Dacă ceva nu arată bine, Ctrl+D pe hartă o aduce pe cea veche.
