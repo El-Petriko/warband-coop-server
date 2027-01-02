@@ -211,6 +211,17 @@ coop_mission_templates = [
         (try_end),
       ]),
 
+      # v54d: every frame, or he is seen unhurt first.
+      (0, 0, 0, [(multiplayer_is_server), (eq, "$g_coop_btl_state", 1), (eq, "$g_coop_btl_mode", 0)], [
+        (try_for_players, ":p", 1),
+          (player_is_active, ":p"), (player_slot_eq, ":p", slot_player_coop_btl_spawned, 1),
+          (player_get_agent_id, ":body", ":p"), (ge, ":body", 0),
+          (agent_is_active, ":body"), (agent_is_alive, ":body"),
+          (agent_slot_eq, ":body", slot_agent_coop_is_player, 1), (agent_slot_eq, ":body", slot_agent_coop_born, 0),
+          (call_script, "script_coop_btl_player_born", ":p", ":body"),
+        (try_end),
+      ]),
+
       # 4b) Zero friendly-fire damage in battle mode & protect social NPCs / Arena Master (Team 7)
       (ti_on_agent_hit, 0, 0, [], [
         (assign, ":weapon", reg0),
@@ -612,7 +623,7 @@ coop_mission_templates = [
               (assign, "$g_coop_tab_confirm_ms", ":now_ms"),
               (assign, ":do_exit", 0),
               (call_script, "script_coop_client_show_text", 300),
-              (display_message, "@Leave the battle? In the field there is no way out: you attack again or surrender. Press TAB again within 3 seconds to confirm!", 0xFFFFCC44),
+              (display_message, "@Leave the battle? Press TAB again within 3 seconds to confirm!", 0xFFFFCC44),
               (call_script, "script_coop_client_show_tick"),
             (try_end),
           (try_end),

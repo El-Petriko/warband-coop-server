@@ -83,8 +83,6 @@ _MY_RAID = [(party_slot_eq, "$current_town", slot_village_state, svs_being_raide
 _AND = {
   ("castle_outside", "approach_gates"): [(eq, "$g_coop_shut", 0)], # v49
   ("castle_outside", "town_sneak"): [(eq, "$g_coop_shut", 0)],
-  ("simple_encounter", "encounter_leave"): [(party_slot_eq, "p_main_party", slot_party_coop_fled_hard, 0)], # v49: he ran from the battle
-  ("simple_encounter", "encounter_retreat"): [(party_slot_eq, "p_main_party", slot_party_coop_fled_hard, 0)],
   # the friend may have been faster, or the raid is over
   ("village_start_attack", "village_raid_attack"): [(party_slot_eq, "$current_town", slot_village_state, svs_normal)],
   ("village_loot_no_resist", "village_loot"): [(party_slot_eq, "$current_town", slot_village_state, svs_normal)],
@@ -315,8 +313,6 @@ def _patched(menu):
                if o[0] == "to_price_and_productions" else o for o in menu[5]]
   elif menu[0] == "reports":
     menu[5] = [(o[0], o[1], o[2], [(jump_to_menu, "mnu_coop_budget")]) if o[0] == "view_weekly_budget_report" else o for o in menu[5]]
-  elif menu[0] == "simple_encounter": # v49: who left the battle with Tab attacks again or surrenders
-    menu[4] = list(menu[4]) + [(try_begin,), (party_slot_eq, "p_main_party", slot_party_coop_fled_hard, 1), (assign, "$cant_leave_encounter", 1), (try_end,)]
   elif menu[0] == "garden":
     menu[5] = [(o[0], o[1], o[2], [(troop_set_slot, "$love_interest_in_town", slot_lady_last_suitor, "trp_player"),
                                    (assign, "$g_coop_mnu_act", coop_menu_act_lady), (change_screen_return,)])
@@ -1729,7 +1725,37 @@ def _bridge_scripts(a, menus):
       (call_script, "script_coop_mnu_fight_clear", ":pp"),
       (assign, ":ok", 0),
       (call_script, "script_coop_menu_fight_rules", ":pp", ":act", ":after", ":target"), # who comes and what he wears
+      # The bandits in a village (from Warband Together, v65). A friend may fight them already: one battle, not one for each player.
+      # They may have left while the menu was open: without them the people of the village stood there as the enemy.
+      (assign, ":own", 1),
       (try_begin,),
+        (eq, ":after", mid["village_infest_bandits_result"]),
+        (assign, ":friend", 0),
+        (store_add, ":pl_end", "p_coop_player_00", coop_max_players),
+        (try_for_range, ":other", "p_coop_player_00", ":pl_end"),
+          (eq, ":friend", 0), (neq, ":other", ":pp"),
+          (party_slot_ge, ":other", slot_party_coop_battle, 1),
+          (party_slot_ge, ":other", slot_party_coop_mnu_fight, 1),
+          (party_slot_eq, ":other", slot_party_coop_mnu_fight_tgt, ":target"),
+          (party_slot_eq, ":other", slot_party_coop_mnu_fight_win, ":after"),
+          (assign, ":friend", ":other"),
+        (try_end,),
+        (try_begin,),
+          (gt, ":friend", 0),
+          (assign, ":own", 0),
+          (call_script, "script_coop_def_reinforce", ":player", ":friend", 0), # says why if it is too early
+          (assign, ":ok", reg0),
+        (else_try,),
+          (le, "$g_coop_mnu_et", 0),
+          (assign, ":own", 0),
+          (str_store_string, s61, "@[VILLAGE] The bandits have already left this village."),
+          (call_script, "script_coop_server_notice", ":player"),
+        (try_end,),
+        (eq, ":own", 0), (eq, ":ok", 0),
+        (call_script, "script_coop_mnu_pend", ":pp", mid["village"], ":target"), # the menu again, as the village is now
+      (try_end,),
+      (try_begin,),
+        (eq, ":own", 1),
         (this_or_next|is_between, ":target", training_grounds_begin, training_grounds_end),
         (is_between, ":target", centers_begin, centers_end),
         (call_script, "script_coop_mnu_spawn", ":target", "$g_coop_mnu_et", "$g_coop_mnu_en"),
@@ -1762,7 +1788,7 @@ def _bridge_scripts(a, menus):
         (assign, ":ok", 1),
       (try_end,),
       (try_begin,),
-        (eq, ":ok", 0),
+        (eq, ":own", 1), (eq, ":ok", 0),
         (party_set_slot, ":pp", slot_party_coop_mnu_fight, 0),
         (party_set_slot, ":pp", slot_party_coop_mnu_kit, 0), (party_set_slot, ":pp", slot_party_coop_mnu_men, 0),
         (call_script, "script_coop_mnu_fight_clear", ":pp"),

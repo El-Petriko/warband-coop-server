@@ -1285,6 +1285,9 @@ coop_stuck_far_cm         = 1800
 coop_stuck_step_cm        = 80
 coop_stuck_sec            = 5
 coop_stuck_detour_sec     = 3
+slot_agent_coop_low_n     = 65       # seconds a besieger has stood still below the breach, close to it
+coop_stuck_lift_sec       = 60       # after that many he is put up on the breach (safety net, bug 47)
+coop_stuck_low_cm         = 150
 
 # ---------- v39 (module_coop_v39.py) ----------
 coop_center_act_chest     = 11       # 7-10 arena panelinin islemleri, Sahne -> Kampanya (SOCIAL): gizli sandik
@@ -1299,6 +1302,7 @@ coop_chat_max             = 160      # bayt
 coop_chat_gap_ms          = 700
 slot_player_coop_chat_ms  = 298
 slot_player_coop_call_ms     = 299 # savasa "baglan" mesaji ne zaman gitti (0 = beklemiyor). Haritada kalirsa yeniden gider
+coop_btl_noshow_ms           = 300000 # a field battle nobody has reached yet waits this long before it is settled without them
 coop_go_again_ms             = 4000
 slot_party_coop_wp_new    = 2032     # 2032..2037: savasta artan silah ustaligi, oyuncuya haritada soylenecek yeni deger
 slot_party_coop_wp_tell   = 2038     # 1: soylenecek ustalik var
@@ -1544,6 +1548,7 @@ slot_player_coop_btl_fell_ms = 218    # v48, savas sunucusu: ne zaman dustu, 0 =
 slot_player_coop_btl_soldier = 219    # yonettigi kendi askeri (ajan + 1), 0 = kendi karakteri
 coop_soldier_wait_ms     = 3000
 slot_agent_coop_born_ms  = 113    # battle server, body of a player: first seen (ms), -1 = settled, see coop_btl_flag_tick
+slot_agent_coop_born     = 66     # battle server, body of a player: 1 = health, place and baggage were given to it
 slot_agent_coop_swing    = 111    # 1 = his blow is on its way (releasing), see coop_swing_look
 slot_agent_coop_swing_hit = 112   # battle server: what this blow has hit so far
 coop_return_later        = 1      # third number of coop_ev_btl_s2c_return: his side has won, he goes home when he presses Tab

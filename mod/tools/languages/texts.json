@@ -6183,13 +6183,13 @@
 "pl": "Uderz na oblegających od tyłu i pomóż obrońcom.",
 "ru": "Ударить осаждающим в тыл и помочь защитникам."
 },
-"Leave the battle? In the field there is no way out: you attack again or surrender. Press TAB again within 3 seconds to confirm!": {
-"cns": "要离开战斗吗？野战中没有退路：你只能再次进攻或投降。3 秒内再按一次 TAB 确认！",
-"de": "Den Kampf verlassen? Im Feld gibt es keinen Ausweg: Ihr greift wieder an oder ergebt Euch. Drückt TAB innerhalb von 3 Sekunden erneut!",
-"es": "¿Abandonar la batalla? En campo abierto no hay salida: atacas de nuevo o te rindes. ¡Pulsa TAB otra vez en 3 segundos para confirmar!",
-"fr": "Quitter la bataille ? En rase campagne, pas d'issue : vous attaquez de nouveau ou vous vous rendez. Appuyez encore sur TAB dans les 3 secondes !",
-"pl": "Opuścić bitwę? W polu nie ma ucieczki: atakujesz ponownie albo się poddajesz. Naciśnij TAB ponownie w ciągu 3 sekund!",
-"ru": "Покинуть битву? В поле выхода нет: вы снова атакуете или сдаётесь. Нажмите TAB ещё раз в течение 3 секунд!"
+"Leave the battle? Press TAB again within 3 seconds to confirm!": {
+"cns": "要离开战斗吗？3 秒内再按一次 TAB 确认！",
+"de": "Den Kampf verlassen? Drückt TAB innerhalb von 3 Sekunden erneut!",
+"es": "¿Abandonar la batalla? ¡Pulsa TAB otra vez en 3 segundos para confirmar!",
+"fr": "Quitter la bataille ? Appuyez encore sur TAB dans les 3 secondes !",
+"pl": "Opuścić bitwę? Naciśnij TAB ponownie w ciągu 3 sekund!",
+"ru": "Покинуть битву? Нажмите TAB ещё раз в течение 3 секунд!"
 },
 "You turned your back on the battle, but {s1} will not let you go. Your side is still fighting. Ride back or surrender. If the battle is won without you, you are free.": {
 "cns": "你背弃了战斗，但{s1}不会放你走。你的一方仍在战斗。回去作战，或者投降。如果没有你也打赢了，你就自由了。",
@@ -6486,5 +6486,13 @@
 "fr": "Laisser le reste.",
 "pl": "Zostaw resztę.",
 "ru": "Оставить остальное."
+},
+"[VILLAGE] The bandits have already left this village.": {
+"cns": "[村庄] 匪徒已经离开了这个村子。",
+"de": "[DORF] Die Banditen haben dieses Dorf bereits verlassen.",
+"es": "[ALDEA] Los bandidos ya se han marchado de esta aldea.",
+"fr": "[VILLAGE] Les bandits ont déjà quitté ce village.",
+"pl": "[WIOSKA] Bandyci już opuścili tę wioskę.",
+"ru": "[ДЕРЕВНЯ] Разбойники уже покинули эту деревню."
 }
 }

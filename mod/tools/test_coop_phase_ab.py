@@ -4778,6 +4778,13 @@ class BattleReturnTests(unittest.TestCase):
             self.assertEqual(1, self.world.parties[self.mine, slot_party_coop_battle])
             self.assertEqual(1, self.world.parties[self.enemy, slot_party_coop_battle])
 
+    def test_a_beaten_party_with_only_wounded_left_leaves_the_map(self):
+        self.online(2, self.mine, 11)
+        self.kill_enemies() # 6 looters: 4 dead, 2 wounded, nobody on his feet
+        self.scene.run("coop_btl_check_end")
+        self.finish()
+        self.assertNotIn(self.enemy, self.world.active_parties)
+
     def test_victory_is_paid_once_and_shown_once(self):
         scene, world = self.scene, self.world
         self.online(2, self.mine, 11)
@@ -7820,7 +7827,7 @@ class DefenceTests(unittest.TestCase):
         self.assertIsNone(self.menu(1))
         self.assertEqual((0, 0), (game.parties[party, slot_party_coop_interact_with], game.parties[party, slot_party_coop_captive]))
 
-    def test_who_leaves_with_tab_attacks_again_or_surrenders(self):
+    def test_who_leaves_with_tab_gets_the_native_menu_back(self):
         import header_parties
         game, party, meta = self.game, self.party(1), ID_parties.p_coop_player_00
         game.run("coop_server_make_hostile", party, self.enemy)
@@ -7850,7 +7857,7 @@ class DefenceTests(unittest.TestCase):
         game.parties[self.lord, slot_party_coop_battle], game.parties[meta, slot_battle_meta_active] = 0, 0
         tick()
         self.assertEqual("simple_encounter", self.menu(1))
-        self.assertEqual(["encounter_attack", "encounter_order_attack", "encounter_surrender"], self.ids(1))
+        self.assertEqual(["encounter_attack", "encounter_order_attack", "encounter_leave"], self.ids(1))
         self.pick(1, "encounter_attack")
         self.assertEqual((1, self.lord, 0), game.battles[-1])
 
@@ -7867,6 +7874,7 @@ class DefenceTests(unittest.TestCase):
             return base(code, args, get, put)
         game.extra_op = extra
         game.parties[party, slot_party_coop_fled_hard] = 1
+        game.parties[party, slot_party_coop_fresh] = 1 # the join after the battle marked him so
         game.player_slots[1, slot_player_coop_state] = 1
         game.run("coop_fled_set", party, self.lord)
         for step in range(48):
@@ -7879,7 +7887,7 @@ class DefenceTests(unittest.TestCase):
         game.player_slots[1, slot_player_coop_state] = coop_state_hello_ok
         game.run("coop_fled_tick"); game.run("coop_back_tick")
         self.assertEqual("simple_encounter", self.menu(1))
-        self.assertEqual(["encounter_attack", "encounter_order_attack", "encounter_surrender"], self.ids(1))
+        self.assertEqual(["encounter_attack", "encounter_order_attack", "encounter_leave"], self.ids(1))
         game.run("coop_back_awaits", self.lord)
         self.assertEqual(0, game.values[reg0])
 
@@ -8301,6 +8309,7 @@ class SiegeSceneTests(unittest.TestCase):
                 self.goals.pop(get(args[0]), None)
             elif code in (op.position_set_z_to_ground_level, op.agent_ai_set_always_attack_in_melee, op.agent_refill_ammo):
                 pass
+            elif code == op.position_get_z: put(args[0], 0) # a flat field
             else:
                 return base(code, args, get, put)
             return True
@@ -10188,6 +10197,23 @@ class V38SiegeTests(unittest.TestCase):
                 return base(code, args, get, put)
             return True
         self.scene.extra_op = extra
+
+    def test_who_stands_below_the_wall_for_a_minute_is_put_on_it(self):
+        scene, lifted = self.scene, []
+        SiegeSceneTests.__dict__["soldier"](self, 1, 0, ID_troops.trp_vaegir_recruit, (8100, 100))
+        base = scene.extra_op
+        def extra(code, args, get, put):
+            if code == op.position_get_z: put(args[0], 500 if get(args[1]) == 55 else 0)
+            elif code == op.agent_set_position: lifted.append(get(args[0]))
+            elif code == op.get_distance_between_positions: put(args[0], 1000)
+            else: return base(code, args, get, put)
+            return True
+        scene.extra_op = extra
+        for _ in range(coop_stuck_lift_sec):
+            scene.run("coop_btl_unstick_tick")
+        self.assertEqual([], lifted) # the first tick only wrote down where he is
+        scene.run("coop_btl_unstick_tick")
+        self.assertEqual([1], lifted)
 
     def test_besieger_held_by_something_walks_around_it(self):
         scene = self.scene
