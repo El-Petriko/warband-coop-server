@@ -1184,6 +1184,14 @@ class NativeStageATests(unittest.TestCase):
         g.run("coop_field_wages", self.party)  # a new week begins
         self.assertEqual(g.values[reg0], full)
 
+    def test_budget_report_keeps_the_days_in_a_town(self):
+        g = self.game
+        g.members[self.party] = [(self.actor, 1), (self.volunteer, 28)]
+        g.levels[self.volunteer] = 12
+        g.parties[self.party, slot_party_coop_rest_days] = 7
+        g.run("coop_budget_lines", self.party, self.actor)
+        self.assertEqual(g.parties[self.party, slot_party_coop_rest_days], 7)
+
     def test_v39d_rest_counts_whole_days_only(self):
         g = self.game
         town = ID_parties.p_town_1
