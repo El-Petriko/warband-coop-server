@@ -581,6 +581,7 @@ coop_ev_c2s_siege_center      = 113
 coop_ev_s2c_map_dlg_line      = 216
 coop_ev_s2c_map_dlg_opt       = 217
 coop_ev_s2c_map_dlg_close     = 218
+coop_dlg_piece = 255 # as the option number of 217: not the last piece of a text (the next 216 or 217 ends it)
 coop_ev_s2c_camp_info         = 219
 coop_ev_s2c_battle_collide    = 220 # haritada devam eden savasa carpilinca taraf secim menusu (bid, slot, port, can_att, can_def, att_str, def_str)
 

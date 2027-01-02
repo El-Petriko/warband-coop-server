@@ -11,7 +11,7 @@ from module_dialogs import dialogs
 from module_mission_templates import mission_templates
 from module_presentations import presentations
 from module_triggers import triggers
-from test_coop_phase_ab import ID_troops, WarHost, op, parse_block
+from test_coop_phase_ab import ID_troops, MenuBridgeTests, WarHost, op, parse_block
 
 LORD = ID_troops.trp_knight_1_1
 SERVER, FIGHT, ESCAPE, LATE, NO_NPC, READ = range(1, 7)
@@ -22,7 +22,7 @@ MAP = [t for t in triggers if (op.call_script, "script_coop_talk_map_frame") in 
 OPS = set((op.is_presentation_active, op.start_presentation, op.key_clicked, op.key_is_down, op.map_free, op.start_map_conversation,
            op.conversation_screen_is_active, op.conversation_screen_auto_update_choice, op.set_conversation_speaker_agent, op.spawn_agent,
            op.agent_is_active, op.entry_point_get_position, op.set_spawn_position, op.store_application_time, op.display_message,
-           op.str_store_string, op.multiplayer_is_server, op.multiplayer_is_campaign, op.dict_get_str, op.assign,
+           op.str_store_string, op.multiplayer_is_server, op.multiplayer_is_campaign, op.dict_get_str, op.assign, op.str_clear, op.str_is_empty, op.dict_set_str,
            op.talk_info_show, op.talk_info_set_relation_bar, op.talk_info_set_line,
            op.start_mission_conversation, op.agent_get_troop_id, op.store_mission_timer_a_msec))
 
@@ -48,6 +48,9 @@ class Client(WarHost):
     def engine(self, code, args, get, put):
         text = lambda arg: self.strings.get(arg, arg)
         if code == op.assign: put(args[0], get(args[1]))
+        elif code == op.str_clear: self.strings[args[0]] = ""
+        elif code == op.dict_set_str: self.dictionaries[get(args[0])][text(args[1]).lstrip("@")] = self.strings.get(args[2], "")
+        elif code == op.str_is_empty: return not self.strings.get(args[0])
         elif code == op.multiplayer_is_server: return False
         elif code == op.multiplayer_is_campaign: return self.campaign
         elif code == op.start_mission_conversation: self.asked = [get(args[0])]
@@ -65,7 +68,7 @@ class Client(WarHost):
         elif code == op.agent_is_active: return get(args[0]) >= 0
         elif code == op.store_application_time: put(args[0], self.now)
         elif code == op.display_message: self.said.append(args[0])
-        elif code == op.dict_get_str: self.strings[args[0]] = self.dictionaries[get(args[1])].get(text(args[2]).lstrip("@"), text(args[3]).lstrip("@"))
+        elif code == op.dict_get_str: self.strings[args[0]] = self.dictionaries[get(args[1])].get(text(args[2]).lstrip("@"), text(args[3]).lstrip("@") if len(args) > 3 else "")
         elif code == op.talk_info_show: self.info["show"] = get(args[0])
         elif code == op.talk_info_set_relation_bar: self.info["bar"] = get(args[0])
         elif code == op.talk_info_set_line: self.info[args[0]] = self.strings.get(args[1])
@@ -380,6 +383,63 @@ class SceneTalk(unittest.TestCase):
         c.now = 101
         c.run("coop_btl_client_social_frame")
         self.assertEqual((c.said, c.values["$g_coop_use_deadline"], c.old), (["str_coop_l20_no_answer"], 0, 0))
+
+
+class LongTextTest(unittest.TestCase):
+    """Bugs 53 and 55: a network message carries 299 bytes, what the server says on the map reaches the client whole."""
+    LINE = u"\u0219i \u00een \u021bar\u0103 " * 60
+    ANSWERS = ["a" * 500, "Farewell."]
+
+    def pieces(self): # the Lua side: rows of at most 120 bytes, code = text number * 16 + "this continues it"
+        rows = []
+        for idx, text in [(254, self.LINE)] + list(enumerate(self.ANSWERS)):
+            part = u""
+            cut = []
+            for ch in text:
+                if len((part + ch).encode("utf-8")) > 120:
+                    cut.append(part)
+                    part = u""
+                part += ch
+            rows += [(idx * 16 + (k > 0), t) for k, t in enumerate(cut + [part])]
+        return rows
+
+    def test_every_message_is_short_and_the_client_has_the_whole_text(self):
+        rows, said = self.pieces(), {}
+
+        case = MenuBridgeTests(methodName="setUp")
+        case.setUp()
+        server, base = case.game, case.game.extra_op
+
+        def lua(code, args, get, put):
+            if code == op.str_store_string_reg: # left out in MenuWorld
+                server.strings[args[0]] = server.strings.get(args[1], "")
+                return True
+            if code == op.lua_call and args[0] in ("@coop_dlg_map_build", "@coop_dlg_map_count", "@coop_dlg_map_code", "@coop_dlg_map_text"):
+                kind = args[0].rsplit("_", 1)[1]
+                server.stack = [len(rows) if kind == "count" else rows[server.stack[0]][kind == "text"]] if kind != "build" else []
+                return True
+            return base(code, args, get, put)
+
+        server.extra_op = lua
+        actor = server.players[1][2]
+        server.values["$g_coop_ctx_lock_owner"] = actor
+        server.run("coop_server_map_dlg_flush", server.players[1][0], LORD, len(self.ANSWERS), 0)
+        client = Client()
+        join = lambda name, text: (client.strings.__setitem__(header_common.s54, text), client.run(name), client.strings[header_common.s54])[2]
+        order = []
+        for _, event, packet in server.sent:
+            if event not in (coop_ev_s2c_map_dlg_line, coop_ev_s2c_map_dlg_opt):
+                continue
+            text = packet[-1]
+            self.assertLessEqual(len(text.encode("utf-8")), 299)
+            idx = packet[1][0] if event == coop_ev_s2c_map_dlg_opt else 254
+            if idx == coop_dlg_piece:
+                join("coop_client_dlg_piece", text)
+            else:
+                order.append(idx)
+                said[idx] = join("coop_client_dlg_whole", text)
+        self.assertEqual([254, 0, 1], order)
+        self.assertEqual([self.LINE] + self.ANSWERS, [said[254], said[0], said[1]])
 
 
 if __name__ == "__main__":

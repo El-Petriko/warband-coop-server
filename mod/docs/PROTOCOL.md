@@ -502,3 +502,7 @@ v40 ve öncesiyle bağlanmaz.
 
 - 204 `S2C_PARTY_SYNC`: koruma baytından sonra yeni alan `ack` (10): sunucunun yanıtladığı son birlik isteğinin numarası.
 - 116 `C2S_PARTY_UPGRADE`, sayı 0: `old` alanı (10) isteğin numarasıdır (1-1023). v51'in 1,2 saniyelik beklemesi kalktı.
+
+## l27
+
+- 216 / 217: un mesaj duce cel mult 299 de octeți, așa că un text mai lung merge în bucăți. Toate în afara ultimei: 217 cu `idx` = 255 (`coop_dlg_piece`). Ultima: 216 (replica) sau 217 cu numărul opțiunii. Clientul le lipește.
