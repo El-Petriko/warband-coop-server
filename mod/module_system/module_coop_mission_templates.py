@@ -612,7 +612,7 @@ coop_mission_templates = [
               (assign, "$g_coop_tab_confirm_ms", ":now_ms"),
               (assign, ":do_exit", 0),
               (call_script, "script_coop_client_show_text", 300),
-              (display_message, "@Leave the battle? In the field there is no way out: you attack again or surrender. Press TAB again within 3 seconds to confirm!", 0xFFFFCC44),
+              (display_message, "@Leave the battle? Press TAB again within 3 seconds to confirm!", 0xFFFFCC44),
               (call_script, "script_coop_client_show_tick"),
             (try_end),
           (try_end),

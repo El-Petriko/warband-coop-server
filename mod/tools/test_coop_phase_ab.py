@@ -7814,7 +7814,7 @@ class DefenceTests(unittest.TestCase):
         self.assertIsNone(self.menu(1))
         self.assertEqual((0, 0), (game.parties[party, slot_party_coop_interact_with], game.parties[party, slot_party_coop_captive]))
 
-    def test_who_leaves_with_tab_attacks_again_or_surrenders(self):
+    def test_who_leaves_with_tab_gets_the_native_menu_back(self):
         import header_parties
         game, party, meta = self.game, self.party(1), ID_parties.p_coop_player_00
         game.run("coop_server_make_hostile", party, self.enemy)
@@ -7844,7 +7844,7 @@ class DefenceTests(unittest.TestCase):
         game.parties[self.lord, slot_party_coop_battle], game.parties[meta, slot_battle_meta_active] = 0, 0
         tick()
         self.assertEqual("simple_encounter", self.menu(1))
-        self.assertEqual(["encounter_attack", "encounter_order_attack", "encounter_surrender"], self.ids(1))
+        self.assertEqual(["encounter_attack", "encounter_order_attack", "encounter_leave"], self.ids(1))
         self.pick(1, "encounter_attack")
         self.assertEqual((1, self.lord, 0), game.battles[-1])
 
@@ -7874,7 +7874,7 @@ class DefenceTests(unittest.TestCase):
         game.player_slots[1, slot_player_coop_state] = coop_state_hello_ok
         game.run("coop_fled_tick"); game.run("coop_back_tick")
         self.assertEqual("simple_encounter", self.menu(1))
-        self.assertEqual(["encounter_attack", "encounter_order_attack", "encounter_surrender"], self.ids(1))
+        self.assertEqual(["encounter_attack", "encounter_order_attack", "encounter_leave"], self.ids(1))
         game.run("coop_back_awaits", self.lord)
         self.assertEqual(0, game.values[reg0])
 

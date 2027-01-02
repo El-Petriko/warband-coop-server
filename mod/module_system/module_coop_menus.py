@@ -83,8 +83,6 @@ _MY_RAID = [(party_slot_eq, "$current_town", slot_village_state, svs_being_raide
 _AND = {
   ("castle_outside", "approach_gates"): [(eq, "$g_coop_shut", 0)], # v49
   ("castle_outside", "town_sneak"): [(eq, "$g_coop_shut", 0)],
-  ("simple_encounter", "encounter_leave"): [(party_slot_eq, "p_main_party", slot_party_coop_fled_hard, 0)], # v49: he ran from the battle
-  ("simple_encounter", "encounter_retreat"): [(party_slot_eq, "p_main_party", slot_party_coop_fled_hard, 0)],
   # the friend may have been faster, or the raid is over
   ("village_start_attack", "village_raid_attack"): [(party_slot_eq, "$current_town", slot_village_state, svs_normal)],
   ("village_loot_no_resist", "village_loot"): [(party_slot_eq, "$current_town", slot_village_state, svs_normal)],
@@ -315,8 +313,6 @@ def _patched(menu):
                if o[0] == "to_price_and_productions" else o for o in menu[5]]
   elif menu[0] == "reports":
     menu[5] = [(o[0], o[1], o[2], [(jump_to_menu, "mnu_coop_budget")]) if o[0] == "view_weekly_budget_report" else o for o in menu[5]]
-  elif menu[0] == "simple_encounter": # v49: who left the battle with Tab attacks again or surrenders
-    menu[4] = list(menu[4]) + [(try_begin,), (party_slot_eq, "p_main_party", slot_party_coop_fled_hard, 1), (assign, "$cant_leave_encounter", 1), (try_end,)]
   elif menu[0] == "garden":
     menu[5] = [(o[0], o[1], o[2], [(troop_set_slot, "$love_interest_in_town", slot_lady_last_suitor, "trp_player"),
                                    (assign, "$g_coop_mnu_act", coop_menu_act_lady), (change_screen_return,)])
