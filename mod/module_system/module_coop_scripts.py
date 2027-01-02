@@ -6379,6 +6379,15 @@ coop_scripts = [
         (multiplayer_cur_message_get_int, "$g_coop_btl_t1_banner", coop_bits_troop),
         (multiplayer_cur_message_get_int, ":flag", coop_bits_troop),
         (try_begin), (gt, ":flag", 0), (replace_scene_props, banner_scene_props_begin, ":flag"), (try_end),
+        # In a visit F1-F6 are the acts of a guest: the engine must not open its orders on them. A battle has them back.
+        (assign, ":off", 0),
+        (try_begin), (this_or_next|eq, "$g_coop_cur_battle_mode", 1), (eq, "$g_coop_btl_native_orders", 0), (assign, ":off", 1), (try_end),
+        (game_key_set_disabled, gk_order_1, ":off"),
+        (game_key_set_disabled, gk_order_2, ":off"),
+        (game_key_set_disabled, gk_order_3, ":off"),
+        (game_key_set_disabled, gk_order_4, ":off"),
+        (game_key_set_disabled, gk_order_5, ":off"),
+        (game_key_set_disabled, gk_order_6, ":off"),
         (try_begin),
           (eq, "$g_coop_hud_welcomed", 0),
           (assign, "$g_coop_hud_welcomed", 1),
@@ -7231,6 +7240,10 @@ coop_scripts = [
         (agent_set_team, ":pag_tm", ":side"),
         (agent_set_slot, ":pag_tm", slot_agent_coop_side, ":side"),
         (agent_set_slot, ":pag_tm", slot_agent_coop_born, 1), # he is here already: all of it is done below
+        (try_begin), # Native: nobody arrives at a visit with a weapon in his hand
+          (eq, "$g_coop_btl_mode", 1), (eq, ":in_arena", 0),
+          (agent_set_wielded_item, ":pag_tm", -1),
+        (try_end),
         (try_begin),
           (eq, "$g_coop_btl_mode", 0),
           (eq, ":in_arena", 0),
