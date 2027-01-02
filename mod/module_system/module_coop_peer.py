@@ -39,6 +39,8 @@ coop_peer_scripts = [
     (str_store_troop_name, s53, ":actor"),
     (str_store_troop_face_keys, s54, ":actor"),
     (troop_get_type, ":gender", ":actor"),
+    # his things too: without them the portrait in "You meet X" is bare chested
+    (call_script, "script_coop_server_send_inventory", ":player", ":actor"),
   ] + _message(":player", coop_ev_s2c_pvp_menu, [
     (multiplayer_message_put_int, coop_msg_reg, ":target", coop_bits_party_id),
     (multiplayer_message_put_int, coop_msg_reg, "$g_coop_peer_sequence", 24),
