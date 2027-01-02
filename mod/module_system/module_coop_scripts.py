@@ -17739,6 +17739,7 @@ coop_economy_scripts += [
               (try_end),
               (call_script, "script_coop_server_notice", ":player"),
             (try_end),
+            (try_begin), (this_or_next|eq, ":reject_reason", 1), (eq, ":reject_reason", 2), (assign, ":status", coop_market_told), (try_end),
           (try_end),
           (try_begin), (gt, ":reject_reason", 0), (ge, ":layout", 0), (call_script, "script_coop_layout_apply", ":actor", ":layout"), (try_end), # v50: the trade is undone, what he put on stays on
           (call_script, "script_coop_server_send_inventory", ":player", ":actor"),
@@ -18425,6 +18426,7 @@ coop_economy_scripts += [
       (assign, "$g_coop_board_status", ":result"),
       (try_begin),
         (this_or_next|eq, ":result", coop_market_unavailable),
+        (this_or_next|eq, ":result", coop_market_told),
         (this_or_next|eq, ":result", coop_market_saved),
         (eq, ":result", coop_market_pending),
         (assign, "$g_coop_board_count", 0),
@@ -18446,6 +18448,7 @@ coop_economy_scripts += [
           (display_message, "@Trade applied. Save pending."),
         (else_try),
           (neq, ":result", coop_market_saved),
+          (neq, ":result", coop_market_told),
           (display_message, "@Trade rejected. Check stock and funds."),
         (try_end),
       (else_try),
