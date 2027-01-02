@@ -15,6 +15,7 @@ coop_profile_strings = [('coop_profile_' + key, text) for _, _, choices in _choi
     ('coop_profile_history', 'Family: {s10}^Childhood: {s11}^Youth: {s12}^Reason for adventuring: {s13}^Journey began near {s4}.'),
     ('coop_profile_independent', 'Independent adventurer'),
     ('coop_profile_no_spouse', 'Unmarried'),
+    ('coop_profile_spouse', '^Spouse: {s12}'),
     ('coop_profile_summary', '{s1}^Allegiance: {s2}^Renown: {reg1}^Honor: {reg2}^Right to rule: {reg3}^Spouse: {s3}'),
     ('coop_profile_banner_taken', 'This banner is already in use or cannot be selected. Choose another.'),
     ('coop_profile_banner_saved', 'Your banner has been saved.'),
@@ -425,7 +426,8 @@ coop_profile_scripts += [
     # His kingdom that never was (or is no more) waits for somebody else.
     (try_for_range, ':fac', coop_kingdoms_begin, coop_kingdoms_end),
       (faction_slot_eq, ':fac', slot_faction_coop_owner_troop, ':actor'),
-      (faction_set_slot, ':fac', slot_faction_coop_owner_troop, 0), (faction_set_slot, ':fac', slot_faction_leader, 0),
+      (faction_set_slot, ':fac', slot_faction_coop_owner_troop, 0), (faction_set_slot, ':fac', slot_faction_leader, -1),
+      (faction_set_slot, ':fac', slot_faction_state, sfs_inactive), (faction_set_note_available, ':fac', 0),
       (faction_set_slot, ':fac', slot_faction_coop_court_center, 0), (faction_set_slot, ':fac', slot_faction_coop_minister_troop, 0),
       (faction_set_slot, ':fac', slot_faction_coop_name_set, 0), (faction_set_slot, ':fac', slot_faction_coop_color, 0),
       (store_sub, reg0, ':fac', coop_kingdoms_begin), (val_add, reg0, 1),

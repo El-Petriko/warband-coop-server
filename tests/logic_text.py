@@ -76,8 +76,10 @@ class TextTests(unittest.TestCase):
             for k, o in enumerate(block):
                 if isinstance(o, tuple) and o[0] in (op.display_message, op.display_log_message) and o[1] in _NEWS:
                     seen.add(o[1])
-                    self.assertEqual([(op.str_store_string, header_common.s66, o[1]), (op.call_script, "script_coop_world_news")], [tuple(x) for x in block[k + 1:k + 3]])
-                    self.assertNotIn((op.call_script, "script_coop_world_news"), block[k + 3:k + 5]) # not twice
+                    # the text is composed before the line is shown: display_log_message writes the date into s1
+                    self.assertEqual((op.str_store_string, header_common.s66, o[1]), tuple(block[k - 1]))
+                    self.assertEqual((op.call_script, "script_coop_world_news"), tuple(block[k + 1]))
+                    self.assertNotIn((op.call_script, "script_coop_world_news"), block[k + 2:k + 4]) # not twice
         self.assertEqual(set(_NEWS), seen)
 
     def test_news_reach_everybody_on_the_map(self):

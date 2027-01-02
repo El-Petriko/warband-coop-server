@@ -3775,6 +3775,14 @@
 "pl": "Dwuręczna ({reg15})",
 "ru": "Двуручное ({reg15})"
 },
+"^Spouse: {s12}": {
+"cns": "^配偶：{s12}",
+"de": "^Ehepartner: {s12}",
+"es": "^Cónyuge: {s12}",
+"fr": "^Conjoint : {s12}",
+"pl": "^Małżonek: {s12}",
+"ru": "^Супруг(а): {s12}"
+},
 "Unmarried": {
 "cns": "未婚",
 "de": "Unverheiratet",

@@ -533,6 +533,9 @@ def coop_menu_strings():
   return [(key, _dlg._clean_text(text, a["name_sreg"], a["gender_reg"])) for key, text in texts]
 
 
+_LAST = ("town_leave", "village_leave", "resume_travelling")
+
+
 def _options(name, menu):
   """[(sequence, text, Native option or Co-op extra)] without the hidden ones."""
   native = [(k, o[2], o) for k, o in enumerate(menu[5])]
@@ -629,16 +632,12 @@ def coop_menu_scripts(all_scripts):
     index, menu = menus[name]
     out.append(("coop_me_%d" % index, convert(fresh.get(name, []) + _tuples(menu[4]), name)))
     entries[index] = True
-    body = []
+    body, last = [], []
     for k, _, option in _options(name, menu):
       e = index * _OPT + k
       action, arg = 0, 0
       if len(option) == 4 and option in _EXTRA.get(name, []):
         condition, action, arg = convert(option[0], name), option[2], option[3]
-        if action == coop_menu_do_server:
-          out.append(("coop_mk_%d" % e, [(assign, "$g_coop_mnu_act", arg)]))
-          results[e] = True
-          action, arg = 0, 0
       else:
         condition = convert(_tuples(option[1]) + _AND.get((name, option[0]), []), name)
         key = (name, option[0])
@@ -655,6 +654,10 @@ def coop_menu_scripts(all_scripts):
           if result:
             out.append(("coop_mk_%d" % e, result))
             results[e] = True
+      if action == coop_menu_do_server: # the client does not know it: the server does it when the line is picked
+        out.append(("coop_mk_%d" % e, [(assign, "$g_coop_mnu_act", arg)]))
+        results[e] = True
+        action, arg = 0, 0
       if condition:
         out.append(("coop_mc_%d" % e, condition))
         if not isinstance(option[0], _dlg._basestr) or (name, option[0]) not in _AS_DRAWN:
@@ -662,11 +665,12 @@ def coop_menu_scripts(all_scripts):
           gate = convert([(call_script, "script_coop_gate_shut", "p_main_party", "$g_encountered_party"),
                           (assign, "$g_coop_shut", reg0)], name) if name == "castle_outside" else []
           still[e] = [(assign, ":ok", 0)] + gate + [(try_begin,), (call_script, "script_coop_mc_%d" % e), (assign, ":ok", 1), (try_end,)]
-      body += [(try_begin,)] + ([(call_script, "script_coop_mc_%d" % e)] if condition else []) + ([(party_slot_eq, "p_main_party", slot_party_coop_world_test_mode, 1)] if action == coop_menu_do_cheat else []) + [
+      # Lines of co-op stand above "Leave...", as in Native: it is added after all of them.
+      (last if option[0] in _LAST else body).extend([(try_begin,)] + ([(call_script, "script_coop_mc_%d" % e)] if condition else []) + ([(party_slot_eq, "p_main_party", slot_party_coop_world_test_mode, 1)] if action == coop_menu_do_cheat else []) + [
         (call_script, "script_coop_dlg_prep"),
         (str_store_string, OS, "str_coop_mt_%d_%d" % (index, k)),
         (call_script, "script_coop_mnu_add_opt", e, action, arg),
-        (try_end,)]
+        (try_end,)])
     if name == "camp_action":
       # Inline an extra option without moving any existing script or string IDs.
       body += [(try_begin,),
@@ -718,7 +722,7 @@ def coop_menu_scripts(all_scripts):
       (call_script, "script_coop_dlg_prep"),
       (str_store_string, OS, "str_coop_mt_%d" % index),
       (call_script, "script_coop_dlg_push_line"),
-    ] + body))
+    ] + body + last))
     options[index] = True
   for k, block in enumerate(hourly):
     out.append(("cf_coop_mh_%d" % k, convert(block)))

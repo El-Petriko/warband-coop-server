@@ -66,6 +66,49 @@ class MarketTests(unittest.TestCase):
             self.assertEqual([], stacks(w.merchant))
 
 
+class LeaveLastTests(unittest.TestCase):
+    def test_leave_is_the_last_line_of_a_town(self):
+        """L27: "Enter the prison", "Show reports" and "Visit your brewery" stood under "Leave..."."""
+        w = world(campaign.MenuBridgeTests)
+        game, town = w.game, campaign.ID_parties.p_town_1
+        game.active_parties.add(town)
+        game.parties[town, slot_party_type] = 3
+        game.parties[town, slot_town_lord] = game.players[1][2]
+        game.parties[town, slot_center_is_besieged_by] = -1
+        game.parties[town, "faction"] = ID_factions.fac_kingdom_2
+        game.members[town] = [(ID_troops.trp_swadian_recruit, 50)]
+        game.stubs["coop_dx_get_kingdom_lady_social_determinants"] = lambda *a: None
+        game.run("coop_server_center_enter", 1, town)
+        self.assertEqual("town", w.menu(1))
+        self.assertIn("center_reports", w.ids(1))
+        self.assertEqual("town_leave", w.ids(1)[-1])
+
+
+class CastleMeetingTests(unittest.TestCase):
+    def test_a_lord_inside_comes_to_the_gate_and_talks(self):
+        """L27: "Request a meeting with someone." closed the menu, so no letter could be handed over."""
+        w = world(campaign.MenuBridgeTests)
+        game, castle, lord = w.game, campaign.ID_parties.p_castle_1, ID_troops.trp_knight_1_1
+        game.active_parties |= {castle, 950}
+        game.parties[castle, slot_party_type] = 2
+        game.parties[castle, slot_town_lord] = game.parties[castle, slot_center_is_besieged_by] = -1
+        game.parties[castle, "faction"] = ID_factions.fac_kingdom_2
+        game.members[castle] = [(ID_troops.trp_swadian_recruit, 50)]
+        game.heroes.add(lord)
+        game.members[950] = [(lord, 1)]
+        game.attached[950] = castle
+        game.troops[lord, slot_troop_occupation] = slto_kingdom_hero
+        opened = []
+        game.stubs["coop_talk_open"] = lambda *a: opened.append(a)
+        game.run("coop_server_center_enter", 1, castle)
+        w.pick(1, "approach_gates")
+        w.pick(1, "request_meeting_commander")
+        self.assertEqual("coop_gate_meet", w.menu(1))
+        self.assertEqual(["guard_meet_0", "forget_it"], w.ids(1))
+        w.pick(1, "guard_meet_0")
+        self.assertEqual([lord], [row[1] for row in opened])
+
+
 class GarrisonTests(unittest.TestCase):
     """Only the lord of a place opens its garrison and its cells, so the two meet there only when the place changes hands."""
 

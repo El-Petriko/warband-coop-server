@@ -1,6 +1,8 @@
 """L14: quests and kingdoms for two players. The compiled steps run in memory, no game is started. See logic_pause.py for the box."""
 import unittest
 
+import header_common
+
 from module_coop_constants import *
 from module_constants import *
 from module_coop_life import event_blocks, life_blocks
@@ -172,6 +174,27 @@ class SameQuestTests(unittest.TestCase):
         g.members[PB] = [(ID_troops.trp_kidnapped_girl, 1)]
         for who in (A, B): g.life(who, (op.check_quest_active, "qst_kidnapped_girl"), (op.main_party_has_troop, "trp_kidnapped_girl"))
         self.assertEqual([(PB, ID_troops.trp_kidnapped_girl + coop_note_talk, ID_parties.p_town_1, tc_entering_center_quest_talk)], g.notes)
+
+
+class QuestNameTests(unittest.TestCase):
+    def test_a_quest_given_up_long_after_keeps_its_name(self):
+        """L27: "Quest failed: Deliver Message to " . The engine fills the title from s13 at the moment it is asked."""
+        g, q = QuestWorld(), ID_quests.qst_deliver_message
+
+        def early(code, args, get, put):
+            if code == op.str_store_quest_name:
+                g.strings[args[0]] = "Deliver Message to " + g.strings.get(header_common.s13, "")
+                return True
+            return QuestWorld.early_op(g, code, args, get, put)
+        g.early_op = early
+
+        def take():
+            g.strings[header_common.s13] = "Count Rafarch"
+            g.run("coop_quest_setup", q)
+        g.as_player(A, take)
+        g.strings[header_common.s13] = "" # an hour later the register holds something else
+        g.as_player(A, lambda: DialogueCampaign.run(g, "coop_dlg_quest_event", q, 3))
+        self.assertEqual("Deliver Message to Count Rafarch", g.strings[header_common.s61])
 
 
 class KingdomTests(unittest.TestCase):

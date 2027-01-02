@@ -7,6 +7,8 @@ from header_operations import is_between, call_script, this_or_next
 from module_coop_constants import *
 from module_constants import *
 from module_simple_triggers import simple_triggers
+from test_coop_phase_ab import ID_parties as _P
+centers_begin_id, centers_end_id = _P.p_town_1, _P.p_village_1
 from test_coop_phase_ab import ID_troops, ID_parties, op
 import test_coop_phase_ab as campaign
 
@@ -56,6 +58,53 @@ class CrownTests(unittest.TestCase):
         self.assertNotEqual("fac_commoners", g.troops.get((self.claimant, slot_troop_change_to_faction)))
         self.assertFalse(g.troops.get((self.claimant, slot_troop_change_to_faction)))
         self.assertEqual(self.b, g.factions[self.fac, slot_faction_marshall])
+
+
+class IdleKingdomTests(unittest.TestCase):
+    def test_a_kingdom_nobody_holds_does_not_exist(self):
+        """L27: Reports and Notes listed "Player Kingdom 2" to 16 and named the player the ruler of one."""
+        w = campaign.MarshalTests(methodName="setUp"); w.setUp()
+        g, kingdoms = w.game, campaign.ID_factions
+        own, idle = kingdoms.fac_coop_kingdom_1, kingdoms.fac_coop_kingdom_5
+        g.factions[own, slot_faction_coop_owner_troop], g.factions[own, slot_faction_leader] = w.a, w.a
+        g.factions[own, slot_faction_state] = sfs_active
+        g.run("coop_server_fix_factions")
+        self.assertEqual((sfs_active, w.a), (g.factions[own, slot_faction_state], g.factions[own, slot_faction_leader]))
+        self.assertEqual((sfs_inactive, -1), (g.factions[idle, slot_faction_state], g.factions[idle, slot_faction_leader]))
+
+
+class MinisterTests(unittest.TestCase):
+    def offered(self, **slots):
+        """L27: what the minister offers when the player himself holds the place and is the marshal."""
+        w = campaign.DialogueTests(methodName="setUp"); w.setUp()
+        g, fac = w.game, campaign.ID_factions.fac_coop_kingdom_1
+        w.select(0)
+        g.values["$g_player_minister"] = ID_troops.trp_temporary_minister
+        g.values["$players_kingdom"] = g.values["$g_coop_cur_player_fac"] = fac
+        g.factions[fac, slot_faction_marshall] = w.actor
+        for center in range(centers_begin_id, centers_end_id):
+            g.parties[center, "faction"], g.parties[center, slot_town_lord] = fac, w.actor
+        states = [option[2] for option in w.talk(ID_troops.trp_temporary_minister, "minister_talk")]
+        return g, states
+
+    def test_his_own_places_are_not_offered_and_the_marshal_is_myself(self):
+        g, states = self.offered()
+        self.assertNotIn("minister_grant_self_fief", states)
+        self.assertIn("minister_change_marshal", states)
+        self.assertEqual("str_myself", g.strings[header_common.s4])
+
+
+class SpouseNoteTests(unittest.TestCase):
+    def test_the_note_of_a_player_names_the_spouse(self):
+        """L27: after the wedding the note of the player said nothing about it. Native writes it for troop 0."""
+        g, actor = campaign.DialogueCampaign(), ID_troops.trp_coop_player_00 + 1
+        g.troops[actor, slot_troop_spouse] = ID_troops.trp_npc1
+        block = campaign.SCRIPTS["game_get_troop_note"]
+        k = next(n for n, o in enumerate(block) if isinstance(o, tuple) and o[1:2] == (":coop_end",))
+        k = next(n for n, o in enumerate(block) if isinstance(o, tuple) and len(o) > 1 and o[1] == ":coop_end")
+        end = next(n for n in range(k + 1, len(block)) if block[n] in (op.try_end, (op.try_end,)))
+        g.execute(campaign.parse_block(block[k:end + 1])[0], {":troop_no": actor}, ())
+        self.assertEqual("str_coop_profile_spouse", g.strings[header_common.s49])
 
 
 class World(campaign.DialogueCampaign):

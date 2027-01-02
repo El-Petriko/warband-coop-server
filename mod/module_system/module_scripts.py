@@ -4650,6 +4650,15 @@ scripts = [
         (try_end),
       (try_end),
       
+      (store_add, ":coop_end", "trp_coop_player_00", 16),
+      (try_begin), # co-op: a player is not troop 0, his spouse is named here
+        (is_between, ":troop_no", "trp_coop_player_00", ":coop_end"),
+        (troop_get_slot, ":spouse", ":troop_no", slot_troop_spouse),
+        (gt, ":spouse", 0),
+        (str_store_troop_name_link, s12, ":spouse"),
+        (str_store_string, s49, "str_coop_profile_spouse"),
+      (try_end),
+
       (try_begin),
         (neq, ":troop_no", "trp_player"),
         (neg|is_between, ":troop_faction", kingdoms_begin, kingdoms_end),

@@ -3414,6 +3414,7 @@ dialogs = [
    (ge, ":current_marshal", 0),
    (try_begin),
     (gt, ":current_marshal", 0),
+    (neq, ":current_marshal", "trp_player"), # co-op: the player is not troop 0
 	(str_store_troop_name, s4, ":current_marshal"),
    (else_try),	
 	(str_store_string, s4, "str_myself"),
@@ -3470,6 +3471,7 @@ dialogs = [
 	(party_get_slot, ":town_lord", ":center", slot_town_lord),
 	(try_begin),
 		(ge, ":town_lord", active_npcs_begin),
+		(neg|is_between, ":town_lord", "trp_coop_player_00", trp_coop_player_00 + 16), # co-op: a player holds it
 		(store_faction_of_troop, ":town_lord_faction", ":town_lord"),
 		(neq, ":town_lord_faction", "fac_player_supporters_faction"),
 		(assign, ":town_lord", -1),
@@ -3496,6 +3498,7 @@ dialogs = [
 	(party_get_slot, ":town_lord", ":center", slot_town_lord),
 	(try_begin),
 		(ge, ":town_lord", active_npcs_begin),
+		(neg|is_between, ":town_lord", "trp_coop_player_00", trp_coop_player_00 + 16), # co-op: a player holds it
 		(store_faction_of_troop, ":town_lord_faction", ":town_lord"),
 		(neq, ":town_lord_faction", "fac_player_supporters_faction"),
 		(assign, ":town_lord", -1),

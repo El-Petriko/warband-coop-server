@@ -172,6 +172,18 @@ class GiveTests(World):
         self.assertEqual(self.king, g.parties[self.castle, slot_town_lord])
         self.assertNotIn(self.own_menu["coop_fief_other"] + 1, [n[0] for n in self.notes(self.kp)])
 
+    def test_a_castle_the_lords_gave_away_is_told_to_who_asked(self):
+        """L27: the vote of the lords gave it to one of them and nothing was said."""
+        self.kingdom(1); self.lords(1)
+        g = self.game
+        self.take(self.vp)
+        g.parties[self.castle, slot_town_lord] = AI
+        g.hours = g.parties[self.castle, slot_center_coop_claim_h] + 24
+        g.run("coop_claim_tick")
+        self.assertIn((self.own_menu["coop_fief_other"] + 1, self.castle, 900), self.notes(self.vp))
+        g.run("coop_note_open", 2, self.vp)
+        self.assertEqual(["accept_decision", "leave_faction"], self.ids(2))
+
 
 class BuildTests(World):
     def test_a_lord_who_is_away_is_told_later(self):
