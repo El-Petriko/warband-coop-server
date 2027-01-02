@@ -6379,6 +6379,11 @@ coop_scripts = [
         (multiplayer_cur_message_get_int, "$g_coop_btl_t1_banner", coop_bits_troop),
         (multiplayer_cur_message_get_int, ":flag", coop_bits_troop),
         (try_begin), (gt, ":flag", 0), (replace_scene_props, banner_scene_props_begin, ":flag"), (try_end),
+        # Team relations are each game's own: without them the arena teams are friends here ("killed a teammate")
+        (try_begin),
+          (eq, "$g_coop_cur_battle_mode", 1),
+          (try_for_range, ":a", 0, 7), (try_for_range, ":b", 0, 7), (neq, ":a", ":b"), (team_set_relation, ":a", ":b", -1), (try_end), (try_end),
+        (try_end),
         # In a visit F1-F6 are the acts of a guest: the engine must not open its orders on them. A battle has them back.
         (assign, ":off", 0),
         (try_begin), (this_or_next|eq, "$g_coop_cur_battle_mode", 1), (eq, "$g_coop_btl_native_orders", 0), (assign, ":off", 1), (try_end),
@@ -7026,7 +7031,13 @@ coop_scripts = [
           (store_add, ":pl_trp", "trp_coop_player_00", ":p_off"),
         (try_end),
       (try_end),
-      (player_set_team_no, ":player_no", ":side"),
+      # v56b: a player whose team is 2 or 3 is a spectator for the engine and gets no man, 4 and more are ignored, and every
+      # change kills the man he has. The colours of the arena are given to the man himself: coop_ar_colours.
+      (try_begin),
+        (eq, ":in_arena", 0), (player_set_team_no, ":player_no", ":side"),
+      (else_try),
+        (player_get_team_no, ":team_now", ":player_no"), (neg|is_between, ":team_now", 0, 2), (player_set_team_no, ":player_no", 0),
+      (try_end),
       # Kampanyadaki karakter: isim, cinsiyet, ozellikler, savas becerileri, silah ustaliklari
       (try_begin),
         (gt, "$g_coop_btl_dict", 0),
@@ -10051,6 +10062,17 @@ coop_scripts = [
   ]),
 
   # script_coop_ar_entry: INPUT team, sira -> reg0 = giris noktasi (yoksa 0), pos50 = konum
+  # v56b: the man of a player in the arena wears the team of the arena, not the one of the player
+  ("coop_ar_colours", [
+    (try_for_players, ":p", 1),
+      (player_is_active, ":p"), (player_slot_eq, ":p", slot_player_coop_btl_spawned, 1),
+      (player_slot_eq, ":p", slot_player_coop_ar_in, 1), (player_slot_eq, ":p", slot_player_coop_ar_out, 0),
+      (player_get_agent_id, ":agent", ":p"), (ge, ":agent", 0), (agent_is_active, ":agent"), (agent_is_alive, ":agent"),
+      (player_get_slot, ":team", ":p", slot_player_coop_ar_team), (agent_get_team, ":now", ":agent"), (neq, ":team", ":now"),
+      (agent_set_team, ":agent", ":team"), (agent_set_slot, ":agent", slot_agent_coop_side, ":team"),
+    (try_end),
+  ]),
+
   ("coop_ar_entry", [
     (store_script_param, ":team", 1),
     (store_script_param, ":k", 2),
@@ -10766,6 +10788,7 @@ coop_scripts = [
       (neg|is_presentation_active, "prsnt_coop_dialog"),
       (mission_cam_set_mode, 0),
       (assign, "$g_coop_dlg_cam_on", 0),
+      (show_object_details_overlay, 1),
     (try_end),
     (try_begin),
       (gt, "$g_coop_use_deadline", 0),
