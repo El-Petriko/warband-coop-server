@@ -1237,6 +1237,8 @@ def _bridge_scripts(a, menus):
         (party_get_slot, ":player", ":pp", slot_party_coop_player), (val_sub, ":player", 1), (ge, ":player", 0),
         (player_slot_eq, ":player", slot_player_coop_window, 1), (store_add, ":quiet", ":now", 1),
       (try_end),
+      # bug 65: the lord he beat a moment ago does not accost him, their talk must open
+      (this_or_next|party_slot_eq, ":other", slot_party_coop_beaten_party, 1),
       (this_or_next|eq, ":wants", 1),
       (ge, ":now", ":quiet"),
     ]),
